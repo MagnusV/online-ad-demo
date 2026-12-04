@@ -1,0 +1,586 @@
+/* =========================================================
+   AdModules.BookQuoteGame — "Pealkirja & tsitaadi kokkupanek"
+   Soe raamatupoe, trükikunsti ja järjehoidja esteetika
+   Toetab Squeeze 50/50, Overlay 50/50 (50% läbipaistvus), 16:9, 100% Overlay & bänneriformaate
+   ========================================================= */
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(212, 160, 56, 0.2), transparent 42%),
+    radial-gradient(circle at 86% 88%, rgba(155, 44, 44, 0.22), transparent 44%),
+    linear-gradient(160deg, #2d1c15 0%, #1a100c 100%);
+  color: #fdf8ee;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  border-left: 2px solid rgba(212, 160, 56, 0.45);
+  padding: 10px 14px 12px;
+  gap: 6px;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Overlay 50/50: täpselt 50% taustaläbipaistvus video peal */
+.ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--bookquote {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(212, 160, 56, 0.16), transparent 42%),
+    linear-gradient(160deg, rgba(45, 28, 21, 0.5) 0%, rgba(26, 16, 12, 0.5) 100%);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote::before {
+  content: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__head {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 8;
+  width: auto;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__badge,
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__score,
+.ad-mod-gm-panel.pm-gm-panel--bookquote [data-gm-subgame-lb] {
+  display: none !important;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__close,
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__win-test,
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__16x9-btn {
+  pointer-events: auto;
+  background: rgba(45, 28, 21, 0.88);
+  color: #fde68a;
+  border-color: rgba(212, 160, 56, 0.55);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--bookquote .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--bookquote [data-gm-subgame-slot] {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.pm-bq-root,
+.pm-bq-root *,
+.pm-bq-root *::before,
+.pm-bq-root *::after {
+  box-sizing: border-box;
+}
+
+.pm-bq-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  color: #fdf8ee;
+}
+
+.pm-bq-header {
+  display: flex;
+  align-items: center;
+  padding-right: 138px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.pm-bq-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pm-bq-bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #9b2c2c 0%, #742a2a 100%);
+  border: 1px solid rgba(253, 230, 138, 0.45);
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+.pm-bq-brand__txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pm-bq-brand__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(12.5px, 1.8vw, 15.5px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #fffbeb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-bq-brand__sub {
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(253, 230, 138, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-bq-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.pm-bq-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pm-bq-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: rgba(253, 248, 238, 0.65);
+  background: rgba(15, 9, 6, 0.45);
+  border: 1px solid rgba(212, 160, 56, 0.28);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.pm-bq-dot.is-current {
+  background: #d4a038;
+  color: #1f120b;
+  border-color: #fde68a;
+  transform: scale(1.1);
+}
+
+.pm-bq-dot.is-done {
+  background: #15803d;
+  color: #f0fdf4;
+  border-color: #86efac;
+}
+
+.pm-bq-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pm-bq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 9, 6, 0.48);
+  border: 1px solid rgba(212, 160, 56, 0.26);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(253, 248, 238, 0.88);
+  white-space: nowrap;
+}
+
+.pm-bq-pill strong {
+  color: #fde68a;
+  font-weight: 900;
+}
+
+.pm-bq-combo {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  color: #1f120b;
+  background: #fbbf24;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.pm-bq-timer-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.pm-bq-timer-bar {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #d4a038 0%, #fbbf24 100%);
+  transition: transform 900ms linear;
+  will-change: transform;
+}
+
+.pm-bq-timer-bar.is-low {
+  background: linear-gradient(90deg, #dc2626 0%, #f97316 100%);
+}
+
+/* Mängulava */
+.pm-bq-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 12px;
+  padding: 10px 10px 8px;
+  background: rgba(18, 10, 7, 0.42);
+  border: 1px solid rgba(212, 160, 56, 0.22);
+}
+
+.pm-bq-play {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pm-bq-play[hidden],
+.pm-bq-between[hidden],
+.pm-bq-win[hidden] {
+  display: none;
+}
+
+.pm-bq-prompt {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(253, 230, 138, 0.88);
+}
+
+/* Lausealus */
+.pm-bq-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: rgba(253, 248, 238, 0.07);
+  border: 1.5px dashed rgba(212, 160, 56, 0.38);
+  min-height: 54px;
+}
+
+.pm-bq-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 34px;
+  border-radius: 8px;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.pm-bq-slot.is-empty {
+  border: 1.5px dashed rgba(253, 230, 138, 0.32);
+  background: rgba(15, 9, 6, 0.34);
+  padding: 0 10px;
+}
+
+.pm-bq-slot__num {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(253, 230, 138, 0.36);
+}
+
+.pm-bq-feedback {
+  min-height: 16px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+/* Segamini sõnakaardid */
+.pm-bq-bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 2px;
+  flex: 1 1 auto;
+  align-content: center;
+  min-height: 0;
+}
+
+.pm-bq-word {
+  appearance: none;
+  border: 1.5px solid rgba(116, 42, 42, 0.36);
+  border-radius: 8px;
+  padding: 6px 11px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f5ebd6 100%);
+  color: #24140d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(12px, 1.7vw, 14.5px);
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: grab;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, border-color 140ms ease;
+  will-change: transform;
+}
+
+.pm-bq-word:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: #d4a038;
+}
+
+.pm-bq-word--placed {
+  border-color: #d4a038;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.pm-bq-word.is-right {
+  border-color: #16a34a;
+  background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #14532d;
+}
+
+.pm-bq-word.is-wrong {
+  border-color: #dc2626;
+  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+  color: #7f1d1d;
+  animation: pmBqShake 280ms ease-in-out both;
+}
+
+@keyframes pmBqShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, 0, 0); }
+  55% { transform: translate3d(4px, 0, 0); }
+  80% { transform: translate3d(-2px, 0, 0); }
+}
+
+.pm-bq-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.pm-bq-btn {
+  border: 1px solid rgba(212, 160, 56, 0.36);
+  border-radius: 7px;
+  padding: 4px 10px;
+  background: rgba(45, 28, 21, 0.78);
+  color: #fef3c7;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 130ms ease, opacity 130ms ease;
+}
+
+.pm-bq-btn:hover:not(:disabled) {
+  background: rgba(155, 44, 44, 0.65);
+}
+
+.pm-bq-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Voorudevaheline raamatusoovitus & Võiduvaade */
+.pm-bq-between,
+.pm-bq-win {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  animation: pmBqFadeIn 220ms ease both;
+}
+
+@keyframes pmBqFadeIn {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.pm-bq-rec-card,
+.pm-bq-win-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(165deg, #3b2319 0%, #22130d 100%);
+  border: 1.5px solid rgba(212, 160, 56, 0.55);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.pm-bq-rec-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fde68a;
+  background: rgba(155, 44, 44, 0.45);
+  border: 1px solid rgba(212, 160, 56, 0.42);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.pm-bq-quote {
+  margin: 8px 0 3px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(14px, 2vw, 17px);
+  font-style: italic;
+  font-weight: 700;
+  color: #fffbeb;
+}
+
+.pm-bq-author {
+  display: block;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  color: rgba(253, 230, 138, 0.78);
+  margin-bottom: 8px;
+}
+
+.pm-bq-rec-text {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(253, 248, 238, 0.9);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 9, 6, 0.34);
+  border-left: 3px solid #d4a038;
+}
+
+.pm-bq-rec-gain {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.pm-bq-rec-gain span {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(212, 160, 56, 0.22);
+  color: #fde68a;
+}
+
+.pm-bq-rec-gain span.is-combo {
+  background: #fbbf24;
+  color: #1f120b;
+}
+
+.pm-bq-win-title {
+  margin: 8px 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  color: #fffbeb;
+}
+
+.pm-bq-win-meta {
+  margin: 0 0 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(253, 248, 238, 0.9);
+}
+
+.pm-bq-win-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pm-bq-primary {
+  width: 100%;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: linear-gradient(180deg, #fbbf24 0%, #d4a038 100%);
+  color: #1f120b;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pm-bq-secondary {
+  width: 100%;
+  border: 1px solid rgba(253, 230, 138, 0.34);
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fdf8ee;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Lohistamiskiht */
+.pm-bq-drag-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+}
+
+.pm-bq-word--ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.52);
+  border-color: #fbbf24;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-bq-word.is-wrong,
+  .pm-bq-between,
+  .pm-bq-win {
+    animation: none !important;
+  }
+  .pm-bq-timer-bar {
+    transition: none;
+  }
+}

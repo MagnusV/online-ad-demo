@@ -211,6 +211,7 @@
     else if (snap.gameType === 'connect') step1Label = '1. Ühendamismäng';
     else if (snap.gameType === 'drinkbar') step1Label = '1. Joogibaar';
     else if (snap.gameType === 'solitaire') step1Label = '1. Solitaire';
+    else if (snap.gameType === 'bookquote') step1Label = '1. Pealkiri & tsitaat';
 
     const steps = [
       { id: 'play', label: step1Label },

@@ -24,7 +24,8 @@
     { id: 'drinksort', label: 'Joogi sorteerimine' },
     { id: 'connect', label: 'Ühendamismäng' },
     { id: 'drinkbar', label: 'Joogibaar' },
-    { id: 'solitaire', label: 'Solitaire' }
+    { id: 'solitaire', label: 'Solitaire' },
+    { id: 'bookquote', label: 'Pealkiri & tsitaat' }
   ]);
 
   const VARIANTS = Object.freeze([
@@ -233,6 +234,13 @@
       { name: 'Romet K.', score: 1020 },
       { name: 'Mihkel A.', score: 890 },
       { name: 'Oskar T.', score: 760 }
+    ],
+    bookquote: [
+      { name: 'Kärt V.', score: 1640 },
+      { name: 'Sandra L.', score: 1480 },
+      { name: 'Romet K.', score: 1320 },
+      { name: 'Mihkel A.', score: 1150 },
+      { name: 'Oskar T.', score: 960 }
     ]
   });
 
@@ -723,6 +731,7 @@
       connectResult: null,
       drinkbarResult: null,
       solitaireResult: null,
+      bookquoteResult: null,
       name: '',
       email: '',
       consent: false,
@@ -851,6 +860,7 @@
       if (state.gameType === 'connect') return state.connectResult ? (Number(state.connectResult.score) || 0) : 0;
       if (state.gameType === 'drinkbar') return state.drinkbarResult ? (Number(state.drinkbarResult.score) || 0) : 0;
       if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
+      if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
       return state.score;
@@ -1208,6 +1218,20 @@
           rewardCode: 'KOHV10'
         };
       }
+      if (state.gameType === 'bookquote') {
+        return state.bookquoteResult || {
+          module: 'bookquote-game',
+          score: 0,
+          roundsCompleted: 0,
+          totalRounds: 5,
+          bestStreak: 0,
+          mistakes: 0,
+          speedBonus: 0,
+          elapsedSec: 0,
+          completed: false,
+          rewardCode: 'RAAMAT10'
+        };
+      }
       return {
         score: state.score,
         questionsAnswered: Math.min(state.qIndex + (state.step !== 'play' ? 1 : 0), questions.length)
@@ -1229,6 +1253,7 @@
       const isConnect = state.gameType === 'connect';
       const isDrinkBar = state.gameType === 'drinkbar';
       const isSolitaire = state.gameType === 'solitaire';
+      const isBookQuote = state.gameType === 'bookquote';
       let badgeLabel = 'MÄNG + ANDMEKOGUMINE';
       let rightStat = 'Skoor: ' + state.score + ' pt';
 
@@ -1274,6 +1299,9 @@
       } else if (isSolitaire) {
         badgeLabel = 'RÖSTIKOJA SOLITAIRE';
         rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
+      } else if (isBookQuote) {
+        badgeLabel = 'PEALKIRI & TSITAAT';
+        rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
       }
 
       const winTestBtn = state.step === 'play'
@@ -1648,7 +1676,7 @@
         );
       }
 
-      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire)) {
+      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -1739,6 +1767,11 @@
           captureHeading = sol
             ? ('Solitaire: ' + sol.score + ' pt (kood ' + Core.escapeHtml(sol.rewardCode) + ') — jäta kontakt')
             : 'Solitaire — jäta kontakt';
+        } else if (isBookQuote) {
+          const bq = state.bookquoteResult;
+          captureHeading = bq
+            ? ('Pealkiri & tsitaat: ' + bq.score + ' pt (kood ' + Core.escapeHtml(bq.rewardCode) + ') — jäta kontakt')
+            : 'Pealkiri & tsitaat — jäta kontakt';
         }
 
         let backLabel = '← Mängule';
@@ -1756,6 +1789,7 @@
         else if (isConnect) backLabel = '← Ühendamismäng';
         else if (isDrinkBar) backLabel = '← Joogibaar';
         else if (isSolitaire) backLabel = '← Solitaire';
+        else if (isBookQuote) backLabel = '← Pealkiri & tsitaat';
 
         captureOpenedAt = Date.now();
         isSubmittingLead = false;
@@ -1870,6 +1904,11 @@
         doneSummary =
           'Sinu Röstikoja Solitaire’i tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
+      } else if (isBookQuote) {
+        const bq = state.bookquoteResult || { score: 0, roundsCompleted: 5, totalRounds: 5, rewardCode: 'RAAMAT10' };
+        doneSummary =
+          'Sinu „Pealkirja &amp; tsitaadi“ tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vooru</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> ' +
+          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else {
         doneSummary =
           'Sinu vastused ja kontakt (<strong>' + displayEmail + '</strong>) on salvestatud. ' +
@@ -1918,7 +1957,8 @@
         (state.gameType === 'drinksort' && state.step === 'play' ? ' pm-gm-panel--drinksort' : '') +
         (state.gameType === 'connect' && state.step === 'play' ? ' pm-gm-panel--connect' : '') +
         (state.gameType === 'drinkbar' && state.step === 'play' ? ' pm-gm-panel--drinkbar' : '') +
-        (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '');
+        (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
+        (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '');
 
       let panel = rootEl.querySelector('[data-gm-panel]');
       if (!panel || animateEntrance) {
@@ -2914,6 +2954,28 @@
           }
         });
         subGameInstance = SolMod.mount(subSlot, solitaireOpts);
+      } else if (subSlot && state.step === 'play' && state.gameType === 'bookquote' && AdModules.BookQuoteGame) {
+        const bookquoteOpts = Object.assign({}, opts.bookquoteOptions || {}, {
+          onScoreChange: function (detail) {
+            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
+            Core.emit(container, 'scorechange', {
+              module: 'game',
+              gameType: 'bookquote',
+              score: detail.score,
+              delta: detail.delta || 0
+            }, opts.onScoreChange);
+          },
+          onComplete: function (result) {
+            state.bookquoteResult = result;
+            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
+          },
+          onContinue: function (result) {
+            state.bookquoteResult = result;
+            state.step = 'capture';
+            render(false);
+          }
+        });
+        subGameInstance = AdModules.BookQuoteGame.mount(subSlot, bookquoteOpts);
       }
 
       const toCaptureBtn = rootEl.querySelector('[data-gm-to-capture]');
@@ -3110,7 +3172,7 @@
     }
 
     function setGameType(gameType) {
-      const valid = gameType === 'quiz' || gameType === 'wheel' || gameType === 'timing' || gameType === 'pump' || gameType === 'catch' || gameType === 'scratch' || gameType === 'twin' || gameType === 'checkers' || gameType === 'memory' || gameType === 'sudoku' || gameType === 'lockmaze' || gameType === 'drinksort' || gameType === 'connect' || gameType === 'drinkbar' || gameType === 'solitaire';
+      const valid = gameType === 'quiz' || gameType === 'wheel' || gameType === 'timing' || gameType === 'pump' || gameType === 'catch' || gameType === 'scratch' || gameType === 'twin' || gameType === 'checkers' || gameType === 'memory' || gameType === 'sudoku' || gameType === 'lockmaze' || gameType === 'drinksort' || gameType === 'connect' || gameType === 'drinkbar' || gameType === 'solitaire' || gameType === 'bookquote';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = gameType;
