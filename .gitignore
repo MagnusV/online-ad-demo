@@ -1,0 +1,22 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Dependencies & Build
+node_modules/
+.vercel/
+dist/
+build/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Logs & Temp
+*.log
+*.tmp
+*.temp

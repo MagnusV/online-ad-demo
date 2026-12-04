@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.CatchGame — Püüa brändimärk (Iseseisev demo)</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="catch-game.css" />
+  <style>
+    body { margin: 0; padding: 24px; background: #0a0a0a; color: #f5f5f5; font-family: system-ui, sans-serif; }
+    .card { max-width: 460px; margin: 0 auto; padding: 18px; border-radius: 12px; background: #140c21; border: 1px solid #3b1d68; }
+    pre { max-width: 460px; margin: 14px auto 0; padding: 12px; background: #141414; border: 1px solid #262626; border-radius: 8px; font-size: 12px; color: #d4d4d4; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="catch-slot"></div>
+  </div>
+  <pre id="out">Mängi voor lõpuni, et näha onComplete tulemust…</pre>
+
+  <script src="../core/core.js"></script>
+  <script src="catch-game.js"></script>
+  <script>
+    const out = document.getElementById('out');
+    AdModules.CatchGame.mount('#catch-slot', {
+      durationSec: 15,
+      onComplete: function (result) {
+        out.textContent = JSON.stringify(result, null, 2);
+      },
+      onContinue: function (result) {
+        out.textContent = 'Edasi vormile:\n' + JSON.stringify(result, null, 2);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+/* =========================================================
+   AdModules.DrinkSortGame — "Joogi sorteerimine / valamine"
+   Nunito Black (900) + sinine (#1d4ed8 / #1e3a8a), 60 fps
+   ========================================================= */
+.ad-mod-gm-panel.pm-gm-panel--drinksort {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.24), transparent 34%),
+    radial-gradient(circle at 84% 82%, rgba(29, 78, 216, 0.2), transparent 36%),
+    linear-gradient(180deg, #e3f1fc 0%, #d4e8f9 100%);
+  color: #1e3a8a;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  border-left: 1px solid rgba(30, 58, 138, 0.18);
+  padding: 0 16px 14px;
+  gap: 8px;
+}
+
+.ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--drinksort {
+  background: linear-gradient(180deg, rgba(227, 241, 252, 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--drinksort::before {
+  content: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__head {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: auto;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__badge,
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__score,
+.ad-mod-gm-panel.pm-gm-panel--drinksort [data-gm-subgame-lb] {
+  display: none !important;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__close,
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__win-test {
+  pointer-events: auto;
+  color: #1e3a8a;
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(30, 58, 138, 0.26);
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__body {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.pm-ds-root,
+.pm-ds-root *,
+.pm-ds-root *::before,
+.pm-ds-root *::after {
+  box-sizing: border-box;
+}
+
+.pm-ds-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex: 1 1 auto;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  color: #1e3a8a;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.pm-ds-hero {
+  position: relative;
+  z-index: 2;
+  width: calc(100% + 32px);
+  margin: 0 -16px 2px;
+  padding: 10px 56px 14px;
+  border-radius: 0 0 50% 50% / 0 0 85% 85%;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff9e6 100%);
+  border-bottom: 2px solid rgba(29, 78, 216, 0.28);
+  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.12);
+  text-align: center;
+}
+
+.pm-ds-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.1;
+  color: #1e3a8a;
+}
+
+.pm-ds-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: rgba(30, 58, 138, 0.78);
+}
+
+.pm-ds-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff2d6;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.14);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-ds-mode-btn,
+.pm-ds-undo-btn {
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(30, 58, 138, 0.24);
+  background: #ffffff;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, color 150ms ease;
+}
+
+.pm-ds-mode-btn.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.pm-ds-undo-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.pm-ds-score {
+  padding-left: 7px;
+  border-left: 1.5px solid rgba(30, 58, 138, 0.2);
+  color: #1e3a8a;
+}
+
+.pm-ds-score strong {
+  color: #1d4ed8;
+}
+
+.pm-ds-time {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(29, 78, 216, 0.12);
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  color: #1e3a8a;
+}
+
+.pm-ds-stage {
+  width: min(100%, 340px);
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 253, 244, 0.94);
+  border: 2.5px solid #1d4ed8;
+  box-shadow: 0 4px 0 rgba(30, 58, 138, 0.32), 0 10px 20px rgba(30, 58, 138, 0.18);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.pm-ds-stage.is-exiting-to-end,
+.pm-ds-footer.is-exiting-to-end {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.95);
+  pointer-events: none;
+}
+
+.pm-ds-bottles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 12px 10px;
+  min-height: 156px;
+  padding-top: 12px;
+}
+
+.pm-ds-bottle-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pm-ds-bottle-btn:hover:not(.is-complete) {
+  transform: translate3d(0, -5px, 0);
+}
+
+.pm-ds-bottle-btn.is-selected {
+  transform: translate3d(0, -12px, 0) scale(1.05);
+}
+
+.pm-ds-bottle-btn.is-pouring-right {
+  transform: translate3d(6px, -16px, 0) rotate(24deg);
+}
+
+.pm-ds-bottle-btn.is-pouring-left {
+  transform: translate3d(-6px, -16px, 0) rotate(-24deg);
+}
+
+.pm-ds-bottle-btn.is-receiving {
+  animation: pm-ds-receive 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pm-ds-bottle-btn.is-invalid {
+  animation: pm-ds-shake 220ms ease;
+}
+
+@keyframes pm-ds-receive {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06, 0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pm-ds-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, 0, 0); }
+  65% { transform: translate3d(4px, 0, 0); }
+}
+
+.pm-ds-neck {
+  width: 24px;
+  height: 10px;
+  border: 2.5px solid #1e3a8a;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: rgba(255, 255, 255, 0.82);
+  position: relative;
+  z-index: 2;
+}
+
+.pm-ds-neck::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  right: -4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #1e3a8a;
+}
+
+.pm-ds-glass {
+  position: relative;
+  width: 44px;
+  height: 118px;
+  padding: 3px;
+  border: 2.5px solid #1e3a8a;
+  border-radius: 10px 10px 18px 18px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 4px 0 0 rgba(255, 255, 255, 0.6),
+    0 3px 0 rgba(30, 58, 138, 0.36),
+    0 5px 6px rgba(30, 58, 138, 0.18);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.pm-ds-bottle-btn.is-selected .pm-ds-glass {
+  border-color: #1d4ed8;
+  box-shadow:
+    inset 4px 0 0 rgba(255, 255, 255, 0.75),
+    0 0 0 3px rgba(56, 189, 248, 0.55),
+    0 9px 0 rgba(30, 58, 138, 0.42),
+    0 12px 8px rgba(30, 58, 138, 0.24);
+}
+
+.pm-ds-bottle-btn.is-target-hint .pm-ds-glass {
+  border-color: #f97316;
+  box-shadow:
+    inset 4px 0 0 rgba(255, 255, 255, 0.75),
+    0 0 0 2.5px rgba(249, 115, 22, 0.45),
+    0 4px 0 rgba(30, 58, 138, 0.36);
+}
+
+.pm-ds-bottle-btn.is-complete .pm-ds-glass {
+  border-color: #f97316;
+  outline: 2.5px solid #f97316;
+  outline-offset: -1px;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.48), 0 3px 0 rgba(30, 58, 138, 0.35);
+}
+
+.pm-ds-complete-badge {
+  position: absolute;
+  top: -10px;
+  right: -2px;
+  z-index: 4;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(30, 58, 138, 0.32);
+}
+
+.pm-ds-layer {
+  position: relative;
+  width: 100%;
+  height: 25px;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(15, 23, 42, 0.14);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.pm-ds-layer:first-child {
+  border-radius: 4px 4px 12px 12px;
+}
+
+.pm-ds-layer.is-fresh {
+  animation: pm-ds-layer-in 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pm-ds-layer-in {
+  0% {
+    transform: translate3d(0, -10px, 0) scaleY(0.55);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+    opacity: 1;
+  }
+}
+
+.pm-ds-layer--mango {
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.pm-ds-layer--berry {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.pm-ds-layer--mint {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+}
+
+.pm-ds-layer--cherry {
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+}
+
+.pm-ds-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pm-ds-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(29, 78, 216, 0.08);
+  font-size: 10px;
+  color: #1e3a8a;
+}
+
+.pm-ds-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.pm-ds-footer {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.pm-ds-cta {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #e59a24;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 4px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.pm-ds-cta:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 9px 0 rgba(0, 0, 0, 0.46), 0 12px 5px rgba(0, 0, 0, 0.24);
+}
+
+.pm-ds-reset {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), 0 4px 4px rgba(0, 0, 0, 0.24);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.pm-ds-reset:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 9px 0 rgba(0, 0, 0, 0.48), 0 12px 5px rgba(0, 0, 0, 0.26);
+}

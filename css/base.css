@@ -1,0 +1,831 @@
+/* ============================================================================
+   Postimees Online — Demoraami ja portfoolio alamlehe väliskesta stiilid (.pm-*)
+   Kõik reklaamimoodulite sisekihid elavad eraldi kaustas modules/<nimi>/*.css
+   (.ad-mod-* nimeruumis), et väliskest ja moodulid ei puutuks omavahel kokku.
+   ============================================================================ */
+
+/* GT Eesti kohalikud veebifondid (kaustast fonts/) */
+@font-face {
+  font-family: "GT Eesti";
+  src: url("../fonts/GTEestiProText-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT Eesti";
+  src: url("../fonts/GTEestiProText-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT Eesti";
+  src: url("../fonts/GTEestiProText-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT Eesti";
+  src: url("../fonts/GTEestiProText-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT Eesti";
+  src: url("../fonts/GTEestiProDisplay-UltraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Iseseisva eelvaate (index.html) lehestiilid — ei mõjuta portfoolio põhilehte */
+body.pm-standalone {
+  margin: 0;
+  background: #0a0a0a;
+  color: #f5f5f5;
+  font-family: "GT Eesti", "GT Eesti Display", "GT Eesti Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 300;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.pm-standalone .pm-page {
+  padding: 24px 16px 48px;
+}
+
+/* Skoopitud must-valge demoraam ja case study plokk */
+.pm-demo,
+.pm-case-study {
+  --pm-font: "GT Eesti", "GT Eesti Display", "GT Eesti Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --pm-bg: #0a0a0a;
+  --pm-surface: #121212;
+  --pm-surface-elevated: #191919;
+  --pm-text: #f5f5f5;
+  --pm-text-muted: #9a9a9a;
+  --pm-border: #2a2a2a;
+  --pm-accent: #ffffff;
+  --pm-accent-text: #0a0a0a;
+  --pm-radius: 10px;
+  --pm-gap: 12px;
+  --pm-ease-move: cubic-bezier(0.7, 0, 0.2, 1);
+  --pm-ease-ui: cubic-bezier(0.55, 0, 0.2, 1);
+  --pm-duration: 650ms;
+
+  font-family: var(--pm-font);
+  font-weight: 300;
+  color: var(--pm-text);
+  line-height: 1.5;
+}
+
+.pm-demo,
+.pm-demo *,
+.pm-demo *::before,
+.pm-demo *::after,
+.pm-case-study,
+.pm-case-study *,
+.pm-case-study *::before,
+.pm-case-study *::after {
+  box-sizing: border-box;
+}
+
+.pm-demo {
+  max-width: 1360px;
+  margin: 0 auto;
+  background: var(--pm-surface);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.pm-demo__header {
+  margin-bottom: 16px;
+}
+
+.pm-demo__title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.pm-demo__subtitle {
+  margin: 0;
+  color: var(--pm-text-muted);
+  font-size: 14px;
+}
+
+.pm-demo__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--pm-gap);
+}
+
+.pm-demo__controls button {
+  padding: 8px 14px;
+  border: 1px solid var(--pm-border);
+  background: var(--pm-surface-elevated);
+  color: var(--pm-text);
+  border-radius: 8px;
+  font-family: var(--pm-font);
+  font-size: 14px;
+  font-weight: 300;
+  cursor: pointer;
+  transition: background-color 180ms var(--pm-ease-ui),
+              color 180ms var(--pm-ease-ui),
+              border-color 180ms var(--pm-ease-ui);
+}
+
+.pm-demo__controls button:hover {
+  border-color: #525252;
+  background: #242424;
+}
+
+.pm-demo__controls button.is-active {
+  background: var(--pm-accent);
+  color: var(--pm-accent-text);
+  border-color: var(--pm-accent);
+  font-weight: 500;
+}
+
+/* 100% Overlay + bänneriformaatide eelvaateriba */
+.pm-demo__preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--pm-gap);
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--pm-surface-elevated);
+  border: 1px solid var(--pm-border);
+}
+
+.pm-demo__preview-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pm-text-muted);
+  margin-right: 2px;
+}
+
+.pm-demo__preview-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--pm-border);
+  margin: 0 4px;
+}
+
+.pm-demo__preview-bar button {
+  padding: 5px 11px;
+  border: 1px solid #303030;
+  background: #101010;
+  color: var(--pm-text);
+  border-radius: 7px;
+  font-family: var(--pm-font);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--pm-ease-ui),
+              color 160ms var(--pm-ease-ui),
+              border-color 160ms var(--pm-ease-ui);
+}
+
+.pm-demo__preview-bar button:hover {
+  border-color: #606060;
+  background: #222222;
+}
+
+.pm-demo__preview-bar button.is-active {
+  background: #ffffff;
+  color: #0a0a0a;
+  border-color: #ffffff;
+  font-weight: 700;
+}
+
+.pm-demo__preview-bar .pm-demo__overlay-btn {
+  border-color: rgba(67, 189, 238, 0.55);
+  color: #7dd3fc;
+}
+
+.pm-demo__preview-bar .pm-demo__overlay-btn.is-active {
+  background: #43bdee;
+  color: #0f172a;
+  border-color: #43bdee;
+}
+
+body.pm-full-overlay-open {
+  overflow: hidden;
+}
+
+/* Tööala: kompaktne must-valge vasakpoolne juhtpaneel + 16:9 lava */
+.pm-demo__workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pm-demo__side-dock {
+  flex: 0 0 162px;
+  width: 162px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+  background: var(--pm-surface-elevated);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+}
+
+.pm-demo__side-dock[hidden] {
+  display: none;
+}
+
+.pm-side-dock__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pm-side-dock__label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pm-text-muted);
+  padding-left: 2px;
+}
+
+.pm-demo__side-dock button {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: 1px solid #2e2e2e;
+  background: #101010;
+  color: var(--pm-text);
+  border-radius: 6px;
+  font-family: var(--pm-font);
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 160ms var(--pm-ease-ui),
+              color 160ms var(--pm-ease-ui),
+              border-color 160ms var(--pm-ease-ui);
+}
+
+.pm-demo__side-dock button:hover {
+  background: #222222;
+  border-color: #555555;
+}
+
+.pm-demo__side-dock button.is-active {
+  background: #ffffff;
+  color: #0a0a0a;
+  border-color: #ffffff;
+  font-weight: 700;
+}
+
+.pm-demo__side-dock button[data-dock-zero] {
+  text-align: center;
+  background: #141414;
+  border-color: #404040;
+  color: #e5e5e5;
+  font-weight: 600;
+}
+
+.pm-demo__side-dock button[data-dock-zero]:hover {
+  background: #262626;
+  border-color: #737373;
+  color: #ffffff;
+}
+
+.pm-demo__side-dock button[data-dock-zero].is-active {
+  background: #ffffff;
+  color: #0a0a0a;
+  border-color: #ffffff;
+}
+
+/* Must-valge loosiratta tõenäosuste ja päevapiirangu seadete plokk */
+.pm-side-dock__details {
+  border-top: 1px solid #2a2a2a;
+  padding-top: 6px;
+}
+
+.pm-side-dock__summary {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #d4d4d4;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  padding: 2px 0;
+}
+
+.pm-side-dock__summary::-webkit-details-marker {
+  display: none;
+}
+
+.pm-side-dock__summary:hover {
+  color: #ffffff;
+}
+
+.pm-wheel-prob {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.pm-wheel-prob__row {
+  display: grid;
+  grid-template-columns: 1fr 40px 28px;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #d4d4d4;
+}
+
+.pm-wheel-prob__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-wheel-prob__input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid #333333;
+  border-radius: 4px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-family: var(--pm-font);
+  font-size: 10px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pm-wheel-prob__pct {
+  text-align: right;
+  color: #9a9a9a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-wheel-prob__actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.pm-wheel-prob__actions button {
+  font-size: 10px;
+  padding: 4px 5px;
+  text-align: center;
+}
+
+.pm-wheel-limit__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid #262626;
+  font-size: 10px;
+  color: #d4d4d4;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .pm-demo__workspace {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pm-demo__side-dock {
+    flex: none;
+    width: 100%;
+    padding: 8px;
+  }
+
+  .pm-side-dock__group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pm-side-dock__label {
+    width: 100%;
+  }
+
+  .pm-demo__side-dock button {
+    width: auto;
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 12px;
+    text-align: center;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 640px) {
+  .pm-standalone {
+    padding: 10px 8px 24px;
+    overflow-x: hidden;
+  }
+
+  .pm-page {
+    overflow-x: hidden;
+  }
+
+  .pm-demo {
+    padding: 12px 10px;
+  }
+
+  .pm-demo__header {
+    margin-bottom: 10px;
+  }
+
+  .pm-demo__title {
+    font-size: 18px;
+  }
+
+  .pm-demo__subtitle {
+    font-size: 12.5px;
+  }
+
+  .pm-demo__controls {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+
+  .pm-demo__controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pm-demo__controls button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .pm-demo__side-dock button {
+    min-height: 44px;
+    font-size: 12.5px;
+  }
+
+  .pm-demo__video-bar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .pm-demo__field {
+    flex: 1 1 100%;
+    font-size: 12px;
+  }
+
+  /* 16px input väldib iOS Safari automaatset suumimist fookusel */
+  .pm-demo__video-url {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .pm-demo__load-video {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 44px;
+    font-size: 13px;
+    touch-action: manipulation;
+  }
+
+  .pm-demo__info {
+    padding: 12px;
+  }
+
+  .pm-case-study__grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+/* 16:9 videolava (säilitab proportsiooni moonutusteta) + bänneriformaadid + 100% Overlay */
+.pm-demo__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #050505;
+  border-radius: var(--pm-radius);
+  border: 1px solid var(--pm-border);
+  transition: width 220ms var(--pm-ease-ui), aspect-ratio 220ms var(--pm-ease-ui);
+}
+
+.pm-demo__stage[data-format="1:1"]:not(.is-full-overlay) {
+  flex: 0 1 560px;
+  width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+
+.pm-demo__stage[data-format="3:4"]:not(.is-full-overlay) {
+  flex: 0 1 450px;
+  width: min(100%, 450px);
+  aspect-ratio: 3 / 4;
+  margin-inline: auto;
+}
+
+.pm-demo__stage[data-format="portrait"]:not(.is-full-overlay) {
+  flex: 0 1 360px;
+  width: min(100%, 360px);
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+
+.pm-demo__stage[data-format="4:3"]:not(.is-full-overlay) {
+  flex: 0 1 740px;
+  width: min(100%, 740px);
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+}
+
+.pm-demo__stage[data-format]:not([data-format="auto"]) .ad-mod-gm-panel,
+.pm-demo__stage[data-format]:not([data-format="auto"]) .ad-re3d-panel {
+  width: 100%;
+  border-left: 0;
+}
+
+.pm-demo__stage.is-full-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.pm-demo__stage.is-full-overlay .ad-mod-gm-panel,
+.pm-demo__stage.is-full-overlay .ad-re3d-panel {
+  width: 100%;
+  border-left: 0;
+}
+
+.pm-demo__exit-overlay {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 30;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.84);
+  color: #ffffff;
+  font-family: var(--pm-font);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+
+.pm-demo__exit-overlay:hover {
+  background: #0f172a;
+  border-color: #ffffff;
+}
+
+.pm-demo__exit-overlay[hidden] {
+  display: none;
+}
+
+.pm-demo__video-wrap {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  transition: width var(--pm-duration) var(--pm-ease-move),
+              top var(--pm-duration) var(--pm-ease-move),
+              left var(--pm-duration) var(--pm-ease-move),
+              border-radius 440ms var(--pm-ease-move),
+              box-shadow 440ms var(--pm-ease-move);
+}
+
+.pm-demo__video {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050505;
+  display: block;
+  transition: opacity 220ms var(--pm-ease-ui);
+}
+
+/* Asendusmeedia / fallback seisund ilma konsoolivigadeta */
+.pm-demo__video-wrap.is-fallback .pm-demo__video {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pm-demo__video-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  color: var(--pm-text);
+  background: radial-gradient(circle at center, #1c1c1c 0%, #080808 100%);
+  pointer-events: none;
+}
+
+.pm-demo__video-placeholder small {
+  color: var(--pm-text-muted);
+}
+
+.pm-demo__badge {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--pm-border);
+  color: var(--pm-text-muted);
+}
+
+.pm-demo__layer {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pm-demo__layer > * {
+  pointer-events: auto;
+}
+
+/* Squeezeback-režiimis jääb taustakiht kokkusurutud video alla */
+.pm-demo__stage[data-active-mode="squeezeback"] .pm-demo__layer--squeezeback {
+  z-index: 1;
+}
+
+.pm-demo__video-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-top: var(--pm-gap);
+  padding: 12px;
+  background: var(--pm-surface-elevated);
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+}
+
+.pm-demo__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 280px;
+  font-size: 13px;
+  color: var(--pm-text-muted);
+}
+
+.pm-demo__video-url {
+  padding: 8px 10px;
+  border: 1px solid var(--pm-border);
+  border-radius: 6px;
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font-family: var(--pm-font);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+.pm-demo__video-url:focus {
+  outline: none;
+  border-color: #737373;
+}
+
+.pm-demo__load-video {
+  padding: 8px 14px;
+  border: 1px solid var(--pm-border);
+  border-radius: 6px;
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font-family: var(--pm-font);
+  font-size: 14px;
+  font-weight: 300;
+  cursor: pointer;
+  transition: background-color 160ms var(--pm-ease-ui),
+              border-color 160ms var(--pm-ease-ui);
+}
+
+.pm-demo__load-video:hover {
+  border-color: #525252;
+  background: #242424;
+}
+
+.pm-demo__info {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--pm-surface-elevated);
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+}
+
+.pm-demo__info-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.pm-demo__info-desc {
+  margin: 0;
+  color: var(--pm-text-muted);
+  font-size: 14px;
+}
+
+/* Portfoolio Case Study plokk — must-valge */
+.pm-case-study {
+  max-width: 1360px;
+  margin: 20px auto 0;
+}
+
+.pm-case-study__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.pm-case-study__card {
+  padding: 18px 20px;
+  background: var(--pm-surface);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+}
+
+.pm-case-study__card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.pm-case-study__card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--pm-text-muted);
+}
+
+/* Klaviatuurifookus (WCAG ligipääsetavus) */
+.pm-demo button:focus-visible,
+.pm-demo input:focus-visible,
+.pm-demo summary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Vähendatud liikumise eelistus */
+@media (prefers-reduced-motion: reduce) {
+  .pm-demo__video-wrap {
+    transition-duration: 0.01ms !important;
+  }
+}

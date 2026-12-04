@@ -1,0 +1,156 @@
+/* =========================================================
+   AdModules.Game — Kergesti ülekujundatav UI-raamistik (Theme Tokens)
+   Autor saab kogu mängukihi hiljem ümber disainida, muutes ainult
+   allolevaid CSS-muutujaid (:root / .ad-mod-gm-panel).
+   ========================================================= */
+.ad-mod-gm-panel {
+  /* Tüpograafia ja värvitokenid */
+  --pm-ui-font: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  --pm-ui-font-weight: 900;
+  --pm-ui-primary: #1d4ed8;
+  --pm-ui-primary-dark: #1e3a8a;
+  --pm-ui-accent: #f97316;
+  --pm-ui-accent-cta: #e59a24;
+  --pm-ui-surface: rgba(255, 253, 244, 0.94);
+  --pm-ui-surface-muted: rgba(255, 255, 255, 0.86);
+  --pm-ui-border: rgba(30, 58, 138, 0.24);
+  --pm-ui-text: #1e3a8a;
+  --pm-ui-overlay-alpha: 0.5;
+
+  /* Kujundus- ja ruumitokenid */
+  --pm-ui-radius-sm: 8px;
+  --pm-ui-radius-md: 12px;
+  --pm-ui-radius-lg: 16px;
+  --pm-ui-radius-pill: 999px;
+
+  /* Varjud ja liikumiskõverad (GPU-sõbralikud, võbeluseta) */
+  --pm-ui-shadow: 0 3px 0 rgba(30, 58, 138, 0.34), 0 4px 5px rgba(30, 58, 138, 0.18);
+  --pm-ui-shadow-hover: 0 9px 0 rgba(30, 58, 138, 0.42), 0 12px 6px rgba(30, 58, 138, 0.22);
+  --pm-ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pm-ui-dur-fast: 160ms;
+  --pm-ui-dur-mid: 240ms;
+  --pm-ui-dur-flip: 300ms;
+}
+
+.ad-mod-gm-panel > .ad-mod-gm__head {
+  z-index: 10;
+}
+
+/* Tasakaalustatud vertikaalne hingamisruum kogu mängualale (desktop + mobiil) */
+.ad-mod-gm-panel .ad-mod-gm__body {
+  padding-top: 10px;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--memo .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--sudoku .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--connect .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--drinkbar .ad-mod-gm__body {
+  padding-top: 0;
+}
+
+.pm-memo-root > :nth-child(2),
+.pm-sdk-root > :nth-child(2),
+.pm-lmz-root > :nth-child(2),
+.pm-ds-root > :nth-child(2),
+.pm-cn-root > :nth-child(2),
+.pm-db-root > :nth-child(2) {
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .ad-mod-gm-panel .ad-mod-gm__body {
+    padding-top: 8px;
+  }
+
+  .pm-memo-root > :nth-child(2),
+  .pm-sdk-root > :nth-child(2),
+  .pm-lmz-root > :nth-child(2),
+  .pm-ds-root > :nth-child(2),
+  .pm-cn-root > :nth-child(2),
+  .pm-db-root > :nth-child(2) {
+    margin-top: 7px;
+  }
+}
+
+/* Neutraalsed / modulaarsed UI-abiklassid kiireks üledisainimiseks */
+.pm-ui-card {
+  background: var(--pm-ui-surface);
+  border: 2px solid var(--pm-ui-primary);
+  border-radius: var(--pm-ui-radius-lg);
+  box-shadow: var(--pm-ui-shadow);
+  color: var(--pm-ui-text);
+  font-family: var(--pm-ui-font);
+  font-weight: var(--pm-ui-font-weight);
+}
+
+.pm-ui-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--pm-ui-radius-pill);
+  background: var(--pm-ui-surface-muted);
+  border: 1.5px solid var(--pm-ui-border);
+  color: var(--pm-ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--pm-ui-radius-md);
+  font-family: var(--pm-ui-font);
+  font-weight: var(--pm-ui-font-weight);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: var(--pm-ui-shadow);
+  will-change: transform, box-shadow;
+  transition: transform var(--pm-ui-dur-fast) var(--pm-ui-ease),
+              box-shadow var(--pm-ui-dur-fast) var(--pm-ui-ease),
+              opacity var(--pm-ui-dur-fast) ease;
+}
+
+.pm-ui-btn:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: var(--pm-ui-shadow-hover);
+}
+
+.pm-ui-btn--primary {
+  background: var(--pm-ui-accent-cta);
+  color: #ffffff;
+}
+
+.pm-ui-btn--secondary {
+  background: var(--pm-ui-primary-dark);
+  color: #ffffff;
+}
+
+/* Tempokas skooripulss (transform + opacity, võbeluseta) */
+.pm-ui-score-pop {
+  animation: pm-ui-score-pop 240ms var(--pm-ui-ease);
+}
+
+@keyframes pm-ui-score-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+/* Ligipääsetav klaviatuurifookus kõigil mängukihi nuppudel ja väljadel */
+.ad-mod-gm-panel :is(button, input, select, textarea, a):focus-visible {
+  outline: 2.5px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-ui-score-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

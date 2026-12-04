@@ -1,0 +1,209 @@
+/* ============================================================================
+   AdModules Timeline — must-valge SVG joone-ring + scrubbitav 0..N s ajatelg
+   ============================================================================ */
+
+.ad-mod-tl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #f5f5f5;
+}
+
+.ad-mod-tl__timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px 4px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.ad-mod-tl__ring {
+  width: 42px;
+  height: 42px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.ad-mod-tl__ring-track {
+  fill: none;
+  stroke: #2e2e2e;
+  stroke-width: 2.5;
+}
+
+.ad-mod-tl__ring-progress {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.ad-mod-tl__sec {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.ad-mod-tl__sub {
+  font-size: 9px;
+  color: #9a9a9a;
+  line-height: 1.1;
+}
+
+.ad-mod-tl__bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.ad-mod-tl__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+}
+
+.ad-mod-tl__val {
+  font-variant-numeric: tabular-nums;
+  color: #e5e5e5;
+}
+
+.ad-mod-tl__track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 7px 0 2px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.ad-mod-tl__track:hover {
+  cursor: pointer;
+}
+
+.ad-mod-tl__rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #2e2e2e;
+  overflow: visible;
+}
+
+.ad-mod-tl__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.ad-mod-tl__thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #0a0a0a;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  cursor: pointer;
+  transition: transform 120ms var(--ad-ease-ui, cubic-bezier(0.55, 0, 0.2, 1));
+}
+
+.ad-mod-tl__thumb:hover,
+.ad-mod-tl__track:hover .ad-mod-tl__thumb {
+  cursor: pointer;
+}
+
+.ad-mod-tl__track:hover .ad-mod-tl__thumb,
+.ad-mod-tl__track.is-scrubbing .ad-mod-tl__thumb {
+  transform: translate(-50%, -50%) scale(1.18);
+}
+
+.ad-mod-tl__ticks {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  height: 7px;
+  margin-top: 6px;
+  pointer-events: none;
+}
+
+.ad-mod-tl__tick {
+  flex: 0 0 1px;
+  width: 1px;
+  border-radius: 1px;
+}
+
+.ad-mod-tl__tick--major {
+  height: 7px;
+  background: #737373;
+}
+
+.ad-mod-tl__tick--minor {
+  height: 3px;
+  background: #404040;
+}
+
+/* Mobiilis ja kitsal ekraanil kompaktne horisontaalne paigutus + 44px puuteala */
+@media (max-width: 860px) {
+  .ad-mod-tl {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #2a2a2a;
+  }
+
+  .ad-mod-tl__timer {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 8px;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .ad-mod-tl__ring {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ad-mod-tl__bar {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .ad-mod-tl__track {
+    min-height: 44px;
+    justify-content: center;
+    padding: 14px 0 8px;
+  }
+
+  .ad-mod-tl__rail {
+    height: 6px;
+  }
+
+  .ad-mod-tl__thumb {
+    width: 18px;
+    height: 18px;
+  }
+}

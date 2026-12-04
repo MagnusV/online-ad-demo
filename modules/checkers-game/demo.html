@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.CheckersGame — 3D Kabe demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="checkers-game.css" />
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0a0a; font-family: system-ui, sans-serif; color: #fff; padding: 24px; }
+    #slot { width: min(440px, 100%); }
+  </style>
+</head>
+<body>
+  <div id="slot"></div>
+  <script src="../core/core.js"></script>
+  <script src="checkers-game.js"></script>
+  <script>
+    AdModules.CheckersGame.mount('#slot', {
+      boardSize: 6,
+      opponent: 'ai',
+      onComplete: function (res) { console.log('3D Kabe lõppes:', res); }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.Game — Iseseisev demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="../catch-game/catch-game.css" />
+  <link rel="stylesheet" href="../scratch-game/scratch-game.css" />
+  <link rel="stylesheet" href="game.css" />
+  <style>
+    body { margin: 0; padding: 24px; background: #0a0a0a; color: #f5f5f5; font-family: system-ui, sans-serif; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .bar button { padding: 6px 10px; border: 1px solid #333; background: #141414; color: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .stage { position: relative; max-width: 960px; aspect-ratio: 16 / 9; background: #08070f; border: 1px solid #262626; border-radius: 10px; overflow: hidden; }
+    .video-wrap { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 16 / 9; z-index: 2; background: radial-gradient(circle at 50% 40%, #1d2635, #090b10); display: grid; place-items: center; color: #94a3b8; font-size: 14px; transition: width 650ms cubic-bezier(0.7,0,0.2,1), top 650ms cubic-bezier(0.7,0,0.2,1), left 650ms cubic-bezier(0.7,0,0.2,1), border-radius 650ms cubic-bezier(0.7,0,0.2,1); }
+    #ad-slot { position: absolute; inset: 0; z-index: 3; }
+    pre { max-width: 960px; margin-top: 12px; padding: 12px; background: #141414; border: 1px solid #262626; border-radius: 8px; font-size: 12px; color: #d4d4d4; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button data-type="quiz">Valikumäng</button>
+    <button data-type="wheel">3D Loosiratas</button>
+    <button data-type="timing">Peatu õigel hetkel</button>
+    <button data-type="pump">Kasva, aga ära plahvata</button>
+    <button data-type="catch">Püüa brändimärk</button>
+    <button data-type="scratch">Kraabi ja ava</button>
+    <button data-var="squeeze">Squeeze 50/50</button>
+    <button data-var="overlay">Overlay 50/50</button>
+    <button id="exit">Sulge</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="video-wrap" id="video-wrap">16:9 videokiht (kohatäide)</div>
+    <div id="ad-slot"></div>
+  </div>
+  <pre id="log">onSubmit(payload) väljund ilmub siia pärast vormi esitamist…</pre>
+
+  <script src="../core/core.js"></script>
+  <script src="../catch-game/catch-game.js"></script>
+  <script src="../scratch-game/scratch-game.js"></script>
+  <script src="game.js"></script>
+  <script>
+    const logEl = document.getElementById('log');
+    const game = AdModules.Game.mount('#ad-slot', {
+      stageElement: '#stage',
+      videoWrapElement: '#video-wrap',
+      gameType: 'timing',
+      variant: 'squeeze',
+      onSubmit: function (payload) {
+        logEl.textContent = JSON.stringify(payload, null, 2);
+      }
+    });
+    document.querySelectorAll('[data-type]').forEach(function (b) {
+      b.addEventListener('click', function () { game.setGameType(b.dataset.type); });
+    });
+    document.querySelectorAll('[data-var]').forEach(function (b) {
+      b.addEventListener('click', function () { game.setVariant(b.dataset.var); });
+    });
+    document.getElementById('exit').addEventListener('click', function () { game.exit(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+/* ============================================================================
+   AdModules Core — ühised CSS muutujad ja sümmeetrilised liikumis-keyframe'id
+   Kõik reeglid on piiratud .ad-mod-* nimeruumiga (ei mõjuta põhilehte).
+   ============================================================================ */
+
+.ad-mod-root,
+.ad-mod-root *,
+.ad-mod-root *::before,
+.ad-mod-root *::after {
+  box-sizing: border-box;
+}
+
+.ad-mod-root {
+  --ad-font: "GT Eesti", "GT Eesti Display", "GT Eesti Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ad-ease-move: cubic-bezier(0.7, 0, 0.2, 1);
+  --ad-ease-ui: cubic-bezier(0.55, 0, 0.2, 1);
+  --ad-duration: 650ms;
+
+  --ad-brand: #38bdf8;
+  --ad-brand-strong: #0ea5e9;
+  --ad-sb-accent: #f59e0b;
+  --ad-sb-accent-strong: #d97706;
+  --ad-pb-accent: #f43f5e;
+  --ad-pb-accent-strong: #e11d48;
+  --ad-tb-accent: #10b981;
+  --ad-tb-accent-strong: #059669;
+  --ad-gm-accent: #a855f7;
+  --ad-gm-accent-strong: #7e22ce;
+  --ad-sh-accent: #2dd4bf;
+  --ad-sh-accent-strong: #0d9488;
+
+  font-family: var(--ad-font);
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.ad-mod-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ad-mod-layer > * {
+  pointer-events: auto;
+}
+
+/* Sümmeetrilised serva alt libisemise keyframe'id (täisläbipaistmatud, ilma opacity-trikita) */
+@keyframes adModInBottom {
+  from { transform: translate3d(0, 100%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModOutBottom {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 100%, 0); }
+}
+
+@keyframes adModInTop {
+  from { transform: translate3d(0, -100%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModOutTop {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -100%, 0); }
+}
+
+@keyframes adModInRight {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModOutRight {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+@keyframes adModInLeft {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModOutLeft {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
+}
+
+@keyframes adModPbInBottom {
+  from { transform: translate3d(0, calc(100% + 48px), 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModPbOutBottom {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(100% + 48px), 0); }
+}
+
+@keyframes adModPbInTop {
+  from { transform: translate3d(0, calc(-100% - 48px), 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes adModPbOutTop {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(-100% - 48px), 0); }
+}
+
+.ad-mod-media-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.ad-mod-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.ad-mod-media-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.ad-mod-media-img[hidden],
+.ad-mod-media-fallback[hidden] {
+  display: none;
+}
+
+/* ============================================================================
+   Animeeritud rulluvad numbrid (Odometer / Digit Scroll) — 60 fps GPU transform
+   ============================================================================ */
+
+.ad-roll {
+  display: inline;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-roll__digit {
+  position: relative;
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: -0.18em;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.ad-roll__strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate3d(0, 0%, 0);
+  transition: transform var(--ad-roll-dur, 440ms) cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ad-roll--fast .ad-roll__strip {
+  transition-duration: var(--ad-roll-dur, 110ms);
+}
+
+.ad-roll__strip > span {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-roll__strip {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.ad-mod-root button:focus-visible,
+.ad-mod-root input:focus-visible,
+.ad-mod-root [tabindex="0"]:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-mod-root *,
+  .ad-mod-root *::before,
+  .ad-mod-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

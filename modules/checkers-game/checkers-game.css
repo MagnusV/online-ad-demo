@@ -1,0 +1,623 @@
+/* ============================================================================
+   AdModules.CheckersGame — "3D Kabe: Suhkruvaba jogurtitops vs. Suhkrutükk"
+   Nunito Black (900) + sinine (#1d4ed8 / #1e3a8a), võbeluseta 60 fps 3D + drag
+   ============================================================================ */
+
+@keyframes adChkTargetPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes adChkDropIn {
+  0% {
+    transform: translate3d(0, -120%, 70px) rotateX(-24deg) scale(0.88);
+    opacity: 0;
+  }
+  78% {
+    transform: translate3d(0, -8%, 4px) rotateX(-24deg) scale(1.04, 0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes adChkShadowDrop {
+  0% { transform: translate3d(-50%, 0, 1px) scale(0.35); opacity: 0; }
+  100% { transform: translate3d(-50%, 0, 1px) scale(1); opacity: 1; }
+}
+
+@keyframes adChkFallSideways {
+  0% {
+    transform: translate3d(0, -12%, 7px) rotateX(-24deg) rotateZ(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(24%, 14%, 2px) rotateX(-10deg) rotateZ(84deg) scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+@keyframes adChkBannerIn {
+  0% { transform: translate3d(0, 6px, 0) scale(0.97); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes adChkMoveArc {
+  0% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); }
+  22% { transform: translate3d(0, -28%, 22px) rotateX(-20deg) rotateZ(calc(var(--chk-tilt-dir, 1) * 7deg)) scale(1.08); }
+  74% { transform: translate3d(0, -24%, 18px) rotateX(-21deg) rotateZ(calc(var(--chk-tilt-dir, 1) * 4deg)) scale(1.06); }
+  90% { transform: translate3d(0, -10%, 5px) rotateX(-24deg) scale(1.03, 0.96); }
+  100% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); }
+}
+
+@keyframes adChkCaptureArc {
+  0% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); }
+  20% { transform: translate3d(0, -38%, 34px) rotateX(-14deg) rotateZ(calc(var(--chk-tilt-dir, 1) * 14deg)) scale(1.14); }
+  62% { transform: translate3d(0, -44%, 40px) rotateX(-12deg) rotateZ(calc(var(--chk-tilt-dir, 1) * 10deg)) scale(1.16); }
+  88% { transform: translate3d(0, -9%, 4px) rotateX(-24deg) scale(1.05, 0.94); }
+  100% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); }
+}
+
+@keyframes adChkMoveShadow {
+  0%, 100% { transform: translate3d(-50%, 0, 1px) scale(1); opacity: 1; }
+  45% { transform: translate3d(-50%, 8px, 1px) scale(1.26); opacity: 0.4; }
+}
+
+@keyframes adChkCaptureDissolve {
+  0% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); opacity: 1; filter: brightness(1.35); }
+  35% { transform: translate3d(0, -24%, 18px) rotateX(-18deg) rotateZ(12deg) scale(1.12); opacity: 0.85; filter: brightness(1.5); }
+  100% { transform: translate3d(0, -34%, 24px) rotateX(-12deg) rotateZ(28deg) scale(0.2); opacity: 0; }
+}
+
+@keyframes adChkCrownGlow {
+  0% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.7)); }
+  45% { transform: translate3d(0, -26%, 22px) rotateX(-20deg) scale(1.16); filter: drop-shadow(0 0 18px rgba(250, 204, 21, 1)); }
+  100% { transform: translate3d(0, -12%, 7px) rotateX(-24deg) scale(1); filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)); }
+}
+
+.ad-chk-root,
+.ad-chk-root *,
+.ad-chk-root *::before,
+.ad-chk-root *::after {
+  box-sizing: border-box;
+}
+
+.ad-chk-root {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  color: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.ad-chk__top {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ad-chk__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ad-chk__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ad-chk__pill-btn {
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1.5px solid rgba(147, 197, 253, 0.35);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.ad-chk__pill-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.ad-chk__pill-btn.is-active {
+  background: #1d4ed8;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.ad-chk__hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1.5px solid rgba(56, 189, 248, 0.38);
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-chk__hud-counts {
+  color: #e0f2fe;
+}
+
+.ad-chk__hud-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ad-chk__hud-score {
+  color: #fde047;
+}
+
+.ad-chk__hud-time {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(29, 78, 216, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #e0f2fe;
+  font-size: 10.5px;
+}
+
+/* Ruumiline 3D-vaade */
+.ad-chk__stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px 16px;
+  perspective: 820px;
+  perspective-origin: 50% 36%;
+}
+
+.ad-chk__confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 25;
+}
+
+.ad-chk__confetti-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 2px;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ad-chk__board-3d {
+  position: relative;
+  width: min(100%, 284px);
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  padding: 5px;
+  background: linear-gradient(155deg, #1e3a8a 0%, #0f172a 100%);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  transform-style: preserve-3d;
+  transform: rotateX(24deg);
+  touch-action: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 5px 0 #172554,
+    0 10px 0 #090d16,
+    0 20px 28px rgba(0, 0, 0, 0.72);
+}
+
+.ad-chk__grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  border-radius: 7px;
+  overflow: visible;
+  border: 1px solid rgba(15, 23, 42, 0.65);
+}
+
+.ad-chk__cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ad-chk__cell--light {
+  background: linear-gradient(150deg, #eff6ff 0%, #dbeafe 100%);
+}
+
+.ad-chk__cell--dark {
+  background: linear-gradient(150deg, #1e3a8a 0%, #172554 100%);
+}
+
+.ad-chk__cell.is-origin {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.45) 0%, #1e3a8a 82%);
+  box-shadow: inset 0 0 0 2.5px #38bdf8;
+}
+
+/* Viimase käigu visuaalne jälg (lähteruut -> maandumisruut) */
+.ad-chk__cell.is-last-from {
+  box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.72);
+  background: linear-gradient(150deg, rgba(56, 189, 248, 0.24) 0%, #172554 100%);
+}
+
+.ad-chk__cell.is-last-to {
+  box-shadow: inset 0 0 0 2.5px rgba(251, 191, 36, 0.85);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.3) 0%, #1e3a8a 86%);
+}
+
+.ad-chk__cell.is-target {
+  cursor: pointer;
+  z-index: 3;
+  background: radial-gradient(circle at 50% 50%, rgba(34, 197, 94, 0.48) 0%, rgba(21, 128, 61, 0.78) 100%);
+  box-shadow: inset 0 0 0 2.5px #4ade80, 0 0 12px rgba(74, 222, 128, 0.45);
+}
+
+.ad-chk__cell.is-target::after {
+  content: "";
+  width: 50%;
+  height: 50%;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.32);
+  border: 2.5px solid #86efac;
+  animation: adChkTargetPulse 900ms ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ad-chk__cell.is-capture-target {
+  background: radial-gradient(circle at 50% 50%, rgba(249, 115, 22, 0.58) 0%, rgba(194, 65, 12, 0.84) 100%);
+  box-shadow: inset 0 0 0 3px #fbbf24, 0 0 15px rgba(251, 191, 36, 0.6);
+}
+
+.ad-chk__cell.is-capture-target::after {
+  width: 58%;
+  height: 58%;
+  background: rgba(251, 191, 36, 0.3);
+  border-color: #fef08a;
+}
+
+.ad-chk__cell.is-drop-hover {
+  box-shadow: inset 0 0 0 3.5px #ffffff, 0 0 18px rgba(255, 255, 255, 0.85);
+}
+
+/* Nuppude kiht: välimine hitbox püsib stabiilsena (ei virvenda hoveril ega tõstmisel!) */
+.ad-chk__pieces-layer {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.ad-chk__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  cursor: default;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  touch-action: none;
+}
+
+.ad-chk__piece.is-capturing {
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ad-chk__piece.is-selectable,
+.ad-chk__piece.is-selected,
+.ad-chk__piece.is-own-turn {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.ad-chk__piece.is-selected {
+  z-index: 12;
+}
+
+.ad-chk__piece.is-moving {
+  z-index: 14;
+}
+
+.ad-chk__piece.is-dragging {
+  z-index: 22;
+  cursor: grabbing;
+  pointer-events: none;
+  transition: none !important;
+}
+
+.ad-chk__piece-shadow {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 64%;
+  height: 24%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 75%);
+  transform: translate3d(-50%, 0, 1px) scale(1);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  pointer-events: none;
+}
+
+.ad-chk__piece-visual {
+  position: relative;
+  width: 92%;
+  height: 92%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center bottom;
+  transform: translate3d(0, -12%, 7px) rotateX(-24deg);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+
+/* Hover ainult mitte-valitud ja mitte-lohiseval nupul: välimine hitbox ei liigu -> 0 virvendust */
+.ad-chk__piece.is-selectable:not(.is-selected):not(.is-dragging):not(.is-moving):hover .ad-chk__piece-visual {
+  transform: translate3d(0, -18%, 14px) rotateX(-24deg) scale(1.06);
+}
+
+/* Valitud või haaratud nupp: puhas ja stabiilne tõste ilma konkureerivate animatsioonideta */
+.ad-chk__piece.is-selected .ad-chk__piece-visual,
+.ad-chk__piece.is-dragging .ad-chk__piece-visual {
+  transform: translate3d(0, -28%, 26px) rotateX(-20deg) scale(1.12);
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.85));
+}
+
+.ad-chk__piece.is-selected .ad-chk__piece-shadow,
+.ad-chk__piece.is-dragging .ad-chk__piece-shadow {
+  transform: translate3d(-50%, 6px, 1px) scale(1.22);
+  opacity: 0.45;
+}
+
+.ad-chk__piece.is-moving .ad-chk__piece-visual {
+  animation: adChkMoveArc 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__piece.is-moving .ad-chk__piece-shadow {
+  animation: adChkMoveShadow 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__piece.is-moving.is-capturing .ad-chk__piece-visual {
+  animation: adChkCaptureArc 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__piece.is-moving.is-capturing .ad-chk__piece-shadow {
+  animation: adChkMoveShadow 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__piece.is-just-crowned .ad-chk__piece-visual {
+  animation: adChkCrownGlow 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__piece.is-captured-ghost {
+  pointer-events: none;
+  z-index: 9;
+  transition: none !important;
+}
+
+.ad-chk__piece.is-captured-ghost .ad-chk__piece-visual {
+  animation: adChkCaptureDissolve 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ad-chk__piece.is-captured-ghost .ad-chk__piece-shadow {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.ad-chk__piece.is-capture-victim .ad-chk__piece-visual {
+  filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.95));
+}
+
+.ad-chk__piece.is-entering .ad-chk__piece-visual {
+  animation: adChkDropIn 320ms cubic-bezier(0.22, 1, 0.36, 1) var(--chk-enter-delay, 0ms) both;
+}
+
+.ad-chk__piece.is-entering .ad-chk__piece-shadow {
+  animation: adChkShadowDrop 320ms cubic-bezier(0.22, 1, 0.36, 1) var(--chk-enter-delay, 0ms) both;
+}
+
+.ad-chk__piece.is-fallen {
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ad-chk__piece.is-fallen .ad-chk__piece-visual {
+  transform-origin: 62% 84%;
+  animation: adChkFallSideways 500ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+
+.ad-chk__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ad-chk__status {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1.5px solid rgba(56, 189, 248, 0.32);
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+  color: #e0f2fe;
+}
+
+.ad-chk__status.is-win {
+  background: rgba(22, 163, 74, 0.28);
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+
+.ad-chk__status.is-loss {
+  background: rgba(225, 29, 72, 0.26);
+  border-color: #fb7185;
+  color: #ffe4e6;
+}
+
+.ad-chk__status.is-draw {
+  background: rgba(250, 204, 21, 0.22);
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.ad-chk__banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  animation: adChkBannerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-chk__banner.is-win {
+  background: rgba(29, 78, 216, 0.35);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+}
+
+.ad-chk__banner.is-draw {
+  background: rgba(56, 189, 248, 0.2);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  color: #e0f2fe;
+}
+
+.ad-chk__banner.is-loss {
+  background: rgba(244, 63, 94, 0.2);
+  border: 1.5px solid rgba(251, 113, 133, 0.55);
+  color: #ffe4e6;
+}
+
+.ad-chk__footer {
+  display: flex;
+  gap: 8px;
+}
+
+.ad-chk__primary {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #e59a24;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), 0 4px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.ad-chk__primary:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.48), 0 10px 5px rgba(0, 0, 0, 0.24);
+}
+
+.ad-chk__secondary {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), 0 4px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.ad-chk__secondary:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.48), 0 10px 5px rgba(0, 0, 0, 0.24);
+}
+
+/* Mobiilivaade: sujuv puutelohistamine, laugem 3D kalle ja suuremad puutealad */
+@media (max-width: 768px) {
+  .ad-chk__stage {
+    padding: 4px 4px 12px;
+    perspective: 900px;
+  }
+
+  .ad-chk__board-3d {
+    width: min(100%, 320px);
+    transform: rotateX(16deg);
+  }
+
+  .ad-chk__piece-visual {
+    transform: translate3d(0, -10%, 5px) rotateX(-14deg);
+  }
+
+  .ad-chk__piece.is-selected .ad-chk__piece-visual,
+  .ad-chk__piece.is-dragging .ad-chk__piece-visual {
+    transform: translate3d(0, -24%, 22px) rotateX(-12deg) scale(1.12);
+  }
+
+  .ad-chk__pill-btn {
+    min-height: 38px;
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+
+  .ad-chk__primary,
+  .ad-chk__secondary {
+    min-height: 44px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-chk__piece.is-entering .ad-chk__piece-visual,
+  .ad-chk__piece.is-entering .ad-chk__piece-shadow,
+  .ad-chk__cell.is-target::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,788 @@
+/* ============================================================================
+   AdModules.RealEstate3D — Interaktiivne uusarenduse 3D-bänner ("Pargi Kodu")
+   Kõik stiilid on piiratud `.ad-re3d-*` nimeruumiga (60 fps, kerimisribadeta).
+   ============================================================================ */
+
+/* 50/50 Squeeze host-konteineri tugi */
+.ad-re3d-host[data-ad-re3d-variant="squeeze"] {
+  background: #0b1220;
+}
+
+.ad-re3d-host[data-ad-re3d-variant="squeeze"] .ad-re3d-video {
+  width: 48%;
+  top: 22%;
+  left: 1%;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.ad-re3d-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: #0f172a;
+  background: linear-gradient(160deg, #162238 0%, #0b1220 100%);
+  color: #f8fafc;
+  font-family: var(--ad-font, "GT Eesti", system-ui, -apple-system, sans-serif);
+  animation: adModInRight var(--ad-duration, 650ms) var(--ad-ease-move, cubic-bezier(0.7, 0, 0.2, 1)) both;
+  will-change: transform;
+}
+
+.ad-re3d-panel--squeeze {
+  width: 50%;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ad-re3d-panel--overlay {
+  width: 50%;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  background-color: rgba(15, 23, 42, 0.5);
+  background: linear-gradient(160deg, rgba(22, 34, 56, 0.5) 0%, rgba(11, 18, 32, 0.5) 100%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .ad-re3d-panel--overlay {
+    background: rgba(15, 23, 42, 0.72);
+  }
+}
+
+.ad-re3d-panel.is-exiting {
+  animation: adModOutRight var(--ad-duration, 650ms) var(--ad-ease-move, cubic-bezier(0.7, 0, 0.2, 1)) both !important;
+}
+
+.ad-re3d-root,
+.ad-re3d-root *,
+.ad-re3d-root *::before,
+.ad-re3d-root *::after {
+  box-sizing: border-box;
+}
+
+.ad-re3d-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: ad-re3d;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* 3D Canvas / 2.5D Fallback lava */
+.ad-re3d-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ad-re3d-viewport:active {
+  cursor: grabbing;
+}
+
+.ad-re3d-viewport canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+/* Ülemine kompaktne brändi- ja filtririba */
+.ad-re3d-topbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.ad-re3d-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+}
+
+.ad-re3d-brand__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+}
+
+.ad-re3d-brand__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.ad-re3d-brand__sub {
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.ad-re3d-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.ad-re3d-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ad-re3d-icon-btn:hover {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Korruse- ja tubade filter */
+.ad-re3d-filters {
+  position: absolute;
+  top: 46px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: calc(100% - 20px);
+  pointer-events: none;
+}
+
+.ad-re3d-filter-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  width: fit-content;
+  pointer-events: auto;
+}
+
+.ad-re3d-filter-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  padding: 0 3px;
+}
+
+.ad-re3d-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ad-re3d-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.ad-re3d-pill.is-active {
+  background: #34d399;
+  color: #06281e;
+  border-color: #34d399;
+  font-weight: 700;
+}
+
+/* Hover-tooltip korteri kohal */
+.ad-re3d-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+  will-change: transform, opacity;
+  transition: opacity 120ms ease;
+}
+
+.ad-re3d-tooltip[hidden] {
+  display: none;
+}
+
+/* Vihjeriba all vasakul (kui korter pole valitud) */
+.ad-re3d-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 5;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  pointer-events: none;
+}
+
+.ad-re3d-hint[hidden],
+.ad-re3d-hover-badge[hidden] {
+  display: none;
+}
+
+/* Kompaktne korruse numbri silt korteri hoveril (ei ava täis-infokaarti enne klõpsu) */
+.ad-re3d-hover-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.2px solid rgba(226, 184, 120, 0.7);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: adRe3dFadeUp 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-re3d-hover-badge__floor {
+  color: #f6c478;
+  font-weight: 800;
+}
+
+.ad-re3d-hover-badge__meta {
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+/* Ujuv korteriplaani POP-UP kaart (stabiilselt servas/nurgas, mitte kursori all) */
+.ad-re3d-infocard {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 9;
+  width: min(312px, calc(100% - 20px));
+  max-height: calc(100% - 56px);
+  overflow: hidden;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid rgba(52, 211, 153, 0.52);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #f8fafc;
+  touch-action: manipulation;
+  animation: adRe3dFadeUp 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-re3d-infocard.is-side-left {
+  right: auto;
+  left: 10px;
+}
+
+.ad-re3d-infocard.is-locked {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25), 0 16px 34px rgba(0, 0, 0, 0.52);
+}
+
+.ad-re3d-infocard[hidden] {
+  display: none;
+}
+
+.ad-re3d-popup-plan {
+  width: 100%;
+  aspect-ratio: 16 / 9.8;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  overflow: hidden;
+  padding: 2px;
+}
+
+.ad-re3d-plan-room {
+  cursor: pointer;
+}
+
+.ad-re3d-plan-zone {
+  transition: fill 140ms ease, opacity 140ms ease;
+}
+
+.ad-re3d-plan-room:hover .ad-re3d-plan-zone,
+.ad-re3d-plan-room.is-room-active .ad-re3d-plan-zone {
+  fill: rgba(217, 155, 78, 0.22) !important;
+}
+
+.ad-re3d-room-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.ad-re3d-room-legend strong {
+  color: #fde047;
+}
+
+@keyframes adRe3dFadeUp {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.ad-re3d-infocard__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ad-re3d-infocard__head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-re3d-card-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.ad-re3d-card-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.48);
+}
+
+.ad-re3d-infocard__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ad-re3d-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ad-re3d-status--free {
+  background: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+.ad-re3d-status--booked {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.ad-re3d-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.ad-re3d-specs span {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ad-re3d-specs strong {
+  display: block;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.ad-re3d-infocard__price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ad-re3d-infocard__price strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #34d399;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-re3d-infocard__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ad-re3d-btn-primary {
+  flex: 1 1 auto;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #34d399;
+  color: #06281e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 140ms ease, transform 120ms ease;
+}
+
+.ad-re3d-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.ad-re3d-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.ad-re3d-btn-secondary {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ad-re3d-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Korruseplaani ja broneerimisvormi ülekattekiht */
+.ad-re3d-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 8px;
+  background-color: #0b1220;
+  background: linear-gradient(160deg, #131f33 0%, #090f1a 100%);
+  color: #f8fafc;
+  overflow: hidden;
+  animation: adRe3dFadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ad-re3d-modal[hidden] {
+  display: none;
+}
+
+.ad-re3d-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ad-re3d-modal__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ad-re3d-modal__meta {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ad-re3d-plan-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid rgba(52, 211, 153, 0.4);
+  overflow: hidden;
+}
+
+.ad-re3d-plan-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+.ad-re3d-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Broneerimisvorm (GDPR vaikimisi märkimata) */
+.ad-re3d-form {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.ad-re3d-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.ad-re3d-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ad-re3d-input:focus {
+  border-color: #34d399;
+}
+
+.ad-re3d-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.ad-re3d-consent input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.ad-re3d-privacy {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.ad-re3d-error {
+  margin: 0;
+  font-size: 11px;
+  color: #fca5a5;
+}
+
+.ad-re3d-hp {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.ad-re3d-confirm {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 12px;
+}
+
+.ad-re3d-confirm__badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.2);
+  border: 2px solid #34d399;
+  color: #34d399;
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 2.5D SVG Fallback (kui Three.js CDN või WebGL pole saadaval) */
+.ad-re3d-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 58px 14px 44px;
+  background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0f172a 75%);
+}
+
+.ad-re3d-fallback-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 520px;
+  max-height: 360px;
+  display: block;
+}
+
+.ad-re3d-fb-unit {
+  cursor: pointer;
+  transition: opacity 150ms ease, filter 150ms ease;
+}
+
+.ad-re3d-fb-unit:hover {
+  filter: brightness(1.22);
+}
+
+/* Bänneriformaadid (@container) — kerimisribadeta kohandumine */
+@container ad-re3d (max-width: 440px) {
+  .ad-re3d-brand__sub,
+  .ad-re3d-hint {
+    display: none;
+  }
+
+  .ad-re3d-filters {
+    top: 42px;
+    left: 8px;
+  }
+
+  .ad-re3d-pill {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+
+  .ad-re3d-infocard,
+  .ad-re3d-infocard.is-side-left {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    padding: 8px 9px;
+    gap: 5px;
+  }
+
+  .ad-re3d-popup-plan {
+    aspect-ratio: 16 / 8.2;
+  }
+
+  .ad-re3d-specs {
+    gap: 4px;
+    font-size: 10px;
+  }
+}
+
+@container ad-re3d (max-height: 410px) {
+  .ad-re3d-infocard {
+    width: min(278px, calc(100% - 20px));
+    padding: 8px 9px;
+    gap: 5px;
+  }
+
+  .ad-re3d-popup-plan {
+    aspect-ratio: 16 / 8.0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-re3d-infocard,
+  .ad-re3d-modal {
+    animation: none;
+  }
+}

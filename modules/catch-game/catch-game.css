@@ -1,0 +1,502 @@
+/* ============================================================================
+   AdModules.CatchGame — "Püüa brändimärk" (Catch / Reflex & Combo minimäng)
+   Kõik reeglid on piiratud .ad-catch-* nimeruumiga.
+   ============================================================================ */
+
+.ad-catch-root,
+.ad-catch-root *,
+.ad-catch-root *::before,
+.ad-catch-root *::after {
+  box-sizing: border-box;
+}
+
+.ad-catch-root {
+  --ad-catch-accent: #22d3ee;
+  --ad-catch-bonus: #facc15;
+  --ad-catch-danger: #f43f5e;
+  --ad-catch-success: #34d399;
+  --ad-catch-bg: #04161a;
+  --ad-catch-border: rgba(34, 211, 238, 0.46);
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  font-family: var(--ad-font, "GT Eesti", system-ui, -apple-system, sans-serif);
+  color: #ecfeff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ad-catch-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ad-catch-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ad-catch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(216, 180, 254, 0.28);
+  font-size: 11px;
+  font-weight: 500;
+  color: #e9d5ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-catch-pill strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ad-catch-pill--combo {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms ease,
+              border-color 180ms ease;
+}
+
+.ad-catch-pill--combo.is-hot {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: var(--ad-catch-bonus);
+  color: #fef08a;
+  transform: scale(1.06);
+}
+
+.ad-catch-pill--combo.is-hot strong {
+  color: #fef08a;
+}
+
+.ad-catch-timer-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.ad-catch-timer-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ad-catch-accent) 0%, var(--ad-catch-bonus) 100%);
+  transform-origin: left center;
+  transform: scaleX(1);
+  will-change: transform;
+}
+
+/* Avatud smaragd-elektrisinine arkaad-refleksiväli (selgelt eristuv visuaalne keel) */
+.ad-catch-arena {
+  position: relative;
+  width: 100%;
+  height: 228px;
+  min-height: 190px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.16) 0%, transparent 62%),
+    radial-gradient(circle at 18% 82%, rgba(52, 211, 153, 0.14) 0%, transparent 50%),
+    linear-gradient(160deg, #062126 0%, var(--ad-catch-bg) 100%);
+  border: 2px solid var(--ad-catch-border);
+  box-shadow:
+    inset 0 0 32px rgba(6, 182, 212, 0.16),
+    inset 0 6px 22px rgba(0, 0, 0, 0.68);
+  overflow: hidden;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+
+/* Sihtimisradari ringid avatud püüdmisväljal */
+.ad-catch-arena::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 24%, rgba(34, 211, 238, 0.1) 24.5%, transparent 25.5%),
+    radial-gradient(circle at 50% 50%, transparent 50%, rgba(34, 211, 238, 0.08) 50.5%, transparent 51.5%),
+    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+  pointer-events: none;
+}
+
+@keyframes adCatchTargetIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -32%, 0) perspective(520px) rotateY(-210deg) rotateZ(-14deg) scale(0.32);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-50%, -53%, 0) perspective(520px) rotateY(16deg) rotateZ(4deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) perspective(520px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+}
+
+@keyframes adCatchTargetHit {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) perspective(520px) rotateY(0deg) scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -62%, 0) perspective(520px) rotateY(160deg) scale(0.25);
+  }
+}
+
+@keyframes adCatchTargetWrongHit {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) rotateZ(0deg) scale(1.06);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(calc(-50% - 7px), -50%, 0) rotateZ(-12deg) scale(1.02);
+  }
+  56% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + 7px), -50%, 0) rotateZ(12deg) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -42%, 0) scale(0.45);
+  }
+}
+
+@keyframes adCatchTargetMiss {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) perspective(520px) rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -44%, 0) perspective(520px) rotateY(150deg) scale(0.42);
+  }
+}
+
+@keyframes adCatchFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(-50%, -12px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -42px, 0) scale(0.95);
+  }
+}
+
+@keyframes adCatchSpark {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px)), 0) scale(0.15);
+  }
+}
+
+.ad-catch-target {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 76px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  animation: adCatchTargetIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 3D canvas kohvitops juhib ise 60 fps pöördumist (tagaküljelt 180° → 0° → 180°) */
+.ad-catch-target--3d {
+  animation: none;
+}
+
+.ad-catch-cup-canvas {
+  width: 76px;
+  height: 92px;
+  display: block;
+  pointer-events: none;
+}
+
+.ad-catch-target:hover {
+  filter: brightness(1.09) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.58));
+}
+
+.ad-catch-target svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.ad-catch-target--bonus {
+  width: 80px;
+  height: 96px;
+  filter: drop-shadow(0 6px 14px rgba(250, 204, 21, 0.48));
+}
+
+.ad-catch-target--bonus .ad-catch-cup-canvas {
+  width: 80px;
+  height: 96px;
+}
+
+.ad-catch-target--decoy {
+  width: 76px;
+  height: 92px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+.ad-catch-target.is-hit {
+  pointer-events: none;
+  animation: adCatchTargetHit 240ms cubic-bezier(0.55, 0, 0.2, 1) forwards;
+}
+
+.ad-catch-target.is-wrong-hit {
+  pointer-events: none;
+  filter: drop-shadow(0 0 16px rgba(244, 63, 94, 0.85));
+  animation: adCatchTargetWrongHit 260ms ease-out forwards;
+}
+
+.ad-catch-target.is-expired {
+  pointer-events: none;
+  animation: adCatchTargetMiss 280ms ease-in forwards;
+}
+
+.ad-catch-popup {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  will-change: transform, opacity;
+  animation: adCatchFloatUp 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ad-catch-popup--normal { color: #e9d5ff; }
+.ad-catch-popup--bonus { color: #fef08a; font-size: 14px; }
+.ad-catch-popup--decoy { color: #fda4af; }
+
+.ad-catch-spark {
+  position: absolute;
+  z-index: 3;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: adCatchSpark 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ad-catch-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: #c4b5fd;
+}
+
+.ad-catch-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ad-catch-legend__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.ad-catch-legend__dot--normal { background: var(--ad-catch-accent); }
+.ad-catch-legend__dot--bonus { background: var(--ad-catch-bonus); }
+.ad-catch-legend__dot--decoy { background: var(--ad-catch-danger); }
+
+/* Algus- ja lõpukokkuvõtte kate mänguala sees */
+.ad-catch-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(9, 5, 19, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ad-catch-overlay__badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ad-catch-overlay__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.ad-catch-overlay__sub {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 12px;
+  color: #d8b4fe;
+  line-height: 1.35;
+}
+
+.ad-catch-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.ad-catch-summary-card {
+  padding: 7px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(216, 180, 254, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ad-catch-summary-card span {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #c4b5fd;
+}
+
+.ad-catch-summary-card strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-catch-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.ad-catch-btn {
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-family: var(--ad-font, "GT Eesti", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+  transition: filter 150ms ease, transform 140ms ease;
+}
+
+.ad-catch-btn:hover {
+  filter: brightness(1.08);
+}
+
+.ad-catch-btn--primary {
+  flex: 1 1 auto;
+  background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+  color: #ffffff;
+}
+
+.ad-catch-btn--gold {
+  flex: 1 1 auto;
+  background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+  color: #0a0a0a;
+}
+
+.ad-catch-btn--secondary {
+  border: 1px solid rgba(216, 180, 254, 0.34);
+  background: rgba(168, 85, 247, 0.14);
+  color: #f3e8ff;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .ad-catch-arena {
+    height: 224px;
+  }
+
+  .ad-catch-pill {
+    font-size: 11.5px;
+    padding: 4px 10px;
+  }
+
+  .ad-catch-legend {
+    font-size: 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ad-catch-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    touch-action: manipulation;
+  }
+
+  .ad-catch-actions {
+    flex-wrap: wrap;
+  }
+
+  .ad-catch-actions > button {
+    flex: 1 1 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-catch-target,
+  .ad-catch-popup,
+  .ad-catch-spark {
+    animation-duration: 0.01ms !important;
+  }
+}

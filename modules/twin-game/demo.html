@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.TwinGame — iseseisev demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="twin-game.css" />
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0a0a; font-family: system-ui, sans-serif; color: #fff; padding: 24px; }
+    #slot { width: min(440px, 100%); }
+  </style>
+</head>
+<body>
+  <div id="slot"></div>
+  <script src="../core/core.js"></script>
+  <script src="twin-game.js"></script>
+  <script>
+    AdModules.TwinGame.mount('#slot', {
+      durationSec: 20,
+      onComplete: function (e) { console.log('Kaksikmärk lõppes:', e.result); }
+    });
+  </script>
+</body>
+</html>

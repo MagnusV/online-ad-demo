@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.Timeline — Iseseisev demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="timeline.css" />
+  <style>
+    body { margin: 0; padding: 32px; background: #0a0a0a; color: #f5f5f5; font-family: system-ui, sans-serif; }
+    .box { max-width: 240px; padding: 14px; background: #191919; border: 1px solid #2a2a2a; border-radius: 10px; }
+    .btns { display: flex; gap: 6px; margin-bottom: 10px; }
+    button { flex: 1; padding: 6px; border: 1px solid #333; background: #101010; color: #fff; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="btns">
+      <button id="play">Start 10 s</button>
+      <button id="reset">Nulli</button>
+    </div>
+    <div id="timeline-slot"></div>
+  </div>
+
+  <script src="../core/core.js"></script>
+  <script src="timeline.js"></script>
+  <script>
+    const tl = AdModules.Timeline.mount('#timeline-slot', {
+      durationMs: 10000,
+      isZero: true,
+      onScrub: function (e) { if (e.finalize && e.ratio < 0.999) tl.play(e.elapsedMs); },
+      onComplete: function () { tl.reset(); }
+    });
+    document.getElementById('play').addEventListener('click', function () { tl.play(0); });
+    document.getElementById('reset').addEventListener('click', function () { tl.reset(); });
+  </script>
+</body>
+</html>

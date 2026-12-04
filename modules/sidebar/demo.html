@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.Sidebar — Iseseisev demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="sidebar.css" />
+  <style>
+    body { margin: 0; padding: 24px; background: #0a0a0a; color: #f5f5f5; font-family: system-ui, sans-serif; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .bar button { padding: 6px 10px; border: 1px solid #333; background: #141414; color: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .stage { position: relative; max-width: 960px; aspect-ratio: 16 / 9; background: radial-gradient(circle at 50% 40%, #1d2635, #090b10); border: 1px solid #262626; border-radius: 10px; overflow: hidden; }
+    .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #888; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button data-v="left">Vasak</button>
+    <button data-v="left-narrow">Vasak kitsas</button>
+    <button data-v="left-extra">Vasak ekstra</button>
+    <button data-v="right">Parem</button>
+    <button data-v="right-narrow">Parem kitsas</button>
+    <button data-v="right-extra">Parem ekstra</button>
+    <button id="exit">Välju</button>
+  </div>
+  <div class="stage">
+    <div class="fallback">Videokiht / kohatäide (16:9)</div>
+    <div id="ad-slot"></div>
+  </div>
+
+  <script src="../core/core.js"></script>
+  <script src="sidebar.js"></script>
+  <script>
+    const sb = AdModules.Sidebar.mount('#ad-slot', {
+      variant: 'right-extra',
+      onCtaClick: function (e) { console.log('Sidebar CTA:', e); }
+    });
+    document.querySelectorAll('[data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { sb.setVariant(b.dataset.v); });
+    });
+    document.getElementById('exit').addEventListener('click', function () { sb.exit(); });
+  </script>
+</body>
+</html>

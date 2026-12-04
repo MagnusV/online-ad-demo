@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdModules.Squeezeback — Iseseisev demo</title>
+  <link rel="stylesheet" href="../core/core.css" />
+  <link rel="stylesheet" href="squeezeback.css" />
+  <style>
+    body { margin: 0; padding: 24px; background: #0a0a0a; color: #f5f5f5; font-family: system-ui, sans-serif; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .bar button { padding: 6px 10px; border: 1px solid #333; background: #141414; color: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .stage { position: relative; max-width: 960px; aspect-ratio: 16 / 9; background: #0b1019; border: 1px solid #262626; border-radius: 10px; overflow: hidden; }
+    .video-wrap { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 16 / 9; z-index: 2; background: radial-gradient(circle at 50% 40%, #1d2635, #090b10); display: grid; place-items: center; color: #94a3b8; font-size: 14px; transition: width 650ms cubic-bezier(0.7,0,0.2,1), top 650ms cubic-bezier(0.7,0,0.2,1), left 650ms cubic-bezier(0.7,0,0.2,1), border-radius 650ms cubic-bezier(0.7,0,0.2,1); }
+    #ad-slot { position: absolute; inset: 0; z-index: 1; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button data-v="bottom-up">Alt üles</button>
+    <button data-v="top-down">Ülevalt alla</button>
+    <button data-v="right-left">Paremalt</button>
+    <button data-v="left-right">Vasakult</button>
+    <button data-v="corner-tl">↖ Üles vasakule</button>
+    <button data-v="corner-tr">↗ Üles paremale</button>
+    <button data-v="corner-bl">↙ Alla vasakule</button>
+    <button data-v="corner-br">↘ Alla paremale</button>
+    <button id="exit">Nulli</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="video-wrap" id="video-wrap">16:9 videokiht (scale-to-fit)</div>
+    <div id="ad-slot"></div>
+  </div>
+
+  <script src="../core/core.js"></script>
+  <script src="squeezeback.js"></script>
+  <script>
+    const sq = AdModules.Squeezeback.mount('#ad-slot', {
+      stageElement: '#stage',
+      videoWrapElement: '#video-wrap',
+      variant: 'corner-tl'
+    });
+    document.querySelectorAll('[data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { sq.setVariant(b.dataset.v); });
+    });
+    document.getElementById('exit').addEventListener('click', function () { sq.exit(); });
+  </script>
+</body>
+</html>

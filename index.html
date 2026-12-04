@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Postimees Online interaktiivne 16:9 video- ja reklaamilahenduste demokeskkond: iseseisvad moodulid Pre-roll, Ülalt/Alt, Küljeriba, Squeezeback, Promobug, Ostetav video ja Mäng + andmekogumine."
+  />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Postimees Online — Video- ja erilahenduste demo</title>
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="dns-prefetch" href="https://sb.err.ee" />
+
+  <!-- Demoraami ja portfoolio väliskesta stiilid -->
+  <link rel="stylesheet" href="css/base.css" />
+
+  <!-- Iseseisvate reklaamimoodulite stiilid (.ad-mod-* nimeruum) -->
+  <link rel="stylesheet" href="modules/core/core.css" />
+  <link rel="stylesheet" href="modules/timeline/timeline.css" />
+  <link rel="stylesheet" href="modules/preroll/preroll.css" />
+  <link rel="stylesheet" href="modules/top-bottom/top-bottom.css" />
+  <link rel="stylesheet" href="modules/sidebar/sidebar.css" />
+  <link rel="stylesheet" href="modules/squeezeback/squeezeback.css" />
+  <link rel="stylesheet" href="modules/promobug/promobug.css" />
+  <link rel="stylesheet" href="modules/shoppable/shoppable.css" />
+  <link rel="stylesheet" href="modules/catch-game/catch-game.css" />
+  <link rel="stylesheet" href="modules/scratch-game/scratch-game.css" />
+  <link rel="stylesheet" href="modules/twin-game/twin-game.css" />
+  <link rel="stylesheet" href="modules/checkers-game/checkers-game.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&family=Fredoka:wght@600;700&family=Baloo+2:wght@700;800&display=swap" />
+  <link rel="stylesheet" href="modules/memory-game/memory-game.css" />
+  <link rel="stylesheet" href="modules/sudoku-game/sudoku-game.css" />
+  <link rel="stylesheet" href="modules/lockmaze-game/lockmaze-game.css" />
+  <link rel="stylesheet" href="modules/drinksort-game/drinksort-game.css" />
+  <link rel="stylesheet" href="modules/connect-game/connect-game.css" />
+  <link rel="stylesheet" href="modules/drinkbar-game/drinkbar-game.css" />
+  <link rel="stylesheet" href="modules/solitaire/solitaire.css" />
+  <link rel="stylesheet" href="modules/real-estate-3d/real-estate-3d.css" />
+  <link rel="stylesheet" href="modules/game/game-theme.css" />
+  <link rel="stylesheet" href="modules/game/game.css" />
+</head>
+<body class="pm-standalone">
+  <main class="pm-page">
+
+    <!-- === PORTFOOLIO ALAMLEHE MOODULI ALGUS === -->
+    <section id="pm-demo-module" class="pm-demo" aria-label="Reklaamilahenduste demo">
+
+      <header class="pm-demo__header">
+        <h1 class="pm-demo__title">Postimees Online — Video- ja erilahenduste demo</h1>
+        <p class="pm-demo__subtitle">
+          Üks 16:9 videolava iseseisvate ja eksporditavate reklaamilahenduste, squeezeback-i, promobugide, ostetava video ja mängude esitlemiseks.
+        </p>
+      </header>
+
+      <nav class="pm-demo__controls" aria-label="Lahenduste valik">
+        <button type="button" data-mode="clean" class="is-active" aria-pressed="true">Puhas video</button>
+        <button type="button" data-mode="preroll" aria-pressed="false">Pre-roll</button>
+        <button type="button" data-mode="top-bottom" aria-pressed="false">Ülalt / Alt</button>
+        <button type="button" data-mode="sidebar" aria-pressed="false">Küljeriba</button>
+        <button type="button" data-mode="squeezeback" aria-pressed="false">Squeezeback</button>
+        <button type="button" data-mode="promobug" aria-pressed="false">Promobug</button>
+        <button type="button" data-mode="game" aria-pressed="false">Mäng</button>
+        <button type="button" data-mode="shoppable" aria-pressed="false">Ostetav video</button>
+        <button type="button" data-mode="real-estate-3d" aria-pressed="false">Uusarendus 3D</button>
+        <button type="button" data-action="reset">Lähtesta</button>
+      </nav>
+
+      <div class="pm-demo__preview-bar" aria-label="Eelvaate ja bänneriformaadi valik">
+        <button type="button" class="pm-demo__overlay-btn" data-action="toggle-full-overlay" aria-pressed="false">⛶ 100% Overlay</button>
+        <span class="pm-demo__preview-sep" aria-hidden="true"></span>
+        <span class="pm-demo__preview-label">Formaat:</span>
+        <button type="button" data-preview-format="auto" class="is-active" aria-pressed="true">Automaatne / 16:9</button>
+        <button type="button" data-preview-format="1:1" aria-pressed="false">1:1</button>
+        <button type="button" data-preview-format="3:4" aria-pressed="false">3:4</button>
+        <button type="button" data-preview-format="portrait" aria-pressed="false">Portrait</button>
+        <button type="button" data-preview-format="4:3" aria-pressed="false">4:3</button>
+      </div>
+
+      <div class="pm-demo__workspace">
+        <aside class="pm-demo__side-dock" aria-label="Lahenduse alamvalikud" hidden></aside>
+
+        <div class="pm-demo__stage" data-active-mode="clean" data-format="auto">
+          <button type="button" class="pm-demo__exit-overlay" data-action="exit-full-overlay" hidden>✕ Sulge 100% Overlay</button>
+          <div class="pm-demo__video-wrap is-fallback">
+            <div class="pm-demo__video-placeholder">
+              <span class="pm-demo__badge">FullHD • 16:9</span>
+              <strong>Kesksel videolaval kuvatav sisu</strong>
+              <small class="pm-demo__video-status" aria-live="polite">ETV2 (muted) laeb automaatselt…</small>
+            </div>
+            <video
+              class="pm-demo__video"
+              controls
+              muted
+              autoplay
+              playsinline
+              preload="metadata"
+            ></video>
+          </div>
+
+          <div class="pm-demo__layer pm-demo__layer--preroll" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--top-bottom" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--sidebar" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--squeezeback" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--promobug" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--game" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--shoppable" hidden></div>
+          <div class="pm-demo__layer pm-demo__layer--real-estate-3d" hidden></div>
+        </div>
+      </div>
+
+      <div class="pm-demo__video-bar">
+        <label class="pm-demo__field">
+          <span>Streami või testvideo URL (.m3u8 või .mp4, käivitub muted):</span>
+          <input
+            type="url"
+            class="pm-demo__video-url"
+            value="https://sb.err.ee/live/etv2.m3u8"
+            placeholder="nt https://sb.err.ee/live/etv2.m3u8 või assets/demo.mp4"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="500"
+          />
+        </label>
+        <button type="button" class="pm-demo__load-video" data-action="load-video">Laadi video</button>
+        <button type="button" class="pm-demo__load-video" data-stream-url="https://sb.err.ee/live/etv2.m3u8" data-stream-label="ETV2">ETV2 (muted)</button>
+        <button type="button" class="pm-demo__load-video" data-stream-url="https://sb.err.ee/live/etvpluss.m3u8" data-stream-label="ETV+">ETV+ (muted)</button>
+        <button type="button" class="pm-demo__load-video" data-stream-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" data-stream-label="Big Buck Bunny">Big Buck Bunny (muted)</button>
+      </div>
+
+      <aside class="pm-demo__info" aria-live="polite">
+        <h2 class="pm-demo__info-title">Puhas video</h2>
+        <p class="pm-demo__info-desc">Tavapärane FullHD videovaade ilma lisakihtideta.</p>
+      </aside>
+
+    </section>
+    <!-- === PORTFOOLIO ALAMLEHE MOODULI LÕPP === -->
+
+    <section class="pm-case-study" aria-label="Projekti ülevaade">
+      <div class="pm-case-study__grid">
+        <article class="pm-case-study__card">
+          <h3>Ülesanne</h3>
+          <p>Luua Postimees Online’i müügiosakonnale ühtne demokeskkond video-, erilahenduste ja interaktiivsete kampaaniate esitlemiseks.</p>
+        </article>
+        <article class="pm-case-study__card">
+          <h3>Lahendus</h3>
+          <p>Üks 16:9 videolava, kus iga reklaamiformaat (Pre-roll, Ülalt/Alt, Küljeriba, Squeezeback, Promobug, Ostetav video, Mäng + andmekogumine) töötab iseseisva moodulina.</p>
+        </article>
+        <article class="pm-case-study__card">
+          <h3>Teostus</h3>
+          <p>Skoopitud ja korduvkasutatavad moodulid (`modules/*`) ühtse `mount()` / `destroy()` liidesega — valmis eksportimiseks kliendilehtedele või portfooliosse.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/hls.js@1"
+    defer
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+    defer
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+    defer
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+
+  <!-- Iseseisvad reklaamimoodulid -->
+  <script src="modules/core/core.js" defer></script>
+  <script src="modules/timeline/timeline.js" defer></script>
+  <script src="modules/preroll/preroll.js" defer></script>
+  <script src="modules/top-bottom/top-bottom.js" defer></script>
+  <script src="modules/sidebar/sidebar.js" defer></script>
+  <script src="modules/squeezeback/squeezeback.js" defer></script>
+  <script src="modules/promobug/promobug.js" defer></script>
+  <script src="modules/shoppable/shoppable.js" defer></script>
+  <script src="modules/catch-game/catch-game.js" defer></script>
+  <script src="modules/scratch-game/scratch-game.js" defer></script>
+  <script src="modules/twin-game/twin-game.js" defer></script>
+  <script src="modules/checkers-game/checkers-game.js" defer></script>
+  <script src="modules/memory-game/memory-game.js" defer></script>
+  <script src="modules/sudoku-game/sudoku-game.js" defer></script>
+  <script src="modules/lockmaze-game/lockmaze-game.js" defer></script>
+  <script src="modules/drinksort-game/drinksort-game.js" defer></script>
+  <script src="modules/connect-game/connect-game.js" defer></script>
+  <script src="modules/drinkbar-game/drinkbar-game.js" defer></script>
+  <script src="modules/solitaire/solitaire.js" defer></script>
+  <script src="modules/real-estate-3d/materials.js" defer></script>
+  <script src="modules/real-estate-3d/real-estate-3d.js" defer></script>
+  <script src="modules/game/game.js" defer></script>
+
+  <!-- Demoraami õhuke orkestraator -->
+  <script src="js/demo-controller.js" defer></script>
+</body>
+</html>

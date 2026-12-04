@@ -1,0 +1,310 @@
+/* =========================================================
+   AdModules.LockMazeGame — "Luku labürint (noolterada)" (5×5 / 6×6)
+   Nunito Black (900) + sinine (#1d4ed8 / #1e3a8a), 60 fps
+   ========================================================= */
+.ad-mod-gm-panel.pm-gm-panel--lockmaze {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.24), transparent 34%),
+    radial-gradient(circle at 84% 82%, rgba(29, 78, 216, 0.2), transparent 36%),
+    linear-gradient(180deg, #e3f1fc 0%, #d4e8f9 100%);
+  color: #1e3a8a;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  border-left: 1px solid rgba(30, 58, 138, 0.18);
+  padding: 0 16px 14px;
+  gap: 8px;
+}
+
+.ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--lockmaze {
+  background: linear-gradient(180deg, rgba(227, 241, 252, 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--lockmaze::before {
+  content: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__head {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: auto;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__badge,
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__score,
+.ad-mod-gm-panel.pm-gm-panel--lockmaze [data-gm-subgame-lb] {
+  display: none !important;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__close,
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__win-test {
+  pointer-events: auto;
+  color: #1e3a8a;
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(30, 58, 138, 0.26);
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__body {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.pm-lmz-root,
+.pm-lmz-root *,
+.pm-lmz-root *::before,
+.pm-lmz-root *::after {
+  box-sizing: border-box;
+}
+
+.pm-lmz-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex: 1 1 auto;
+  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  color: #1e3a8a;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.pm-lmz-hero {
+  position: relative;
+  z-index: 2;
+  width: calc(100% + 32px);
+  margin: 0 -16px 2px;
+  padding: 10px 56px 14px;
+  border-radius: 0 0 50% 50% / 0 0 85% 85%;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff9e6 100%);
+  border-bottom: 2px solid rgba(29, 78, 216, 0.28);
+  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.12);
+  text-align: center;
+}
+
+.pm-lmz-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.1;
+  color: #1e3a8a;
+}
+
+.pm-lmz-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: rgba(30, 58, 138, 0.78);
+}
+
+.pm-lmz-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff2d6;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.14);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-lmz-size-btn {
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(30, 58, 138, 0.24);
+  background: #ffffff;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pm-lmz-size-btn.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.pm-lmz-score {
+  padding-left: 8px;
+  border-left: 1.5px solid rgba(30, 58, 138, 0.2);
+  color: #1e3a8a;
+}
+
+.pm-lmz-score strong {
+  color: #1d4ed8;
+}
+
+.pm-lmz-time {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(29, 78, 216, 0.12);
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  color: #1e3a8a;
+}
+
+.pm-lmz-grid {
+  display: grid;
+  gap: 5px;
+  width: min(100%, 284px);
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 253, 244, 0.94);
+  border: 2.5px solid #1d4ed8;
+  box-shadow: 0 4px 0 rgba(30, 58, 138, 0.32), 0 10px 20px rgba(30, 58, 138, 0.18);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.pm-lmz-grid.is-exiting-to-end,
+.pm-lmz-footer.is-exiting-to-end {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.95);
+  pointer-events: none;
+}
+
+.pm-lmz-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid rgba(29, 78, 216, 0.24);
+  background: #ffffff;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 0 rgba(30, 58, 138, 0.22);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.pm-lmz-cell:not(.is-wall):not(.is-goal):hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 7px 0 rgba(30, 58, 138, 0.34), 0 9px 4px rgba(30, 58, 138, 0.18);
+  border-color: #1d4ed8;
+}
+
+.pm-lmz-cell.is-wall {
+  cursor: default;
+  background: #cbd5e1;
+  border-color: #94a3b8;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.18);
+  font-size: 16px;
+}
+
+.pm-lmz-cell.is-start {
+  background: #dbeafe;
+  border-color: #1d4ed8;
+}
+
+.pm-lmz-cell.is-goal {
+  cursor: default;
+  background: #fef3c7;
+  border-color: #f59e0b;
+  font-size: 20px;
+}
+
+.pm-lmz-cell.is-goal.is-unlocked {
+  background: #dcfce7;
+  border-color: #16a34a;
+  outline: 3px solid #f97316;
+  outline-offset: -1px;
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.55);
+}
+
+.pm-lmz-cell.is-lit {
+  background: #1d4ed8;
+  border-color: #1e3a8a;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 3px 0 rgba(30, 58, 138, 0.45);
+}
+
+.pm-lmz-cell.is-start.is-lit {
+  background: #1e3a8a;
+  color: #fef08a;
+}
+
+.pm-lmz-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.pm-lmz-key-badge {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 10px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.pm-lmz-footer {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.pm-lmz-cta {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #e59a24;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 4px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.pm-lmz-cta:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 9px 0 rgba(0, 0, 0, 0.46), 0 12px 5px rgba(0, 0, 0, 0.24);
+}
+
+.pm-lmz-reset {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), 0 4px 4px rgba(0, 0, 0, 0.24);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.pm-lmz-reset:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 9px 0 rgba(0, 0, 0, 0.48), 0 12px 5px rgba(0, 0, 0, 0.26);
+}
