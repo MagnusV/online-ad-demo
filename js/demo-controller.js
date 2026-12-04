@@ -212,6 +212,7 @@
     else if (snap.gameType === 'drinkbar') step1Label = '1. Joogibaar';
     else if (snap.gameType === 'solitaire') step1Label = '1. Solitaire';
     else if (snap.gameType === 'bookquote') step1Label = '1. Pealkiri & tsitaat';
+    else if (snap.gameType === 'parceltetris') step1Label = '1. Pakkide Tetris';
 
     const steps = [
       { id: 'play', label: step1Label },
