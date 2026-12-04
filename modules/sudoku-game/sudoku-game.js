@@ -355,8 +355,9 @@
     return arr;
   }
 
-  function generatePuzzle(boardSize) {
+  function generatePuzzle(boardSize, difficulty) {
     const size = Number(boardSize) === 6 ? 6 : 4;
+    const diff = difficulty === 'hard' ? 'hard' : 'easy';
     const boxRows = 2;
     const boxCols = size === 6 ? 3 : 2;
     const perm = shuffleArr(Array.from({ length: size }, function (_, i) { return i; }));
@@ -404,11 +405,17 @@
       return colOrder.map(function (ci) { return r[ci]; });
     });
 
-    // Jäta 4×4 puhul 2 vihjet igasse 2×2 plokki (8 vihjet), 6×6 puhul 3 vihjet igasse 2×3 plokki (18 vihjet)
+    // Raskustaseme põhine vihjeruutude arv:
+    // Kerge: 4×4 -> 10/16 vihjet (6 tühja), 6×6 -> 24/36 vihjet (12 tühja)
+    // Raske: 4×4 -> 6/16 vihjet (10 tühja), 6×6 -> 14/36 vihjet (22 tühja)
     const given = Array.from({ length: size }, function () {
       return Array.from({ length: size }, function () { return false; });
     });
-    const givensPerBlock = size === 6 ? 3 : 2;
+    const givensPerBlock = size === 6
+      ? (diff === 'hard' ? 2 : 4)
+      : (diff === 'hard' ? 1 : 2);
+    const extraGivens = diff === 'hard' ? 2 : (size === 4 ? 2 : 0);
+    const remainingCells = [];
     for (let br = 0; br < size; br += boxRows) {
       for (let bc = 0; bc < size; bc += boxCols) {
         const cells = [];
@@ -418,9 +425,19 @@
           }
         }
         shuffleArr(cells);
-        for (let g = 0; g < givensPerBlock; g += 1) {
-          given[cells[g][0]][cells[g][1]] = true;
+        for (let g = 0; g < cells.length; g += 1) {
+          if (g < givensPerBlock) {
+            given[cells[g][0]][cells[g][1]] = true;
+          } else {
+            remainingCells.push(cells[g]);
+          }
         }
+      }
+    }
+    if (extraGivens > 0 && remainingCells.length > 0) {
+      shuffleArr(remainingCells);
+      for (let e = 0; e < Math.min(extraGivens, remainingCells.length); e += 1) {
+        given[remainingCells[e][0]][remainingCells[e][1]] = true;
       }
     }
 
@@ -428,7 +445,7 @@
       return r.map(function (v, ci) { return given[ri][ci] ? v : null; });
     });
 
-    return { size: size, boxRows: boxRows, boxCols: boxCols, solution: rows, grid: grid, given: given };
+    return { size: size, difficulty: diff, boxRows: boxRows, boxCols: boxCols, solution: rows, grid: grid, given: given };
   }
 
   function hasConflict(grid, r, c, val, size, boxRows, boxCols) {
@@ -534,7 +551,8 @@
     const opts = options || {};
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--sudoku') : null;
     let boardSize = Number(opts.boardSize) === 6 ? 6 : 4;
-    let puzzle = generatePuzzle(boardSize);
+    let difficulty = opts.difficulty === 'hard' ? 'hard' : 'easy';
+    let puzzle = generatePuzzle(boardSize, difficulty);
     let scoredCells = {};
     let moveHistory = [];
     let selected = null; // { r, c }
@@ -1116,6 +1134,10 @@
               '<button type="button" class="pm-sdk-size-btn' + (n === 4 ? ' is-active' : '') + '" data-sdk-size="4" aria-pressed="' + (n === 4 ? 'true' : 'false') + '">4×4</button>' +
               '<button type="button" class="pm-sdk-size-btn' + (n === 6 ? ' is-active' : '') + '" data-sdk-size="6" aria-pressed="' + (n === 6 ? 'true' : 'false') + '">6×6</button>' +
             '</div>' +
+            '<div class="pm-sdk-size-switch pm-sdk-diff-switch" role="group" aria-label="Raskustase">' +
+              '<button type="button" class="pm-sdk-size-btn' + (difficulty === 'easy' ? ' is-active' : '') + '" data-sdk-diff="easy" aria-pressed="' + (difficulty === 'easy' ? 'true' : 'false') + '">Kerge</button>' +
+              '<button type="button" class="pm-sdk-size-btn' + (difficulty === 'hard' ? ' is-active' : '') + '" data-sdk-diff="hard" aria-pressed="' + (difficulty === 'hard' ? 'true' : 'false') + '">Raske</button>' +
+            '</div>' +
             '<span>Skoor: <span class="pm-kohuke-score-wrap" data-sdk-score-wrap><strong data-sdk-score>0 pt</strong></span></span>' +
             '<span class="pm-sdk-time">⏱ <span data-sdk-time>00:00</span></span>' +
           '</div>' +
@@ -1136,6 +1158,14 @@
           const next = Number(sizeBtn.getAttribute('data-sdk-size'));
           if (next === boardSize) return;
           setSize(next);
+        });
+      });
+
+      containerEl.querySelectorAll('[data-sdk-diff]').forEach(function (diffBtn) {
+        diffBtn.addEventListener('click', function () {
+          const nextDiff = diffBtn.getAttribute('data-sdk-diff') === 'hard' ? 'hard' : 'easy';
+          if (nextDiff === difficulty) return;
+          setDifficulty(nextDiff);
         });
       });
 
@@ -1407,11 +1437,17 @@
       animateBoardResize(prevWidth, growing);
     }
 
+    function setDifficulty(nextDiff) {
+      if (destroyed) return;
+      difficulty = nextDiff === 'hard' ? 'hard' : 'easy';
+      reset();
+    }
+
     function reset() {
       if (destroyed) return;
       sessionSeq += 1;
       clearTimers();
-      puzzle = generatePuzzle(boardSize);
+      puzzle = generatePuzzle(boardSize, difficulty);
       scoredCells = {};
       moveHistory = [];
       score = 0;
@@ -1439,6 +1475,7 @@
 
     return {
       setSize: setSize,
+      setDifficulty: setDifficulty,
       forceWin: forceWin,
       reset: reset,
       destroy: destroy,

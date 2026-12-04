@@ -29,7 +29,8 @@
 
   const VARIANTS = Object.freeze([
     { id: 'squeeze', label: 'Squeeze 50/50' },
-    { id: 'overlay', label: 'Overlay 50/50' }
+    { id: 'overlay', label: 'Overlay 50/50' },
+    { id: 'overlay16x9', label: '16:9 üle pildi' }
   ]);
 
   const WHEEL_SEGMENTS = Object.freeze([
@@ -746,6 +747,7 @@
     if (videoWrapEl) videoWrapEl.classList.add('ad-mod-gm-video');
 
     let state = createInitialState(opts.gameType || 'quiz', 'zero');
+    let lastHalfVariant = 'squeeze';
     let wheelWeights = Array.isArray(opts.wheelWeights) && opts.wheelWeights.length === WHEEL_SEGMENTS.length
       ? opts.wheelWeights.map(function (w) { return Core.clamp(Math.round(Number(w) || 0), 0, 100); })
       : getDefaultWheelWeights();
@@ -1277,11 +1279,16 @@
       const winTestBtn = state.step === 'play'
         ? '<button type="button" class="ad-mod-gm__win-test" data-gm-force-win title="Kiirtest: käivita võiduvaade">Võida</button>'
         : '';
+      const is16x9 = state.variant === 'overlay16x9';
+      const toggle16x9Btn = !isFullWidth
+        ? '<button type="button" class="ad-mod-gm__16x9-btn' + (is16x9 ? ' is-active' : '') + '" data-gm-toggle-16x9 title="' + (is16x9 ? 'Tagasi 50/50 vaatesse' : 'Ava 16:9 täisekraan üle pildi') + '" aria-pressed="' + (is16x9 ? 'true' : 'false') + '">' + (is16x9 ? '50/50' : '16:9') + '</button>'
+        : '';
       const rollScoreAttr = (!isWheel && !isScratch) ? ' data-roll-number' : '';
       const header =
         '<div class="ad-mod-gm__head">' +
           '<span class="ad-mod-gm__badge"><i class="ad-mod-gm__dot"></i>' + badgeLabel + '</span>' +
           '<div class="ad-mod-gm__head-right">' +
+            toggle16x9Btn +
             winTestBtn +
             '<span class="ad-mod-gm__score" data-gm-score' + rollScoreAttr + '>' + rightStat + '</span>' +
             '<button type="button" class="ad-mod-gm__close" data-gm-close title="Sulge" aria-label="Sulge mängupaneel">×</button>' +
@@ -1902,6 +1909,7 @@
       const panelClass =
         'ad-mod-gm-panel' +
         (activeVariant === 'overlay' ? ' ad-mod-gm-panel--overlay' : '') +
+        (activeVariant === 'overlay16x9' ? ' ad-mod-gm-panel--full16x9' : '') +
         (isFullWidth ? ' ad-mod-gm-panel--full' : '') +
         (state.gameType === 'pump' && state.step === 'play' ? ' ad-mod-gm-panel--pump' : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
@@ -1933,6 +1941,18 @@
       if (closeBtn) {
         closeBtn.addEventListener('click', function () {
           exit();
+        });
+      }
+
+      const toggle16x9El = rootEl.querySelector('[data-gm-toggle-16x9]');
+      if (toggle16x9El) {
+        toggle16x9El.addEventListener('click', function () {
+          if (state.variant === 'overlay16x9') {
+            setVariant(lastHalfVariant || 'squeeze', false);
+          } else {
+            lastHalfVariant = state.variant === 'overlay' ? 'overlay' : 'squeeze';
+            setVariant('overlay16x9', false);
+          }
         });
       }
 
@@ -2687,7 +2707,8 @@
         });
         subGameInstance = AdModules.TwinGame.mount(subSlot, twinOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'checkers' && AdModules.CheckersGame) {
-        const checkersOpts = Object.assign({ boardSize: 6, opponent: 'ai' }, opts.checkersOptions || {}, {
+        const isWide16x9 = state.variant === 'overlay16x9' || isFullWidth;
+        const checkersOpts = Object.assign({ boardSize: isWide16x9 ? 8 : 6, isWide16x9: isWide16x9, opponent: 'ai' }, opts.checkersOptions || {}, {
           onScoreChange: function (detail) {
             if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
             Core.emit(container, 'scorechange', {
@@ -3079,7 +3100,10 @@
     }
 
     function setVariant(variant, animateEntrance) {
-      const nextVar = (variant === 'squeeze' || variant === 'overlay') ? variant : 'zero';
+      const nextVar = (variant === 'squeeze' || variant === 'overlay' || variant === 'overlay16x9') ? variant : 'zero';
+      if (nextVar === 'squeeze' || nextVar === 'overlay') {
+        lastHalfVariant = nextVar;
+      }
       const wasZero = state.variant === 'zero';
       state.variant = nextVar;
       render(typeof animateEntrance === 'boolean' ? animateEntrance : wasZero);

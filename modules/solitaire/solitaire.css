@@ -47,7 +47,8 @@
 }
 
 .ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__close,
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__win-test {
+.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__win-test,
+.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__16x9-btn {
   pointer-events: auto;
   background: rgba(44, 24, 15, 0.86);
   color: #fde68a;
@@ -102,7 +103,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding-right: 92px;
+  padding-right: 138px;
   flex: 0 0 auto;
   min-width: 0;
 }
