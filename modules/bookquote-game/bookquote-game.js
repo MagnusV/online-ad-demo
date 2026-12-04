@@ -1,8 +1,8 @@
 /**
  * AdModules.BookQuoteGame — iseseisvalt eksporditav raamatupoe minimäng
- * "Pealkirja ja tsitaadi kokkupanek" (5 järjest keerukamat vooru: 3 -> 7 kaarti).
+ * "Pealkirja ja tsitaadi kokkupanek" (5 järjest keerukamat vooru + raskusastmepõhine random valik + kohene raamatukaart).
  * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
- * Tagasikutsed: onScoreChange, onComplete, onContinue, onSubmit, onClose.
+ * Tagasikutsed: onScoreChange, onComplete, onContinue, onSubmit, onClose, onBookClick.
  */
 (function (window) {
   'use strict';
@@ -34,48 +34,311 @@
     }
   };
 
-  const ROUNDS = Object.freeze([
+  // 5 raskusastet × 3–4 erinevat pealkirja/tsitaati + teose metaandmed ja kaanekujunduse toonid
+  const ROUND_BANKS = Object.freeze([
     {
       round: 1,
       level: 'Väga lihtne',
       timeLimit: 24,
-      words: ['Tõde', 'ja', 'õigus'],
-      author: 'A. H. Tammsaare',
-      rec: 'Eesti kirjanduse nurgakivi — nüüd pidulikus juubeliköites.'
+      items: [
+        {
+          id: 'r1-tode',
+          words: ['Tõde', 'ja', 'õigus'],
+          bookTitle: 'Tõde ja õigus I',
+          author: 'A. H. Tammsaare',
+          rec: 'Eesti kirjanduse nurgakivi — pidulikus kõvakaanelises juubeliköites.',
+          price: '19,90 €',
+          coverBg: '#6b2323',
+          coverAccent: '#f5d08a',
+          url: 'https://www.rahvaraamat.ee/p/tode-ja-oigus-i'
+        },
+        {
+          id: 'r1-kevade',
+          words: ['Kevade:', 'pildikesi', 'koolipõlvest'],
+          bookTitle: 'Kevade',
+          author: 'Oskar Luts',
+          rec: 'Armastatud klassika uute illustratsioonidega igale põlvkonnale.',
+          price: '16,50 €',
+          coverBg: '#264653',
+          coverAccent: '#e9c46a',
+          url: 'https://www.rahvaraamat.ee/p/kevade'
+        },
+        {
+          id: 'r1-mees',
+          words: ['Mees,', 'kes', 'teadis'],
+          bookTitle: 'Mees, kes teadis ussisõnu',
+          author: 'Andrus Kivirähk',
+          rec: 'Vaimukas ja müütiline Eesti kaasaegse kirjanduse menuk.',
+          price: '18,90 €',
+          coverBg: '#1e3a2f',
+          coverAccent: '#d9a441',
+          url: 'https://www.rahvaraamat.ee/p/mees-kes-teadis-ussisonu'
+        },
+        {
+          id: 'r1-naks',
+          words: ['Naksitrallid', 'ja', 'jäätiseauto'],
+          bookTitle: 'Naksitrallid',
+          author: 'Eno Raud',
+          rec: 'Südamlik lasteraamat Muhvi, Kingpoole ja Sammalhabeme seiklustest.',
+          price: '17,90 €',
+          coverBg: '#7c3a1d',
+          coverAccent: '#fde68a',
+          url: 'https://www.rahvaraamat.ee/p/naksitrallid'
+        }
+      ]
     },
     {
       round: 2,
       level: 'Lihtne',
       timeLimit: 26,
-      words: ['Kevade:', 'kui', 'Arno', 'jõudis'],
-      author: 'Oskar Luts',
-      rec: 'Ajatu kooliaja lugu, mis sobib kingituseks igale põlvkonnale.'
+      items: [
+        {
+          id: 'r2-arno',
+          words: ['Kui', 'Arno', 'isaga', 'koolimajja'],
+          bookTitle: 'Kevade',
+          author: 'Oskar Luts',
+          rec: 'Eesti kirjanduse kuulsaim alguslause — kinkeväljaanne järjehoidjaga.',
+          price: '16,50 €',
+          coverBg: '#2c4a52',
+          coverAccent: '#f4d35e',
+          url: 'https://www.rahvaraamat.ee/p/kevade'
+        },
+        {
+          id: 'r2-prints',
+          words: ['Väike', 'prints', 'ja', 'rebane'],
+          bookTitle: 'Väike prints',
+          author: 'Antoine de Saint-Exupéry',
+          rec: 'Maailmakirjanduse helge klassika autori originaalakvarellidega.',
+          price: '14,90 €',
+          coverBg: '#1d3557',
+          coverAccent: '#ffd166',
+          url: 'https://www.rahvaraamat.ee/p/vaike-prints'
+        },
+        {
+          id: 'r2-rehepapp',
+          words: ['Rehepapp', 'ehk', 'November', 'külas'],
+          bookTitle: 'Rehepapp ehk November',
+          author: 'Andrus Kivirähk',
+          rec: 'Kratid, külaelu ja terav huumor Eesti kirjanduse kultusteoses.',
+          price: '17,50 €',
+          coverBg: '#3d2645',
+          coverAccent: '#f2c14e',
+          url: 'https://www.rahvaraamat.ee/p/rehepapp'
+        },
+        {
+          id: 'r2-korboja',
+          words: ['Kõrboja', 'peremees', 'ja', 'Anna'],
+          bookTitle: 'Kõrboja peremees',
+          author: 'A. H. Tammsaare',
+          rec: 'Kirglik ja poeetiline romaan uues kvaliteetses trükis.',
+          price: '15,90 €',
+          coverBg: '#5c2c16',
+          coverAccent: '#f3d58d',
+          url: 'https://www.rahvaraamat.ee/p/korboja-peremees'
+        }
+      ]
     },
     {
       round: 3,
       level: 'Keskmine',
       timeLimit: 28,
-      words: ['Ainult', 'südamega', 'näed', 'sa', 'hästi'],
-      author: 'Antoine de Saint-Exupéry, „Väike prints“',
-      rec: 'Kõige olulisem on silmale nähtamatu — lugejate igavene lemmik.'
+      items: [
+        {
+          id: 'r3-suda',
+          words: ['Ainult', 'südamega', 'näed', 'sa', 'hästi'],
+          bookTitle: 'Väike prints',
+          author: 'Antoine de Saint-Exupéry',
+          rec: 'Kõige olulisem on silmale nähtamatu — lemmik igas vanuses lugejale.',
+          price: '14,90 €',
+          coverBg: '#1b3b6f',
+          coverAccent: '#fbbf24',
+          url: 'https://www.rahvaraamat.ee/p/vaike-prints'
+        },
+        {
+          id: 'r3-too',
+          words: ['Tee', 'tööd', 'ja', 'näe', 'vaeva'],
+          bookTitle: 'Tõde ja õigus I',
+          author: 'A. H. Tammsaare',
+          rec: 'Vargamäe Andrese kuulus mõte — klassikavaramu eriväljaanne.',
+          price: '19,90 €',
+          coverBg: '#6d212c',
+          coverAccent: '#f7d794',
+          url: 'https://www.rahvaraamat.ee/p/tode-ja-oigus-i'
+        },
+        {
+          id: 'r3-oluline',
+          words: ['Kõik,', 'mis', 'on', 'oluline,', 'jääb'],
+          bookTitle: 'Sipsik ja sõbrad',
+          author: 'Eno Raud',
+          rec: 'Soe ja ajatu lugemine, mis jääb meelde kogu eluks.',
+          price: '15,50 €',
+          coverBg: '#2a5a4f',
+          coverAccent: '#fde68a',
+          url: 'https://www.rahvaraamat.ee/p/sipsik'
+        },
+        {
+          id: 'r3-lugu',
+          words: ['Iga', 'lugu', 'algab', 'esimesest', 'lausest'],
+          bookTitle: 'Lugemise kunst',
+          author: 'Valik maailmakirjandusest',
+          rec: 'Inspireeriv kogu maailma parimatest romaanialgustest.',
+          price: '21,90 €',
+          coverBg: '#4a2c2a',
+          coverAccent: '#e8b95b',
+          url: 'https://www.rahvaraamat.ee/p/lugemise-kunst'
+        }
+      ]
     },
     {
       round: 4,
       level: 'Keerukam',
       timeLimit: 30,
-      words: ['Raamat', 'on', 'unistus,', 'mida', 'hoiad', 'käes'],
-      author: 'Neil Gaiman',
-      rec: 'Avasta kuu raamatusoovitused ja lugemisklubi valik -20%.'
+      items: [
+        {
+          id: 'r4-unistus',
+          words: ['Raamat', 'on', 'unistus,', 'mida', 'hoiad', 'käes'],
+          bookTitle: 'Raamatutest ja lugemisest',
+          author: 'Neil Gaiman',
+          rec: 'Esseed ja mõtted fantaasiast, lugudest ja raamatupoodide võlust.',
+          price: '20,90 €',
+          coverBg: '#27294d',
+          coverAccent: '#f5cb5c',
+          url: 'https://www.rahvaraamat.ee/p/neil-gaiman'
+        },
+        {
+          id: 'r4-uks',
+          words: ['Iga', 'hea', 'raamat', 'avab', 'ukse', 'maailma'],
+          bookTitle: 'Lugemise ajalugu',
+          author: 'Alberto Manguel',
+          rec: 'Põnev rännak läbi raamatukogude ja lugejate maailma.',
+          price: '24,90 €',
+          coverBg: '#5a2a27',
+          coverAccent: '#f4d06f',
+          url: 'https://www.rahvaraamat.ee/p/lugemise-ajalugu'
+        },
+        {
+          id: 'r4-treening',
+          words: ['Lugemine', 'on', 'mõistusele', 'nagu', 'treening', 'kehale'],
+          bookTitle: 'Klassikalised esseed',
+          author: 'Joseph Addison',
+          rec: 'Teravmeelsed mõtisklused haridusest, kirjandusest ja elutarkusest.',
+          price: '18,50 €',
+          coverBg: '#244034',
+          coverAccent: '#ebd18a',
+          url: 'https://www.rahvaraamat.ee/p/klassikalised-esseed'
+        },
+        {
+          id: 'r4-sober',
+          words: ['Üks', 'hea', 'raamat', 'on', 'parim', 'sõber'],
+          bookTitle: 'Keisri hull',
+          author: 'Jaan Kross',
+          rec: 'Eesti ajalooromaani tippteos — lugemisklubi erihinnaga.',
+          price: '22,50 €',
+          coverBg: '#4c2135',
+          coverAccent: '#f6d186',
+          url: 'https://www.rahvaraamat.ee/p/keisri-hull'
+        }
+      ]
     },
     {
       round: 5,
       level: 'Meistritase',
       timeLimit: 25,
-      words: ['Kes', 'loeb', 'raamatuid,', 'elab', 'tuhat', 'elu', 'enne surma'],
-      author: 'George R. R. Martin',
-      rec: 'Lugeja elab tuhat elu — leia oma järgmine suur seiklus riiulist.'
+      items: [
+        {
+          id: 'r5-tuhat',
+          words: ['Kes', 'loeb', 'raamatuid,', 'elab', 'tuhat', 'elu', 'enam'],
+          bookTitle: 'Tants lohedega',
+          author: 'George R. R. Martin',
+          rec: 'Eepiline fantaasiaseeria, kus iga peatükk avab uue maailma.',
+          price: '26,90 €',
+          coverBg: '#3b1c1a',
+          coverAccent: '#f6c453',
+          url: 'https://www.rahvaraamat.ee/p/tants-lohedega'
+        },
+        {
+          id: 'r5-vari',
+          words: ['Hea', 'raamat', 'ei', 'lõpe', 'viimase', 'lehekülje', 'järel'],
+          bookTitle: 'Tuule vari',
+          author: 'Carlos Ruiz Zafón',
+          rec: 'Salapärane romaan Barcelona unustatud raamatute kalmistust.',
+          price: '21,90 €',
+          coverBg: '#1c2541',
+          coverAccent: '#e6b85c',
+          url: 'https://www.rahvaraamat.ee/p/tuule-vari'
+        },
+        {
+          id: 'r5-hing',
+          words: ['Tuba', 'ilma', 'raamatuteta', 'on', 'nagu', 'keha', 'hingeta'],
+          bookTitle: 'Kõned ja kirjad',
+          author: 'Marcus Tullius Cicero',
+          rec: 'Antiikaja mõttetarkus väärikas kinkeköites.',
+          price: '23,50 €',
+          coverBg: '#4a3520',
+          coverAccent: '#f8df9c',
+          url: 'https://www.rahvaraamat.ee/p/cicero'
+        },
+        {
+          id: 'r5-laevad',
+          words: ['Raamatud', 'on', 'laevad,', 'mis', 'läbivad', 'suurt', 'ajamerd'],
+          bookTitle: 'Esseed ja mõtisklused',
+          author: 'Francis Bacon',
+          rec: 'Renessansiajastu teravmeelsed mõtted teadmisest ja lugemisest.',
+          price: '20,50 €',
+          coverBg: '#1b3a4b',
+          coverAccent: '#f5d08a',
+          url: 'https://www.rahvaraamat.ee/p/francis-bacon-esseed'
+        }
+      ]
     }
   ]);
+
+  let lastModuleRunIds = [];
+
+  function drawRunRounds(prevIds) {
+    return ROUND_BANKS.map(function (bankSpec, idx) {
+      const prevId = prevIds && prevIds[idx];
+      let pool = bankSpec.items.filter(function (it) { return it.id !== prevId; });
+      if (!pool.length) pool = bankSpec.items;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      return {
+        round: bankSpec.round,
+        level: bankSpec.level,
+        timeLimit: bankSpec.timeLimit,
+        id: chosen.id,
+        words: chosen.words,
+        bookTitle: chosen.bookTitle,
+        author: chosen.author,
+        rec: chosen.rec,
+        price: chosen.price,
+        coverBg: chosen.coverBg,
+        coverAccent: chosen.coverAccent,
+        url: chosen.url
+      };
+    });
+  }
+
+  function buildBookCoverSvg(item) {
+    const bg = item.coverBg || '#5c2424';
+    const accent = item.coverAccent || '#f5d08a';
+    const titleShort = String(item.bookTitle || '').slice(0, 18);
+    return (
+      '<svg class="pm-bq-cover-svg" viewBox="0 0 74 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<rect x="6" y="4" width="64" height="96" rx="5" fill="#120a07" opacity="0.38"/>' +
+        '<rect x="4" y="2" width="64" height="96" rx="5" fill="' + bg + '" stroke="' + accent + '" stroke-opacity="0.6" stroke-width="1.4"/>' +
+        '<rect x="4" y="2" width="10" height="96" rx="3" fill="#000000" opacity="0.28"/>' +
+        '<line x1="15" y1="4" x2="15" y2="96" stroke="' + accent + '" stroke-opacity="0.38" stroke-width="1"/>' +
+        '<rect x="20" y="12" width="42" height="76" rx="3" fill="none" stroke="' + accent + '" stroke-opacity="0.48" stroke-width="1"/>' +
+        '<path d="M52 2 V22 L56.5 18.5 L61 22 V2 Z" fill="#b91c1c"/>' +
+        '<circle cx="41" cy="40" r="11" fill="' + accent + '" opacity="0.18"/>' +
+        '<path d="M35 37 Q41 33 47 37 V46 Q41 42 35 46 Z" fill="' + accent + '" opacity="0.88"/>' +
+        '<line x1="41" y1="35" x2="41" y2="44" stroke="' + bg + '" stroke-width="1.2"/>' +
+        '<text x="41" y="64" text-anchor="middle" font-family="Georgia,serif" font-size="6.4" font-weight="700" fill="#fffbeb">' + Core.escapeHtml(titleShort) + '</text>' +
+        '<line x1="27" y1="71" x2="55" y2="71" stroke="' + accent + '" stroke-opacity="0.6" stroke-width="1"/>' +
+        '<text x="41" y="80" text-anchor="middle" font-family="sans-serif" font-size="5.2" font-weight="700" fill="' + accent + '">RAAMATUPOOD</text>' +
+      '</svg>'
+    );
+  }
 
   function shuffleNonIdentity(words) {
     const items = words.map(function (text, idx) {
@@ -92,9 +355,7 @@
       const same = a.every(function (it, idx) { return it.targetIdx === idx; });
       if (!same) return a;
     }
-    // Tagavara-nihutus, kui juhuslik segamine andis algjärjestuse
-    const shifted = items.slice(1).concat(items[0]);
-    return shifted;
+    return items.slice(1).concat(items[0]);
   }
 
   function mount(target, options) {
@@ -103,10 +364,15 @@
     const opts = options || {};
 
     let destroyed = false;
+    let runRounds = drawRunRounds(lastModuleRunIds);
+    lastModuleRunIds = runRounds.map(function (r) { return r.id; });
     let roundIdx = 0;
-    let phase = 'play'; // 'play' | 'between' | 'win'
-    let bank = [];      // [{ id, text, targetIdx }]
-    let slots = [];     // [card | null, ...]
+    let solvedRounds = 0;
+    let roundTimedOut = false;
+    let phase = 'play'; // 'play' | 'bookcard' | 'win'
+    let previewBookOpen = false;
+    let bank = [];
+    let slots = [];
     let score = 0;
     let displayedScore = 0;
     let streak = 0;
@@ -114,7 +380,7 @@
     let mistakes = 0;
     let totalSpeedBonus = 0;
     let elapsedTotal = 0;
-    let timeLeft = ROUNDS[0].timeLimit;
+    let timeLeft = runRounds[0].timeLimit;
     let lastRoundGain = { base: 0, speed: 0, mult: 1, total: 0 };
     let wrongSlotIndices = new Set();
     let correctSlotIndices = new Set();
@@ -155,14 +421,7 @@
             '</div>' +
           '</div>' +
           '<div class="pm-bq-between" data-bq-between hidden>' +
-            '<div class="pm-bq-rec-card">' +
-              '<span class="pm-bq-rec-badge" data-bq-rec-badge>✓ Voor 1/5 lahendatud!</span>' +
-              '<blockquote class="pm-bq-quote" data-bq-rec-quote></blockquote>' +
-              '<cite class="pm-bq-author" data-bq-rec-author></cite>' +
-              '<p class="pm-bq-rec-text" data-bq-rec-text></p>' +
-              '<div class="pm-bq-rec-gain" data-bq-rec-gain></div>' +
-              '<button type="button" class="pm-bq-primary" data-bq-next>Järgmine voor →</button>' +
-            '</div>' +
+            '<div class="pm-bq-book-card" data-bq-book-card></div>' +
           '</div>' +
           '<div class="pm-bq-win" data-bq-win hidden>' +
             '<div class="pm-bq-win-card">' +
@@ -194,11 +453,7 @@
     const undoBtn = container.querySelector('[data-bq-undo]');
     const clearBtn = container.querySelector('[data-bq-clear]');
     const betweenEl = container.querySelector('[data-bq-between]');
-    const recBadgeEl = container.querySelector('[data-bq-rec-badge]');
-    const recQuoteEl = container.querySelector('[data-bq-rec-quote]');
-    const recAuthorEl = container.querySelector('[data-bq-rec-author]');
-    const recTextEl = container.querySelector('[data-bq-rec-text]');
-    const recGainEl = container.querySelector('[data-bq-rec-gain]');
+    const bookCardEl = container.querySelector('[data-bq-book-card]');
     const winEl = container.querySelector('[data-bq-win]');
     const winMetaEl = container.querySelector('[data-bq-win-meta]');
     const dragLayerEl = container.querySelector('[data-bq-drag-layer]');
@@ -230,13 +485,26 @@
       return 1;
     }
 
+    function resolveBookUrl(spec) {
+      if (typeof opts.getBookUrl === 'function') {
+        try {
+          const custom = opts.getBookUrl(spec);
+          if (custom) return String(custom);
+        } catch (_) {}
+      }
+      if (opts.bookBaseUrl) {
+        return String(opts.bookBaseUrl).replace(/\/+$/, '') + '/' + encodeURIComponent(spec.id);
+      }
+      return spec.url || '#';
+    }
+
     function buildResultPayload() {
       const rewardCode = score >= 1400 ? 'RAAMAT20' : (score >= 900 ? 'RAAMAT15' : 'RAAMAT10');
       return {
         module: 'bookquote-game',
         score: score,
-        roundsCompleted: phase === 'win' ? ROUNDS.length : roundIdx,
-        totalRounds: ROUNDS.length,
+        roundsCompleted: solvedRounds,
+        totalRounds: runRounds.length,
         bestStreak: bestStreak,
         mistakes: mistakes,
         speedBonus: totalSpeedBonus,
@@ -283,7 +551,7 @@
     }
 
     function updateTimerUi() {
-      const spec = ROUNDS[roundIdx] || ROUNDS[0];
+      const spec = runRounds[roundIdx] || runRounds[0];
       if (timeEl) timeEl.textContent = Math.max(0, timeLeft) + 's';
       if (timerBarEl) {
         const pct = Math.max(0, Math.min(100, (timeLeft / spec.timeLimit) * 100));
@@ -292,16 +560,75 @@
       }
     }
 
+    function renderBookCard(spec) {
+      if (!bookCardEl) return;
+      const isLast = roundIdx + 1 >= runRounds.length;
+      const nextLabel = isLast ? 'Vaata tulemust ja pakkumist →' : 'Järgmine voor →';
+      const bookUrl = resolveBookUrl(spec);
+
+      if (previewBookOpen) {
+        bookCardEl.innerHTML =
+          '<div class="pm-bq-book-preview">' +
+            '<span class="pm-bq-rec-badge">📖 Toote eelvaade</span>' +
+            '<div class="pm-bq-book-row">' +
+              '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec) + '</div>' +
+              '<div class="pm-bq-book-info">' +
+                '<h4 class="pm-bq-book-title">' + Core.escapeHtml(spec.bookTitle) + '</h4>' +
+                '<div class="pm-bq-book-author">' + Core.escapeHtml(spec.author) + '</div>' +
+                '<div class="pm-bq-book-price">Kampaaniahind: <strong>' + Core.escapeHtml(spec.price) + '</strong></div>' +
+                '<p class="pm-bq-rec-text">' + Core.escapeHtml(spec.rec) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pm-bq-book-actions">' +
+              '<a class="pm-bq-buy-btn" href="' + Core.escapeHtml(bookUrl) + '" target="_blank" rel="noopener noreferrer" data-bq-open-store>Ava raamatupoes ↗</a>' +
+              '<button type="button" class="pm-bq-secondary" data-bq-close-preview>← Tagasi kaardile</button>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      const topBadge = roundTimedOut
+        ? '<span class="pm-bq-rec-badge pm-bq-rec-badge--timeout">⏱ Aeg sai läbi — Voor ' + spec.round + '/' + runRounds.length + '</span>'
+        : '<span class="pm-bq-rec-badge">✓ Voor ' + spec.round + '/' + runRounds.length + ' õige!</span>';
+      const gainHtml = roundTimedOut
+        ? '<div class="pm-bq-rec-gain"><span class="is-timeout">0 pt</span></div>'
+        : ('<div class="pm-bq-rec-gain">' +
+            '<span>+' + lastRoundGain.base + ' pt</span>' +
+            (lastRoundGain.speed > 0 ? '<span>⚡ +' + lastRoundGain.speed + '</span>' : '') +
+            (lastRoundGain.mult > 1 ? '<span class="is-combo">×' + lastRoundGain.mult + '</span>' : '') +
+          '</div>');
+      const originPrefix = roundTimedOut ? 'Õige vastus ja allikas: ' : 'Pärit raamatust: ';
+
+      bookCardEl.innerHTML =
+        '<div class="pm-bq-book-top">' +
+          topBadge +
+          gainHtml +
+        '</div>' +
+        '<blockquote class="pm-bq-quote">„' + Core.escapeHtml(spec.words.join(' ')) + '“</blockquote>' +
+        '<div class="pm-bq-book-row">' +
+          '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec) + '</div>' +
+          '<div class="pm-bq-book-info">' +
+            '<div class="pm-bq-origin">' + originPrefix + '<strong>' + Core.escapeHtml(spec.bookTitle) + '</strong> — ' + Core.escapeHtml(spec.author) + '</div>' +
+            '<div class="pm-bq-book-author">Kampaaniahind: <span>' + Core.escapeHtml(spec.price) + '</span></div>' +
+            '<p class="pm-bq-rec-text">' + Core.escapeHtml(spec.rec) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pm-bq-book-actions">' +
+          '<button type="button" class="pm-bq-buy-btn" data-bq-buy>Vaata lähemalt / Osta raamat</button>' +
+          '<button type="button" class="pm-bq-primary" data-bq-next>' + nextLabel + '</button>' +
+        '</div>';
+    }
+
     function render() {
       if (destroyed) return;
-      const spec = ROUNDS[roundIdx] || ROUNDS[ROUNDS.length - 1];
+      const spec = runRounds[roundIdx] || runRounds[runRounds.length - 1];
 
       if (levelEl) {
-        levelEl.textContent = 'Voor ' + spec.round + '/' + ROUNDS.length + ' • ' + spec.level;
+        levelEl.textContent = 'Voor ' + spec.round + '/' + runRounds.length + ' • ' + spec.level;
       }
       if (dotsEl) {
-        dotsEl.innerHTML = ROUNDS.map(function (r, idx) {
-          const done = phase === 'win' || idx < roundIdx || (phase === 'between' && idx === roundIdx);
+        dotsEl.innerHTML = runRounds.map(function (r, idx) {
+          const done = phase === 'win' || idx < roundIdx || (phase === 'bookcard' && idx === roundIdx);
           const curr = phase === 'play' && idx === roundIdx;
           return '<span class="pm-bq-dot' + (done ? ' is-done' : '') + (curr ? ' is-current' : '') + '">' + r.round + '</span>';
         }).join('');
@@ -318,7 +645,7 @@
       updateTimerUi();
 
       if (playEl) playEl.hidden = phase !== 'play';
-      if (betweenEl) betweenEl.hidden = phase !== 'between';
+      if (betweenEl) betweenEl.hidden = phase !== 'bookcard';
       if (winEl) winEl.hidden = phase !== 'win';
 
       if (phase === 'play') {
@@ -353,17 +680,8 @@
             '</button>'
           );
         }).join('');
-      } else if (phase === 'between') {
-        if (recBadgeEl) recBadgeEl.textContent = '✓ Voor ' + spec.round + '/' + ROUNDS.length + ' lahendatud!';
-        if (recQuoteEl) recQuoteEl.textContent = '„' + spec.words.join(' ') + '“';
-        if (recAuthorEl) recAuthorEl.textContent = '— ' + spec.author;
-        if (recTextEl) recTextEl.textContent = spec.rec;
-        if (recGainEl) {
-          recGainEl.innerHTML =
-            '<span>+' + lastRoundGain.base + ' pt</span>' +
-            (lastRoundGain.speed > 0 ? '<span>⚡ Kiirus +' + lastRoundGain.speed + '</span>' : '') +
-            (lastRoundGain.mult > 1 ? '<span class="is-combo">Seeria ×' + lastRoundGain.mult + '</span>' : '');
-        }
+      } else if (phase === 'bookcard') {
+        renderBookCard(spec);
       } else if (phase === 'win') {
         const res = buildResultPayload();
         if (winMetaEl) {
@@ -382,14 +700,28 @@
         if (timeLeft > 0) {
           timeLeft -= 1;
           updateTimerUi();
+          if (timeLeft <= 0) {
+            // Aeg sai läbi: peata taimer, näita õiget lahendust, päris raamatu allikat ja ostulinki
+            clearInterval(clockInterval);
+            clockInterval = null;
+            clearDrag();
+            streak = 0;
+            roundTimedOut = true;
+            lastRoundGain = { base: 0, speed: 0, mult: 1, total: 0 };
+            phase = 'bookcard';
+            previewBookOpen = false;
+            render();
+          }
         }
       }, 1000);
     }
 
     function loadRound(idx) {
       roundIdx = idx;
-      const spec = ROUNDS[roundIdx];
+      const spec = runRounds[roundIdx];
       phase = 'play';
+      roundTimedOut = false;
+      previewBookOpen = false;
       timeLeft = spec.timeLimit;
       bank = shuffleNonIdentity(spec.words);
       slots = new Array(spec.words.length).fill(null);
@@ -405,7 +737,7 @@
       const allFilled = slots.every(Boolean);
       if (!allFilled) return;
 
-      const spec = ROUNDS[roundIdx];
+      const spec = runRounds[roundIdx];
       wrongSlotIndices.clear();
       correctSlotIndices.clear();
       let allCorrect = true;
@@ -434,8 +766,10 @@
         return;
       }
 
-      // Voor õigesti lahendatud!
+      // Peata vooru taimer ja kuva kohe vastava teose raamatukaart!
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+      solvedRounds += 1;
+      roundTimedOut = false;
       streak += 1;
       if (streak > bestStreak) bestStreak = streak;
       const mult = getComboMult();
@@ -448,24 +782,18 @@
       animateScoreTo(score);
       Core.emit(container, 'scorechange', { module: 'bookquote-game', score: score, delta: gained }, opts.onScoreChange);
 
-      if (roundIdx + 1 >= ROUNDS.length) {
-        phase = 'win';
-        render();
-        Core.emit(container, 'complete', buildResultPayload(), opts.onComplete);
-      } else {
-        phase = 'between';
-        render();
-      }
+      phase = 'bookcard';
+      previewBookOpen = false;
+      render();
     }
 
     function placeBankCardToSlot(cardId, targetSlotIdx) {
       const bIdx = bank.findIndex(function (c) { return c.id === cardId; });
       if (bIdx === -1) return;
-      let dst = typeof targetSlotIdx === 'number' ? targetSlotIdx : slots.indexOf(null);
+      const dst = typeof targetSlotIdx === 'number' ? targetSlotIdx : slots.indexOf(null);
       if (dst < 0 || dst >= slots.length) return;
       const card = bank.splice(bIdx, 1)[0];
       if (slots[dst]) {
-        // Asenda olemasolev kaart -> tagasi panka
         bank.push(slots[dst]);
       }
       slots[dst] = card;
@@ -529,8 +857,11 @@
       if (destroyed) return;
       clearTimers();
       clearDrag();
-      roundIdx = ROUNDS.length - 1;
+      roundIdx = runRounds.length - 1;
+      solvedRounds = runRounds.length;
+      roundTimedOut = false;
       phase = 'win';
+      previewBookOpen = false;
       if (score < 1280) score = 1280;
       if (bestStreak < 4) bestStreak = 4;
       if (totalSpeedBonus < 240) totalSpeedBonus = 240;
@@ -545,6 +876,11 @@
       if (destroyed) return;
       clearTimers();
       clearDrag();
+      // Loosi igasse raskusastmesse (1..5) uued ülesanded, vältides vahetut kordust
+      runRounds = drawRunRounds(lastModuleRunIds);
+      lastModuleRunIds = runRounds.map(function (r) { return r.id; });
+      solvedRounds = 0;
+      roundTimedOut = false;
       score = 0;
       displayedScore = 0;
       streak = 0;
@@ -552,6 +888,7 @@
       mistakes = 0;
       totalSpeedBonus = 0;
       elapsedTotal = 0;
+      previewBookOpen = false;
       if (scoreEl) scoreEl.textContent = '0';
       loadRound(0);
       Core.emit(container, 'scorechange', { module: 'bookquote-game', score: 0, delta: 0 }, opts.onScoreChange);
@@ -614,7 +951,6 @@
       clearDrag();
 
       if (wasDragging) {
-        // Leia sihtpesa
         const slotNodes = slotsEl.querySelectorAll('[data-bq-slot]');
         for (let i = 0; i < slotNodes.length; i += 1) {
           const r = slotNodes[i].getBoundingClientRect();
@@ -628,7 +964,6 @@
             return;
           }
         }
-        // Kui lohistati lausealuselt tagasi panka
         if (ds.fromZone === 'slot') {
           const br = bankEl.getBoundingClientRect();
           if (ev.clientY >= br.top - 12) {
@@ -640,7 +975,6 @@
         return;
       }
 
-      // Klõps / puudutus
       if (ds.fromZone === 'bank') {
         placeBankCardToSlot(ds.cardId);
       } else if (ds.fromZone === 'slot') {
@@ -652,8 +986,36 @@
       if (destroyed) return;
       if (ev.target.closest('[data-bq-undo]')) { undoLastPlaced(); return; }
       if (ev.target.closest('[data-bq-clear]')) { clearAllSlots(); return; }
+      if (ev.target.closest('[data-bq-buy]')) {
+        const spec = runRounds[roundIdx];
+        const bookPayload = {
+          module: 'bookquote-game',
+          round: spec.round,
+          id: spec.id,
+          bookTitle: spec.bookTitle,
+          author: spec.author,
+          price: spec.price,
+          url: resolveBookUrl(spec)
+        };
+        Core.emit(container, 'bookclick', bookPayload, opts.onBookClick);
+        previewBookOpen = true;
+        render();
+        return;
+      }
+      if (ev.target.closest('[data-bq-close-preview]')) {
+        previewBookOpen = false;
+        render();
+        return;
+      }
       if (ev.target.closest('[data-bq-next]')) {
-        if (roundIdx + 1 < ROUNDS.length) loadRound(roundIdx + 1);
+        if (roundIdx + 1 < runRounds.length) {
+          loadRound(roundIdx + 1);
+        } else {
+          phase = 'win';
+          previewBookOpen = false;
+          render();
+          Core.emit(container, 'complete', buildResultPayload(), opts.onComplete);
+        }
         return;
       }
       if (ev.target.closest('[data-bq-restart]')) { reset(); return; }
@@ -711,6 +1073,6 @@
 
   AdModules.BookQuoteGame = Object.freeze({
     mount: mount,
-    ROUNDS: ROUNDS
+    ROUND_BANKS: ROUND_BANKS
   });
 })(window);

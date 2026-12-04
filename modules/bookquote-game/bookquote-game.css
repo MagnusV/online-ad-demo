@@ -435,15 +435,126 @@
 }
 
 .pm-bq-rec-card,
+.pm-bq-book-card,
 .pm-bq-win-card {
   width: 100%;
-  max-width: 390px;
-  padding: 14px 16px;
+  max-width: 440px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: linear-gradient(165deg, #3b2319 0%, #22130d 100%);
   border: 1.5px solid rgba(212, 160, 56, 0.55);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
   text-align: center;
+}
+
+.pm-bq-book-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pm-bq-book-top .pm-bq-rec-gain {
+  margin-bottom: 0;
+}
+
+.pm-bq-book-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  margin: 8px 0 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(15, 9, 6, 0.38);
+  border: 1px solid rgba(212, 160, 56, 0.25);
+}
+
+.pm-bq-book-cover {
+  width: 54px;
+  height: 76px;
+  flex: 0 0 54px;
+}
+
+.pm-bq-cover-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pm-bq-book-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pm-bq-origin {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  line-height: 1.25;
+}
+
+.pm-bq-book-title {
+  margin: 0 0 2px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fffbeb;
+}
+
+.pm-bq-book-author {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(253, 248, 238, 0.78);
+  margin: 2px 0 5px;
+}
+
+.pm-bq-book-author span,
+.pm-bq-book-price strong {
+  color: #fbbf24;
+  font-weight: 900;
+}
+
+.pm-bq-book-price {
+  font-size: 11px;
+  color: rgba(253, 248, 238, 0.88);
+  margin-bottom: 4px;
+}
+
+.pm-bq-book-info .pm-bq-rec-text {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 10.5px;
+}
+
+.pm-bq-book-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pm-bq-buy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-decoration: none;
+  border: 1.5px solid rgba(253, 230, 138, 0.55);
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #9b2c2c 0%, #742a2a 100%);
+  color: #fffbeb;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 130ms ease, filter 130ms ease;
+}
+
+.pm-bq-buy-btn:hover {
+  transform: translate3d(0, -1px, 0);
+  filter: brightness(1.1);
 }
 
 .pm-bq-rec-badge {
@@ -457,6 +568,17 @@
   border: 1px solid rgba(212, 160, 56, 0.42);
   border-radius: 999px;
   padding: 3px 10px;
+}
+
+.pm-bq-rec-badge--timeout {
+  background: rgba(185, 28, 28, 0.65);
+  border-color: rgba(252, 165, 165, 0.55);
+  color: #fee2e2;
+}
+
+.pm-bq-rec-gain span.is-timeout {
+  background: rgba(185, 28, 28, 0.35);
+  color: #fecaca;
 }
 
 .pm-bq-quote {
