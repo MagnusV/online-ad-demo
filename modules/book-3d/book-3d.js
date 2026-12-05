@@ -341,6 +341,8 @@
     let panelExitObs = null;
     let pointerParallax = { x: 0, y: 0 };
     let dragTurn = null; // { leafIdx, startX, startY, startAngle, moved, pointerId }
+    let activeHeroAnim = null;
+    let pendingWinAfterHero = false;
 
     container.innerHTML =
       '<div class="pm-b3d-root" data-b3d-root>' +
@@ -411,16 +413,20 @@
       lastTs = 0;
     }
 
-    function showToast(msg) {
+    function showToast(msg, isHero, durationMs) {
       toastText = msg;
       if (!toastEl) return;
       toastEl.textContent = msg;
+      toastEl.classList.toggle('is-hero', Boolean(isHero));
       toastEl.hidden = false;
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(function () {
         toastTimer = null;
-        if (toastEl) toastEl.hidden = true;
-      }, 1500);
+        if (toastEl) {
+          toastEl.hidden = true;
+          toastEl.classList.remove('is-hero');
+        }
+      }, durationMs || 1500);
     }
 
     function getSymbolOnPage(pageIdx) {
@@ -515,19 +521,340 @@
       }
     }
 
-    function collectSymbol(sym) {
-      if (!sym || sym.found || finished) return;
+    function disposeHeroAnim() {
+      if (!activeHeroAnim) return;
+      const anim = activeHeroAnim;
+      activeHeroAnim = null;
+      if (scene) {
+        if (anim.heroGroup) scene.remove(anim.heroGroup);
+        if (anim.sparkleGroup) scene.remove(anim.sparkleGroup);
+      }
+      for (let i = 0; i < anim.geos.length; i += 1) {
+        try { anim.geos[i].dispose(); } catch (_) {}
+      }
+      for (let i = 0; i < anim.mats.length; i += 1) {
+        try { anim.mats[i].dispose(); } catch (_) {}
+      }
+    }
+
+    function buildHeroSymbol3D(THREE, symId) {
+      const group = new THREE.Group();
+      const geos = [];
+      const mats = [];
+
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xf7c948,
+        emissive: 0x3b2400,
+        emissiveIntensity: 0.24,
+        roughness: 0.24,
+        metalness: 0.86
+      });
+      const brightGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0x452b00,
+        emissiveIntensity: 0.2,
+        roughness: 0.2,
+        metalness: 0.9
+      });
+      mats.push(goldMat, brightGoldMat);
+
+      if (symId === 'bookmark') {
+        const bodyGeo = new THREE.BoxGeometry(0.42, 0.56, 0.08);
+        const leftTailGeo = new THREE.ConeGeometry(0.15, 0.26, 4);
+        const rightTailGeo = new THREE.ConeGeometry(0.15, 0.26, 4);
+        const gemGeo = new THREE.OctahedronGeometry(0.11, 0);
+        const ringGeo = new THREE.TorusGeometry(0.09, 0.026, 10, 20);
+        geos.push(bodyGeo, leftTailGeo, rightTailGeo, gemGeo, ringGeo);
+
+        const body = new THREE.Mesh(bodyGeo, goldMat);
+        body.position.set(0, 0.06, 0);
+        group.add(body);
+
+        const lTail = new THREE.Mesh(leftTailGeo, goldMat);
+        lTail.rotation.z = Math.PI;
+        lTail.position.set(-0.11, -0.32, 0);
+        group.add(lTail);
+
+        const rTail = new THREE.Mesh(rightTailGeo, goldMat);
+        rTail.rotation.z = Math.PI;
+        rTail.position.set(0.11, -0.32, 0);
+        group.add(rTail);
+
+        const gem = new THREE.Mesh(gemGeo, brightGoldMat);
+        gem.position.set(0, 0.14, 0.06);
+        group.add(gem);
+
+        const ring = new THREE.Mesh(ringGeo, brightGoldMat);
+        ring.position.set(0, 0.4, 0);
+        group.add(ring);
+      } else if (symId === 'key') {
+        const bowGeo = new THREE.TorusGeometry(0.22, 0.055, 12, 24);
+        const shaftGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.62, 12);
+        const collarGeo = new THREE.TorusGeometry(0.068, 0.022, 10, 18);
+        const tooth1Geo = new THREE.BoxGeometry(0.14, 0.06, 0.055);
+        const tooth2Geo = new THREE.BoxGeometry(0.11, 0.055, 0.055);
+        geos.push(bowGeo, shaftGeo, collarGeo, tooth1Geo, tooth2Geo);
+
+        const bow = new THREE.Mesh(bowGeo, goldMat);
+        bow.position.set(-0.28, 0, 0);
+        group.add(bow);
+
+        const shaft = new THREE.Mesh(shaftGeo, goldMat);
+        shaft.rotation.z = Math.PI * 0.5;
+        shaft.position.set(0.2, 0, 0);
+        group.add(shaft);
+
+        const collar = new THREE.Mesh(collarGeo, brightGoldMat);
+        collar.rotation.y = Math.PI * 0.5;
+        collar.position.set(-0.04, 0, 0);
+        group.add(collar);
+
+        const t1 = new THREE.Mesh(tooth1Geo, brightGoldMat);
+        t1.position.set(0.32, -0.09, 0);
+        group.add(t1);
+
+        const t2 = new THREE.Mesh(tooth2Geo, brightGoldMat);
+        t2.position.set(0.45, -0.075, 0);
+        group.add(t2);
+      } else {
+        // Kuldne kompass
+        const caseGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.11, 28);
+        const bezelGeo = new THREE.TorusGeometry(0.34, 0.04, 12, 28);
+        const dialGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.02, 24);
+        const needleGeo = new THREE.ConeGeometry(0.065, 0.24, 4);
+        const loopGeo = new THREE.TorusGeometry(0.08, 0.022, 10, 18);
+        const dialMat = new THREE.MeshStandardMaterial({ color: 0xf6eedc, roughness: 0.78, metalness: 0.05 });
+        const northMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.35 });
+        const southMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.35 });
+        geos.push(caseGeo, bezelGeo, dialGeo, needleGeo, loopGeo);
+        mats.push(dialMat, northMat, southMat);
+
+        const cMesh = new THREE.Mesh(caseGeo, goldMat);
+        cMesh.rotation.x = Math.PI * 0.5;
+        group.add(cMesh);
+
+        const bezel = new THREE.Mesh(bezelGeo, brightGoldMat);
+        bezel.position.set(0, 0, 0.04);
+        group.add(bezel);
+
+        const dial = new THREE.Mesh(dialGeo, dialMat);
+        dial.rotation.x = Math.PI * 0.5;
+        dial.position.set(0, 0, 0.055);
+        group.add(dial);
+
+        const nNeedle = new THREE.Mesh(needleGeo, northMat);
+        nNeedle.position.set(0, 0.11, 0.08);
+        group.add(nNeedle);
+
+        const sNeedle = new THREE.Mesh(needleGeo, southMat);
+        sNeedle.rotation.z = Math.PI;
+        sNeedle.position.set(0, -0.11, 0.08);
+        group.add(sNeedle);
+
+        const loop = new THREE.Mesh(loopGeo, brightGoldMat);
+        loop.position.set(0, 0.4, 0);
+        group.add(loop);
+      }
+
+      return { group: group, geos: geos, mats: mats };
+    }
+
+    function spawnHeroSparkles(THREE, anim, origin, isFinal) {
+      if (!scene || !anim) return;
+      const count = isFinal ? 40 : 20;
+      const sGroup = new THREE.Group();
+      const pGeo = new THREE.OctahedronGeometry(isFinal ? 0.055 : 0.044, 0);
+      anim.geos.push(pGeo);
+
+      const palette = isFinal
+        ? [0xfef08a, 0xf59e0b, 0x4ade80, 0xfb7185, 0x38bdf8]
+        : [0xfef08a, 0xf59e0b, 0xfffbeb];
+      const pMats = palette.map(function (col) {
+        const m = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: 0.45,
+          roughness: 0.25,
+          metalness: 0.65,
+          transparent: true,
+          opacity: 1
+        });
+        anim.mats.push(m);
+        return m;
+      });
+
+      const particles = [];
+      for (let i = 0; i < count; i += 1) {
+        const mesh = new THREE.Mesh(pGeo, pMats[i % pMats.length]);
+        mesh.position.copy(origin);
+        const theta = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const elev = (Math.random() - 0.25) * 1.4;
+        const speed = (isFinal ? 1.55 : 1.15) + Math.random() * (isFinal ? 1.2 : 0.75);
+        sGroup.add(mesh);
+        particles.push({
+          mesh: mesh,
+          vx: Math.cos(theta) * speed,
+          vy: Math.sin(elev) * speed + 0.55,
+          vz: Math.sin(theta) * speed * 0.75,
+          spinX: (Math.random() - 0.5) * 9,
+          spinY: (Math.random() - 0.5) * 9,
+          life: 0,
+          maxLife: (isFinal ? 1.25 : 0.85) + Math.random() * 0.35
+        });
+      }
+
+      scene.add(sGroup);
+      anim.sparkleGroup = sGroup;
+      anim.particles = particles;
+      anim.particleMats = pMats;
+    }
+
+    function startHeroCelebration(sym, worldHitPos, pts, isFinal) {
+      const THREE = window.THREE;
+      if (!useWebGL || !THREE || !scene || !camera) {
+        showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt', true, 1600);
+        if (isFinal) finishGame('win');
+        return;
+      }
+
+      disposeHeroAnim();
+
+      const built = buildHeroSymbol3D(THREE, sym.id);
+      const heroGroup = built.group;
+      const startPos = worldHitPos
+        ? new THREE.Vector3(worldHitPos.x, worldHitPos.y + 0.08, worldHitPos.z)
+        : new THREE.Vector3(0, 0.18, 0);
+
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const focusPos = camera.position.clone().addScaledVector(camDir, 2.35);
+      const exitPos = focusPos.clone().addScaledVector(camUp, 1.38).addScaledVector(camDir, -0.25);
+
+      heroGroup.position.copy(startPos);
+      heroGroup.scale.setScalar(0.18);
+      scene.add(heroGroup);
+
+      activeHeroAnim = {
+        sym: sym,
+        pts: pts,
+        isFinal: isFinal,
+        heroGroup: heroGroup,
+        sparkleGroup: null,
+        particles: [],
+        particleMats: [],
+        geos: built.geos,
+        mats: built.mats,
+        startPos: startPos,
+        focusPos: focusPos,
+        exitPos: exitPos,
+        elapsed: 0,
+        flyInDur: 0.46,
+        showcaseDur: isFinal ? 1.5 : 1.12,
+        exitDur: 0.36,
+        burstTriggered: false
+      };
+    }
+
+    function updateHeroAnim(dt) {
+      if (!activeHeroAnim || !camera) return;
+      const THREE = window.THREE;
+      const anim = activeHeroAnim;
+      anim.elapsed += dt;
+
+      const t1 = anim.flyInDur;
+      const t2 = t1 + anim.showcaseDur;
+      const t3 = t2 + anim.exitDur;
+
+      if (anim.elapsed < t1) {
+        // 1. Väljalend 3D-kaares kaamera ette (ease-out + kerge overshoot)
+        const p = Math.min(1, anim.elapsed / t1);
+        const c1 = 1.5;
+        const c3 = c1 + 1;
+        const backOut = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        const arcY = Math.sin(p * Math.PI) * 0.55;
+
+        anim.heroGroup.position.lerpVectors(anim.startPos, anim.focusPos, easeOut);
+        anim.heroGroup.position.y += arcY;
+        const sc = 0.18 + (1.0 - 0.18) * backOut;
+        anim.heroGroup.scale.setScalar(Math.max(0.05, sc));
+        anim.heroGroup.quaternion.copy(camera.quaternion);
+        anim.heroGroup.rotateY(p * Math.PI * 0.5);
+      } else if (anim.elapsed < t2) {
+        // 2. Pidulik esitlus esiplaanil: 360° pööre + kalle + vetruv skaalaimpulss + sädemepuhang
+        const p = Math.min(1, (anim.elapsed - t1) / anim.showcaseDur);
+        if (!anim.burstTriggered) {
+          anim.burstTriggered = true;
+          spawnHeroSparkles(THREE, anim, anim.focusPos, anim.isFinal);
+          const msg = anim.isFinal
+            ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt — Kõik 3 leitud!')
+            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt');
+          showToast(msg, true, anim.isFinal ? 1850 : 1450);
+        }
+
+        anim.heroGroup.position.copy(anim.focusPos);
+        anim.heroGroup.position.y += Math.sin(p * Math.PI * 2) * 0.05;
+        const pulse = 1 + 0.14 * Math.sin(p * Math.PI * 2) * Math.exp(-p * 2.2);
+        anim.heroGroup.scale.setScalar(pulse);
+        anim.heroGroup.quaternion.copy(camera.quaternion);
+        anim.heroGroup.rotateY(Math.PI * 0.5 + p * Math.PI * 2);
+        anim.heroGroup.rotateX(Math.sin(p * Math.PI * 2) * 0.18);
+        anim.heroGroup.rotateZ(Math.cos(p * Math.PI * 2) * 0.1);
+      } else if (anim.elapsed < t3) {
+        // 3. Sujuv lend üles loenduri suunas ja kahanemine
+        const p = Math.min(1, (anim.elapsed - t2) / anim.exitDur);
+        const easeIn = p * p * (3 - 2 * p);
+        anim.heroGroup.position.lerpVectors(anim.focusPos, anim.exitPos, easeIn);
+        anim.heroGroup.scale.setScalar(Math.max(0.02, 1 - easeIn * 0.94));
+        anim.heroGroup.quaternion.copy(camera.quaternion);
+        anim.heroGroup.rotateY(Math.PI * 2.5 + p * Math.PI * 0.8);
+      } else {
+        const shouldWin = anim.isFinal;
+        disposeHeroAnim();
+        if (shouldWin && !finished) {
+          pendingWinAfterHero = false;
+          finishGame('win');
+        }
+        return;
+      }
+
+      // Uuenda sädemete/konfeti osakesi
+      if (anim.particles && anim.particles.length) {
+        let minNorm = 1;
+        for (let i = 0; i < anim.particles.length; i += 1) {
+          const pt = anim.particles[i];
+          pt.life += dt;
+          const norm = Math.min(1, pt.life / pt.maxLife);
+          if (norm < minNorm) minNorm = norm;
+          pt.vy -= 1.85 * dt;
+          pt.mesh.position.x += pt.vx * dt;
+          pt.mesh.position.y += pt.vy * dt;
+          pt.mesh.position.z += pt.vz * dt;
+          pt.mesh.rotation.x += pt.spinX * dt;
+          pt.mesh.rotation.y += pt.spinY * dt;
+          const s = Math.max(0.01, 1 - norm);
+          pt.mesh.scale.setScalar(s);
+        }
+        const fade = Math.max(0, 1 - minNorm);
+        for (let m = 0; m < anim.particleMats.length; m += 1) {
+          anim.particleMats[m].opacity = fade;
+        }
+      }
+    }
+
+    function collectSymbol(sym, worldHitPos) {
+      if (!sym || sym.found || finished || pendingWinAfterHero) return;
       sym.found = true;
       foundCount += 1;
-      const pts = 260 + foundCount * 40;
+      const pts = 250 + (foundCount - 1) * 50;
       score += pts;
-      showToast(sym.icon + ' Leitud: ' + sym.name + ' (+' + pts + ' pt)');
+      const isFinal = foundCount >= SYMBOLS.length;
+      if (isFinal) pendingWinAfterHero = true;
       redrawAllPages();
       updateHud();
       Core.emit(container, 'scorechange', { module: 'book-3d', score: score, delta: pts }, opts.onScoreChange);
-      if (foundCount >= SYMBOLS.length) {
-        finishGame('win');
-      }
+      startHeroCelebration(sym, worldHitPos, pts, isFinal);
     }
 
     function goToSpread(nextSpread) {
@@ -578,6 +905,7 @@
 
     // --- Three.js 3D-raamat ---
     function disposeThree() {
+      disposeHeroAnim();
       if (renderer) {
         try {
           renderer.dispose();
@@ -902,10 +1230,10 @@
         rafId = window.requestAnimationFrame(tick);
         return;
       }
-      const dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
+      const dt = lastTs ? Math.min(0.033, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
       lastTs = ts;
 
-      if (!finished) {
+      if (!finished && !pendingWinAfterHero) {
         const prevSec = Math.ceil(timeLeft);
         timeLeft = Math.max(0, timeLeft - dt);
         if (Math.ceil(timeLeft) !== prevSec) updateHud();
@@ -952,6 +1280,7 @@
           bookGroup.rotation.y += (tRotY - bookGroup.rotation.y) * Math.min(1, dt * 6);
           bookGroup.rotation.x += (tRotX - bookGroup.rotation.x) * Math.min(1, dt * 6);
         }
+        if (activeHeroAnim) updateHeroAnim(dt);
         renderer.render(scene, camera);
       }
 
@@ -960,6 +1289,8 @@
 
     function forceWin() {
       if (destroyed) return;
+      disposeHeroAnim();
+      pendingWinAfterHero = false;
       symbols.forEach(function (s) { s.found = true; });
       foundCount = SYMBOLS.length;
       if (score < 980) score = 980;
@@ -970,6 +1301,8 @@
     function reset() {
       if (destroyed) return;
       clearTimers();
+      disposeHeroAnim();
+      pendingWinAfterHero = false;
       dragTurn = null;
       symbols = assignHiddenSymbols();
       foundCount = 0;
@@ -1082,7 +1415,7 @@
         if (sym && !sym.found) {
           const dist = Math.hypot(hitU - sym.u, hitV - sym.v);
           if (dist <= 0.16) {
-            collectSymbol(sym);
+            collectSymbol(sym, hit.point);
             return;
           }
         }
@@ -1136,6 +1469,7 @@
       panelExitObs = new window.MutationObserver(function () {
         if (parentPanel.classList.contains('is-exiting')) {
           clearTimers();
+          disposeHeroAnim();
         }
       });
       panelExitObs.observe(parentPanel, { attributes: true, attributeFilter: ['class'] });
