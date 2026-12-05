@@ -735,6 +735,7 @@
     const opts = options || {};
 
     let destroyed = false;
+    let phase = 'START'; // START -> OPENING -> PLAYING -> ITEM_SHOWCASE -> LEVEL_TRANSITION -> FINALE -> WIN | TIMEOUT -> DATA_CAPTURE
     let started = false;
     let levelIdx = 0;
     let symbols = assignHiddenSymbols(0);
@@ -787,6 +788,7 @@
     let loupeActive = false;
     let loadedPageImages = {};
     let fallbackCanvases = { left: null, right: null };
+    let webglContextLostHandler = null;
     let lanternLight = null;
     let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
     let glintMesh = null;
@@ -1009,6 +1011,19 @@
 
     function hideLoupe() {
       if (loupeCanvas) loupeCanvas.hidden = true;
+    }
+
+    function setPhase(nextPhase) {
+      phase = nextPhase;
+      if (phase !== 'PLAYING') hideLoupe();
+    }
+
+    function isLeafTurning() {
+      if (dragTurn && dragTurn.moved) return true;
+      for (let i = 0; i < leaves.length; i += 1) {
+        if (Math.abs(leaves[i].targetAngle - leaves[i].angle) > 0.04) return true;
+      }
+      return false;
     }
 
     function showHeroCard(title, desc, bonusText) {
@@ -1260,12 +1275,13 @@
       const leftPg = currentSpread * 2 + 1;
       const rightPg = leftPg + 1;
       if (spreadLbl) spreadLbl.textContent = 'Lk ' + leftPg + '–' + rightPg + ' / ' + PAGE_CONTENT.length;
-      if (prevBtn) prevBtn.disabled = currentSpread <= 0 || finished || !started;
-      if (nextBtn) nextBtn.disabled = currentSpread >= LEAF_COUNT || finished || !started;
+      const canTurn = phase === 'PLAYING';
+      if (prevBtn) prevBtn.disabled = currentSpread <= 0 || !canTurn;
+      if (nextBtn) nextBtn.disabled = currentSpread >= LEAF_COUNT || !canTurn;
     }
 
     function triggerHint() {
-      if (destroyed || !started || finished || pendingWinAfterHero) return;
+      if (destroyed || phase !== 'PLAYING') return;
       const unfound = symbols.filter(function (s) { return !s.found; });
       if (!unfound.length) return;
       // Leia lähim leidmata ese
@@ -1301,6 +1317,7 @@
       if (finished) return;
       finished = true;
       started = true;
+      setPhase(reason === 'timeout' ? 'TIMEOUT' : 'WIN');
       if (startEl) startEl.hidden = true;
       dismissOnboarding();
       if (reason === 'win' || reason === 'force-win') {
@@ -1742,14 +1759,17 @@
     }
 
     function startHeroCelebration(sym, worldHitPos, pts, isFinal, isLevelClear) {
+      setPhase('ITEM_SHOWCASE');
       const THREE = window.THREE;
       if (!useWebGL || !THREE || !scene || !camera) {
         sym.visualFound = true;
         updateHud();
+        flashSilhouette(sym.id);
         playGoldenChime();
         showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt • +' + FIND_TIME_BONUS + ' s', true, 1650);
         if (isLevelClear) advanceToLevel2();
         else if (isFinal) finishGame('win');
+        else setPhase('PLAYING');
         return;
       }
 
@@ -1890,6 +1910,9 @@
         } else if (shouldWin && !finished) {
           pendingWinAfterHero = false;
           finishGame('win');
+        } else if (!finished) {
+          setPhase('PLAYING');
+          updateHud();
         }
         return;
       }
@@ -1919,6 +1942,7 @@
     }
 
     function startTrioFinale() {
+      setPhase('FINALE');
       const THREE = window.THREE;
       if (!useWebGL || !THREE || !scene || !camera) {
         pendingWinAfterHero = false;
@@ -2030,6 +2054,7 @@
 
     function advanceToLevel2() {
       if (destroyed || finished) return;
+      setPhase('LEVEL_TRANSITION');
       playVictoryChord();
       timeLeft += LEVEL2_TIME_BONUS;
       maxTimeForBar = Math.max(maxTimeForBar, timeLeft);
@@ -2041,22 +2066,26 @@
         foundCount = 0;
         symbols = assignHiddenSymbols(1);
         pendingWinAfterHero = false;
+        setPhase('PLAYING');
         redrawAllPages();
         updateHud();
       }, 1350);
     }
 
     function startGame() {
-      if (destroyed || finished || started || coverOpening) return;
+      if (destroyed || phase !== 'START') return;
       if (startEl) startEl.hidden = true;
       playPageRustle();
       if (useWebGL && frontCoverPivot && coverOpenProgress < 0.99) {
-        // Raske 3D-kaas avaneb sujuva kaarega (~0.75 s), alles seejärel käivitub taimer
+        // Raske 3D-kaas avaneb sujuva kaarega (~1.2 s), alles seejärel käivitub taimer
+        setPhase('OPENING');
         coverOpening = true;
         coverOpenElapsed = 0;
+        updateHud();
         return;
       }
       started = true;
+      setPhase('PLAYING');
       onboardingDone = false;
       onboardingElapsed = 0;
       if (onboardEl) onboardEl.classList.remove('is-hidden');
@@ -2064,7 +2093,7 @@
     }
 
     function collectSymbol(sym, worldHitPos, clientX, clientY) {
-      if (!sym || sym.found || !started || finished || pendingWinAfterHero) return;
+      if (!sym || sym.found || phase !== 'PLAYING') return;
       sym.found = true;
       foundCount += 1;
       totalFoundCount += 1;
@@ -2090,12 +2119,15 @@
     }
 
     function goToSpread(nextSpread) {
+      if (phase !== 'PLAYING' || isLeafTurning()) return;
       const clamped = Math.max(0, Math.min(LEAF_COUNT, nextSpread));
-      if (clamped !== currentSpread) {
-        dismissOnboarding();
-        playPageRustle();
-      }
-      currentSpread = clamped;
+      if (clamped === currentSpread) return;
+      // Korraga pöörleb ainult üks leht, et vältida kattumist ja poolikuid olekuid
+      const stepTarget = clamped > currentSpread ? (currentSpread + 1) : (currentSpread - 1);
+      dismissOnboarding();
+      hideLoupe();
+      playPageRustle();
+      currentSpread = stepTarget;
       for (let i = 0; i < leaves.length; i += 1) {
         leaves[i].targetAngle = i < currentSpread ? Math.PI : 0;
       }
@@ -2136,12 +2168,16 @@
       disposeHeroAnim();
       if (renderer) {
         try {
+          if (renderer.domElement && webglContextLostHandler) {
+            renderer.domElement.removeEventListener('webglcontextlost', webglContextLostHandler);
+          }
           renderer.dispose();
           if (renderer.domElement && renderer.domElement.parentNode) {
             renderer.domElement.parentNode.removeChild(renderer.domElement);
           }
         } catch (_) {}
         renderer = null;
+        webglContextLostHandler = null;
       }
       for (let i = 0; i < createdGeos.length; i += 1) {
         try { createdGeos[i].dispose(); } catch (_) {}
@@ -2179,10 +2215,10 @@
       const lift = leaf.hoverLift || 0;
       const pageW = leaf.pageW;
       const pageH = leaf.pageH;
-      // Väike virnakõrgus, et lehed ei lõikuks omavahel (z-fighting vaba)
-      const restRightY = 0.032 + (LEAF_COUNT - leaf.index) * 0.008;
-      const restLeftY = 0.032 + (leaf.index + 1) * 0.008;
-      const baseY = restRightY + (restLeftY - restRightY) * (ang / Math.PI);
+      // Selged minimaalsed kõrgusvahed (z-fighting vaba) + lisatõste pööramise ajal
+      const restRightY = 0.036 + (LEAF_COUNT - leaf.index) * 0.016;
+      const restLeftY = 0.036 + (leaf.index + 1) * 0.016;
+      const baseY = restRightY + (restLeftY - restRightY) * (ang / Math.PI) + turnSin * 0.085;
 
       for (let i = 0; i < pos.count; i += 1) {
         const bx = base[i * 3];     // 0 .. pageW
@@ -2237,6 +2273,20 @@
         viewportEl.innerHTML = '';
         renderer.domElement.className = 'pm-b3d-canvas';
         viewportEl.appendChild(renderer.domElement);
+        webglContextLostHandler = function (ev) {
+          if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+          if (destroyed) return;
+          disposeThree();
+          useWebGL = false;
+          if (phase === 'OPENING') {
+            coverOpening = false;
+            started = true;
+            setPhase('PLAYING');
+          }
+          renderFallback2D();
+          updateHud();
+        };
+        renderer.domElement.addEventListener('webglcontextlost', webglContextLostHandler, false);
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(30, 1.5, 0.1, 40);
@@ -2290,18 +2340,18 @@
         createdGeos.push(coverGeo, blockGeo, spineGeo, cornerGeo);
 
         const leftCover = new THREE.Mesh(coverGeo, coverMat);
-        leftCover.position.set(-(pageW * 0.5 + 0.06), -0.14, 0);
+        leftCover.position.set(-(pageW * 0.5 + 0.06), -0.17, 0);
         leftCover.receiveShadow = true;
         bookGroup.add(leftCover);
 
         const rightCover = new THREE.Mesh(coverGeo, coverMat);
-        rightCover.position.set(pageW * 0.5 + 0.06, -0.14, 0);
+        rightCover.position.set(pageW * 0.5 + 0.06, -0.17, 0);
         rightCover.receiveShadow = true;
         bookGroup.add(rightCover);
 
         const spine = new THREE.Mesh(spineGeo, coverMat);
         spine.rotation.x = Math.PI * 0.5;
-        spine.position.set(0, -0.16, 0);
+        spine.position.set(0, -0.19, 0);
         bookGroup.add(spine);
 
         // Kuldsed nurgakaunistused kaantel
@@ -2312,17 +2362,17 @@
           [(pageW + 0.01), (pageH * 0.5 - 0.03)]
         ].forEach(function (pt) {
           const cMesh = new THREE.Mesh(cornerGeo, goldMat);
-          cMesh.position.set(pt[0], -0.135, pt[1]);
+          cMesh.position.set(pt[0], -0.165, pt[1]);
           bookGroup.add(cMesh);
         });
 
         const leftBlock = new THREE.Mesh(blockGeo, blockMat);
-        leftBlock.position.set(-pageW * 0.5, -0.04, 0);
+        leftBlock.position.set(-pageW * 0.5, -0.07, 0);
         leftBlock.receiveShadow = true;
         bookGroup.add(leftBlock);
 
         const rightBlock = new THREE.Mesh(blockGeo, blockMat);
-        rightBlock.position.set(pageW * 0.5, -0.04, 0);
+        rightBlock.position.set(pageW * 0.5, -0.07, 0);
         rightBlock.receiveShadow = true;
         bookGroup.add(rightBlock);
 
@@ -2335,10 +2385,13 @@
         baseLeftCanvas.width = 512;
         baseLeftCanvas.height = 680;
         baseLeftTex = makePageTexture(baseLeftCanvas, false);
-        const baseLeftMat = new THREE.MeshStandardMaterial({ map: baseLeftTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000 });
+        const baseLeftMat = new THREE.MeshStandardMaterial({
+          map: baseLeftTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
+          polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
+        });
         createdMats.push(baseLeftMat);
         baseLeftMesh = new THREE.Mesh(basePageGeo, baseLeftMat);
-        baseLeftMesh.position.set(-pageW * 0.5, 0.032, 0);
+        baseLeftMesh.position.set(-pageW * 0.5, 0.018, 0);
         baseLeftMesh.receiveShadow = true;
         baseLeftMesh.userData = { pageIdx: 0 };
         bookGroup.add(baseLeftMesh);
@@ -2347,10 +2400,13 @@
         baseRightCanvas.width = 512;
         baseRightCanvas.height = 680;
         baseRightTex = makePageTexture(baseRightCanvas, false);
-        const baseRightMat = new THREE.MeshStandardMaterial({ map: baseRightTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000 });
+        const baseRightMat = new THREE.MeshStandardMaterial({
+          map: baseRightTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
+          polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
+        });
         createdMats.push(baseRightMat);
         baseRightMesh = new THREE.Mesh(basePageGeo, baseRightMat);
-        baseRightMesh.position.set(pageW * 0.5, 0.032, 0);
+        baseRightMesh.position.set(pageW * 0.5, 0.018, 0);
         baseRightMesh.receiveShadow = true;
         baseRightMesh.userData = { pageIdx: 11 };
         bookGroup.add(baseRightMesh);
@@ -2465,7 +2521,7 @@
         createdMats.push(frontCoverTopMat, frontCoverInnerMat);
 
         frontCoverPivot = new THREE.Group();
-        frontCoverPivot.position.set(0, 0.095, 0);
+        frontCoverPivot.position.set(0, 0.145, 0);
         const frontSlab = new THREE.Mesh(coverGeo, [coverMat, coverMat, frontCoverTopMat, frontCoverInnerMat, coverMat, coverMat]);
         frontSlab.position.set(pageW * 0.5 + 0.06, 0.04, 0);
         frontSlab.castShadow = true;
@@ -2520,6 +2576,7 @@
       const rect = stageEl.getBoundingClientRect();
       const w = Math.max(180, Math.floor(rect.width || 360));
       const h = Math.max(140, Math.floor(rect.height || 240));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       camera.aspect = w / h;
       // Kohanda kaugust kitsaste bänneriformaatide (3:4, portrait, 1:1) jaoks — mugav ~18° ülaltvaade
       const aspectFactor = camera.aspect < 1.32 ? (1.34 / Math.max(0.55, camera.aspect)) : 1;
@@ -2566,7 +2623,7 @@
       const dt = lastTs ? Math.min(0.033, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
       lastTs = ts;
 
-      if (started && !finished && !pendingWinAfterHero) {
+      if (phase === 'PLAYING') {
         timeLeft = Math.max(0, timeLeft - dt);
         updateTimeVisuals();
         if (timeLeft <= 0) finishGame('timeout');
@@ -2597,6 +2654,7 @@
             frontCoverPivot.visible = false;
             if (bookGroup) bookGroup.position.x = 0;
             started = true;
+            setPhase('PLAYING');
             onboardingDone = false;
             onboardingElapsed = 0;
             if (onboardEl) onboardEl.classList.remove('is-hidden');
@@ -2677,14 +2735,14 @@
           shakeY = Math.cos(krattShakeTimer * 46) * mag * 0.6;
         }
         if (!Core.prefersReducedMotion()) {
-          // Väga rahulik ja stabiilne ±0.8°–1.0° kaamera parallaks aeglase sumbumisega
-          const damp = Math.min(1, dt * 2.2);
+          // Väga rahulik ja stabiilne <= ±0.6° kaamera parallaks aeglase sumbumisega
+          const damp = Math.min(1, dt * 2.0);
           smoothParallax.x += (pointerParallax.x - smoothParallax.x) * damp;
           smoothParallax.y += (pointerParallax.y - smoothParallax.y) * damp;
           camera.position.set(
-            baseCamPos.x + smoothParallax.x * 0.06 + shakeX,
-            baseCamPos.y - smoothParallax.y * 0.03 + shakeY,
-            baseCamPos.z + smoothParallax.y * 0.04
+            baseCamPos.x + smoothParallax.x * 0.04 + shakeX,
+            baseCamPos.y - smoothParallax.y * 0.02 + shakeY,
+            baseCamPos.z + smoothParallax.y * 0.025
           );
           camera.lookAt(0, 0, 0.04);
         } else if (shakeX || shakeY) {
@@ -2745,6 +2803,7 @@
       pendingWinAfterHero = false;
       dragTurn = null;
       started = false;
+      setPhase('START');
       coverOpening = false;
       coverOpenElapsed = 0;
       coverOpenProgress = 0;
@@ -2799,7 +2858,7 @@
 
     // --- Interaktsioon: 3D lehe lohistamine, luup, hover-nurgatõste ja andestav UV sümboliklõps ---
     function onPointerDown(ev) {
-      if (destroyed || !started || finished || !useWebGL) return;
+      if (destroyed || phase !== 'PLAYING' || !useWebGL || isLeafTurning()) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       if (!viewportEl.contains(ev.target)) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -2879,13 +2938,13 @@
       }
 
       // Hover-vihje + liikuv küünlavalgus + luup + metallihelk peidetud eseme lähedal
-      if (!finished) {
+      if (phase === 'PLAYING' && !isLeafTurning()) {
         const relX = (ev.clientX - rect.left) / Math.max(1, rect.width);
         const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
         for (let i = 0; i < leaves.length; i += 1) {
           let lift = 0;
-          if (inside && started && i === currentSpread && relX > 0.68) lift = 1;
-          else if (inside && started && i === currentSpread - 1 && relX < 0.32) lift = 0.85;
+          if (inside && i === currentSpread && relX > 0.72) lift = 1;
+          else if (inside && i === currentSpread - 1 && relX < 0.28) lift = 0.85;
           leaves[i].targetHoverLift = lift;
         }
         if (inside) {
@@ -2919,6 +2978,8 @@
           lanternTarget.y = 0.9;
           lanternTarget.z = 0.15;
         }
+      } else {
+        hideLoupe();
       }
     }
 
@@ -2943,10 +3004,18 @@
         return;
       }
 
-      // Lühike klõps: kontrolli esmalt UV-tabamust peidetud esemele (andestava puuteraadiusega)!
+      if (phase !== 'PLAYING' || isLeafTurning()) return;
+      const moveDist = Math.hypot(ev.clientX - dtState.startX, ev.clientY - dtState.startY);
+      if (moveDist >= 8) return;
+
+      // Lühike klõps (< 8 px): kontrolli AINULT hetkel avatud lehepaari peidetud esemeid
       const hit = raycastBook(ev.clientX, ev.clientY);
       if (hit && hit.object && hit.uv) {
         const pageIdx = hit.object.userData.pageIdx;
+        const openLeft = currentSpread * 2;
+        const openRight = openLeft + 1;
+        if (pageIdx !== openLeft && pageIdx !== openRight) return;
+
         const sym = getSymbolOnPage(pageIdx);
         const isBack = hit.object.userData.side === 'back';
         const hitU = isBack ? (1 - hit.uv.x) : hit.uv.x;
@@ -2958,15 +3027,41 @@
             return;
           }
         }
-        // Kui klõpsati lehe välisserva, keera lehte sujuvalt
-        if (!isBack && hitU > 0.76 && currentSpread < LEAF_COUNT) {
+        // Kui klõpsati selgelt lehe välimisele servale, keera lehte
+        if (!isBack && hitU > 0.84 && currentSpread < LEAF_COUNT) {
           goToSpread(currentSpread + 1);
-        } else if ((isBack || pageIdx === 0) && hitU < 0.24 && currentSpread > 0) {
+        } else if ((isBack || pageIdx === 0) && hitU < 0.16 && currentSpread > 0) {
           goToSpread(currentSpread - 1);
-        } else if (hitV >= 0.22 && hitV <= 0.82 && hitU >= 0.12 && hitU <= 0.88) {
-          // Vale klõps peitepildi alal -> Krati vingerpuss (-25 pt + kombo nulli)
+        } else if (hitV >= 0.24 && hitV <= 0.80 && hitU >= 0.14 && hitU <= 0.86) {
+          // Vale klõps selgelt peitepildi alal -> Krati vingerpuss (-25 pt + kombo nulli)
           triggerKrattPrank(ev.clientX, ev.clientY);
         }
+      }
+    }
+
+    function onWindowBlur() {
+      if (!dragTurn) return;
+      const dtState = dragTurn;
+      dragTurn = null;
+      if (dtState.leafIdx >= 0 && leaves[dtState.leafIdx]) {
+        const lf = leaves[dtState.leafIdx];
+        lf.targetAngle = lf.angle >= Math.PI * 0.5 ? Math.PI : 0;
+        currentSpread = lf.targetAngle > 0 ? Math.max(currentSpread, dtState.leafIdx + 1) : Math.min(currentSpread, dtState.leafIdx);
+        updateHud();
+      }
+      hideLoupe();
+    }
+
+    function onKeyDown(ev) {
+      if (destroyed || phase !== 'PLAYING') return;
+      const tag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        goToSpread(currentSpread - 1);
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        goToSpread(currentSpread + 1);
       }
     }
 
@@ -3017,6 +3112,7 @@
       if (ev.target.closest('[data-b3d-next]')) { goToSpread(currentSpread + 1); return; }
       if (ev.target.closest('[data-b3d-restart]')) { reset(); return; }
       if (ev.target.closest('[data-b3d-continue]')) {
+        setPhase('DATA_CAPTURE');
         const payload = buildResultPayload();
         Core.emit(container, 'submit', payload, opts.onSubmit);
         if (typeof opts.onContinue === 'function') {
@@ -3033,6 +3129,8 @@
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('keydown', onKeyDown);
 
     if (typeof window.ResizeObserver === 'function') {
       resizeObs = new window.ResizeObserver(function () {
@@ -3076,6 +3174,8 @@
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
+        window.removeEventListener('blur', onWindowBlur);
+        window.removeEventListener('keydown', onKeyDown);
         closeAudio();
         disposeThree();
         container.innerHTML = '';
