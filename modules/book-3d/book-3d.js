@@ -34,13 +34,22 @@
     }
   };
 
-  const LEAF_COUNT = 5;       // 5 pööratavat 3D-lehte -> 6 avatud paarislehte (0..5)
+  const LEAF_COUNT = 5;       // 5 pööratavat 3D-lehte -> 6 avatud paarislehte (12 lehekülge)
   const ROUND_SECONDS = 45;
+  const FIND_TIME_BONUS = 10;
+  const LEVEL2_TIME_BONUS = 15;
+  const TOTAL_TARGET_ITEMS = 5;
+
+  const LEVELS = Object.freeze([
+    { id: 1, title: 'Mõisa aida öö', itemIds: ['coin', 'key'] },
+    { id: 2, title: 'Krati salaplaan', itemIds: ['contract', 'brooch', 'stencil'] }
+  ]);
 
   const SYMBOLS = Object.freeze([
     {
       id: 'coin',
       name: 'Vana hõberaha',
+      shortName: 'Hõberaha',
       icon: '🪙',
       stamp: 'HÕBERAHA • RISTTEE',
       riddle: '„Ristteel maksab ainult päris hõbe…“',
@@ -49,8 +58,20 @@
       bookUrl: 'https://rahvaraamat.ee'
     },
     {
+      id: 'key',
+      name: 'Mõisa lame võti',
+      shortName: 'Mõisa võti',
+      icon: '🗝️',
+      stamp: 'MÕISA AIT • SALAVÕTI',
+      riddle: '„Mõisa aida uks ei avane palja sõnaga…“',
+      bookGenre: 'Andrus Kivirähk',
+      bookTitle: 'Rehepapp ehk November',
+      bookUrl: 'https://rahvaraamat.ee'
+    },
+    {
       id: 'contract',
       name: 'Vanapagana lepinguleht',
+      shortName: 'Lepinguleht',
       icon: '📜',
       stamp: 'KOLM TILKA • NOVEMBER',
       riddle: '„Kolm punast tilka pärgamendil…“',
@@ -59,11 +80,23 @@
       bookUrl: 'https://rahvaraamat.ee'
     },
     {
-      id: 'key',
-      name: 'Mõisa lame võti',
-      icon: '🗝️',
-      stamp: 'MÕISA AIT • SALAVÕTI',
-      riddle: '„Mõisa aida uks ei avane palja sõnaga…“',
+      id: 'brooch',
+      name: 'Hõbesõlg',
+      shortName: 'Hõbesõlg',
+      icon: '✴️',
+      stamp: 'MÕISA KAMBER • SÕLG',
+      riddle: '„Perenaise sõlg helgib kuuvalgel…“',
+      bookGenre: 'Andrus Kivirähk',
+      bookTitle: 'Rehepapp ehk November',
+      bookUrl: 'https://rahvaraamat.ee'
+    },
+    {
+      id: 'stencil',
+      name: 'Krati paberšabloon',
+      shortName: 'Krati šabloon',
+      icon: '📐',
+      stamp: 'KRATI TÖÖTUBA • PLAAN',
+      riddle: '„Kuidas vankrirattast ja luuast kratt saab…“',
       bookGenre: 'Andrus Kivirähk',
       bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
@@ -79,9 +112,18 @@
 
   const SILHOUETTE_SVGS = Object.freeze({
     coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7zm-1.1 2.6a4.4 4.4 0 1 0 3.7 6.8 3.6 3.6 0 1 1-3.7-6.8z"/></svg>',
+    key: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14a4.5 4.5 0 1 1 4.24-6H21v3h-2v2h-2v-2h-2v2h-2v-2h-1.26A4.5 4.5 0 0 1 7.5 14zm0-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
     contract: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5V3zm2 4v2h8V7H7zm0 4v2h10v-2H7zm0 4v2h6v-2H7zm9.5 1.2c-.8 0-1.5.7-1.5 1.5s.7 1.5 1.5 1.5 1.5-.7 1.5-1.5-.7-1.5-1.5-1.5z"/></svg>',
-    key: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14a4.5 4.5 0 1 1 4.24-6H21v3h-2v2h-2v-2h-2v2h-2v-2h-1.26A4.5 4.5 0 0 1 7.5 14zm0-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
+    brooch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 4a6 6 0 1 1-6 6 6 6 0 0 1 6-6zm0 3.2a2.8 2.8 0 1 0 2.8 2.8A2.8 2.8 0 0 0 12 9.2z"/></svg>',
+    stencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4V4zm2 2v12h12V6H6zm6 2 4 4-4 4-4-4 4-4z"/></svg>'
   });
+
+  function formatClock(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const mm = Math.floor(s / 60);
+    const ss = s % 60;
+    return (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+  }
 
   // 12 gravüür-peitepildi lehekülge "Rehepapp ehk November" vaimus (0..11)
   const PAGE_CONTENT = Object.freeze([
@@ -399,9 +441,9 @@
       ctx.strokeStyle = 'rgba(120, 82, 46, 0.42)';
       ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 4]);
-      if (symId === 'coin') {
+      if (symId === 'coin' || symId === 'brooch') {
         ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (symId === 'contract') {
+      } else if (symId === 'contract' || symId === 'stencil') {
         ctx.rotate(-0.14);
         ctx.fillRect(-r * 0.52, -r * 0.66, r * 1.04, r * 1.32);
         ctx.strokeRect(-r * 0.52, -r * 0.66, r * 1.04, r * 1.32);
@@ -466,6 +508,37 @@
       ctx.beginPath();
       ctx.arc(r * 0.2, r * 0.36, r * 0.14, 0, Math.PI * 2);
       ctx.fill();
+    } else if (symId === 'brooch') {
+      // Hõbesõlg (ümmargune eesti sõlg graveeritud täppidega)
+      const bGrad = ctx.createRadialGradient(-r * 0.15, -r * 0.15, r * 0.1, 0, 0, r * 0.68);
+      bGrad.addColorStop(0, '#f2eee4');
+      bGrad.addColorStop(0.55, '#b8b2a4');
+      bGrad.addColorStop(1, '#686155');
+      ctx.fillStyle = bGrad;
+      ctx.strokeStyle = '#36261a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#dfd2b8';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Sõlenõel
+      ctx.strokeStyle = '#3d2b1d';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-r * 0.58, 0); ctx.lineTo(r * 0.62, 0); ctx.stroke();
+    } else if (symId === 'stencil') {
+      // Krati paberšabloon (lame paberjoonis vankriratta ja luuaga)
+      ctx.rotate(0.12);
+      ctx.fillStyle = '#dfd0b0';
+      ctx.strokeStyle = '#3a2415';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-r * 0.54, -r * 0.64, r * 1.08, r * 1.28);
+      ctx.strokeRect(-r * 0.54, -r * 0.64, r * 1.08, r * 1.28);
+      ctx.strokeStyle = '#4a2e1a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -r * 0.08, r * 0.28, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.36, -r * 0.08); ctx.lineTo(r * 0.36, -r * 0.08);
+      ctx.moveTo(0, -r * 0.42); ctx.lineTo(0, r * 0.36);
+      ctx.stroke();
     } else {
       // Mõisa lame võti (patineeritud vana pronks/raud)
       ctx.rotate(-0.26);
@@ -563,8 +636,9 @@
     ctx.fillRect(isLeft ? w - spineShadowW : 0, 0, spineShadowW, h);
   }
 
-  function assignHiddenSymbols() {
-    // Vali 3 erinevat siselehte (1..10) ja juhuslik illustratsioonitsoon igal mängul
+  function assignHiddenSymbols(levelIdx) {
+    const lvl = LEVELS[levelIdx] || LEVELS[0];
+    // Vali erinevad siselehed (1..10) ja juhuslik illustratsioonitsoon igal mängul / tasemel
     const candidatePages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     for (let i = candidatePages.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -583,13 +657,18 @@
       const j = Math.floor(Math.random() * (i + 1));
       const t = zones[i]; zones[i] = zones[j]; zones[j] = t;
     }
-    return SYMBOLS.map(function (s, idx) {
+    const lvlSymbols = lvl.itemIds.map(function (id) {
+      return SYMBOLS.find(function (s) { return s.id === id; });
+    }).filter(Boolean);
+
+    return lvlSymbols.map(function (s, idx) {
       const z = zones[idx % zones.length];
       const jitterU = (Math.random() - 0.5) * 0.06;
       const jitterV = (Math.random() - 0.5) * 0.06;
       return {
         id: s.id,
         name: s.name,
+        shortName: s.shortName,
         icon: s.icon,
         stamp: s.stamp,
         riddle: s.riddle,
@@ -611,16 +690,21 @@
     const opts = options || {};
 
     let destroyed = false;
-    let symbols = assignHiddenSymbols();
+    let started = false;
+    let levelIdx = 0;
+    let symbols = assignHiddenSymbols(0);
     let foundCount = 0;
+    let totalFoundCount = 0;
     let score = 0;
     let displayedScore = 0;
     let timeLeft = ROUND_SECONDS;
+    let maxTimeForBar = ROUND_SECONDS;
     let currentSpread = 0; // 0..LEAF_COUNT (mitu lehte on vasakule keeratud)
     let finished = false;
     let useWebGL = false;
     let toastText = '';
     let toastTimer = null;
+    let levelAdvanceTimer = null;
 
     // Three.js ressursid (puhastatakse täielikult destroy() korral)
     let renderer = null;
@@ -676,22 +760,37 @@
           '</div>' +
         '</div>' +
         '<div class="pm-b3d-hud">' +
-          '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad sümbolid"></div>' +
+          '<span class="pm-b3d-lvl-pill" data-b3d-lvl>Tase 1/2</span>' +
+          '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad esemed"></div>' +
           '<span class="pm-b3d-combo" data-b3d-combo hidden>×2</span>' +
           '<span class="pm-b3d-pill">Skoor: <strong data-b3d-score>0</strong></span>' +
           '<button type="button" class="pm-b3d-tool-btn" data-b3d-hint title="Näita suunavihjet">💡 Vihje</button>' +
           '<button type="button" class="pm-b3d-tool-btn" data-b3d-mute aria-pressed="false" title="Lülita heli sisse/välja">🔊</button>' +
-          '<span class="pm-b3d-pill pm-b3d-pill--time">⏱ <strong data-b3d-time>' + ROUND_SECONDS + 's</strong></span>' +
+          '<span class="pm-b3d-pill pm-b3d-pill--time" data-b3d-time-pill>⏱ <strong data-b3d-time>' + formatClock(ROUND_SECONDS) + '</strong></span>' +
         '</div>' +
+        '<div class="pm-b3d-timebar" aria-hidden="true"><div class="pm-b3d-timebar__fill" data-b3d-timebar-fill></div></div>' +
         '<div class="pm-b3d-stage" data-b3d-stage>' +
           '<div class="pm-b3d-viewport" data-b3d-viewport></div>' +
-          '<div class="pm-b3d-onboard" data-b3d-onboard>👆 Haara nurgast ja keera lehte</div>' +
+          '<div class="pm-b3d-onboard is-hidden" data-b3d-onboard>👆 Haara nurgast ja keera lehte</div>' +
           '<div class="pm-b3d-toast" data-b3d-toast hidden></div>' +
+          '<div class="pm-b3d-start" data-b3d-start>' +
+            '<div class="pm-b3d-win__card">' +
+              '<span class="pm-b3d-win__badge">📖 Andrus Kivirähk • 2 taset • 5 eset</span>' +
+              '<h3 class="pm-b3d-win__title">Rehepapi peitepildiraamat</h3>' +
+              '<ol class="pm-b3d-start__steps">' +
+                '<li>1. Keera lehti nurgast lohistades või nooltega</li>' +
+                '<li>2. Leia peitepiltidelt 5 kadunud eset</li>' +
+                '<li>3. Klõpsa esemel enne aja lõppu (+10 s boonus)</li>' +
+              '</ol>' +
+              '<button type="button" class="pm-b3d-primary" data-b3d-start-btn>Alusta jahti →</button>' +
+            '</div>' +
+          '</div>' +
           '<div class="pm-b3d-win" data-b3d-win hidden>' +
             '<div class="pm-b3d-win__card">' +
-              '<span class="pm-b3d-win__badge" data-b3d-win-badge>✨ Kõik 3 kuldset sümbolit leitud!</span>' +
-              '<h3 class="pm-b3d-win__title" data-b3d-win-title>Raamatuaarde leidja!</h3>' +
+              '<span class="pm-b3d-win__badge" data-b3d-win-badge>✨ Kõik 5 Rehepapi eset leitud!</span>' +
+              '<h3 class="pm-b3d-win__title" data-b3d-win-title>Kaval nagu Rehepapp!</h3>' +
               '<p class="pm-b3d-win__meta" data-b3d-win-meta></p>' +
+              '<div class="pm-b3d-missed" data-b3d-missed hidden></div>' +
               '<div class="pm-b3d-recs" data-b3d-recs></div>' +
               '<div class="pm-b3d-win__actions">' +
                 '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka andmekogumisele →</button>' +
@@ -701,9 +800,9 @@
           '</div>' +
         '</div>' +
         '<div class="pm-b3d-nav">' +
-          '<button type="button" class="pm-b3d-nav-btn" data-b3d-prev>◀ Eelmine leht</button>' +
-          '<span class="pm-b3d-spread-lbl" data-b3d-spread>Lehed 1–2 / 12</span>' +
-          '<button type="button" class="pm-b3d-nav-btn" data-b3d-next>Järgmine leht ▶</button>' +
+          '<button type="button" class="pm-b3d-nav-btn" data-b3d-prev>← Eelmine</button>' +
+          '<span class="pm-b3d-spread-lbl" data-b3d-spread>Lk 1–2 / 12</span>' +
+          '<button type="button" class="pm-b3d-nav-btn" data-b3d-next>Järgmine →</button>' +
         '</div>' +
       '</div>';
 
@@ -711,18 +810,25 @@
     const riddleEl = container.querySelector('[data-b3d-riddle]');
     const stageEl = container.querySelector('[data-b3d-stage]');
     const viewportEl = container.querySelector('[data-b3d-viewport]');
+    const lvlEl = container.querySelector('[data-b3d-lvl]');
     const badgesEl = container.querySelector('[data-b3d-badges]');
     const comboEl = container.querySelector('[data-b3d-combo]');
     const scoreEl = container.querySelector('[data-b3d-score]');
+    const timePillEl = container.querySelector('[data-b3d-time-pill]');
     const timeEl = container.querySelector('[data-b3d-time]');
+    const timebarFillEl = container.querySelector('[data-b3d-timebar-fill]');
     const muteBtn = container.querySelector('[data-b3d-mute]');
     const onboardEl = container.querySelector('[data-b3d-onboard]');
+    const startEl = container.querySelector('[data-b3d-start]');
     const toastEl = container.querySelector('[data-b3d-toast]');
     const winEl = container.querySelector('[data-b3d-win]');
     const winBadgeEl = container.querySelector('[data-b3d-win-badge]');
     const winTitleEl = container.querySelector('[data-b3d-win-title]');
     const winMetaEl = container.querySelector('[data-b3d-win-meta]');
+    const missedEl = container.querySelector('[data-b3d-missed]');
     const recsEl = container.querySelector('[data-b3d-recs]');
+    const continueBtn = container.querySelector('[data-b3d-continue]');
+    const restartBtn = container.querySelector('[data-b3d-restart]');
     const prevBtn = container.querySelector('[data-b3d-prev]');
     const nextBtn = container.querySelector('[data-b3d-next]');
     const spreadLbl = container.querySelector('[data-b3d-spread]');
@@ -836,6 +942,7 @@
     function clearTimers() {
       if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
+      if (levelAdvanceTimer) { clearTimeout(levelAdvanceTimer); levelAdvanceTimer = null; }
       for (let i = 0; i < krattPopTimers.length; i += 1) {
         clearTimeout(krattPopTimers[i]);
       }
@@ -876,29 +983,53 @@
     }
 
     function buildResultPayload() {
-      const rewardCode = score >= 1100 ? 'REHEPAPP20' : (score >= 700 ? 'REHEPAPP15' : 'REHEPAPP10');
+      const rewardCode = score >= 1400 ? 'REHEPAPP20' : (score >= 800 ? 'REHEPAPP15' : 'REHEPAPP10');
       return {
         module: 'book-3d',
         score: score,
-        foundCount: foundCount,
-        totalSymbols: SYMBOLS.length,
-        elapsedSec: Math.round(ROUND_SECONDS - Math.max(0, timeLeft)),
+        foundCount: totalFoundCount,
+        totalSymbols: TOTAL_TARGET_ITEMS,
+        elapsedSec: Math.max(0, Math.round(maxTimeForBar - Math.max(0, timeLeft))),
         completed: finished,
         rewardCode: rewardCode
       };
     }
 
+    function updateTimeVisuals() {
+      if (timeEl) timeEl.textContent = formatClock(timeLeft);
+      const isDanger = started && !finished && timeLeft < 10;
+      const isWarn = started && !finished && !isDanger && timeLeft < 15;
+      if (timePillEl) {
+        timePillEl.classList.toggle('is-warn', isWarn);
+        timePillEl.classList.toggle('is-danger', isDanger);
+      }
+      if (timebarFillEl) {
+        const pct = Math.max(0, Math.min(1, timeLeft / Math.max(1, maxTimeForBar)));
+        timebarFillEl.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+        timebarFillEl.classList.toggle('is-warn', isWarn);
+        timebarFillEl.classList.toggle('is-danger', isDanger);
+      }
+    }
+
     function updateHud() {
-      if (timeEl) timeEl.textContent = Math.max(0, Math.ceil(timeLeft)) + 's';
+      updateTimeVisuals();
+      const lvl = LEVELS[levelIdx] || LEVELS[0];
+      if (lvlEl) lvlEl.textContent = 'Tase ' + lvl.id + '/2';
       if (badgesEl) {
         badgesEl.innerHTML = symbols.map(function (s) {
           const svg = SILHOUETTE_SVGS[s.id] || '';
-          return '<span class="pm-b3d-sil' + (s.visualFound ? ' is-found' : '') + '" title="' + Core.escapeHtml(s.name + ' — ' + s.bookTitle) + '">' + svg + '</span>';
+          return (
+            '<span class="pm-b3d-sil' + (s.visualFound ? ' is-found' : '') + '" title="' + Core.escapeHtml(s.name) + '">' +
+              svg + '<span>' + Core.escapeHtml(s.shortName || s.name) + '</span>' +
+            '</span>'
+          );
         }).join('');
       }
       if (riddleEl) {
         const nextSym = symbols.find(function (s) { return !s.found; });
-        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 3 Rehepapi eset leitud!';
+        riddleEl.textContent = nextSym
+          ? (lvl.title + ': ' + nextSym.riddle)
+          : (levelIdx === 0 ? 'Tase 1 läbitud — algab Tase 2!' : 'Kõik 5 Rehepapi eset leitud!');
       }
       if (comboEl) {
         if (combo >= 2 && !finished) {
@@ -915,16 +1046,16 @@
       }
       const leftPg = currentSpread * 2 + 1;
       const rightPg = leftPg + 1;
-      if (spreadLbl) spreadLbl.textContent = 'Lehed ' + leftPg + '–' + rightPg + ' / ' + PAGE_CONTENT.length;
-      if (prevBtn) prevBtn.disabled = currentSpread <= 0 || finished;
-      if (nextBtn) nextBtn.disabled = currentSpread >= LEAF_COUNT || finished;
+      if (spreadLbl) spreadLbl.textContent = 'Lk ' + leftPg + '–' + rightPg + ' / ' + PAGE_CONTENT.length;
+      if (prevBtn) prevBtn.disabled = currentSpread <= 0 || finished || !started;
+      if (nextBtn) nextBtn.disabled = currentSpread >= LEAF_COUNT || finished || !started;
     }
 
     function triggerHint() {
-      if (destroyed || finished || pendingWinAfterHero) return;
+      if (destroyed || !started || finished || pendingWinAfterHero) return;
       const unfound = symbols.filter(function (s) { return !s.found; });
       if (!unfound.length) return;
-      // Leia lähim leidmata sümbol
+      // Leia lähim leidmata ese
       let nearest = unfound[0];
       let bestDist = Infinity;
       for (let i = 0; i < unfound.length; i += 1) {
@@ -938,12 +1069,12 @@
       if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
 
       if (targetSpread === currentSpread) {
-        showToast('💡 Vihje: ' + nearest.name + ' peidab end otse sellel lehepaaril!', false, 1800);
+        showToast('💡 Ese on sellel lehel! (' + nearest.name + ')', false, 1900);
       } else if (targetSpread > currentSpread) {
-        showToast('💡 Vihje: Otsi kaugemalt peatükist →', false, 1800);
+        showToast('💡 Otsi järgmistelt lehtedelt →', false, 1900);
         if (nextBtn) nextBtn.classList.add('is-hint-glow');
       } else {
-        showToast('💡 Vihje: ← Otsi varasemast peatükist', false, 1800);
+        showToast('💡 Otsi eelmistelt lehtedelt ←', false, 1900);
         if (prevBtn) prevBtn.classList.add('is-hint-glow');
       }
       hintGlowTimer = setTimeout(function () {
@@ -956,26 +1087,50 @@
     function finishGame(reason) {
       if (finished) return;
       finished = true;
+      started = true;
+      if (startEl) startEl.hidden = true;
       dismissOnboarding();
       if (reason === 'win' || reason === 'force-win') {
-        const timeBonus = Math.max(100, Math.round(timeLeft * 14));
+        const timeBonus = Math.max(100, Math.round(timeLeft * 12));
         score += timeBonus;
         playVictoryChord();
       }
       updateHud();
       if (winEl) {
         const res = buildResultPayload();
-        const isWin = foundCount >= SYMBOLS.length || reason === 'force-win';
+        const isWin = totalFoundCount >= TOTAL_TARGET_ITEMS || reason === 'force-win';
         if (winBadgeEl) {
-          winBadgeEl.textContent = isWin ? '✨ Kõik 3 Rehepapi eset leitud!' : '⏱ Aeg sai täis!';
+          winBadgeEl.textContent = isWin ? '✨ Kõik 5 Rehepapi eset leitud!' : '⏱ Aeg sai otsa!';
         }
         if (winTitleEl) {
-          winTitleEl.textContent = isWin ? 'Kaval nagu Rehepapp!' : 'Hea katse!';
+          winTitleEl.textContent = isWin
+            ? 'Kaval nagu Rehepapp!'
+            : ('Aeg sai otsa! Leidsid ' + res.foundCount + '/' + TOTAL_TARGET_ITEMS + ' eset');
         }
         if (winMetaEl) {
           winMetaEl.innerHTML =
-            'Leitud <strong>' + res.foundCount + '/' + res.totalSymbols + '</strong> • Skoor <strong>' + res.score + ' pt</strong> • ' +
-            'sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
+            'Skoor <strong>' + res.score + ' pt</strong> • sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
+        }
+        if (missedEl) {
+          if (!isWin) {
+            const missed = symbols.filter(function (s) { return !s.found; });
+            if (missed.length) {
+              missedEl.innerHTML =
+                '<strong>Leidmata jäid (Tase ' + (levelIdx + 1) + '):</strong> ' +
+                missed.map(function (s) { return Core.escapeHtml(s.name) + ' (Lk ' + (s.pageIdx + 1) + ')'; }).join(', ');
+              missedEl.hidden = false;
+            } else {
+              missedEl.hidden = true;
+            }
+          } else {
+            missedEl.hidden = true;
+          }
+        }
+        if (continueBtn) {
+          continueBtn.textContent = isWin ? 'Jätka andmekogumisele →' : 'Jätka pakkumise juurde →';
+        }
+        if (restartBtn) {
+          restartBtn.textContent = isWin ? 'Mängi uuesti' : 'Proovi uuesti';
         }
         if (recsEl) {
           recsEl.innerHTML =
@@ -1169,6 +1324,88 @@
         geos.push(leafGeo);
         const leafMesh = new THREE.Mesh(leafGeo, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]);
         group.add(leafMesh);
+      } else if (symId === 'brooch') {
+        // Õhuke lame (~1.5 mm) hõbesõlg: esiküljel ornament, tagaküljel "REHEPAPP" tempel
+        const frontTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          const r = w * 0.46;
+          const g = ctx.createRadialGradient(w * 0.36, h * 0.36, r * 0.1, w * 0.5, h * 0.5, r);
+          g.addColorStop(0, '#faf7f0');
+          g.addColorStop(0.6, '#c5bfb2');
+          g.addColorStop(1, '#756e61');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#3a2b1d';
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, r * 0.86, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#574534';
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, r * 0.28, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#e8e2d5';
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(w * 0.16, h * 0.5); ctx.lineTo(w * 0.84, h * 0.5); ctx.stroke();
+        }, 256);
+        const backTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#cfc9bc';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#4a301c';
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, w * 0.42, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#3d2212';
+          ctx.font = 'bold 26px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('REHEPAPP', w * 0.5, h * 0.47);
+          ctx.font = 'italic 18px Georgia, serif';
+          ctx.fillText('Hõbesõlg', w * 0.5, h * 0.61);
+        }, 256);
+        texs.push(frontTex, backTex);
+        const edgeMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b2, roughness: 0.26, metalness: 0.88 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.28, metalness: 0.8 });
+        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.32, metalness: 0.74 });
+        mats.push(edgeMat, frontMat, backMat);
+        const discGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.022, 36);
+        geos.push(discGeo);
+        const discMesh = new THREE.Mesh(discGeo, [edgeMat, frontMat, backMat]);
+        discMesh.rotation.x = Math.PI * 0.5;
+        group.add(discMesh);
+      } else if (symId === 'stencil') {
+        // Õhuke lame (~1 mm) Krati paberšabloon: esiküljel krati joonis, tagaküljel "REHEPAPP" tempel
+        const frontTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#e5d4b3';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#4a2e1a';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(14, 14, w - 28, h - 28);
+          ctx.fillStyle = '#2d1a0f';
+          ctx.font = 'bold 20px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('KRATI PLAAN', w * 0.5, 48);
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.52, 54, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(w * 0.2, h * 0.52); ctx.lineTo(w * 0.8, h * 0.52);
+          ctx.moveTo(w * 0.5, h * 0.26); ctx.lineTo(w * 0.5, h * 0.82);
+          ctx.stroke();
+        }, 256);
+        const backTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#dcc8a2';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#5c3c22';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(18, 18, w - 36, h - 36);
+          ctx.fillStyle = '#3d2212';
+          ctx.font = 'bold 24px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('REHEPAPP', w * 0.5, h * 0.47);
+          ctx.font = 'italic 16px Georgia, serif';
+          ctx.fillText('Krati töötuba', w * 0.5, h * 0.6);
+        }, 256);
+        texs.push(frontTex, backTex);
+        const edgeMat = new THREE.MeshStandardMaterial({ color: 0xbba47d, roughness: 0.9, metalness: 0.0 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.88, metalness: 0.0 });
+        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.88, metalness: 0.0 });
+        mats.push(edgeMat, frontMat, backMat);
+        const stGeo = new THREE.BoxGeometry(0.56, 0.7, 0.014);
+        geos.push(stGeo);
+        group.add(new THREE.Mesh(stGeo, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]));
       } else {
         // Õhuke lame (~1.5 mm) Mõisa lame võti (ExtrudeGeometry + tagakülje "REHEPAPP" medaljon)
         const keyShape = new THREE.Shape();
@@ -1288,14 +1525,15 @@
       anim.particleMats = pMats;
     }
 
-    function startHeroCelebration(sym, worldHitPos, pts, isFinal) {
+    function startHeroCelebration(sym, worldHitPos, pts, isFinal, isLevelClear) {
       const THREE = window.THREE;
       if (!useWebGL || !THREE || !scene || !camera) {
         sym.visualFound = true;
         updateHud();
         playGoldenChime();
-        showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt • „' + sym.bookTitle + '“', true, 1650);
-        if (isFinal) finishGame('win');
+        showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt • +' + FIND_TIME_BONUS + ' s', true, 1650);
+        if (isLevelClear) advanceToLevel2();
+        else if (isFinal) finishGame('win');
         return;
       }
 
@@ -1323,6 +1561,7 @@
         pts: pts,
         combo: combo,
         isFinal: isFinal,
+        isLevelClear: Boolean(isLevelClear),
         heroGroup: heroGroup,
         sparkleGroup: null,
         particles: [],
@@ -1375,10 +1614,8 @@
           spawnHeroSparkles(THREE, anim, anim.focusPos, anim.isFinal);
           const comboTag = anim.combo >= 2 ? (' (×' + anim.combo + ')') : '';
           const msg = anim.isTrio
-            ? '🏆 Kõik 3 Rehepapi eset koos!'
-            : (anim.isFinal
-              ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag)
-              : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag));
+            ? '🏆 Kõik 5 Rehepapi eset koos!'
+            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag + ' • +' + FIND_TIME_BONUS + ' s');
           showToast(msg, true, anim.isTrio ? 1500 : 1450);
         }
 
@@ -1407,10 +1644,13 @@
           anim.sym.visualFound = true;
           updateHud();
         }
+        const shouldAdvanceLvl = anim.isLevelClear && !anim.isTrio;
         const shouldFinale = anim.isFinal && !anim.isTrio;
         const shouldWin = anim.isTrio;
         disposeHeroAnim();
-        if (shouldFinale && !finished) {
+        if (shouldAdvanceLvl && !finished) {
+          advanceToLevel2();
+        } else if (shouldFinale && !finished) {
           startTrioFinale();
         } else if (shouldWin && !finished) {
           pendingWinAfterHero = false;
@@ -1550,12 +1790,44 @@
       }
     }
 
+    function advanceToLevel2() {
+      if (destroyed || finished) return;
+      playVictoryChord();
+      timeLeft += LEVEL2_TIME_BONUS;
+      maxTimeForBar = Math.max(maxTimeForBar, timeLeft);
+      showToast('✨ Tase 1 läbitud! +' + LEVEL2_TIME_BONUS + ' s lisaaega — algab Tase 2: Krati salaplaan', true, 2200);
+      levelAdvanceTimer = setTimeout(function () {
+        levelAdvanceTimer = null;
+        if (destroyed || finished) return;
+        levelIdx = 1;
+        foundCount = 0;
+        symbols = assignHiddenSymbols(1);
+        pendingWinAfterHero = false;
+        redrawAllPages();
+        updateHud();
+      }, 1350);
+    }
+
+    function startGame() {
+      if (destroyed || finished || started) return;
+      started = true;
+      onboardingDone = false;
+      onboardingElapsed = 0;
+      if (startEl) startEl.hidden = true;
+      if (onboardEl) onboardEl.classList.remove('is-hidden');
+      playPageRustle();
+      updateHud();
+    }
+
     function collectSymbol(sym, worldHitPos) {
-      if (!sym || sym.found || finished || pendingWinAfterHero) return;
+      if (!sym || sym.found || !started || finished || pendingWinAfterHero) return;
       sym.found = true;
       foundCount += 1;
-      const nowSec = ROUND_SECONDS - timeLeft;
-      if (lastFindTime > 0 && (nowSec - lastFindTime) <= 12) {
+      totalFoundCount += 1;
+      timeLeft += FIND_TIME_BONUS;
+      maxTimeForBar = Math.max(maxTimeForBar, timeLeft);
+      const nowSec = maxTimeForBar - timeLeft;
+      if (lastFindTime > 0 && Math.abs(nowSec - lastFindTime) <= 14) {
         combo = Math.min(3, combo + 1);
       } else {
         combo = 1;
@@ -1563,12 +1835,13 @@
       lastFindTime = nowSec;
       const pts = 250 * combo;
       score += pts;
-      const isFinal = foundCount >= SYMBOLS.length;
-      if (isFinal) pendingWinAfterHero = true;
+      const isLevelClear = levelIdx === 0 && foundCount >= symbols.length;
+      const isFinal = levelIdx === 1 && foundCount >= symbols.length;
+      if (isLevelClear || isFinal) pendingWinAfterHero = true;
       redrawAllPages();
       updateHud();
       Core.emit(container, 'scorechange', { module: 'book-3d', score: score, delta: pts }, opts.onScoreChange);
-      startHeroCelebration(sym, worldHitPos, pts, isFinal);
+      startHeroCelebration(sym, worldHitPos, pts, isFinal, isLevelClear);
     }
 
     function goToSpread(nextSpread) {
@@ -1971,10 +2244,9 @@
       const dt = lastTs ? Math.min(0.033, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
       lastTs = ts;
 
-      if (!finished && !pendingWinAfterHero) {
-        const prevSec = Math.ceil(timeLeft);
+      if (started && !finished && !pendingWinAfterHero) {
         timeLeft = Math.max(0, timeLeft - dt);
-        if (Math.ceil(timeLeft) !== prevSec) updateHud();
+        updateTimeVisuals();
         if (timeLeft <= 0) finishGame('timeout');
       }
 
@@ -1987,8 +2259,8 @@
       }
 
       if (useWebGL && renderer && scene && camera) {
-        // Esimese sekundi onboarding: kergita parema lehe alumist nurka korra õrnalt
-        if (!onboardingDone && !finished && currentSpread === 0 && leaves[0] && !dragTurn) {
+        // Esimese sekundi onboarding: kergita parema lehe alumist nurka korra õrnalt pärast starti
+        if (started && !onboardingDone && !finished && currentSpread === 0 && leaves[0] && !dragTurn) {
           onboardingElapsed += dt;
           if (onboardingElapsed <= 2.4) {
             const wave = Math.sin((onboardingElapsed / 2.4) * Math.PI);
@@ -2078,9 +2350,12 @@
       if (destroyed) return;
       disposeHeroAnim();
       pendingWinAfterHero = false;
+      started = true;
+      levelIdx = 1;
       symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
-      foundCount = SYMBOLS.length;
-      if (score < 980) score = 980;
+      foundCount = symbols.length;
+      totalFoundCount = TOTAL_TARGET_ITEMS;
+      if (score < 1450) score = 1450;
       redrawAllPages();
       finishGame('force-win');
     }
@@ -2091,8 +2366,11 @@
       disposeHeroAnim();
       pendingWinAfterHero = false;
       dragTurn = null;
-      symbols = assignHiddenSymbols();
+      started = false;
+      levelIdx = 0;
+      symbols = assignHiddenSymbols(0);
       foundCount = 0;
+      totalFoundCount = 0;
       combo = 0;
       lastFindTime = 0;
       glintOpacity = 0;
@@ -2102,11 +2380,14 @@
       score = 0;
       displayedScore = 0;
       timeLeft = ROUND_SECONDS;
+      maxTimeForBar = ROUND_SECONDS;
       currentSpread = 0;
       finished = false;
+      if (startEl) startEl.hidden = false;
       if (winEl) winEl.hidden = true;
+      if (missedEl) missedEl.hidden = true;
       if (toastEl) toastEl.hidden = true;
-      if (onboardEl) onboardEl.classList.remove('is-hidden');
+      if (onboardEl) onboardEl.classList.add('is-hidden');
       if (scoreEl) scoreEl.textContent = '0';
 
       for (let i = 0; i < leaves.length; i += 1) {
@@ -2124,7 +2405,7 @@
 
     // --- Interaktsioon: 3D lehe lohistamine, hover-nurgatõste ja UV sümboliklõps ---
     function onPointerDown(ev) {
-      if (destroyed || finished || !useWebGL) return;
+      if (destroyed || !started || finished || !useWebGL) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       if (!viewportEl.contains(ev.target)) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -2255,6 +2536,7 @@
 
     function onRootClick(ev) {
       if (destroyed) return;
+      if (ev.target.closest('[data-b3d-start-btn]')) { startGame(); return; }
       const fbSym = ev.target.closest('[data-fb-sym]');
       if (fbSym) {
         const sid = fbSym.getAttribute('data-fb-sym');
