@@ -857,6 +857,8 @@
 
     // Interaktsioon & hero esitlus
     let dragTurn = null;
+    let turnQueue = []; // Max 3 järjestikust pööramiskäsku
+    let lastWheelTs = 0;
     let activeHeroAnim = null;
     let loupeActive = false;
     let loadedPageImages = {};
@@ -938,6 +940,7 @@
         '<div class="pm-b3d-nav">' +
           '<button type="button" class="pm-b3d-nav-btn" data-b3d-prev>← Eelmine</button>' +
           '<div class="pm-b3d-slider-wrap">' +
+            '<span class="pm-b3d-slider-tip" data-b3d-slider-tip hidden></span>' +
             '<input type="range" class="pm-b3d-slider" data-b3d-slider min="0" max="' + (TOTAL_SPREADS - 1) + '" step="1" value="0" aria-label="Lehekülje valik" />' +
             '<span class="pm-b3d-spread-lbl" data-b3d-spread>Lk 1–2 / 24</span>' +
           '</div>' +
@@ -978,7 +981,16 @@
     const prevBtn = container.querySelector('[data-b3d-prev]');
     const nextBtn = container.querySelector('[data-b3d-next]');
     const sliderEl = container.querySelector('[data-b3d-slider]');
+    const sliderTipEl = container.querySelector('[data-b3d-slider-tip]');
     const spreadLbl = container.querySelector('[data-b3d-spread]');
+
+    function setViewportCursor(mode) {
+      if (!viewportEl) return;
+      viewportEl.classList.toggle('is-cur-grab', mode === 'grab');
+      viewportEl.classList.toggle('is-cur-grabbing', mode === 'grabbing');
+      viewportEl.classList.toggle('is-cur-search', mode === 'search');
+      viewportEl.classList.toggle('is-cur-pointer', mode === 'pointer');
+    }
 
     function isPanelExiting() {
       const panel = container.closest('.ad-mod-gm-panel');
@@ -1082,11 +1094,12 @@
       audioCtx = null;
     }
 
-    function playPageRustle() {
+    function playPageRustle(speedFactor) {
       const ctx = getAudioCtx();
       if (!ctx) return;
       try {
-        const dur = 0.16;
+        const sp = Math.max(0.6, Math.min(1.8, Number(speedFactor) || 1));
+        const dur = Math.max(0.10, Math.min(0.22, 0.16 / sp));
         const len = Math.floor(ctx.sampleRate * dur);
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const data = buf.getChannelData(0);
@@ -1097,15 +1110,34 @@
         src.buffer = buf;
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.value = 1400;
+        filter.frequency.value = 1220 + sp * 320;
         filter.Q.value = 1.1;
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.075, ctx.currentTime);
+        gain.gain.setValueAtTime(0.068 + sp * 0.012, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         src.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
         src.start();
+      } catch (_) {}
+    }
+
+    function playHardcoverThump(isClosing) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isClosing ? 105 : 88, now);
+        osc.frequency.exponentialRampToValueAtTime(isClosing ? 48 : 56, now + 0.16);
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
       } catch (_) {}
     }
 
@@ -1348,7 +1380,10 @@
         sliderEl.disabled = phase !== 'PLAYING';
       }
       const canTurn = phase === 'PLAYING';
-      if (prevBtn) prevBtn.disabled = currentSpread <= 0 || !canTurn;
+      if (prevBtn) {
+        prevBtn.textContent = currentSpread === 0 ? '← Sulge kaas' : '← Eelmine';
+        prevBtn.disabled = !canTurn;
+      }
       if (nextBtn) nextBtn.disabled = currentSpread >= TOTAL_SPREADS - 1 || !canTurn;
     }
 
@@ -2224,6 +2259,27 @@
       applyTurnLeafBend();
     }
 
+    function closeCoverToStart() {
+      if (destroyed || phase !== 'PLAYING' || isTurnActive()) return;
+      turnQueue = [];
+      if (zoomState.target !== 'none') setFocusZoom('none');
+      hideLoupe();
+      playHardcoverThump(true);
+      if (!useWebGL || !frontCoverPivot) {
+        setPhase('START');
+        if (startEl) startEl.hidden = false;
+        updateHud();
+        return;
+      }
+      setPhase('OPENING');
+      coverOpening = false;
+      coverClosing = true;
+      coverOpenStart = 1;
+      coverOpenDur = 0.92;
+      coverOpenElapsed = 0;
+      updateHud();
+    }
+
     function finishTurnAnimation() {
       if (!turnLeaf || !turnLeaf.active) return;
       currentSpread = turnLeaf.toSpread;
@@ -2236,10 +2292,33 @@
       turnLeaf.targetHoverLift = 0;
       redrawCurrentSpread();
       updateHud();
+
+      // Käsujärjekord (kuni 3 järjestikust sammu): pööra järgmine leht sujuvalt üle
+      if (turnQueue.length && phase === 'PLAYING') {
+        const nextStep = turnQueue.shift();
+        if (nextStep < 0 && currentSpread === 0) {
+          closeCoverToStart();
+        } else {
+          const target = Math.max(0, Math.min(TOTAL_SPREADS - 1, currentSpread + nextStep));
+          if (target !== currentSpread) beginTurnAnimation(target, false);
+        }
+      }
     }
 
     function goToSpread(nextSpread) {
-      if (phase !== 'PLAYING' || isTurnActive()) return;
+      if (phase !== 'PLAYING') return;
+      if (nextSpread < 0 && currentSpread === 0 && !isTurnActive()) {
+        closeCoverToStart();
+        return;
+      }
+      if (isTurnActive()) {
+        // Lisa käsujärjekorda (max 3 sammu)
+        if (turnQueue.length < 3) {
+          const step = nextSpread > currentSpread ? 1 : (nextSpread < currentSpread ? -1 : 0);
+          if (step !== 0) turnQueue.push(step);
+        }
+        return;
+      }
       beginTurnAnimation(nextSpread, false);
     }
 
@@ -2682,10 +2761,16 @@
           frontCoverPivot.rotation.z = coverHoverAngle;
         }
 
+        // Kaane lohistamise pehme sumbumine (raskema kõvakaane tunnetus)
+        if (coverDrag && coverDrag.moved && frontCoverPivot) {
+          const nextP = coverOpenProgress + (coverDrag.targetProgress - coverOpenProgress) * Math.min(1, dt * 13);
+          applyCoverOpenProgress(nextP);
+        }
+
         // Esikaane sujuv täis-avanemine (klõpsust või lohistamise inertsist 0° -> 180°)
         if (coverOpening && frontCoverPivot) {
           coverOpenElapsed += dt;
-          const p = Math.min(1, coverOpenElapsed / Math.max(0.25, coverOpenDur));
+          const p = Math.min(1, coverOpenElapsed / Math.max(0.28, coverOpenDur));
           const ease = coverOpenStart < 0.05
             ? (p < 0.5 ? (4 * p * p * p) : (1 - Math.pow(-2 * p + 2, 3) / 2))
             : (1 - Math.pow(1 - p, 3));
@@ -2702,26 +2787,35 @@
           }
         } else if (coverClosing && frontCoverPivot) {
           coverOpenElapsed += dt;
-          const p = Math.min(1, coverOpenElapsed / 0.36);
-          const easeOut = 1 - Math.pow(1 - p, 3);
-          applyCoverOpenProgress(coverOpenStart * (1 - easeOut));
+          const dur = Math.max(0.32, coverOpenDur || 0.42);
+          const p = Math.min(1, coverOpenElapsed / dur);
+          const easeIO = p < 0.5 ? (4 * p * p * p) : (1 - Math.pow(-2 * p + 2, 3) / 2);
+          applyCoverOpenProgress(coverOpenStart * (1 - easeIO));
           if (p >= 1) {
             coverClosing = false;
             applyCoverOpenProgress(0);
+            setPhase('START');
+            if (startEl) startEl.hidden = false;
+            updateHud();
           }
         }
 
-        // Virtualiseeritud pöörduva lehe sujuv animatsioon (~0.75 s)
-        if (turnLeaf && turnLeaf.active && !dragTurn) {
-          const diff = turnLeaf.targetAngle - turnLeaf.angle;
-          if (Math.abs(diff) > 0.015) {
-            turnLeaf.angle += diff * Math.min(1, dt * 5.2);
+        // Virtualiseeritud pöörduva lehe sujuv sumbumine lohistamisel + ease-out inerts maandumisel
+        if (turnLeaf && turnLeaf.active) {
+          if (dragTurn && dragTurn.moved) {
+            turnLeaf.angle += (dragTurn.targetAngle - turnLeaf.angle) * Math.min(1, dt * 18);
             applyTurnLeafBend();
-            const frac = turnLeaf.dir > 0 ? (turnLeaf.angle / Math.PI) : (1 - turnLeaf.angle / Math.PI);
-            syncBookBlockThickness(turnLeaf.fromSpread + (turnLeaf.toSpread - turnLeaf.fromSpread) * frac);
           } else {
-            turnLeaf.angle = turnLeaf.targetAngle;
-            finishTurnAnimation();
+            const diff = turnLeaf.targetAngle - turnLeaf.angle;
+            if (Math.abs(diff) > 0.015) {
+              turnLeaf.angle += diff * Math.min(1, dt * 5.6);
+              applyTurnLeafBend();
+              const frac = turnLeaf.dir > 0 ? (turnLeaf.angle / Math.PI) : (1 - turnLeaf.angle / Math.PI);
+              syncBookBlockThickness(turnLeaf.fromSpread + (turnLeaf.toSpread - turnLeaf.fromSpread) * frac);
+            } else {
+              turnLeaf.angle = turnLeaf.targetAngle;
+              finishTurnAnimation();
+            }
           }
         }
 
@@ -2797,12 +2891,12 @@
       coverClosing = false;
       coverHoverTarget = 0;
       coverHoverAngle = 0;
-      playPageRustle();
+      playHardcoverThump(false);
       if (useWebGL && frontCoverPivot && coverOpenProgress < 0.99) {
         setPhase('OPENING');
         coverOpening = true;
         coverOpenStart = typeof fromProgress === 'number' ? Math.max(0, Math.min(0.98, fromProgress)) : coverOpenProgress;
-        coverOpenDur = Math.max(0.38, 1.12 * (1 - coverOpenStart));
+        coverOpenDur = Math.max(0.42, 1.2 * (1 - coverOpenStart));
         coverOpenElapsed = 0;
         updateHud();
         return;
@@ -2835,6 +2929,9 @@
       stopAmbientHearth();
       dragTurn = null;
       coverDrag = null;
+      turnQueue = [];
+      setViewportCursor('');
+      if (sliderTipEl) sliderTipEl.hidden = true;
       setPhase('START');
       coverOpening = false;
       coverClosing = false;
@@ -2950,10 +3047,15 @@
         if (coverHit) {
           coverClosing = false;
           coverHoverTarget = 0;
+          setViewportCursor('grabbing');
           coverDrag = {
             startX: ev.clientX,
             startY: ev.clientY,
+            lastX: ev.clientX,
+            lastTs: performance.now(),
+            velX: 0,
             startProgress: coverOpenProgress,
+            targetProgress: coverOpenProgress,
             moved: false,
             pointerId: ev.pointerId
           };
@@ -2974,8 +3076,9 @@
         }
       }
 
+      // Laiendatud ~22% välimine haaramisala (või üldine horisontaalne lohistamine) + kaane sulgemine Lk 1–2 pealt
       const canDragDir = (!onSymbol && zoomState.target === 'none')
-        ? ((relX >= 0.5 && currentSpread < TOTAL_SPREADS - 1) ? 1 : ((relX < 0.5 && currentSpread > 0) ? -1 : 0))
+        ? ((relX >= 0.5 && currentSpread < TOTAL_SPREADS - 1) ? 1 : (relX < 0.5 ? -1 : 0))
         : 0;
 
       dragTurn = {
@@ -2983,6 +3086,10 @@
         onSymbol: onSymbol,
         startX: ev.clientX,
         startY: ev.clientY,
+        lastX: ev.clientX,
+        lastTs: performance.now(),
+        velX: 0,
+        targetAngle: canDragDir > 0 ? 0 : Math.PI,
         moved: false,
         pointerId: ev.pointerId
       };
@@ -3010,6 +3117,11 @@
       }
 
       if (coverDrag && ev.pointerId === coverDrag.pointerId) {
+        const now = performance.now();
+        const dtMs = Math.max(8, now - coverDrag.lastTs);
+        coverDrag.velX = ((ev.clientX - coverDrag.lastX) / dtMs) * 1000;
+        coverDrag.lastX = ev.clientX;
+        coverDrag.lastTs = now;
         const dx = ev.clientX - coverDrag.startX;
         if (!coverDrag.moved && Math.abs(dx) > 8) {
           coverDrag.moved = true;
@@ -3017,29 +3129,43 @@
         }
         if (coverDrag.moved) {
           const span = Math.max(150, rect.width * 0.44);
-          const nextProg = Math.max(0, Math.min(1, coverDrag.startProgress - dx / span));
-          applyCoverOpenProgress(nextProg);
+          coverDrag.targetProgress = Math.max(0, Math.min(1, coverDrag.startProgress - dx / span));
         }
         return;
       }
 
       if (phase === 'START' && !coverOpening && !coverClosing) {
         const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-        coverHoverTarget = (inside && raycastFrontCover(ev.clientX, ev.clientY)) ? 0.075 : 0;
+        const overCover = inside && Boolean(raycastFrontCover(ev.clientX, ev.clientY));
+        coverHoverTarget = overCover ? 0.075 : 0;
+        setViewportCursor(overCover ? 'grab' : '');
         return;
       }
 
       if (dragTurn && ev.pointerId === dragTurn.pointerId) {
+        const now = performance.now();
+        const dtMs = Math.max(8, now - dragTurn.lastTs);
+        dragTurn.velX = ((ev.clientX - dragTurn.lastX) / dtMs) * 1000;
+        dragTurn.lastX = ev.clientX;
+        dragTurn.lastTs = now;
         const dx = ev.clientX - dragTurn.startX;
         if (!dragTurn.moved && dragTurn.dir !== 0 && Math.abs(dx) > 10) {
+          // Lk 1–2 vasakult paremale lohistamine sulgeb esikaane tagasi
+          if (dragTurn.dir < 0 && currentSpread === 0) {
+            if (dx > 12) {
+              dragTurn = null;
+              closeCoverToStart();
+            }
+            return;
+          }
           dragTurn.moved = true;
+          setViewportCursor('grabbing');
           beginTurnAnimation(currentSpread + dragTurn.dir, true);
         }
         if (dragTurn.moved && turnLeaf && turnLeaf.active) {
           const span = Math.max(140, rect.width * 0.45);
           const baseAng = dragTurn.dir > 0 ? 0 : Math.PI;
-          turnLeaf.angle = Math.max(0, Math.min(Math.PI, baseAng - (dx / span) * Math.PI));
-          applyTurnLeafBend();
+          dragTurn.targetAngle = Math.max(0, Math.min(Math.PI, baseAng - (dx / span) * Math.PI));
         }
         return;
       }
@@ -3054,8 +3180,21 @@
             lanternTarget.z = hit.point.z + 0.12;
             if (hit.object && hit.uv) {
               const pIdx = hit.object.userData.pageIdx;
-              if (loupeActive) updateLoupeAt(getActivePageCanvas(pIdx), hit.uv.x, hit.uv.y, ev.clientX, ev.clientY, ev.pointerType === 'touch');
-              else hideLoupe();
+              const side = hit.object.userData.side;
+              const info = PAGE_CONTENT[pIdx] || {};
+              const onOuterEdge = zoomState.target === 'none' && (
+                (side === 'right' && hit.uv.x > 0.78 && currentSpread < TOTAL_SPREADS - 1) ||
+                (side === 'left' && hit.uv.x < 0.22)
+              );
+              if (loupeActive) {
+                setViewportCursor('search');
+                updateLoupeAt(getActivePageCanvas(pIdx), hit.uv.x, hit.uv.y, ev.clientX, ev.clientY, ev.pointerType === 'touch');
+              } else {
+                hideLoupe();
+                if (onOuterEdge) setViewportCursor('grab');
+                else if (info.type === 'scene') setViewportCursor('search');
+                else setViewportCursor('pointer');
+              }
               const sym = getSymbolOnPage(pIdx);
               if (sym && !sym.found) {
                 const dist = Math.hypot(hit.uv.x - sym.u, hit.uv.y - sym.v);
@@ -3070,10 +3209,12 @@
             }
           } else {
             hideLoupe();
+            setViewportCursor('');
             warmthTarget = 0;
           }
         } else {
           hideLoupe();
+          setViewportCursor('');
           warmthTarget = 0;
           lanternTarget.x = 0; lanternTarget.y = 0.9; lanternTarget.z = 0.15;
         }
@@ -3087,15 +3228,19 @@
       if (coverDrag && ev.pointerId === coverDrag.pointerId) {
         const cState = coverDrag;
         coverDrag = null;
+        setViewportCursor('');
         const moveDist = Math.hypot(ev.clientX - cState.startX, ev.clientY - cState.startY);
+        const fastFlick = cState.velX < -420 && coverOpenProgress >= 0.15;
         if (!cState.moved && moveDist < 8) {
           startGame(0);
-        } else if (coverOpenProgress > 0.30) {
+        } else if (coverOpenProgress > 0.30 || fastFlick) {
           startGame(coverOpenProgress);
         } else {
           coverClosing = true;
           coverOpenStart = coverOpenProgress;
+          coverOpenDur = 0.38;
           coverOpenElapsed = 0;
+          playHardcoverThump(true);
           if (startEl) startEl.hidden = false;
         }
         return;
@@ -3104,11 +3249,15 @@
       if (!dragTurn || ev.pointerId !== dragTurn.pointerId) return;
       const dtState = dragTurn;
       dragTurn = null;
+      setViewportCursor('');
 
       if (dtState.moved && turnLeaf && turnLeaf.active) {
-        const crossed = dtState.dir > 0 ? (turnLeaf.angle >= Math.PI * 0.35) : (turnLeaf.angle <= Math.PI * 0.65);
+        const prog = dtState.dir > 0 ? (turnLeaf.angle / Math.PI) : (1 - turnLeaf.angle / Math.PI);
+        const flickInDir = (dtState.dir > 0 && dtState.velX < -420) || (dtState.dir < 0 && dtState.velX > 420);
+        const crossed = prog >= 0.35 || (flickInDir && prog >= 0.15);
         if (crossed) {
           turnLeaf.targetAngle = dtState.dir > 0 ? Math.PI : 0;
+          if (flickInDir) playPageRustle(1.45);
         } else {
           turnLeaf.toSpread = turnLeaf.fromSpread;
           turnLeaf.targetAngle = dtState.dir > 0 ? 0 : Math.PI;
@@ -3226,8 +3375,40 @@
       }
     }
 
+    function onWheel(ev) {
+      if (destroyed) return;
+      if (Math.abs(ev.deltaY) < 10) return;
+      const now = performance.now();
+      if (now - lastWheelTs < 280) { ev.preventDefault(); return; }
+      lastWheelTs = now;
+      ev.preventDefault();
+      if (zoomState.target !== 'none') {
+        setFocusZoom('none');
+        return;
+      }
+      if (phase === 'START' && ev.deltaY > 0) {
+        startGame(0);
+        return;
+      }
+      if (phase === 'PLAYING') {
+        if (ev.deltaY > 0) goToSpread(currentSpread + 1);
+        else goToSpread(currentSpread - 1);
+      }
+    }
+
+    function onSliderLiveInput() {
+      if (!sliderEl || !sliderTipEl || phase !== 'PLAYING') return;
+      const sp = Number(sliderEl.value);
+      const lPg = sp * 2 + 1;
+      const rPg = lPg + 1;
+      const ch = sp === TOTAL_SPREADS - 1 ? 'Leidude kogu' : getChapterForPage(sp * 2);
+      sliderTipEl.textContent = ch + ' • Lk ' + lPg + '–' + rPg;
+      sliderTipEl.hidden = false;
+    }
+
     function onSliderInput() {
-      if (!sliderEl || phase !== 'PLAYING' || isTurnActive()) return;
+      if (sliderTipEl) sliderTipEl.hidden = true;
+      if (!sliderEl || phase !== 'PLAYING') return;
       goToSpread(Number(sliderEl.value));
     }
 
@@ -3235,8 +3416,12 @@
     initOptionalPageImages();
 
     rootEl.addEventListener('click', onRootClick);
-    if (sliderEl) sliderEl.addEventListener('change', onSliderInput);
+    if (sliderEl) {
+      sliderEl.addEventListener('input', onSliderLiveInput);
+      sliderEl.addEventListener('change', onSliderInput);
+    }
     viewportEl.addEventListener('pointerdown', onPointerDown);
+    viewportEl.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -3275,8 +3460,12 @@
         if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
         if (panelExitObs) { try { panelExitObs.disconnect(); } catch (_) {} panelExitObs = null; }
         rootEl.removeEventListener('click', onRootClick);
-        if (sliderEl) sliderEl.removeEventListener('change', onSliderInput);
+        if (sliderEl) {
+          sliderEl.removeEventListener('input', onSliderLiveInput);
+          sliderEl.removeEventListener('change', onSliderInput);
+        }
         viewportEl.removeEventListener('pointerdown', onPointerDown);
+        viewportEl.removeEventListener('wheel', onWheel);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
