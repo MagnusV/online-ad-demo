@@ -815,6 +815,7 @@
     let bookGroup = null;
     let leftBlock = null;
     let rightBlock = null;
+    let leftCoverGroup = null;
     let leftStaticMesh = null;
     let rightStaticMesh = null;
     let pageTexPool = []; // 8 taaskasutatavat LRU CanvasTexture-it kõigi 24 lk peale (0 GC mikroläg)
@@ -2278,6 +2279,7 @@
       turnShadowMesh = null;
       turnShadowMat = null;
       frontCoverPivot = null;
+      leftCoverGroup = null;
       leftBlock = null;
       rightBlock = null;
       leftStaticMesh = null;
@@ -2379,10 +2381,20 @@
         const cornerGeo = new THREE.BoxGeometry(0.26, 0.125, 0.26);
         createdGeos.push(coverGeo, blockGeo, spineGeo, cornerGeo);
 
+        leftCoverGroup = new THREE.Group();
         const leftCover = new THREE.Mesh(coverGeo, coverMat);
         leftCover.position.set(-(pageW * 0.5 + 0.06), -0.17, 0);
         leftCover.receiveShadow = true;
-        bookGroup.add(leftCover);
+        leftCoverGroup.add(leftCover);
+        [
+          [-(pageW + 0.01), -(pageH * 0.5 - 0.03)],
+          [-(pageW + 0.01), (pageH * 0.5 - 0.03)]
+        ].forEach(function (pt) {
+          const cMesh = new THREE.Mesh(cornerGeo, goldMat);
+          cMesh.position.set(pt[0], -0.165, pt[1]);
+          leftCoverGroup.add(cMesh);
+        });
+        bookGroup.add(leftCoverGroup);
 
         const rightCover = new THREE.Mesh(coverGeo, coverMat);
         rightCover.position.set(pageW * 0.5 + 0.06, -0.17, 0);
@@ -2391,12 +2403,10 @@
 
         const spine = new THREE.Mesh(spineGeo, coverMat);
         spine.rotation.x = Math.PI * 0.5;
-        spine.position.set(0, -0.19, 0);
+        spine.position.set(0, -0.15, 0);
         bookGroup.add(spine);
 
         [
-          [-(pageW + 0.01), -(pageH * 0.5 - 0.03)],
-          [-(pageW + 0.01), (pageH * 0.5 - 0.03)],
           [(pageW + 0.01), -(pageH * 0.5 - 0.03)],
           [(pageW + 0.01), (pageH * 0.5 - 0.03)]
         ].forEach(function (pt) {
@@ -2525,14 +2535,14 @@
         createdMats.push(frontCoverTopMat, frontCoverInnerMat);
 
         frontCoverPivot = new THREE.Group();
-        frontCoverPivot.position.set(0, 0.145, 0);
+        frontCoverPivot.position.set(0, 0.085, 0);
         const frontSlab = new THREE.Mesh(coverGeo, [coverMat, coverMat, frontCoverTopMat, frontCoverInnerMat, coverMat, coverMat]);
-        frontSlab.position.set(pageW * 0.5 + 0.06, 0.04, 0);
+        frontSlab.position.set(pageW * 0.5 + 0.06, 0.055, 0);
         frontSlab.castShadow = true; frontSlab.receiveShadow = true;
         frontCoverPivot.add(frontSlab);
         [[pageW + 0.01, -(pageH * 0.5 - 0.03)], [pageW + 0.01, (pageH * 0.5 - 0.03)]].forEach(function (pt) {
           const fc = new THREE.Mesh(cornerGeo, goldMat);
-          fc.position.set(pt[0], 0.045, pt[1]);
+          fc.position.set(pt[0], 0.058, pt[1]);
           frontCoverPivot.add(fc);
         });
         bookGroup.add(frontCoverPivot);
@@ -2578,6 +2588,23 @@
       return hits.length ? hits[0] : null;
     }
 
+    function applyCoverOpenProgress(ease) {
+      if (!useWebGL || !bookGroup) return;
+      const clamped = Math.max(0, Math.min(1, ease));
+      coverOpenProgress = clamped;
+      if (frontCoverPivot) {
+        frontCoverPivot.visible = clamped < 0.995;
+        frontCoverPivot.rotation.z = clamped * Math.PI;
+        frontCoverPivot.position.y = 0.085 * (1 - clamped) + (-0.115) * clamped;
+      }
+      bookGroup.position.x = -1.07 * (1 - clamped);
+      if (rightStaticMesh) rightStaticMesh.visible = clamped > 0.03;
+      const showLeft = clamped > 0.72;
+      if (leftCoverGroup) leftCoverGroup.visible = showLeft;
+      if (leftBlock) leftBlock.visible = showLeft;
+      if (leftStaticMesh) leftStaticMesh.visible = showLeft;
+    }
+
     function tick(ts) {
       if (destroyed || isPanelExiting()) { rafId = null; return; }
       if (document.hidden) { lastTs = ts; rafId = window.requestAnimationFrame(tick); return; }
@@ -2608,18 +2635,15 @@
       }
 
       if (useWebGL && renderer && scene && camera) {
-        // Kaane rahulik avanemine (~1.2 s)
+        // Esikaane sujuv täis-avanemine 0° -> 180° (~1.15 s ease-in-out)
         if (coverOpening && frontCoverPivot) {
           coverOpenElapsed += dt;
-          const p = Math.min(1, coverOpenElapsed / 1.2);
-          const ease = 1 - Math.pow(1 - p, 3);
-          coverOpenProgress = ease;
-          frontCoverPivot.rotation.z = ease * Math.PI;
-          if (bookGroup) bookGroup.position.x = -(1 - ease) * 0.92;
+          const p = Math.min(1, coverOpenElapsed / 1.15);
+          const easeIO = p < 0.5 ? (4 * p * p * p) : (1 - Math.pow(-2 * p + 2, 3) / 2);
+          applyCoverOpenProgress(easeIO);
           if (p >= 1) {
             coverOpening = false;
-            frontCoverPivot.visible = false;
-            if (bookGroup) bookGroup.position.x = 0;
+            applyCoverOpenProgress(1);
             setPhase('PLAYING');
             onboardingDone = false;
             onboardingElapsed = 0;
@@ -2732,9 +2756,7 @@
       if (destroyed) return;
       disposeHeroAnim();
       coverOpening = false;
-      coverOpenProgress = 1;
-      if (frontCoverPivot) { frontCoverPivot.rotation.z = Math.PI; frontCoverPivot.visible = false; }
-      if (bookGroup) bookGroup.position.x = 0;
+      applyCoverOpenProgress(1);
       symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
       foundCount = SYMBOLS.length;
       if (score < 1500) setScoreTarget(1500);
@@ -2752,19 +2774,17 @@
       setPhase('START');
       coverOpening = false;
       coverOpenElapsed = 0;
-      coverOpenProgress = 0;
       loupeActive = false;
       zoomState.target = 'none';
       zoomState.elapsed = zoomState.dur;
       camCurrentPos = { x: baseCamPos.x, y: baseCamPos.y, z: baseCamPos.z };
       camCurrentLook = { x: 0, y: 0, z: 0.04 };
-      if (frontCoverPivot) { frontCoverPivot.rotation.z = 0; frontCoverPivot.visible = true; }
-      if (bookGroup) bookGroup.position.x = useWebGL ? -0.92 : 0;
       if (turnLeaf) {
         turnLeaf.active = false;
         turnLeaf.frontMesh.visible = false;
         turnLeaf.backMesh.visible = false;
       }
+      if (turnShadowMesh) turnShadowMesh.visible = false;
       symbols = assignAllSixSymbols();
       foundCount = 0;
       score = 0;
@@ -2788,6 +2808,7 @@
 
       markPageDirty(-1);
       redrawCurrentSpread();
+      applyCoverOpenProgress(0);
       updateHud();
       Core.emit(container, 'scorechange', { module: 'book-3d', score: 0, delta: 0 }, opts.onScoreChange);
       rafId = window.requestAnimationFrame(tick);
