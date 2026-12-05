@@ -160,12 +160,12 @@
     const info = PAGE_CONTENT[pageIdx] || PAGE_CONTENT[0];
     const isLeft = pageIdx % 2 === 0;
 
-    // Pärgamendi taust + õrn seljavari
+    // Rahulik matt kreemjas paberitoon (#f2e8d5)
     const bg = ctx.createLinearGradient(isLeft ? w : 0, 0, isLeft ? 0 : w, 0);
-    bg.addColorStop(0, '#dfd0b4');
-    bg.addColorStop(0.09, '#f6edd9');
-    bg.addColorStop(0.55, '#fcf7ea');
-    bg.addColorStop(1, '#efe3c8');
+    bg.addColorStop(0, '#e3d5bc');
+    bg.addColorStop(0.14, '#efe4cf');
+    bg.addColorStop(0.55, '#f2e8d5');
+    bg.addColorStop(1, '#e8dcc4');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -254,6 +254,17 @@
     ctx.fillStyle = '#7c5333';
     ctx.font = 'bold 17px Georgia, serif';
     ctx.fillText('— ' + (pageIdx + 1) + ' —', w * 0.5, h - 44);
+
+    // Pehme tume köitevari lehe sisemises servas (raamatuselja juures)
+    const spineShadowW = Math.round(w * 0.2);
+    const spineGrad = isLeft
+      ? ctx.createLinearGradient(w, 0, w - spineShadowW, 0)
+      : ctx.createLinearGradient(0, 0, spineShadowW, 0);
+    spineGrad.addColorStop(0, 'rgba(38, 22, 12, 0.36)');
+    spineGrad.addColorStop(0.35, 'rgba(48, 28, 15, 0.14)');
+    spineGrad.addColorStop(1, 'rgba(48, 28, 15, 0)');
+    ctx.fillStyle = spineGrad;
+    ctx.fillRect(isLeft ? w - spineShadowW : 0, 0, spineShadowW, h);
 
     // Kui sellel lehel on peidetud kuldne sümbol, joonista see täpsesse UV-kohta
     if (hiddenSym) {
@@ -634,8 +645,8 @@
     function makePageTexture(canvas, flipX) {
       const THREE = window.THREE;
       const tex = new THREE.CanvasTexture(canvas);
-      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      else if ('encoding' in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      if ('encoding' in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = 4;
       if (flipX) {
         tex.wrapS = THREE.RepeatWrapping;
@@ -652,6 +663,13 @@
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.88;
+        if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+        } else if ('outputEncoding' in renderer && THREE.sRGBEncoding) {
+          renderer.outputEncoding = THREE.sRGBEncoding;
+        }
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         viewportEl.innerHTML = '';
@@ -664,21 +682,18 @@
         camera.lookAt(0, 0, 0.12);
         raycaster = new THREE.Raycaster();
 
-        // Soe raamatupoe valgustus + pehme vari
-        const hemi = new THREE.HemisphereLight(0xfff5e4, 0x3b2416, 0.78);
+        // Tasakaalustatud soe raamatukogu valgustus (ei põleta paberit üle)
+        const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3a2416, 0.42);
         scene.add(hemi);
 
-        const dir = new THREE.DirectionalLight(0xffe8c2, 1.15);
-        dir.position.set(3.2, 6.8, 3.6);
+        const dir = new THREE.DirectionalLight(0xffe7c6, 0.92);
+        dir.position.set(4.6, 4.4, 2.8);
         dir.castShadow = true;
         dir.shadow.mapSize.width = 1024;
         dir.shadow.mapSize.height = 1024;
-        dir.shadow.bias = -0.001;
+        dir.shadow.radius = 3;
+        dir.shadow.bias = -0.0008;
         scene.add(dir);
-
-        const rim = new THREE.DirectionalLight(0xfbbf24, 0.35);
-        rim.position.set(-4.2, 3.5, -2.5);
-        scene.add(rim);
 
         bookGroup = new THREE.Group();
         scene.add(bookGroup);
@@ -687,9 +702,9 @@
         const pageH = 2.66;
 
         // Kaaned ja selg
-        const coverMat = new THREE.MeshStandardMaterial({ color: 0x4a1a18, roughness: 0.62, metalness: 0.14 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a038, roughness: 0.32, metalness: 0.72 });
-        const blockMat = new THREE.MeshStandardMaterial({ color: 0xeadcc0, roughness: 0.85, metalness: 0.02 });
+        const coverMat = new THREE.MeshStandardMaterial({ color: 0x4a1a18, roughness: 0.68, metalness: 0.12 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a038, roughness: 0.36, metalness: 0.68 });
+        const blockMat = new THREE.MeshStandardMaterial({ color: 0xdccdb1, roughness: 0.92, metalness: 0.0, emissive: 0x000000 });
         createdMats.push(coverMat, goldMat, blockMat);
 
         const coverGeo = new THREE.BoxGeometry(pageW + 0.16, 0.11, pageH + 0.2);
@@ -744,7 +759,7 @@
         baseLeftCanvas.width = 512;
         baseLeftCanvas.height = 680;
         baseLeftTex = makePageTexture(baseLeftCanvas, false);
-        const baseLeftMat = new THREE.MeshStandardMaterial({ map: baseLeftTex, roughness: 0.88, metalness: 0.02 });
+        const baseLeftMat = new THREE.MeshStandardMaterial({ map: baseLeftTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000 });
         createdMats.push(baseLeftMat);
         baseLeftMesh = new THREE.Mesh(basePageGeo, baseLeftMat);
         baseLeftMesh.position.set(-pageW * 0.5, 0.032, 0);
@@ -756,7 +771,7 @@
         baseRightCanvas.width = 512;
         baseRightCanvas.height = 680;
         baseRightTex = makePageTexture(baseRightCanvas, false);
-        const baseRightMat = new THREE.MeshStandardMaterial({ map: baseRightTex, roughness: 0.88, metalness: 0.02 });
+        const baseRightMat = new THREE.MeshStandardMaterial({ map: baseRightTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000 });
         createdMats.push(baseRightMat);
         baseRightMesh = new THREE.Mesh(basePageGeo, baseRightMat);
         baseRightMesh.position.set(pageW * 0.5, 0.032, 0);
@@ -786,14 +801,16 @@
 
           const frontMat = new THREE.MeshStandardMaterial({
             map: frontTex,
-            roughness: 0.86,
-            metalness: 0.02,
+            roughness: 0.92,
+            metalness: 0.0,
+            emissive: 0x000000,
             side: THREE.FrontSide
           });
           const backMat = new THREE.MeshStandardMaterial({
             map: backTex,
-            roughness: 0.86,
-            metalness: 0.02,
+            roughness: 0.92,
+            metalness: 0.0,
+            emissive: 0x000000,
             side: THREE.BackSide
           });
           createdMats.push(frontMat, backMat);
