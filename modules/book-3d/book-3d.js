@@ -38,10 +38,37 @@
   const ROUND_SECONDS = 45;
 
   const SYMBOLS = Object.freeze([
-    { id: 'bookmark', name: 'Kuldne järjehoidja', icon: '🔖' },
-    { id: 'key', name: 'Kuldne võti', icon: '🗝️' },
-    { id: 'compass', name: 'Kuldne kompass', icon: '🧭' }
+    {
+      id: 'bookmark',
+      name: 'Kuldne järjehoidja',
+      icon: '🔖',
+      bookGenre: 'Kuu bestseller',
+      bookTitle: 'Põhjatuule vari',
+      bookUrl: 'https://rahvaraamat.ee'
+    },
+    {
+      id: 'key',
+      name: 'Kuldne võti',
+      icon: '🗝️',
+      bookGenre: 'Põnevik',
+      bookTitle: 'Südaöö võti',
+      bookUrl: 'https://rahvaraamat.ee'
+    },
+    {
+      id: 'compass',
+      name: 'Kuldne kompass',
+      icon: '🧭',
+      bookGenre: 'Seiklusromaan',
+      bookTitle: 'Kaardistamata saared',
+      bookUrl: 'https://rahvaraamat.ee'
+    }
   ]);
+
+  const SILHOUETTE_SVGS = Object.freeze({
+    bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+    key: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14a4.5 4.5 0 1 1 4.24-6H21v3h-2v2h-2v-2h-2v2h-2v-2h-1.26A4.5 4.5 0 0 1 7.5 14zm0-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
+    compass: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm2.6 12.6L7.5 16.5l1.9-7.1 7.1-1.9-1.9 7.1zM12 10.6a1.4 1.4 0 1 0 1.4 1.4 1.4 1.4 0 0 0-1.4-1.4z"/></svg>'
+  });
 
   // 12 protseduurilise raamatulehe sisu (0..11)
   const PAGE_CONTENT = Object.freeze([
@@ -275,29 +302,41 @@
   }
 
   function assignHiddenSymbols() {
-    // Vali 3 erinevat siselehte (1..10), et mängija peaks lehti keerama
+    // Vali 3 erinevat siselehte (1..10) ja juhuslik illustratsioonitsoon igal mängul
     const candidatePages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     for (let i = candidatePages.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
       const t = candidatePages[i]; candidatePages[i] = candidatePages[j]; candidatePages[j] = t;
     }
-    const spots = [
+    const zones = [
       { u: 0.72, v: 0.62 },
       { u: 0.28, v: 0.34 },
       { u: 0.68, v: 0.36 },
       { u: 0.32, v: 0.64 },
-      { u: 0.54, v: 0.56 }
+      { u: 0.52, v: 0.57 },
+      { u: 0.26, v: 0.52 },
+      { u: 0.74, v: 0.48 }
     ];
+    for (let i = zones.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = zones[i]; zones[i] = zones[j]; zones[j] = t;
+    }
     return SYMBOLS.map(function (s, idx) {
-      const sp = spots[(idx + Math.floor(Math.random() * spots.length)) % spots.length];
+      const z = zones[idx % zones.length];
+      const jitterU = (Math.random() - 0.5) * 0.06;
+      const jitterV = (Math.random() - 0.5) * 0.06;
       return {
         id: s.id,
         name: s.name,
         icon: s.icon,
+        bookGenre: s.bookGenre,
+        bookTitle: s.bookTitle,
+        bookUrl: s.bookUrl,
         pageIdx: candidatePages[idx],
-        u: sp.u,
-        v: sp.v,
-        found: false
+        u: Math.max(0.22, Math.min(0.78, z.u + jitterU)),
+        v: Math.max(0.26, Math.min(0.74, z.v + jitterV)),
+        found: false,
+        visualFound: false
       };
     });
   }
@@ -340,9 +379,19 @@
     let resizeObs = null;
     let panelExitObs = null;
     let pointerParallax = { x: 0, y: 0 };
+    let smoothParallax = { x: 0, y: 0 };
+    let baseCamPos = { x: 0, y: 5.2, z: 4.15 };
     let dragTurn = null; // { leafIdx, startX, startY, startAngle, moved, pointerId }
     let activeHeroAnim = null;
     let pendingWinAfterHero = false;
+    let popups = [];
+    let combo = 0;
+    let lastFindTime = 0;
+    let onboardingDone = false;
+    let onboardingElapsed = 0;
+    let hintGlowTimer = null;
+    let isMuted = false;
+    let audioCtx = null;
 
     container.innerHTML =
       '<div class="pm-b3d-root" data-b3d-root>' +
@@ -356,19 +405,23 @@
           '</div>' +
         '</div>' +
         '<div class="pm-b3d-hud">' +
-          '<span class="pm-b3d-pill">Leitud: <strong data-b3d-found>0/3</strong></span>' +
-          '<div class="pm-b3d-sym-badges" data-b3d-badges></div>' +
+          '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad sümbolid"></div>' +
+          '<span class="pm-b3d-combo" data-b3d-combo hidden>×2</span>' +
           '<span class="pm-b3d-pill">Skoor: <strong data-b3d-score>0</strong></span>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-hint title="Näita suunavihjet">💡 Vihje</button>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-mute aria-pressed="false" title="Lülita heli sisse/välja">🔊</button>' +
           '<span class="pm-b3d-pill pm-b3d-pill--time">⏱ <strong data-b3d-time>' + ROUND_SECONDS + 's</strong></span>' +
         '</div>' +
         '<div class="pm-b3d-stage" data-b3d-stage>' +
           '<div class="pm-b3d-viewport" data-b3d-viewport></div>' +
+          '<div class="pm-b3d-onboard" data-b3d-onboard>👆 Haara nurgast ja keera lehte</div>' +
           '<div class="pm-b3d-toast" data-b3d-toast hidden></div>' +
           '<div class="pm-b3d-win" data-b3d-win hidden>' +
             '<div class="pm-b3d-win__card">' +
               '<span class="pm-b3d-win__badge" data-b3d-win-badge>✨ Kõik 3 kuldset sümbolit leitud!</span>' +
               '<h3 class="pm-b3d-win__title" data-b3d-win-title>Raamatuaarde leidja!</h3>' +
               '<p class="pm-b3d-win__meta" data-b3d-win-meta></p>' +
+              '<div class="pm-b3d-recs" data-b3d-recs></div>' +
               '<div class="pm-b3d-win__actions">' +
                 '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka andmekogumisele →</button>' +
                 '<button type="button" class="pm-b3d-secondary" data-b3d-restart>Mängi uuesti</button>' +
@@ -386,15 +439,18 @@
     const rootEl = container.querySelector('[data-b3d-root]');
     const stageEl = container.querySelector('[data-b3d-stage]');
     const viewportEl = container.querySelector('[data-b3d-viewport]');
-    const foundEl = container.querySelector('[data-b3d-found]');
     const badgesEl = container.querySelector('[data-b3d-badges]');
+    const comboEl = container.querySelector('[data-b3d-combo]');
     const scoreEl = container.querySelector('[data-b3d-score]');
     const timeEl = container.querySelector('[data-b3d-time]');
+    const muteBtn = container.querySelector('[data-b3d-mute]');
+    const onboardEl = container.querySelector('[data-b3d-onboard]');
     const toastEl = container.querySelector('[data-b3d-toast]');
     const winEl = container.querySelector('[data-b3d-win]');
     const winBadgeEl = container.querySelector('[data-b3d-win-badge]');
     const winTitleEl = container.querySelector('[data-b3d-win-title]');
     const winMetaEl = container.querySelector('[data-b3d-win-meta]');
+    const recsEl = container.querySelector('[data-b3d-recs]');
     const prevBtn = container.querySelector('[data-b3d-prev]');
     const nextBtn = container.querySelector('[data-b3d-next]');
     const spreadLbl = container.querySelector('[data-b3d-spread]');
@@ -404,8 +460,112 @@
       return Boolean(panel && panel.classList.contains('is-exiting'));
     }
 
+    function getAudioCtx() {
+      if (isMuted || destroyed) return null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function closeAudio() {
+      if (!audioCtx) return;
+      try {
+        if (typeof audioCtx.close === 'function') audioCtx.close().catch(function () {});
+      } catch (_) {}
+      audioCtx = null;
+    }
+
+    function playPageRustle() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const dur = 0.14;
+        const sampleCount = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i += 1) {
+          const env = Math.sin((i / sampleCount) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.25;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1450;
+        filter.Q.value = 1.1;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+      } catch (_) {}
+    }
+
+    function playGoldenChime() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const notes = [880, 1108.73, 1318.51];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+          gain.gain.setValueAtTime(0.001, now + i * 0.065);
+          gain.gain.linearRampToValueAtTime(0.08, now + i * 0.065 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.065 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.065);
+          osc.stop(now + i * 0.065 + 0.44);
+        }
+      } catch (_) {}
+    }
+
+    function playVictoryChord() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(notes[i], now + i * 0.045);
+          gain.gain.setValueAtTime(0.001, now + i * 0.045);
+          gain.gain.linearRampToValueAtTime(0.065, now + i * 0.045 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.045 + 0.9);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.045);
+          osc.stop(now + i * 0.045 + 0.92);
+        }
+      } catch (_) {}
+    }
+
+    function dismissOnboarding() {
+      if (onboardingDone) return;
+      onboardingDone = true;
+      if (onboardEl) onboardEl.classList.add('is-hidden');
+    }
+
     function clearTimers() {
       if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
+      if (prevBtn) prevBtn.classList.remove('is-hint-glow');
+      if (nextBtn) nextBtn.classList.remove('is-hint-glow');
       if (rafId && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(rafId);
         rafId = null;
@@ -450,12 +610,25 @@
     }
 
     function updateHud() {
-      if (foundEl) foundEl.textContent = foundCount + '/' + SYMBOLS.length;
       if (timeEl) timeEl.textContent = Math.max(0, Math.ceil(timeLeft)) + 's';
       if (badgesEl) {
         badgesEl.innerHTML = symbols.map(function (s) {
-          return '<span class="pm-b3d-sym-dot' + (s.found ? ' is-found' : '') + '" title="' + Core.escapeHtml(s.name) + '">' + s.icon + '</span>';
+          const svg = SILHOUETTE_SVGS[s.id] || '';
+          return '<span class="pm-b3d-sil' + (s.visualFound ? ' is-found' : '') + '" title="' + Core.escapeHtml(s.name + ' — ' + s.bookTitle) + '">' + svg + '</span>';
         }).join('');
+      }
+      if (comboEl) {
+        if (combo >= 2 && !finished) {
+          comboEl.textContent = '×' + combo;
+          comboEl.hidden = false;
+        } else {
+          comboEl.hidden = true;
+        }
+      }
+      if (muteBtn) {
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+        muteBtn.classList.toggle('is-muted', isMuted);
+        muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
       }
       const leftPg = currentSpread * 2 + 1;
       const rightPg = leftPg + 1;
@@ -464,12 +637,47 @@
       if (nextBtn) nextBtn.disabled = currentSpread >= LEAF_COUNT || finished;
     }
 
+    function triggerHint() {
+      if (destroyed || finished || pendingWinAfterHero) return;
+      const unfound = symbols.filter(function (s) { return !s.found; });
+      if (!unfound.length) return;
+      // Leia lähim leidmata sümbol
+      let nearest = unfound[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < unfound.length; i += 1) {
+        const sp = Math.floor(unfound[i].pageIdx / 2);
+        const d = Math.abs(sp - currentSpread);
+        if (d < bestDist) { bestDist = d; nearest = unfound[i]; }
+      }
+      const targetSpread = Math.floor(nearest.pageIdx / 2);
+      if (prevBtn) prevBtn.classList.remove('is-hint-glow');
+      if (nextBtn) nextBtn.classList.remove('is-hint-glow');
+      if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
+
+      if (targetSpread === currentSpread) {
+        showToast('💡 Vihje: ' + nearest.name + ' peidab end otse sellel lehepaaril!', false, 1800);
+      } else if (targetSpread > currentSpread) {
+        showToast('💡 Vihje: Otsi kaugemalt peatükist →', false, 1800);
+        if (nextBtn) nextBtn.classList.add('is-hint-glow');
+      } else {
+        showToast('💡 Vihje: ← Otsi varasemast peatükist', false, 1800);
+        if (prevBtn) prevBtn.classList.add('is-hint-glow');
+      }
+      hintGlowTimer = setTimeout(function () {
+        hintGlowTimer = null;
+        if (prevBtn) prevBtn.classList.remove('is-hint-glow');
+        if (nextBtn) nextBtn.classList.remove('is-hint-glow');
+      }, 1900);
+    }
+
     function finishGame(reason) {
       if (finished) return;
       finished = true;
+      dismissOnboarding();
       if (reason === 'win' || reason === 'force-win') {
         const timeBonus = Math.max(100, Math.round(timeLeft * 14));
         score += timeBonus;
+        playVictoryChord();
       }
       updateHud();
       if (winEl) {
@@ -485,6 +693,19 @@
           winMetaEl.innerHTML =
             'Leitud <strong>' + res.foundCount + '/' + res.totalSymbols + '</strong> • Skoor <strong>' + res.score + ' pt</strong> • ' +
             'kood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
+        }
+        if (recsEl) {
+          recsEl.innerHTML = symbols.map(function (s) {
+            return (
+              '<div class="pm-b3d-rec">' +
+                '<div class="pm-b3d-rec__info">' +
+                  '<span class="pm-b3d-rec__genre">' + Core.escapeHtml(s.icon + ' ' + s.bookGenre) + '</span>' +
+                  '<span class="pm-b3d-rec__title">„' + Core.escapeHtml(s.bookTitle) + '“</span>' +
+                '</div>' +
+                '<a class="pm-b3d-rec__btn" href="' + Core.escapeHtml(s.bookUrl) + '" target="_blank" rel="noopener noreferrer" data-b3d-book-cta="' + Core.escapeHtml(s.id) + '">Vaata lähemalt / Osta</a>' +
+              '</div>'
+            );
+          }).join('');
         }
         winEl.hidden = false;
       }
@@ -712,12 +933,16 @@
     function startHeroCelebration(sym, worldHitPos, pts, isFinal) {
       const THREE = window.THREE;
       if (!useWebGL || !THREE || !scene || !camera) {
-        showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt', true, 1600);
+        sym.visualFound = true;
+        updateHud();
+        playGoldenChime();
+        showToast('✨ Leitud: ' + sym.name + '! +' + pts + ' pt • „' + sym.bookTitle + '“', true, 1650);
         if (isFinal) finishGame('win');
         return;
       }
 
       disposeHeroAnim();
+      playGoldenChime();
 
       const built = buildHeroSymbol3D(THREE, sym.id);
       const heroGroup = built.group;
@@ -738,6 +963,7 @@
       activeHeroAnim = {
         sym: sym,
         pts: pts,
+        combo: combo,
         isFinal: isFinal,
         heroGroup: heroGroup,
         sparkleGroup: null,
@@ -787,10 +1013,11 @@
         if (!anim.burstTriggered) {
           anim.burstTriggered = true;
           spawnHeroSparkles(THREE, anim, anim.focusPos, anim.isFinal);
+          const comboTag = anim.combo >= 2 ? (' (×' + anim.combo + ')') : '';
           const msg = anim.isFinal
-            ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt — Kõik 3 leitud!')
-            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt');
-          showToast(msg, true, anim.isFinal ? 1850 : 1450);
+            ? ('🏆 ' + anim.sym.name + ' +' + anim.pts + ' pt' + comboTag + ' • „' + anim.sym.bookTitle + '“')
+            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag + ' • „' + anim.sym.bookTitle + '“');
+          showToast(msg, true, anim.isFinal ? 1900 : 1500);
         }
 
         anim.heroGroup.position.copy(anim.focusPos);
@@ -802,14 +1029,22 @@
         anim.heroGroup.rotateX(Math.sin(p * Math.PI * 2) * 0.18);
         anim.heroGroup.rotateZ(Math.cos(p * Math.PI * 2) * 0.1);
       } else if (anim.elapsed < t3) {
-        // 3. Sujuv lend üles loenduri suunas ja kahanemine
+        // 3. Sujuv lend üles loenduri suunas ja kahanemine (siluett värvub kuldseks)
         const p = Math.min(1, (anim.elapsed - t2) / anim.exitDur);
+        if (!anim.sym.visualFound && p >= 0.35) {
+          anim.sym.visualFound = true;
+          updateHud();
+        }
         const easeIn = p * p * (3 - 2 * p);
         anim.heroGroup.position.lerpVectors(anim.focusPos, anim.exitPos, easeIn);
         anim.heroGroup.scale.setScalar(Math.max(0.02, 1 - easeIn * 0.94));
         anim.heroGroup.quaternion.copy(camera.quaternion);
         anim.heroGroup.rotateY(Math.PI * 2.5 + p * Math.PI * 0.8);
       } else {
+        if (!anim.sym.visualFound) {
+          anim.sym.visualFound = true;
+          updateHud();
+        }
         const shouldWin = anim.isFinal;
         disposeHeroAnim();
         if (shouldWin && !finished) {
@@ -847,7 +1082,14 @@
       if (!sym || sym.found || finished || pendingWinAfterHero) return;
       sym.found = true;
       foundCount += 1;
-      const pts = 250 + (foundCount - 1) * 50;
+      const nowSec = ROUND_SECONDS - timeLeft;
+      if (lastFindTime > 0 && (nowSec - lastFindTime) <= 12) {
+        combo = Math.min(3, combo + 1);
+      } else {
+        combo = 1;
+      }
+      lastFindTime = nowSec;
+      const pts = 250 * combo;
       score += pts;
       const isFinal = foundCount >= SYMBOLS.length;
       if (isFinal) pendingWinAfterHero = true;
@@ -859,6 +1101,10 @@
 
     function goToSpread(nextSpread) {
       const clamped = Math.max(0, Math.min(LEAF_COUNT, nextSpread));
+      if (clamped !== currentSpread) {
+        dismissOnboarding();
+        playPageRustle();
+      }
       currentSpread = clamped;
       for (let i = 0; i < leaves.length; i += 1) {
         leaves[i].targetAngle = i < currentSpread ? Math.PI : 0;
@@ -928,6 +1174,7 @@
       createdMats = [];
       createdTexs = [];
       leaves = [];
+      popups = [];
       scene = null;
       camera = null;
       raycaster = null;
@@ -1177,6 +1424,80 @@
           leaves.push(leafObj);
         }
 
+        // Protseduurilised 3D matt-paberist pop-up detailid igal lehepaaril (0..5)
+        const paperLightMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.93, metalness: 0.0, emissive: 0x000000 });
+        const paperMidMat = new THREE.MeshStandardMaterial({ color: 0xe2d3b8, roughness: 0.94, metalness: 0.0, emissive: 0x000000 });
+        const paperDarkMat = new THREE.MeshStandardMaterial({ color: 0xd0bc9a, roughness: 0.95, metalness: 0.0, emissive: 0x000000 });
+        createdMats.push(paperLightMat, paperMidMat, paperDarkMat);
+
+        const popConeLg = new THREE.ConeGeometry(0.28, 0.72, 4);
+        const popConeSm = new THREE.ConeGeometry(0.2, 0.5, 4);
+        const popBoxTall = new THREE.BoxGeometry(0.18, 0.62, 0.14);
+        const popBoxWide = new THREE.BoxGeometry(0.46, 0.24, 0.16);
+        const popCyl = new THREE.CylinderGeometry(0.12, 0.15, 0.64, 12);
+        const popRoof = new THREE.ConeGeometry(0.16, 0.26, 12);
+        const popSail = new THREE.ConeGeometry(0.26, 0.58, 3);
+        const popHull = new THREE.BoxGeometry(0.54, 0.14, 0.2);
+        createdGeos.push(popConeLg, popConeSm, popBoxTall, popBoxWide, popCyl, popRoof, popSail, popHull);
+
+        popups = [];
+        for (let s = 0; s <= LEAF_COUNT; s += 1) {
+          const pGroup = new THREE.Group();
+          pGroup.position.set(0, 0.06, -0.14);
+
+          if (s === 0) {
+            // Raamatukogu paberist riiulikaar
+            const lCol = new THREE.Mesh(popBoxTall, paperMidMat); lCol.position.set(-0.22, 0.31, 0);
+            const rCol = new THREE.Mesh(popBoxTall, paperMidMat); rCol.position.set(0.22, 0.31, 0);
+            const topBar = new THREE.Mesh(popBoxWide, paperLightMat); topBar.position.set(0, 0.62, 0);
+            const shelf = new THREE.Mesh(popBoxWide, paperDarkMat); shelf.position.set(0, 0.28, 0.02);
+            pGroup.add(lCol, rCol, topBar, shelf);
+          } else if (s === 1) {
+            // Paberist mäetipud
+            const m1 = new THREE.Mesh(popConeLg, paperLightMat); m1.position.set(0, 0.36, 0); m1.rotation.y = Math.PI * 0.25;
+            const m2 = new THREE.Mesh(popConeSm, paperMidMat); m2.position.set(-0.26, 0.25, 0.06); m2.rotation.y = Math.PI * 0.2;
+            const m3 = new THREE.Mesh(popConeSm, paperDarkMat); m3.position.set(0.25, 0.25, -0.04); m3.rotation.y = Math.PI * 0.3;
+            pGroup.add(m1, m2, m3);
+          } else if (s === 2) {
+            // Paberist purjelaev
+            const hull = new THREE.Mesh(popHull, paperDarkMat); hull.position.set(0, 0.08, 0);
+            const sail1 = new THREE.Mesh(popSail, paperLightMat); sail1.position.set(-0.04, 0.42, 0);
+            const sail2 = new THREE.Mesh(popConeSm, paperMidMat); sail2.position.set(0.16, 0.34, 0.02);
+            pGroup.add(hull, sail1, sail2);
+          } else if (s === 3) {
+            // Paberist loss tornidega
+            const keep = new THREE.Mesh(popBoxWide, paperLightMat); keep.position.set(0, 0.18, 0); keep.scale.y = 1.4;
+            const tL = new THREE.Mesh(popBoxTall, paperMidMat); tL.position.set(-0.24, 0.31, 0);
+            const tR = new THREE.Mesh(popBoxTall, paperMidMat); tR.position.set(0.24, 0.31, 0);
+            const spL = new THREE.Mesh(popRoof, paperDarkMat); spL.position.set(-0.24, 0.74, 0);
+            const spR = new THREE.Mesh(popRoof, paperDarkMat); spR.position.set(0.24, 0.74, 0);
+            pGroup.add(keep, tL, tR, spL, spR);
+          } else if (s === 4) {
+            // Tähetorn / majakas
+            const tower = new THREE.Mesh(popCyl, paperLightMat); tower.position.set(0, 0.32, 0);
+            const dome = new THREE.Mesh(popRoof, paperDarkMat); dome.position.set(0, 0.75, 0);
+            const wing = new THREE.Mesh(popBoxWide, paperMidMat); wing.position.set(0, 0.14, 0.04);
+            pGroup.add(tower, dome, wing);
+          } else {
+            // Krooni-paviljon
+            const col1 = new THREE.Mesh(popCyl, paperLightMat); col1.position.set(-0.2, 0.28, 0); col1.scale.set(0.65, 0.85, 0.65);
+            const col2 = new THREE.Mesh(popCyl, paperLightMat); col2.position.set(0.2, 0.28, 0); col2.scale.set(0.65, 0.85, 0.65);
+            const roof = new THREE.Mesh(popConeLg, paperMidMat); roof.position.set(0, 0.66, 0); roof.scale.set(1.25, 0.55, 0.85); roof.rotation.y = Math.PI * 0.25;
+            pGroup.add(col1, col2, roof);
+          }
+
+          pGroup.traverse(function (ch) {
+            if (ch.isMesh) {
+              ch.castShadow = true;
+              ch.receiveShadow = true;
+            }
+          });
+          pGroup.scale.set(1, 0.001, 1);
+          pGroup.visible = false;
+          bookGroup.add(pGroup);
+          popups.push({ spreadIndex: s, group: pGroup });
+        }
+
         resizeThree();
         return true;
       } catch (_) {
@@ -1193,7 +1514,10 @@
       camera.aspect = w / h;
       // Kohanda kaugust kitsaste bänneriformaatide (3:4, portrait, 1:1) jaoks
       const aspectFactor = camera.aspect < 1.25 ? (1.28 / Math.max(0.55, camera.aspect)) : 1;
-      camera.position.set(0, 5.2 * aspectFactor, 4.15 * aspectFactor);
+      baseCamPos.x = 0;
+      baseCamPos.y = 5.2 * aspectFactor;
+      baseCamPos.z = 4.15 * aspectFactor;
+      camera.position.set(baseCamPos.x, baseCamPos.y, baseCamPos.z);
       camera.lookAt(0, 0, 0.12);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -1249,6 +1573,17 @@
       }
 
       if (useWebGL && renderer && scene && camera) {
+        // Esimese sekundi onboarding: kergita parema lehe alumist nurka korra õrnalt
+        if (!onboardingDone && !finished && currentSpread === 0 && leaves[0] && !dragTurn) {
+          onboardingElapsed += dt;
+          if (onboardingElapsed <= 2.4) {
+            const wave = Math.sin((onboardingElapsed / 2.4) * Math.PI);
+            leaves[0].targetHoverLift = Math.max(leaves[0].targetHoverLift, wave * 0.95);
+          } else if (onboardingElapsed > 4.2) {
+            dismissOnboarding();
+          }
+        }
+
         // Sujuv lehtede inerts ja hover-nurgatõste
         for (let i = 0; i < leaves.length; i += 1) {
           const lf = leaves[i];
@@ -1273,12 +1608,32 @@
           if (changed) applyLeafBend(lf);
         }
 
-        // Kerge 3D-kaamera sügavusparallaks
-        if (bookGroup && !Core.prefersReducedMotion()) {
-          const tRotY = pointerParallax.x * 0.09;
-          const tRotX = pointerParallax.y * 0.06;
-          bookGroup.rotation.y += (tRotY - bookGroup.rotation.y) * Math.min(1, dt * 6);
-          bookGroup.rotation.x += (tRotX - bookGroup.rotation.x) * Math.min(1, dt * 6);
+        // 3D paberist pop-up elementide sujuv püsti tõusmine ja lapikuks klappimine
+        for (let p = 0; p < popups.length; p += 1) {
+          const pop = popups[p];
+          const s = pop.spreadIndex;
+          const leftReady = s === 0 ? 1 : (leaves[s - 1].angle / Math.PI);
+          const rightReady = s === LEAF_COUNT ? 1 : (1 - leaves[s].angle / Math.PI);
+          const openAmt = Math.max(0, Math.min(1, leftReady * rightReady));
+          const eased = 1 - Math.pow(1 - openAmt, 3);
+          pop.group.visible = eased > 0.015;
+          if (pop.group.visible) {
+            pop.group.scale.set(1, Math.max(0.01, eased), 1);
+            pop.group.rotation.x = (1 - eased) * (-Math.PI * 0.46);
+          }
+        }
+
+        // Peen 2–3° kaamera hiire-parallaks sujuva sumbumisega
+        if (!Core.prefersReducedMotion()) {
+          const damp = Math.min(1, dt * 5.2);
+          smoothParallax.x += (pointerParallax.x - smoothParallax.x) * damp;
+          smoothParallax.y += (pointerParallax.y - smoothParallax.y) * damp;
+          camera.position.set(
+            baseCamPos.x + smoothParallax.x * 0.28,
+            baseCamPos.y - smoothParallax.y * 0.16,
+            baseCamPos.z + smoothParallax.y * 0.14
+          );
+          camera.lookAt(0, 0, 0.12);
         }
         if (activeHeroAnim) updateHeroAnim(dt);
         renderer.render(scene, camera);
@@ -1291,7 +1646,7 @@
       if (destroyed) return;
       disposeHeroAnim();
       pendingWinAfterHero = false;
-      symbols.forEach(function (s) { s.found = true; });
+      symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
       foundCount = SYMBOLS.length;
       if (score < 980) score = 980;
       redrawAllPages();
@@ -1306,6 +1661,10 @@
       dragTurn = null;
       symbols = assignHiddenSymbols();
       foundCount = 0;
+      combo = 0;
+      lastFindTime = 0;
+      onboardingDone = false;
+      onboardingElapsed = 0;
       score = 0;
       displayedScore = 0;
       timeLeft = ROUND_SECONDS;
@@ -1313,6 +1672,7 @@
       finished = false;
       if (winEl) winEl.hidden = true;
       if (toastEl) toastEl.hidden = true;
+      if (onboardEl) onboardEl.classList.remove('is-hidden');
       if (scoreEl) scoreEl.textContent = '0';
 
       for (let i = 0; i < leaves.length; i += 1) {
@@ -1392,6 +1752,7 @@
 
       if (dtState.moved && dtState.leafIdx >= 0) {
         const lf = leaves[dtState.leafIdx];
+        const prevSpread = currentSpread;
         if (lf.angle >= Math.PI * 0.48) {
           lf.targetAngle = Math.PI;
           currentSpread = Math.max(currentSpread, dtState.leafIdx + 1);
@@ -1399,6 +1760,8 @@
           lf.targetAngle = 0;
           currentSpread = Math.min(currentSpread, dtState.leafIdx);
         }
+        dismissOnboarding();
+        if (currentSpread !== prevSpread) playPageRustle();
         updateHud();
         return;
       }
@@ -1437,6 +1800,21 @@
         if (foundSym) collectSymbol(foundSym);
         return;
       }
+      if (ev.target.closest('[data-b3d-hint]')) { triggerHint(); return; }
+      if (ev.target.closest('[data-b3d-mute]')) {
+        isMuted = !isMuted;
+        if (isMuted) closeAudio();
+        updateHud();
+        return;
+      }
+      const bookCta = ev.target.closest('[data-b3d-book-cta]');
+      if (bookCta) {
+        Core.emit(container, 'cta', {
+          module: 'book-3d',
+          symbolId: bookCta.getAttribute('data-b3d-book-cta')
+        }, opts.onCta);
+        return;
+      }
       if (ev.target.closest('[data-b3d-prev]')) { goToSpread(currentSpread - 1); return; }
       if (ev.target.closest('[data-b3d-next]')) { goToSpread(currentSpread + 1); return; }
       if (ev.target.closest('[data-b3d-restart]')) { reset(); return; }
@@ -1470,6 +1848,7 @@
         if (parentPanel.classList.contains('is-exiting')) {
           clearTimers();
           disposeHeroAnim();
+          closeAudio();
         }
       });
       panelExitObs.observe(parentPanel, { attributes: true, attributeFilter: ['class'] });
@@ -1498,6 +1877,7 @@
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
+        closeAudio();
         disposeThree();
         container.innerHTML = '';
         Core.emit(container, 'close', { module: 'book-3d' }, opts.onClose);
