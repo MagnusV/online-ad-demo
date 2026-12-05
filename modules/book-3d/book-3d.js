@@ -644,11 +644,10 @@
     let panelExitObs = null;
     let pointerParallax = { x: 0, y: 0 };
     let smoothParallax = { x: 0, y: 0 };
-    let baseCamPos = { x: 0, y: 5.2, z: 4.15 };
+    let baseCamPos = { x: 0, y: 6.2, z: 2.0 };
     let dragTurn = null; // { leafIdx, startX, startY, startAngle, moved, pointerId }
     let activeHeroAnim = null;
     let pendingWinAfterHero = false;
-    let popups = [];
     let lanternLight = null;
     let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
     let glintMesh = null;
@@ -1647,7 +1646,6 @@
       createdMats = [];
       createdTexs = [];
       leaves = [];
-      popups = [];
       lanternLight = null;
       glintMesh = null;
       glintMat = null;
@@ -1728,9 +1726,9 @@
         viewportEl.appendChild(renderer.domElement);
 
         scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(34, 1.5, 0.1, 40);
-        camera.position.set(0, 5.4, 4.35);
-        camera.lookAt(0, 0, 0.12);
+        camera = new THREE.PerspectiveCamera(30, 1.5, 0.1, 40);
+        camera.position.set(0, 6.2, 2.0);
+        camera.lookAt(0, 0, 0.04);
         raycaster = new THREE.Raycaster();
 
         // Tasakaalustatud soe raamatukogu valgustus (ei põleta paberit üle)
@@ -1914,80 +1912,6 @@
           leaves.push(leafObj);
         }
 
-        // Protseduurilised 3D matt-paberist pop-up detailid igal lehepaaril (0..5)
-        const paperLightMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.93, metalness: 0.0, emissive: 0x000000 });
-        const paperMidMat = new THREE.MeshStandardMaterial({ color: 0xe2d3b8, roughness: 0.94, metalness: 0.0, emissive: 0x000000 });
-        const paperDarkMat = new THREE.MeshStandardMaterial({ color: 0xd0bc9a, roughness: 0.95, metalness: 0.0, emissive: 0x000000 });
-        createdMats.push(paperLightMat, paperMidMat, paperDarkMat);
-
-        const popConeLg = new THREE.ConeGeometry(0.28, 0.72, 4);
-        const popConeSm = new THREE.ConeGeometry(0.2, 0.5, 4);
-        const popBoxTall = new THREE.BoxGeometry(0.18, 0.62, 0.14);
-        const popBoxWide = new THREE.BoxGeometry(0.46, 0.24, 0.16);
-        const popCyl = new THREE.CylinderGeometry(0.12, 0.15, 0.64, 12);
-        const popRoof = new THREE.ConeGeometry(0.16, 0.26, 12);
-        const popSail = new THREE.ConeGeometry(0.26, 0.58, 3);
-        const popHull = new THREE.BoxGeometry(0.54, 0.14, 0.2);
-        createdGeos.push(popConeLg, popConeSm, popBoxTall, popBoxWide, popCyl, popRoof, popSail, popHull);
-
-        popups = [];
-        for (let s = 0; s <= LEAF_COUNT; s += 1) {
-          const pGroup = new THREE.Group();
-          pGroup.position.set(0, 0.06, -0.14);
-
-          if (s === 0) {
-            // Raamatukogu paberist riiulikaar
-            const lCol = new THREE.Mesh(popBoxTall, paperMidMat); lCol.position.set(-0.22, 0.31, 0);
-            const rCol = new THREE.Mesh(popBoxTall, paperMidMat); rCol.position.set(0.22, 0.31, 0);
-            const topBar = new THREE.Mesh(popBoxWide, paperLightMat); topBar.position.set(0, 0.62, 0);
-            const shelf = new THREE.Mesh(popBoxWide, paperDarkMat); shelf.position.set(0, 0.28, 0.02);
-            pGroup.add(lCol, rCol, topBar, shelf);
-          } else if (s === 1) {
-            // Paberist mäetipud
-            const m1 = new THREE.Mesh(popConeLg, paperLightMat); m1.position.set(0, 0.36, 0); m1.rotation.y = Math.PI * 0.25;
-            const m2 = new THREE.Mesh(popConeSm, paperMidMat); m2.position.set(-0.26, 0.25, 0.06); m2.rotation.y = Math.PI * 0.2;
-            const m3 = new THREE.Mesh(popConeSm, paperDarkMat); m3.position.set(0.25, 0.25, -0.04); m3.rotation.y = Math.PI * 0.3;
-            pGroup.add(m1, m2, m3);
-          } else if (s === 2) {
-            // Paberist purjelaev
-            const hull = new THREE.Mesh(popHull, paperDarkMat); hull.position.set(0, 0.08, 0);
-            const sail1 = new THREE.Mesh(popSail, paperLightMat); sail1.position.set(-0.04, 0.42, 0);
-            const sail2 = new THREE.Mesh(popConeSm, paperMidMat); sail2.position.set(0.16, 0.34, 0.02);
-            pGroup.add(hull, sail1, sail2);
-          } else if (s === 3) {
-            // Paberist loss tornidega
-            const keep = new THREE.Mesh(popBoxWide, paperLightMat); keep.position.set(0, 0.18, 0); keep.scale.y = 1.4;
-            const tL = new THREE.Mesh(popBoxTall, paperMidMat); tL.position.set(-0.24, 0.31, 0);
-            const tR = new THREE.Mesh(popBoxTall, paperMidMat); tR.position.set(0.24, 0.31, 0);
-            const spL = new THREE.Mesh(popRoof, paperDarkMat); spL.position.set(-0.24, 0.74, 0);
-            const spR = new THREE.Mesh(popRoof, paperDarkMat); spR.position.set(0.24, 0.74, 0);
-            pGroup.add(keep, tL, tR, spL, spR);
-          } else if (s === 4) {
-            // Tähetorn / majakas
-            const tower = new THREE.Mesh(popCyl, paperLightMat); tower.position.set(0, 0.32, 0);
-            const dome = new THREE.Mesh(popRoof, paperDarkMat); dome.position.set(0, 0.75, 0);
-            const wing = new THREE.Mesh(popBoxWide, paperMidMat); wing.position.set(0, 0.14, 0.04);
-            pGroup.add(tower, dome, wing);
-          } else {
-            // Krooni-paviljon
-            const col1 = new THREE.Mesh(popCyl, paperLightMat); col1.position.set(-0.2, 0.28, 0); col1.scale.set(0.65, 0.85, 0.65);
-            const col2 = new THREE.Mesh(popCyl, paperLightMat); col2.position.set(0.2, 0.28, 0); col2.scale.set(0.65, 0.85, 0.65);
-            const roof = new THREE.Mesh(popConeLg, paperMidMat); roof.position.set(0, 0.66, 0); roof.scale.set(1.25, 0.55, 0.85); roof.rotation.y = Math.PI * 0.25;
-            pGroup.add(col1, col2, roof);
-          }
-
-          pGroup.traverse(function (ch) {
-            if (ch.isMesh) {
-              ch.castShadow = true;
-              ch.receiveShadow = true;
-            }
-          });
-          pGroup.scale.set(1, 0.001, 1);
-          pGroup.visible = false;
-          bookGroup.add(pGroup);
-          popups.push({ spreadIndex: s, group: pGroup });
-        }
-
         resizeThree();
         return true;
       } catch (_) {
@@ -2002,13 +1926,13 @@
       const w = Math.max(180, Math.floor(rect.width || 360));
       const h = Math.max(140, Math.floor(rect.height || 240));
       camera.aspect = w / h;
-      // Kohanda kaugust kitsaste bänneriformaatide (3:4, portrait, 1:1) jaoks
-      const aspectFactor = camera.aspect < 1.25 ? (1.28 / Math.max(0.55, camera.aspect)) : 1;
+      // Kohanda kaugust kitsaste bänneriformaatide (3:4, portrait, 1:1) jaoks — mugav ~18° ülaltvaade
+      const aspectFactor = camera.aspect < 1.32 ? (1.34 / Math.max(0.55, camera.aspect)) : 1;
       baseCamPos.x = 0;
-      baseCamPos.y = 5.2 * aspectFactor;
-      baseCamPos.z = 4.15 * aspectFactor;
+      baseCamPos.y = 6.2 * aspectFactor;
+      baseCamPos.z = 2.0 * aspectFactor;
       camera.position.set(baseCamPos.x, baseCamPos.y, baseCamPos.z);
-      camera.lookAt(0, 0, 0.12);
+      camera.lookAt(0, 0, 0.04);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     }
@@ -2098,21 +2022,6 @@
           if (changed) applyLeafBend(lf);
         }
 
-        // 3D paberist pop-up elementide sujuv püsti tõusmine ja lapikuks klappimine
-        for (let p = 0; p < popups.length; p += 1) {
-          const pop = popups[p];
-          const s = pop.spreadIndex;
-          const leftReady = s === 0 ? 1 : (leaves[s - 1].angle / Math.PI);
-          const rightReady = s === LEAF_COUNT ? 1 : (1 - leaves[s].angle / Math.PI);
-          const openAmt = Math.max(0, Math.min(1, leftReady * rightReady));
-          const eased = 1 - Math.pow(1 - openAmt, 3);
-          pop.group.visible = eased > 0.015;
-          if (pop.group.visible) {
-            pop.group.scale.set(1, Math.max(0.01, eased), 1);
-            pop.group.rotation.x = (1 - eased) * (-Math.PI * 0.46);
-          }
-        }
-
         // Peen 2–3° kaamera hiire-parallaks + kerge Krati mikro-võpatus vale klõpsu korral
         let shakeX = 0;
         let shakeY = 0;
@@ -2127,14 +2036,14 @@
           smoothParallax.x += (pointerParallax.x - smoothParallax.x) * damp;
           smoothParallax.y += (pointerParallax.y - smoothParallax.y) * damp;
           camera.position.set(
-            baseCamPos.x + smoothParallax.x * 0.28 + shakeX,
-            baseCamPos.y - smoothParallax.y * 0.16 + shakeY,
-            baseCamPos.z + smoothParallax.y * 0.14
+            baseCamPos.x + smoothParallax.x * 0.26 + shakeX,
+            baseCamPos.y - smoothParallax.y * 0.12 + shakeY,
+            baseCamPos.z + smoothParallax.y * 0.16
           );
-          camera.lookAt(0, 0, 0.12);
+          camera.lookAt(0, 0, 0.04);
         } else if (shakeX || shakeY) {
           camera.position.set(baseCamPos.x + shakeX, baseCamPos.y + shakeY, baseCamPos.z);
-          camera.lookAt(0, 0, 0.12);
+          camera.lookAt(0, 0, 0.04);
         }
 
         // Küünla-/laternavalguse sujuv liikumine ja kerge elav värelus
