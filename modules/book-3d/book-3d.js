@@ -39,144 +39,448 @@
 
   const SYMBOLS = Object.freeze([
     {
-      id: 'bookmark',
-      name: 'Kuldne järjehoidja',
-      icon: '🔖',
-      bookGenre: 'Kuu bestseller',
-      bookTitle: 'Põhjatuule vari',
+      id: 'coin',
+      name: 'Vana hõberaha',
+      icon: '🪙',
+      stamp: 'HÕBERAHA • RISTTEE',
+      bookGenre: 'Andrus Kivirähk',
+      bookTitle: 'Rehepapp ehk November',
+      bookUrl: 'https://rahvaraamat.ee'
+    },
+    {
+      id: 'contract',
+      name: 'Vanapagana lepinguleht',
+      icon: '📜',
+      stamp: 'KOLM TILKA • NOVEMBER',
+      bookGenre: 'Andrus Kivirähk',
+      bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
     },
     {
       id: 'key',
-      name: 'Kuldne võti',
+      name: 'Mõisa lame võti',
       icon: '🗝️',
-      bookGenre: 'Põnevik',
-      bookTitle: 'Südaöö võti',
-      bookUrl: 'https://rahvaraamat.ee'
-    },
-    {
-      id: 'compass',
-      name: 'Kuldne kompass',
-      icon: '🧭',
-      bookGenre: 'Seiklusromaan',
-      bookTitle: 'Kaardistamata saared',
+      stamp: 'MÕISA AIT • SALAVÕTI',
+      bookGenre: 'Andrus Kivirähk',
+      bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
     }
   ]);
 
   const SILHOUETTE_SVGS = Object.freeze({
-    bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>',
-    key: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14a4.5 4.5 0 1 1 4.24-6H21v3h-2v2h-2v-2h-2v2h-2v-2h-1.26A4.5 4.5 0 0 1 7.5 14zm0-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
-    compass: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm2.6 12.6L7.5 16.5l1.9-7.1 7.1-1.9-1.9 7.1zM12 10.6a1.4 1.4 0 1 0 1.4 1.4 1.4 1.4 0 0 0-1.4-1.4z"/></svg>'
+    coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 3a7 7 0 1 1-7 7 7 7 0 0 1 7-7zm-1.1 2.6a4.4 4.4 0 1 0 3.7 6.8 3.6 3.6 0 1 1-3.7-6.8z"/></svg>',
+    contract: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5V3zm2 4v2h8V7H7zm0 4v2h10v-2H7zm0 4v2h6v-2H7zm9.5 1.2c-.8 0-1.5.7-1.5 1.5s.7 1.5 1.5 1.5 1.5-.7 1.5-1.5-.7-1.5-1.5-1.5z"/></svg>',
+    key: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14a4.5 4.5 0 1 1 4.24-6H21v3h-2v2h-2v-2h-2v2h-2v-2h-1.26A4.5 4.5 0 0 1 7.5 14zm0-6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
   });
 
-  // 12 protseduurilise raamatulehe sisu (0..11)
+  // 12 gravüür-peitepildi lehekülge "Rehepapp ehk November" vaimus (0..11)
   const PAGE_CONTENT = Object.freeze([
-    { chapter: 'EESSÕNA', title: 'Röstikoja & Raamatupoe Kroonika', lines: ['Keera 3D-raamatu lehti,', 'otsi üles 3 peidetud', 'kuldset sümbolit ja', 'klõpsa neile enne aja lõppu!'], motif: 'crest' },
-    { chapter: 'I PEATÜKK', title: 'Vana Raamatukogu', lines: ['Paksud nahkköited', 'sosistavad vaikseid lugusid', 'põhjamaise õhtu valguses.'], motif: 'books' },
-    { chapter: 'II PEATÜKK', title: 'Sulg & Tint', lines: ['Iga suurepärane romaan', 'saab alguse ühest', 'julgest esimesest lausest.'], motif: 'quill' },
-    { chapter: 'III PEATÜKK', title: 'Tähekaart', lines: ['Kes loeb raamatuid,', 'rändab üle merede', 'ja ajastute ilma lahkumata.'], motif: 'stars' },
-    { chapter: 'IV PEATÜKK', title: 'Lambi Kuma', lines: ['Õhtune lugemislamp', 'avab ukse maailma,', 'kus fantaasial pole piire.'], motif: 'lantern' },
-    { chapter: 'V PEATÜKK', title: 'Soe Tass Teed', lines: ['Krõbe lehekülje sahin', 'ja soe jook loovad', 'parima puhkehetke.'], motif: 'cup' },
-    { chapter: 'VI PEATÜKK', title: 'Tarkuse Öökull', lines: ['Vanimad riiulid peidavad', 'ootamatuid aardeid', 'tähelepanelikule lugejale.'], motif: 'owl' },
-    { chapter: 'VII PEATÜKK', title: 'Salajane Kaart', lines: ['Märkmed lehe äärel', 'juhatavad edasi järgmise', 'peatüki saladuseni.'], motif: 'map' },
-    { chapter: 'VIII PEATÜKK', title: 'Kuldne Järjehoidja', lines: ['Peatu hetkeks ja hoia', 'alles koht, kust lugu', 'homme jätkub.'], motif: 'ribbon' },
-    { chapter: 'IX PEATÜKK', title: 'Kirjaniku Laud', lines: ['Käsikirjad, pitsat ja', 'värske trükilõhn', 'ootavad uut peatükki.'], motif: 'seal' },
-    { chapter: 'X PEATÜKK', title: 'Lugeja Kompass', lines: ['Hea raamat näitab alati', 'suunda uute mõtete', 'ja avastuste poole.'], motif: 'rose' },
-    { chapter: 'JÄRELSÕNA', title: 'Uute Kohtumisteni', lines: ['Kõik lood elavad edasi', 'lugeja kujutlusvõimes.', 'Kohtumiseni raamatupoes!'], motif: 'crest' }
+    { chapter: 'EESSÕNA', title: 'Rehepapp ehk November', lines: ['Keera 3D-raamatu lehti ja otsi', 'gravüüridest 3 peidetud eset!'], scene: 'crossroads' },
+    { chapter: '1. NOVEMBER', title: 'Kuuvalge risttee', lines: ['Udune risttee, kus Vanapaganaga', 'kaupa tehakse ja hõbedat vaagitakse.'], scene: 'crossroads' },
+    { chapter: '4. NOVEMBER', title: 'Mõisa ait', lines: ['Rasked tammepalgid ja raudhinged', 'varjavad paruni külluslikku varakambrit.'], scene: 'granary' },
+    { chapter: '7. NOVEMBER', title: 'Rehetare õhtu', lines: ['Suitsune rehetare, kolde hõõg', 'ja vanarahva kavalad sosinad.'], scene: 'rehetare' },
+    { chapter: '10. NOVEMBER', title: 'Öine kuusik', lines: ['Tihedate kuuskede varjus liiguvad', 'kratid ja eksinud hinged.'], scene: 'forest' },
+    { chapter: '13. NOVEMBER', title: 'Kratitegu', lines: ['Vankrirattad, luud ja vana pada', 'ärkavad ristteel sädemetest ellu.'], scene: 'kratt' },
+    { chapter: '16. NOVEMBER', title: 'Mõisahäärber', lines: ['Kõrged kaaraknad ja raudvärav', 'sügisvihmas tühja pargi serval.'], scene: 'manor' },
+    { chapter: '19. NOVEMBER', title: 'Kuu ja öökull', lines: ['Kivimüüri ääres jälgib öökull', 'iga sammu novembriöös.'], scene: 'forest' },
+    { chapter: '22. NOVEMBER', title: 'Aida salauks', lines: ['Viljakottide ja kirstude vahel', 'helgib vana raudluku võtmeauk.'], scene: 'granary' },
+    { chapter: '25. NOVEMBER', title: 'Kolde ääres', lines: ['Rehepapp Sander muigab vaikselt', 'ja segab targa mehe rohtu.'], scene: 'rehetare' },
+    { chapter: '28. NOVEMBER', title: 'Nelja tee rist', lines: ['Viimane öö enne talve tulekut —', 'kas kõik kolm eset on leitud?'], scene: 'crossroads' },
+    { chapter: 'JÄRELSÕNA', title: 'Andrus Kivirähk', lines: ['„Rehepapp ehk November“ —', 'Eesti kirjanduse kuldne klassika.'], scene: 'manor' }
   ]);
 
-  function drawGoldenSymbolOnCanvas(ctx, symId, cx, cy, r, found) {
+  function drawEngravingHatching(ctx, x, y, w, h, step, alpha) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(54, 34, 20, ' + alpha + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = -h; i < w + h; i += step) {
+      ctx.moveTo(x + i, y);
+      ctx.lineTo(x + i - h * 0.45, y + h);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRehepappEngravingScene(ctx, sceneType, bx, by, bw, bh) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bx, by, bw, bh);
+    ctx.clip();
+
+    // Gravüüritausta toon ja õrn viirutus
+    const skyGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+    skyGrad.addColorStop(0, 'rgba(58, 38, 24, 0.22)');
+    skyGrad.addColorStop(0.55, 'rgba(92, 64, 40, 0.08)');
+    skyGrad.addColorStop(1, 'rgba(42, 26, 16, 0.24)');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(bx, by, bw, bh);
+    drawEngravingHatching(ctx, bx, by, bw, bh * 0.48, 9, 0.12);
+
+    const ink = '#2d1c12';
+    const inkMid = '#543926';
+    const inkSoft = 'rgba(62, 40, 25, 0.35)';
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = inkMid;
+    ctx.lineWidth = 2;
+
+    const horizonY = by + bh * 0.64;
+
+    // Kuusirp taevas
+    ctx.save();
+    ctx.fillStyle = '#efe3c8';
+    ctx.beginPath();
+    ctx.arc(bx + bw * 0.78, by + bh * 0.2, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(58, 38, 24, 0.32)';
+    ctx.beginPath();
+    ctx.arc(bx + bw * 0.78 + 10, by + bh * 0.2 - 4, 23, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Maapind ja gravüüri horisontaalviirutus
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(bx, horizonY);
+    ctx.quadraticCurveTo(bx + bw * 0.5, horizonY - 14, bx + bw, horizonY + 4);
+    ctx.stroke();
+    for (let gy = horizonY + 10; gy < by + bh; gy += 11) {
+      ctx.strokeStyle = inkSoft;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 8, gy);
+      ctx.lineTo(bx + bw - 8, gy + ((gy % 22 === 0) ? 3 : -2));
+      ctx.stroke();
+    }
+
+    const drawSpruce = function (tx, ty, sc) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(45, 28, 18, 0.55)';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.8;
+      for (let tier = 0; tier < 3; tier += 1) {
+        const yOff = -tier * 24;
+        const halfW = 30 - tier * 6;
+        ctx.beginPath();
+        ctx.moveTo(0, yOff - 38);
+        ctx.lineTo(-halfW, yOff);
+        ctx.lineTo(halfW, yOff);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillRect(-4, 0, 8, 18);
+      ctx.restore();
+    };
+
+    if (sceneType === 'crossroads') {
+      // Kuuvalge risttee: tee, teeviit, kuused ja vares
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw * 0.36, by + bh);
+      ctx.quadraticCurveTo(bx + bw * 0.48, horizonY + 26, bx + bw * 0.5, horizonY);
+      ctx.moveTo(bx + bw * 0.66, by + bh);
+      ctx.quadraticCurveTo(bx + bw * 0.54, horizonY + 26, bx + bw * 0.52, horizonY);
+      ctx.moveTo(bx, horizonY + 56);
+      ctx.lineTo(bx + bw, horizonY + 46);
+      ctx.stroke();
+
+      drawSpruce(bx + 54, horizonY + 8, 1.05);
+      drawSpruce(bx + 108, horizonY - 4, 0.78);
+      drawSpruce(bx + bw - 62, horizonY + 10, 1.1);
+      drawSpruce(bx + bw - 115, horizonY - 2, 0.74);
+
+      // Risttee post ja kaks viita
+      const px = bx + bw * 0.48;
+      ctx.fillStyle = inkMid;
+      ctx.fillRect(px - 5, horizonY - 110, 10, 126);
+      ctx.strokeRect(px - 5, horizonY - 110, 10, 126);
+      ctx.fillStyle = '#e5d6ba';
+      ctx.beginPath();
+      ctx.moveTo(px - 62, horizonY - 94);
+      ctx.lineTo(px + 8, horizonY - 94);
+      ctx.lineTo(px + 8, horizonY - 76);
+      ctx.lineTo(px - 62, horizonY - 76);
+      ctx.lineTo(px - 74, horizonY - 85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px - 4, horizonY - 68);
+      ctx.lineTo(px + 66, horizonY - 68);
+      ctx.lineTo(px + 78, horizonY - 59);
+      ctx.lineTo(px + 66, horizonY - 50);
+      ctx.lineTo(px - 4, horizonY - 50);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kivid tee ääres
+      ctx.fillStyle = 'rgba(62, 40, 25, 0.45)';
+      ctx.beginPath(); ctx.ellipse(bx + 92, horizonY + 82, 28, 14, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(bx + bw - 95, horizonY + 95, 34, 16, 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (sceneType === 'granary') {
+      // Mõisa ait: rasked palgid, kaaruks, viljakotid, kirst
+      const gx = bx + 54;
+      const gy = horizonY - 135;
+      const gw = bw - 108;
+      const gh = 148;
+      ctx.fillStyle = 'rgba(72, 48, 30, 0.25)';
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.strokeRect(gx, gy, gw, gh);
+      // Palkide read
+      for (let py = gy + 18; py < gy + gh; py += 18) {
+        ctx.strokeStyle = inkSoft;
+        ctx.beginPath(); ctx.moveTo(gx, py); ctx.lineTo(gx + gw, py); ctx.stroke();
+      }
+      // Viilkatus
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = 'rgba(45, 28, 18, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(gx - 22, gy + 4);
+      ctx.lineTo(bx + bw * 0.5, gy - 68);
+      ctx.lineTo(gx + gw + 22, gy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Kaaruks ja raudhinged
+      ctx.fillStyle = 'rgba(42, 24, 14, 0.6)';
+      ctx.beginPath();
+      ctx.arc(bx + bw * 0.5, gy + gh - 56, 40, Math.PI, 0);
+      ctx.lineTo(bx + bw * 0.5 + 40, gy + gh);
+      ctx.lineTo(bx + bw * 0.5 - 40, gy + gh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Viljakotid ja puukirst ees
+      ctx.fillStyle = 'rgba(130, 96, 62, 0.45)';
+      ctx.beginPath(); ctx.ellipse(bx + 108, horizonY + 52, 32, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(bx + 148, horizonY + 62, 26, 20, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(bx + bw - 152, horizonY + 34, 72, 42);
+      ctx.strokeRect(bx + bw - 152, horizonY + 34, 72, 42);
+    } else if (sceneType === 'rehetare') {
+      // Rehetare: pikk rookatus, suitsukorsten, hõõguv aken, aed
+      const rx = bx + 42;
+      const ry = horizonY - 96;
+      const rw = bw - 84;
+      ctx.fillStyle = 'rgba(65, 42, 26, 0.3)';
+      ctx.fillRect(rx + 14, ry + 30, rw - 28, 76);
+      ctx.strokeRect(rx + 14, ry + 30, rw - 28, 76);
+      // Kõrge rookatus
+      ctx.fillStyle = 'rgba(54, 34, 20, 0.52)';
+      ctx.beginPath();
+      ctx.moveTo(rx - 14, ry + 36);
+      ctx.lineTo(rx + 46, ry - 48);
+      ctx.lineTo(rx + rw - 46, ry - 48);
+      ctx.lineTo(rx + rw + 14, ry + 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Suitsujuga
+      ctx.strokeStyle = inkSoft;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw * 0.54, ry - 48);
+      ctx.bezierCurveTo(bx + bw * 0.48, ry - 86, bx + bw * 0.62, ry - 102, bx + bw * 0.55, by + 12);
+      ctx.stroke();
+      // Kolde kuma väikeses aknas
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.45)';
+      ctx.fillRect(bx + bw * 0.5 - 20, ry + 54, 40, 28);
+      ctx.strokeRect(bx + bw * 0.5 - 20, ry + 54, 40, 28);
+      // Roigas-aed esiplaanil
+      for (let fx = bx + 28; fx < bx + bw - 20; fx += 34) {
+        ctx.beginPath(); ctx.moveTo(fx, horizonY + 38); ctx.lineTo(fx + 6, horizonY + 96); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(bx + 18, horizonY + 58); ctx.lineTo(bx + bw - 18, horizonY + 52);
+      ctx.moveTo(bx + 18, horizonY + 80); ctx.lineTo(bx + bw - 18, horizonY + 76);
+      ctx.stroke();
+    } else if (sceneType === 'kratt') {
+      // Kratitegu: vankriratas, pada, luud ja sädemed öises taevas
+      drawSpruce(bx + 48, horizonY + 4, 0.95);
+      drawSpruce(bx + bw - 54, horizonY + 6, 1.0);
+      const kx = bx + bw * 0.5;
+      const ky = horizonY - 26;
+      // Krati kere (vana pada + vankrirattad)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(kx, ky, 44, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 8; a += 1) {
+        const ang = (a * Math.PI) / 4;
+        ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.cos(ang) * 44, ky + Math.sin(ang) * 44); ctx.stroke();
+      }
+      // Luuavarred ja tiivad
+      ctx.beginPath();
+      ctx.moveTo(kx - 96, ky - 36); ctx.lineTo(kx + 96, ky + 32);
+      ctx.moveTo(kx - 84, ky + 38); ctx.lineTo(kx + 84, ky - 40);
+      ctx.stroke();
+      // Hõõguvad silmad
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.arc(kx - 12, ky - 10, 5, 0, Math.PI * 2); ctx.arc(kx + 12, ky - 10, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (sceneType === 'manor') {
+      // Mõisahäärber: sambad, kaaraknad, raudvärav
+      const mx = bx + 48;
+      const my = horizonY - 126;
+      const mw = bw - 96;
+      ctx.fillStyle = 'rgba(72, 48, 30, 0.22)';
+      ctx.fillRect(mx, my, mw, 132);
+      ctx.strokeRect(mx, my, mw, 132);
+      // Kolmnurk-frontoon
+      ctx.fillStyle = 'rgba(54, 34, 20, 0.44)';
+      ctx.beginPath();
+      ctx.moveTo(mx - 12, my);
+      ctx.lineTo(bx + bw * 0.5, my - 56);
+      ctx.lineTo(mx + mw + 12, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Kaaraknad
+      for (let wi = 0; wi < 4; wi += 1) {
+        const wx = mx + 34 + wi * 74;
+        ctx.fillStyle = 'rgba(42, 24, 14, 0.45)';
+        ctx.fillRect(wx, my + 34, 34, 52);
+        ctx.strokeRect(wx, my + 34, 34, 52);
+      }
+      // Raudvärav ees
+      for (let gx = bx + 36; gx < bx + bw - 30; gx += 22) {
+        ctx.beginPath(); ctx.moveTo(gx, horizonY + 26); ctx.lineTo(gx, horizonY + 102); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(bx + 30, horizonY + 46); ctx.lineTo(bx + bw - 30, horizonY + 46);
+      ctx.moveTo(bx + 30, horizonY + 86); ctx.lineTo(bx + bw - 30, horizonY + 86);
+      ctx.stroke();
+    } else {
+      // Öine mets: tihedad kuused, kivimüür ja oksad
+      drawSpruce(bx + 46, horizonY + 16, 1.18);
+      drawSpruce(bx + 118, horizonY - 8, 0.92);
+      drawSpruce(bx + 196, horizonY + 4, 1.05);
+      drawSpruce(bx + 278, horizonY - 6, 0.88);
+      drawSpruce(bx + bw - 56, horizonY + 14, 1.15);
+      // Kiviaed esiplaanil
+      for (let sx = bx + 24; sx < bx + bw - 24; sx += 42) {
+        ctx.fillStyle = 'rgba(65, 42, 26, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(sx + 16, horizonY + 64 + ((sx % 84 === 0) ? 5 : -3), 24, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(62, 38, 22, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.restore();
+  }
+
+  function drawHiddenArtifactInEngraving(ctx, symId, cx, cy, r, found) {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Kerge kuldne helk
-    const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.45);
-    glow.addColorStop(0, found ? 'rgba(34, 197, 94, 0.55)' : 'rgba(250, 204, 21, 0.52)');
-    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
-    ctx.fill();
-
-    const gFill = ctx.createLinearGradient(-r, -r, r, r);
-    gFill.addColorStop(0, '#fef08a');
-    gFill.addColorStop(0.5, '#f59e0b');
-    gFill.addColorStop(1, '#b45309');
-
-    ctx.fillStyle = gFill;
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 3;
-
-    if (symId === 'bookmark') {
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.45, -r * 0.72);
-      ctx.lineTo(r * 0.45, -r * 0.72);
-      ctx.lineTo(r * 0.45, r * 0.72);
-      ctx.lineTo(0, r * 0.36);
-      ctx.lineTo(-r * 0.45, r * 0.72);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fffbeb';
-      ctx.beginPath();
-      ctx.arc(0, -r * 0.25, r * 0.14, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (symId === 'key') {
-      ctx.beginPath();
-      ctx.arc(-r * 0.36, 0, r * 0.34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#f8f0dc';
-      ctx.beginPath();
-      ctx.arc(-r * 0.36, 0, r * 0.14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = gFill;
-      ctx.fillRect(-r * 0.04, -r * 0.1, r * 0.78, r * 0.2);
-      ctx.strokeRect(-r * 0.04, -r * 0.1, r * 0.78, r * 0.2);
-      ctx.fillRect(r * 0.38, r * 0.1, r * 0.14, r * 0.26);
-      ctx.fillRect(r * 0.58, r * 0.1, r * 0.14, r * 0.2);
-    } else {
-      // Kuldne kompass
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fffbeb';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#b91c1c';
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.44);
-      ctx.lineTo(r * 0.16, 0);
-      ctx.lineTo(0, r * 0.08);
-      ctx.lineTo(-r * 0.16, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#1e3a8a';
-      ctx.beginPath();
-      ctx.moveTo(0, r * 0.44);
-      ctx.lineTo(r * 0.16, 0);
-      ctx.lineTo(0, -r * 0.08);
-      ctx.lineTo(-r * 0.16, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-
     if (found) {
-      ctx.fillStyle = '#16a34a';
-      ctx.beginPath();
-      ctx.arc(r * 0.55, -r * 0.55, r * 0.32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(r * 0.4, -r * 0.55);
-      ctx.lineTo(r * 0.52, -r * 0.42);
-      ctx.lineTo(r * 0.72, -r * 0.68);
-      ctx.stroke();
+      // Leitud eseme kohale jääb paberile õrn hele jälg (justkui ese oleks lehe vahelt eemaldatud)
+      ctx.fillStyle = 'rgba(250, 243, 226, 0.72)';
+      ctx.strokeStyle = 'rgba(120, 82, 46, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      if (symId === 'coin') {
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (symId === 'contract') {
+        ctx.rotate(-0.14);
+        ctx.fillRect(-r * 0.52, -r * 0.66, r * 1.04, r * 1.32);
+        ctx.strokeRect(-r * 0.52, -r * 0.66, r * 1.04, r * 1.32);
+      } else {
+        ctx.rotate(-0.22);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.82, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
     }
+
+    // Peitepilti sulanduv antiikne graveeringu-stiilis ese (mitte eraldi kuldne ring tühjal lehel)
+    ctx.shadowColor = 'rgba(28, 16, 8, 0.35)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+
+    if (symId === 'coin') {
+      // Vana hõberaha (patineeritud hõbe-tina toon)
+      const cGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r * 0.68);
+      cGrad.addColorStop(0, '#ebe7dc');
+      cGrad.addColorStop(0.55, '#b6b0a2');
+      cGrad.addColorStop(1, '#6f695d');
+      ctx.fillStyle = cGrad;
+      ctx.strokeStyle = '#36261a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(54, 38, 26, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+      // Väike kuusirp ja rist mündil
+      ctx.fillStyle = '#4a3525';
+      ctx.beginPath();
+      ctx.arc(-2, 0, r * 0.2, 0.5, Math.PI * 1.65);
+      ctx.fill();
+    } else if (symId === 'contract') {
+      // Vanapagana lepinguleht (vanutatud pärgamendileht + 3 punast tilka)
+      ctx.rotate(-0.14);
+      ctx.fillStyle = '#e7d5b2';
+      ctx.strokeStyle = '#3a2415';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-r * 0.48, -r * 0.62, r * 0.96, r * 1.24);
+      ctx.strokeRect(-r * 0.48, -r * 0.62, r * 0.96, r * 1.24);
+      ctx.strokeStyle = 'rgba(58, 36, 21, 0.65)';
+      ctx.lineWidth = 1.5;
+      for (let li = -2; li <= 1; li += 1) {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.32, li * r * 0.2);
+        ctx.lineTo(r * 0.32, li * r * 0.2);
+        ctx.stroke();
+      }
+      // Punane vahapitsat / kolm tilka allnurgas
+      ctx.fillStyle = '#8c1d18';
+      ctx.beginPath();
+      ctx.arc(r * 0.2, r * 0.36, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Mõisa lame võti (patineeritud vana pronks/raud)
+      ctx.rotate(-0.26);
+      const kGrad = ctx.createLinearGradient(-r * 0.7, -r * 0.3, r * 0.7, r * 0.3);
+      kGrad.addColorStop(0, '#c7a463');
+      kGrad.addColorStop(0.5, '#8c6937');
+      kGrad.addColorStop(1, '#543c1e');
+      ctx.fillStyle = kGrad;
+      ctx.strokeStyle = '#2b1b10';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-r * 0.38, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e8dcc4';
+      ctx.beginPath();
+      ctx.arc(-r * 0.38, 0, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = kGrad;
+      ctx.fillRect(-r * 0.08, -r * 0.09, r * 0.78, r * 0.18);
+      ctx.strokeRect(-r * 0.08, -r * 0.09, r * 0.78, r * 0.18);
+      ctx.fillRect(r * 0.36, r * 0.09, r * 0.12, r * 0.24);
+      ctx.fillRect(r * 0.54, r * 0.09, r * 0.12, r * 0.18);
+    }
+
     ctx.restore();
   }
 
@@ -199,88 +503,43 @@
     // Dekoratiivne trükiraam
     ctx.strokeStyle = 'rgba(120, 74, 38, 0.34)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(26, 26, w - 52, h - 52);
-    ctx.strokeStyle = 'rgba(180, 128, 52, 0.25)';
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    ctx.strokeStyle = 'rgba(180, 128, 52, 0.24)';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(34, 34, w - 68, h - 68);
+    ctx.strokeRect(32, 32, w - 64, h - 64);
 
-    // Peatüki silt
-    ctx.fillStyle = '#92400e';
-    ctx.font = 'bold 18px Georgia, serif';
+    // Peatüki silt ja pealkiri
+    ctx.fillStyle = '#854d1e';
+    ctx.font = 'bold 16px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(info.chapter, w * 0.5, 76);
+    ctx.fillText(info.chapter, w * 0.5, 66);
 
-    // Pealkiri
     ctx.fillStyle = '#2a160c';
-    ctx.font = 'bold 28px Georgia, serif';
-    ctx.fillText(info.title, w * 0.5, 118, w - 90);
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.fillText(info.title, w * 0.5, 102, w - 84);
 
-    // Kuldne eraldusjoon
-    ctx.strokeStyle = '#c89232';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.3, 138);
-    ctx.lineTo(w * 0.7, 138);
-    ctx.stroke();
+    // Detailirohke Rehepapi gravüür-peitepilt lehe keskel (x: 44..468, y: 120..520)
+    drawRehepappEngravingScene(ctx, info.scene || 'crossroads', 44, 120, w - 88, 400);
 
-    // Protseduuriline illustratsiooniala keskel
-    const cx = w * 0.5;
-    const cy = 288;
-    ctx.save();
-    ctx.fillStyle = 'rgba(180, 130, 62, 0.1)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 98, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(120, 74, 38, 0.26)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Lihtne temaatiline raamatu-ornament
-    ctx.strokeStyle = '#6b3a1e';
-    ctx.fillStyle = 'rgba(138, 79, 36, 0.18)';
-    ctx.lineWidth = 2.4;
-    if (info.motif === 'books' || info.motif === 'crest') {
-      ctx.fillRect(cx - 56, cy - 36, 30, 72);
-      ctx.strokeRect(cx - 56, cy - 36, 30, 72);
-      ctx.fillRect(cx - 18, cy - 48, 34, 84);
-      ctx.strokeRect(cx - 18, cy - 48, 34, 84);
-      ctx.fillRect(cx + 24, cy - 28, 32, 64);
-      ctx.strokeRect(cx + 24, cy - 28, 32, 64);
-    } else if (info.motif === 'stars' || info.motif === 'map' || info.motif === 'rose') {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 52, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let a = 0; a < 8; a += 1) {
-        const ang = (a * Math.PI) / 4;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(ang) * 58, cy + Math.sin(ang) * 58);
-        ctx.stroke();
-      }
-    } else {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 58, 36, -0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 46, cy + 32);
-      ctx.quadraticCurveTo(cx, cy - 44, cx + 52, cy - 36);
-      ctx.stroke();
+    // Kui sellel lehel on peidetud ese, joonista see otse peitepildi sisse
+    if (hiddenSym) {
+      const sx = hiddenSym.u * w;
+      const sy = (1 - hiddenSym.v) * h;
+      drawHiddenArtifactInEngraving(ctx, hiddenSym.id, sx, sy, 38, isFound);
     }
-    ctx.restore();
 
-    // Tekstiread
+    // Lühike tekstiallkiri gravüüri all
     ctx.fillStyle = '#3b2416';
-    ctx.font = 'italic 22px Georgia, serif';
+    ctx.font = 'italic 19px Georgia, serif';
     ctx.textAlign = 'center';
     for (let i = 0; i < info.lines.length; i += 1) {
-      ctx.fillText(info.lines[i], w * 0.5, 444 + i * 34, w - 96);
+      ctx.fillText(info.lines[i], w * 0.5, 554 + i * 28, w - 88);
     }
 
     // Leheküljenumber all
     ctx.fillStyle = '#7c5333';
-    ctx.font = 'bold 17px Georgia, serif';
-    ctx.fillText('— ' + (pageIdx + 1) + ' —', w * 0.5, h - 44);
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('— ' + (pageIdx + 1) + ' —', w * 0.5, h - 38);
 
     // Pehme tume köitevari lehe sisemises servas (raamatuselja juures)
     const spineShadowW = Math.round(w * 0.2);
@@ -292,13 +551,6 @@
     spineGrad.addColorStop(1, 'rgba(48, 28, 15, 0)');
     ctx.fillStyle = spineGrad;
     ctx.fillRect(isLeft ? w - spineShadowW : 0, 0, spineShadowW, h);
-
-    // Kui sellel lehel on peidetud kuldne sümbol, joonista see täpsesse UV-kohta
-    if (hiddenSym) {
-      const sx = hiddenSym.u * w;
-      const sy = (1 - hiddenSym.v) * h;
-      drawGoldenSymbolOnCanvas(ctx, hiddenSym.id, sx, sy, 42, isFound);
-    }
   }
 
   function assignHiddenSymbols() {
@@ -310,12 +562,12 @@
     }
     const zones = [
       { u: 0.72, v: 0.62 },
-      { u: 0.28, v: 0.34 },
-      { u: 0.68, v: 0.36 },
-      { u: 0.32, v: 0.64 },
-      { u: 0.52, v: 0.57 },
-      { u: 0.26, v: 0.52 },
-      { u: 0.74, v: 0.48 }
+      { u: 0.28, v: 0.36 },
+      { u: 0.68, v: 0.38 },
+      { u: 0.30, v: 0.66 },
+      { u: 0.52, v: 0.56 },
+      { u: 0.24, v: 0.50 },
+      { u: 0.76, v: 0.50 }
     ];
     for (let i = zones.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -329,12 +581,13 @@
         id: s.id,
         name: s.name,
         icon: s.icon,
+        stamp: s.stamp,
         bookGenre: s.bookGenre,
         bookTitle: s.bookTitle,
         bookUrl: s.bookUrl,
         pageIdx: candidatePages[idx],
-        u: Math.max(0.22, Math.min(0.78, z.u + jitterU)),
-        v: Math.max(0.26, Math.min(0.74, z.v + jitterV)),
+        u: Math.max(0.20, Math.min(0.80, z.u + jitterU)),
+        v: Math.max(0.30, Math.min(0.74, z.v + jitterV)),
         found: false,
         visualFound: false
       };
@@ -399,8 +652,8 @@
           '<div class="pm-b3d-brand">' +
             '<span class="pm-b3d-icon" aria-hidden="true">📖</span>' +
             '<div class="pm-b3d-brand__txt">' +
-              '<span class="pm-b3d-brand__title">3D Raamatumäng</span>' +
-              '<span class="pm-b3d-brand__sub">Keera lehti ja leia 3 kuldset sümbolit!</span>' +
+              '<span class="pm-b3d-brand__title">Rehepapp ehk November</span>' +
+              '<span class="pm-b3d-brand__sub">Otsi gravüüridest 3 peidetud eset!</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -597,7 +850,7 @@
     }
 
     function buildResultPayload() {
-      const rewardCode = score >= 1100 ? 'RAAMAT3D20' : (score >= 700 ? 'RAAMAT3D15' : 'RAAMAT3D10');
+      const rewardCode = score >= 1100 ? 'REHEPAPP20' : (score >= 700 ? 'REHEPAPP15' : 'REHEPAPP10');
       return {
         module: 'book-3d',
         score: score,
@@ -684,28 +937,25 @@
         const res = buildResultPayload();
         const isWin = foundCount >= SYMBOLS.length || reason === 'force-win';
         if (winBadgeEl) {
-          winBadgeEl.textContent = isWin ? '✨ Kõik 3 kuldset sümbolit leitud!' : '⏱ Aeg sai täis!';
+          winBadgeEl.textContent = isWin ? '✨ Kõik 3 Rehepapi eset leitud!' : '⏱ Aeg sai täis!';
         }
         if (winTitleEl) {
-          winTitleEl.textContent = isWin ? 'Raamatuaarde leidja!' : 'Hea katse!';
+          winTitleEl.textContent = isWin ? 'Kaval nagu Rehepapp!' : 'Hea katse!';
         }
         if (winMetaEl) {
           winMetaEl.innerHTML =
             'Leitud <strong>' + res.foundCount + '/' + res.totalSymbols + '</strong> • Skoor <strong>' + res.score + ' pt</strong> • ' +
-            'kood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
+            'sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
         }
         if (recsEl) {
-          recsEl.innerHTML = symbols.map(function (s) {
-            return (
-              '<div class="pm-b3d-rec">' +
-                '<div class="pm-b3d-rec__info">' +
-                  '<span class="pm-b3d-rec__genre">' + Core.escapeHtml(s.icon + ' ' + s.bookGenre) + '</span>' +
-                  '<span class="pm-b3d-rec__title">„' + Core.escapeHtml(s.bookTitle) + '“</span>' +
-                '</div>' +
-                '<a class="pm-b3d-rec__btn" href="' + Core.escapeHtml(s.bookUrl) + '" target="_blank" rel="noopener noreferrer" data-b3d-book-cta="' + Core.escapeHtml(s.id) + '">Vaata lähemalt / Osta</a>' +
-              '</div>'
-            );
-          }).join('');
+          recsEl.innerHTML =
+            '<div class="pm-b3d-rec">' +
+              '<div class="pm-b3d-rec__info">' +
+                '<span class="pm-b3d-rec__genre">📖 Andrus Kivirähk • Eesti klassika</span>' +
+                '<span class="pm-b3d-rec__title">„Rehepapp ehk November“</span>' +
+              '</div>' +
+              '<a class="pm-b3d-rec__btn" href="https://rahvaraamat.ee" target="_blank" rel="noopener noreferrer" data-b3d-book-cta="rehepapp">Vaata lähemalt / Osta raamat</a>' +
+            '</div>';
         }
         winEl.hidden = false;
       }
@@ -756,128 +1006,206 @@
       for (let i = 0; i < anim.mats.length; i += 1) {
         try { anim.mats[i].dispose(); } catch (_) {}
       }
+      if (anim.texs) {
+        for (let i = 0; i < anim.texs.length; i += 1) {
+          try { anim.texs[i].dispose(); } catch (_) {}
+        }
+      }
     }
 
-    function buildHeroSymbol3D(THREE, symId) {
+    function makeFlatHeroTex(THREE, drawFn, size) {
+      const c = document.createElement('canvas');
+      c.width = size || 256;
+      c.height = size || 256;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, c.width, c.height);
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      if ('encoding' in tex && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function buildFlatHeroArtifact3D(THREE, sym) {
       const group = new THREE.Group();
       const geos = [];
       const mats = [];
+      const texs = [];
+      const symId = sym.id;
 
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xf7c948,
-        emissive: 0x3b2400,
-        emissiveIntensity: 0.24,
-        roughness: 0.24,
-        metalness: 0.86
-      });
-      const brightGoldMat = new THREE.MeshStandardMaterial({
-        color: 0xfef08a,
-        emissive: 0x452b00,
-        emissiveIntensity: 0.2,
-        roughness: 0.2,
-        metalness: 0.9
-      });
-      mats.push(goldMat, brightGoldMat);
+      if (symId === 'coin') {
+        // Õhuke lame (flat ~1.5 mm) hõberaha: esiküljel kuusirp/reljeef, tagaküljel "REHEPAPP" tempel
+        const frontTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          const r = w * 0.48;
+          const g = ctx.createRadialGradient(w * 0.35, h * 0.35, r * 0.1, w * 0.5, h * 0.5, r);
+          g.addColorStop(0, '#f8f5ec');
+          g.addColorStop(0.55, '#c7c1b3');
+          g.addColorStop(1, '#787164');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#3f3428';
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, r * 0.86, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#3b2c1e';
+          ctx.beginPath(); ctx.arc(w * 0.48, h * 0.48, r * 0.34, 0.45, Math.PI * 1.68); ctx.fill();
+          ctx.font = 'bold 20px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('HÕBERAHA • 1899', w * 0.5, h * 0.82);
+        }, 256);
 
-      if (symId === 'bookmark') {
-        const bodyGeo = new THREE.BoxGeometry(0.42, 0.56, 0.08);
-        const leftTailGeo = new THREE.ConeGeometry(0.15, 0.26, 4);
-        const rightTailGeo = new THREE.ConeGeometry(0.15, 0.26, 4);
-        const gemGeo = new THREE.OctahedronGeometry(0.11, 0);
-        const ringGeo = new THREE.TorusGeometry(0.09, 0.026, 10, 20);
-        geos.push(bodyGeo, leftTailGeo, rightTailGeo, gemGeo, ringGeo);
+        const backTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          const r = w * 0.48;
+          const g = ctx.createRadialGradient(w * 0.5, h * 0.5, r * 0.1, w * 0.5, h * 0.5, r);
+          g.addColorStop(0, '#e8e2d3');
+          g.addColorStop(1, '#7e7668');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#4a301c';
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, r * 0.84, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#4a2515';
+          ctx.font = 'bold 26px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('REHEPAPP', w * 0.5, h * 0.46);
+          ctx.font = 'italic 18px Georgia, serif';
+          ctx.fillText('ehk November', w * 0.5, h * 0.58);
+          ctx.font = 'bold 14px Georgia, serif';
+          ctx.fillText('★ A. KIVIRÄHK ★', w * 0.5, h * 0.72);
+        }, 256);
 
-        const body = new THREE.Mesh(bodyGeo, goldMat);
-        body.position.set(0, 0.06, 0);
-        group.add(body);
+        texs.push(frontTex, backTex);
+        const edgeMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b2, roughness: 0.28, metalness: 0.88 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.3, metalness: 0.78 });
+        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.32, metalness: 0.74 });
+        mats.push(edgeMat, frontMat, backMat);
 
-        const lTail = new THREE.Mesh(leftTailGeo, goldMat);
-        lTail.rotation.z = Math.PI;
-        lTail.position.set(-0.11, -0.32, 0);
-        group.add(lTail);
+        const coinGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.024, 36);
+        geos.push(coinGeo);
+        const coinMesh = new THREE.Mesh(coinGeo, [edgeMat, frontMat, backMat]);
+        coinMesh.rotation.x = Math.PI * 0.5; // Lame külg kaamera poole
+        group.add(coinMesh);
+      } else if (symId === 'contract') {
+        // Õhuke lame (~1 mm) Vanapagana lepinguleht: esiküljel kiri ja 3 tilka, tagaküljel "Rehepapp" tempel
+        const frontTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#ebdcbe';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#5c3c22';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(12, 12, w - 24, h - 24);
+          ctx.fillStyle = '#2d1a0f';
+          ctx.font = 'bold 22px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('LEPING', w * 0.5, 52);
+          ctx.strokeStyle = 'rgba(45, 26, 15, 0.65)';
+          ctx.lineWidth = 2.5;
+          for (let y = 78; y <= 168; y += 22) {
+            ctx.beginPath(); ctx.moveTo(36, y); ctx.lineTo(w - 36, y); ctx.stroke();
+          }
+          // Kolm veretilka / vahapitsat
+          ctx.fillStyle = '#991b1b';
+          ctx.beginPath(); ctx.arc(w * 0.38, 206, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(w * 0.52, 214, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(w * 0.66, 204, 10, 0, Math.PI * 2); ctx.fill();
+        }, 256);
 
-        const rTail = new THREE.Mesh(rightTailGeo, goldMat);
-        rTail.rotation.z = Math.PI;
-        rTail.position.set(0.11, -0.32, 0);
-        group.add(rTail);
+        const backTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#e2cfa9';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(18, 18, w - 36, h - 36);
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, 74, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#7f1d1d';
+          ctx.font = 'bold 23px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('REHEPAPP', w * 0.5, h * 0.47);
+          ctx.font = 'italic 16px Georgia, serif';
+          ctx.fillText('ehk November', w * 0.5, h * 0.58);
+          ctx.font = 'bold 13px Georgia, serif';
+          ctx.fillText('KOLM TILKA', w * 0.5, h * 0.69);
+        }, 256);
 
-        const gem = new THREE.Mesh(gemGeo, brightGoldMat);
-        gem.position.set(0, 0.14, 0.06);
-        group.add(gem);
+        texs.push(frontTex, backTex);
+        const edgeMat = new THREE.MeshStandardMaterial({ color: 0xbba47d, roughness: 0.9, metalness: 0.0 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.88, metalness: 0.0 });
+        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.88, metalness: 0.0 });
+        mats.push(edgeMat, frontMat, backMat);
 
-        const ring = new THREE.Mesh(ringGeo, brightGoldMat);
-        ring.position.set(0, 0.4, 0);
-        group.add(ring);
-      } else if (symId === 'key') {
-        const bowGeo = new THREE.TorusGeometry(0.22, 0.055, 12, 24);
-        const shaftGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.62, 12);
-        const collarGeo = new THREE.TorusGeometry(0.068, 0.022, 10, 18);
-        const tooth1Geo = new THREE.BoxGeometry(0.14, 0.06, 0.055);
-        const tooth2Geo = new THREE.BoxGeometry(0.11, 0.055, 0.055);
-        geos.push(bowGeo, shaftGeo, collarGeo, tooth1Geo, tooth2Geo);
-
-        const bow = new THREE.Mesh(bowGeo, goldMat);
-        bow.position.set(-0.28, 0, 0);
-        group.add(bow);
-
-        const shaft = new THREE.Mesh(shaftGeo, goldMat);
-        shaft.rotation.z = Math.PI * 0.5;
-        shaft.position.set(0.2, 0, 0);
-        group.add(shaft);
-
-        const collar = new THREE.Mesh(collarGeo, brightGoldMat);
-        collar.rotation.y = Math.PI * 0.5;
-        collar.position.set(-0.04, 0, 0);
-        group.add(collar);
-
-        const t1 = new THREE.Mesh(tooth1Geo, brightGoldMat);
-        t1.position.set(0.32, -0.09, 0);
-        group.add(t1);
-
-        const t2 = new THREE.Mesh(tooth2Geo, brightGoldMat);
-        t2.position.set(0.45, -0.075, 0);
-        group.add(t2);
+        const leafGeo = new THREE.BoxGeometry(0.54, 0.7, 0.014);
+        geos.push(leafGeo);
+        const leafMesh = new THREE.Mesh(leafGeo, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]);
+        group.add(leafMesh);
       } else {
-        // Kuldne kompass
-        const caseGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.11, 28);
-        const bezelGeo = new THREE.TorusGeometry(0.34, 0.04, 12, 28);
-        const dialGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.02, 24);
-        const needleGeo = new THREE.ConeGeometry(0.065, 0.24, 4);
-        const loopGeo = new THREE.TorusGeometry(0.08, 0.022, 10, 18);
-        const dialMat = new THREE.MeshStandardMaterial({ color: 0xf6eedc, roughness: 0.78, metalness: 0.05 });
-        const northMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.35 });
-        const southMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.35 });
-        geos.push(caseGeo, bezelGeo, dialGeo, needleGeo, loopGeo);
-        mats.push(dialMat, northMat, southMat);
+        // Õhuke lame (~1.5 mm) Mõisa lame võti (ExtrudeGeometry + tagakülje "REHEPAPP" medaljon)
+        const keyShape = new THREE.Shape();
+        keyShape.absarc(-0.26, 0, 0.19, 0, Math.PI * 2, false);
+        const bowHole = new THREE.Path();
+        bowHole.absarc(-0.26, 0, 0.08, 0, Math.PI * 2, true);
+        keyShape.holes.push(bowHole);
 
-        const cMesh = new THREE.Mesh(caseGeo, goldMat);
-        cMesh.rotation.x = Math.PI * 0.5;
-        group.add(cMesh);
+        const bladeShape = new THREE.Shape();
+        bladeShape.moveTo(-0.09, 0.045);
+        bladeShape.lineTo(0.42, 0.045);
+        bladeShape.lineTo(0.42, -0.045);
+        bladeShape.lineTo(0.36, -0.045);
+        bladeShape.lineTo(0.36, -0.17);
+        bladeShape.lineTo(0.28, -0.17);
+        bladeShape.lineTo(0.28, -0.045);
+        bladeShape.lineTo(0.22, -0.045);
+        bladeShape.lineTo(0.22, -0.21);
+        bladeShape.lineTo(0.13, -0.21);
+        bladeShape.lineTo(0.13, -0.045);
+        bladeShape.lineTo(-0.09, -0.045);
+        bladeShape.closePath();
 
-        const bezel = new THREE.Mesh(bezelGeo, brightGoldMat);
-        bezel.position.set(0, 0, 0.04);
-        group.add(bezel);
+        const extrudeOpts = { depth: 0.022, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 };
+        const bowGeo = new THREE.ExtrudeGeometry(keyShape, extrudeOpts);
+        const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, extrudeOpts);
+        bowGeo.translate(0, 0, -0.011);
+        bladeGeo.translate(0, 0, -0.011);
 
-        const dial = new THREE.Mesh(dialGeo, dialMat);
-        dial.rotation.x = Math.PI * 0.5;
-        dial.position.set(0, 0, 0.055);
-        group.add(dial);
+        const bronzeMat = new THREE.MeshStandardMaterial({
+          color: 0xd6aa55,
+          emissive: 0x352004,
+          emissiveIntensity: 0.2,
+          roughness: 0.26,
+          metalness: 0.86
+        });
 
-        const nNeedle = new THREE.Mesh(needleGeo, northMat);
-        nNeedle.position.set(0, 0.11, 0.08);
-        group.add(nNeedle);
+        // Tagakülje väike lame "Rehepapp" tempel-medaljon võtme pea keskel
+        const stampTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
+          ctx.fillStyle = '#c89b44';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#3d240c';
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, w * 0.44, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#2d1808';
+          ctx.font = 'bold 28px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('REHEPAPP', w * 0.5, h * 0.48);
+          ctx.font = 'bold 18px Georgia, serif';
+          ctx.fillText('MÕISA AIT', w * 0.5, h * 0.65);
+        }, 256);
+        texs.push(stampTex);
 
-        const sNeedle = new THREE.Mesh(needleGeo, southMat);
-        sNeedle.rotation.z = Math.PI;
-        sNeedle.position.set(0, -0.11, 0.08);
-        group.add(sNeedle);
+        const stampMat = new THREE.MeshStandardMaterial({ map: stampTex, roughness: 0.34, metalness: 0.72 });
+        const stampGeo = new THREE.CircleGeometry(0.13, 24);
+        geos.push(bowGeo, bladeGeo, stampGeo);
+        mats.push(bronzeMat, stampMat);
 
-        const loop = new THREE.Mesh(loopGeo, brightGoldMat);
-        loop.position.set(0, 0.4, 0);
-        group.add(loop);
+        group.add(new THREE.Mesh(bowGeo, bronzeMat));
+        group.add(new THREE.Mesh(bladeGeo, bronzeMat));
+        const backStamp = new THREE.Mesh(stampGeo, stampMat);
+        backStamp.position.set(-0.26, 0, -0.016);
+        backStamp.rotation.y = Math.PI;
+        group.add(backStamp);
       }
 
-      return { group: group, geos: geos, mats: mats };
+      return { group: group, geos: geos, mats: mats, texs: texs };
     }
 
     function spawnHeroSparkles(THREE, anim, origin, isFinal) {
@@ -944,20 +1272,20 @@
       disposeHeroAnim();
       playGoldenChime();
 
-      const built = buildHeroSymbol3D(THREE, sym.id);
+      const built = buildFlatHeroArtifact3D(THREE, sym);
       const heroGroup = built.group;
       const startPos = worldHitPos
-        ? new THREE.Vector3(worldHitPos.x, worldHitPos.y + 0.08, worldHitPos.z)
-        : new THREE.Vector3(0, 0.18, 0);
+        ? new THREE.Vector3(worldHitPos.x, worldHitPos.y + 0.04, worldHitPos.z)
+        : new THREE.Vector3(0, 0.12, 0);
 
       const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
       const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-      const focusPos = camera.position.clone().addScaledVector(camDir, 2.35);
+      const focusPos = camera.position.clone().addScaledVector(camDir, 2.25);
       const exitPos = focusPos.clone().addScaledVector(camUp, 1.38).addScaledVector(camDir, -0.25);
 
       heroGroup.position.copy(startPos);
-      heroGroup.scale.setScalar(0.18);
+      heroGroup.scale.setScalar(0.22);
       scene.add(heroGroup);
 
       activeHeroAnim = {
@@ -971,12 +1299,13 @@
         particleMats: [],
         geos: built.geos,
         mats: built.mats,
+        texs: built.texs || [],
         startPos: startPos,
         focusPos: focusPos,
         exitPos: exitPos,
         elapsed: 0,
-        flyInDur: 0.46,
-        showcaseDur: isFinal ? 1.5 : 1.12,
+        flyInDur: 0.48,
+        showcaseDur: isFinal ? 1.55 : 1.18,
         exitDur: 0.36,
         burstTriggered: false
       };
@@ -1003,30 +1332,31 @@
 
         anim.heroGroup.position.lerpVectors(anim.startPos, anim.focusPos, easeOut);
         anim.heroGroup.position.y += arcY;
-        const sc = 0.18 + (1.0 - 0.18) * backOut;
+        const sc = 0.22 + (1.05 - 0.22) * backOut;
         anim.heroGroup.scale.setScalar(Math.max(0.05, sc));
         anim.heroGroup.quaternion.copy(camera.quaternion);
-        anim.heroGroup.rotateY(p * Math.PI * 0.5);
+        // Koorub lamedalt lehe pinnalt püstiasendisse kaamera ette
+        anim.heroGroup.rotateX((1 - easeOut) * (-Math.PI * 0.45));
       } else if (anim.elapsed < t2) {
-        // 2. Pidulik esitlus esiplaanil: 360° pööre + kalle + vetruv skaalaimpulss + sädemepuhang
+        // 2. Pidulik 360° 3D-keerutus esiplaanil (näitab esikülge, õhukest 1–2 mm serva ja tagakülje "Rehepapp" templit)
         const p = Math.min(1, (anim.elapsed - t1) / anim.showcaseDur);
         if (!anim.burstTriggered) {
           anim.burstTriggered = true;
           spawnHeroSparkles(THREE, anim, anim.focusPos, anim.isFinal);
           const comboTag = anim.combo >= 2 ? (' (×' + anim.combo + ')') : '';
           const msg = anim.isFinal
-            ? ('🏆 ' + anim.sym.name + ' +' + anim.pts + ' pt' + comboTag + ' • „' + anim.sym.bookTitle + '“')
-            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag + ' • „' + anim.sym.bookTitle + '“');
+            ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag + ' — Kõik 3 leitud!')
+            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag);
           showToast(msg, true, anim.isFinal ? 1900 : 1500);
         }
 
         anim.heroGroup.position.copy(anim.focusPos);
-        anim.heroGroup.position.y += Math.sin(p * Math.PI * 2) * 0.05;
-        const pulse = 1 + 0.14 * Math.sin(p * Math.PI * 2) * Math.exp(-p * 2.2);
+        anim.heroGroup.position.y += Math.sin(p * Math.PI * 2) * 0.045;
+        const pulse = 1.05 + 0.12 * Math.sin(p * Math.PI * 2) * Math.exp(-p * 2.2);
         anim.heroGroup.scale.setScalar(pulse);
         anim.heroGroup.quaternion.copy(camera.quaternion);
-        anim.heroGroup.rotateY(Math.PI * 0.5 + p * Math.PI * 2);
-        anim.heroGroup.rotateX(Math.sin(p * Math.PI * 2) * 0.18);
+        anim.heroGroup.rotateY(p * Math.PI * 2);
+        anim.heroGroup.rotateX(Math.sin(p * Math.PI * 2) * 0.2);
         anim.heroGroup.rotateZ(Math.cos(p * Math.PI * 2) * 0.1);
       } else if (anim.elapsed < t3) {
         // 3. Sujuv lend üles loenduri suunas ja kahanemine (siluett värvub kuldseks)
