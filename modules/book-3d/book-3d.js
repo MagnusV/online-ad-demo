@@ -43,6 +43,7 @@
       name: 'Vana hõberaha',
       icon: '🪙',
       stamp: 'HÕBERAHA • RISTTEE',
+      riddle: '„Ristteel maksab ainult päris hõbe…“',
       bookGenre: 'Andrus Kivirähk',
       bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
@@ -52,6 +53,7 @@
       name: 'Vanapagana lepinguleht',
       icon: '📜',
       stamp: 'KOLM TILKA • NOVEMBER',
+      riddle: '„Kolm punast tilka pärgamendil…“',
       bookGenre: 'Andrus Kivirähk',
       bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
@@ -61,10 +63,18 @@
       name: 'Mõisa lame võti',
       icon: '🗝️',
       stamp: 'MÕISA AIT • SALAVÕTI',
+      riddle: '„Mõisa aida uks ei avane palja sõnaga…“',
       bookGenre: 'Andrus Kivirähk',
       bookTitle: 'Rehepapp ehk November',
       bookUrl: 'https://rahvaraamat.ee'
     }
+  ]);
+
+  const KRATT_TAUNTS = Object.freeze([
+    'Kratt naerab! -25 pt',
+    'Vaid vana nööp! -25 pt',
+    'Kratt sahistab nurgas! -25 pt',
+    'Tühi õlekõrs! -25 pt'
   ]);
 
   const SILHOUETTE_SVGS = Object.freeze({
@@ -582,6 +592,7 @@
         name: s.name,
         icon: s.icon,
         stamp: s.stamp,
+        riddle: s.riddle,
         bookGenre: s.bookGenre,
         bookTitle: s.bookTitle,
         bookUrl: s.bookUrl,
@@ -638,6 +649,14 @@
     let activeHeroAnim = null;
     let pendingWinAfterHero = false;
     let popups = [];
+    let lanternLight = null;
+    let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
+    let glintMesh = null;
+    let glintMat = null;
+    let glintOpacity = 0;
+    let glintClock = 0;
+    let krattShakeTimer = 0;
+    let krattPopTimers = [];
     let combo = 0;
     let lastFindTime = 0;
     let onboardingDone = false;
@@ -653,7 +672,7 @@
             '<span class="pm-b3d-icon" aria-hidden="true">📖</span>' +
             '<div class="pm-b3d-brand__txt">' +
               '<span class="pm-b3d-brand__title">Rehepapp ehk November</span>' +
-              '<span class="pm-b3d-brand__sub">Otsi gravüüridest 3 peidetud eset!</span>' +
+              '<span class="pm-b3d-brand__sub" data-b3d-riddle>Otsi gravüüridest 3 peidetud eset!</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -690,6 +709,7 @@
       '</div>';
 
     const rootEl = container.querySelector('[data-b3d-root]');
+    const riddleEl = container.querySelector('[data-b3d-riddle]');
     const stageEl = container.querySelector('[data-b3d-stage]');
     const viewportEl = container.querySelector('[data-b3d-viewport]');
     const badgesEl = container.querySelector('[data-b3d-badges]');
@@ -817,6 +837,13 @@
     function clearTimers() {
       if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
+      for (let i = 0; i < krattPopTimers.length; i += 1) {
+        clearTimeout(krattPopTimers[i]);
+      }
+      krattPopTimers = [];
+      if (stageEl) {
+        stageEl.querySelectorAll('.pm-b3d-kratt-pop').forEach(function (el) { el.remove(); });
+      }
       if (prevBtn) prevBtn.classList.remove('is-hint-glow');
       if (nextBtn) nextBtn.classList.remove('is-hint-glow');
       if (rafId && typeof window.cancelAnimationFrame === 'function') {
@@ -869,6 +896,10 @@
           const svg = SILHOUETTE_SVGS[s.id] || '';
           return '<span class="pm-b3d-sil' + (s.visualFound ? ' is-found' : '') + '" title="' + Core.escapeHtml(s.name + ' — ' + s.bookTitle) + '">' + svg + '</span>';
         }).join('');
+      }
+      if (riddleEl) {
+        const nextSym = symbols.find(function (s) { return !s.found; });
+        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 3 Rehepapi eset leitud!';
       }
       if (comboEl) {
         if (combo >= 2 && !finished) {
@@ -1344,10 +1375,12 @@
           anim.burstTriggered = true;
           spawnHeroSparkles(THREE, anim, anim.focusPos, anim.isFinal);
           const comboTag = anim.combo >= 2 ? (' (×' + anim.combo + ')') : '';
-          const msg = anim.isFinal
-            ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag + ' — Kõik 3 leitud!')
-            : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag);
-          showToast(msg, true, anim.isFinal ? 1900 : 1500);
+          const msg = anim.isTrio
+            ? '🏆 Kõik 3 Rehepapi eset koos!'
+            : (anim.isFinal
+              ? ('🏆 Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag)
+              : ('✨ Leitud: ' + anim.sym.name + '! +' + anim.pts + ' pt' + comboTag));
+          showToast(msg, true, anim.isTrio ? 1500 : 1450);
         }
 
         anim.heroGroup.position.copy(anim.focusPos);
@@ -1375,9 +1408,12 @@
           anim.sym.visualFound = true;
           updateHud();
         }
-        const shouldWin = anim.isFinal;
+        const shouldFinale = anim.isFinal && !anim.isTrio;
+        const shouldWin = anim.isTrio;
         disposeHeroAnim();
-        if (shouldWin && !finished) {
+        if (shouldFinale && !finished) {
+          startTrioFinale();
+        } else if (shouldWin && !finished) {
           pendingWinAfterHero = false;
           finishGame('win');
         }
@@ -1405,6 +1441,113 @@
         for (let m = 0; m < anim.particleMats.length; m += 1) {
           anim.particleMats[m].opacity = fade;
         }
+      }
+    }
+
+    function startTrioFinale() {
+      const THREE = window.THREE;
+      if (!useWebGL || !THREE || !scene || !camera) {
+        pendingWinAfterHero = false;
+        finishGame('win');
+        return;
+      }
+      disposeHeroAnim();
+      playVictoryChord();
+
+      const trioRoot = new THREE.Group();
+      const geos = [];
+      const mats = [];
+      const texs = [];
+      const offsets = [
+        { x: -0.74, y: -0.04, z: 0.06 },
+        { x: 0, y: 0.14, z: 0.14 },
+        { x: 0.74, y: -0.04, z: 0.06 }
+      ];
+      for (let i = 0; i < symbols.length; i += 1) {
+        const built = buildFlatHeroArtifact3D(THREE, symbols[i]);
+        built.group.position.set(offsets[i].x, offsets[i].y, offsets[i].z);
+        built.group.scale.setScalar(0.84);
+        trioRoot.add(built.group);
+        for (let g = 0; g < built.geos.length; g += 1) geos.push(built.geos[g]);
+        for (let m = 0; m < built.mats.length; m += 1) mats.push(built.mats[m]);
+        for (let t = 0; t < built.texs.length; t += 1) texs.push(built.texs[t]);
+      }
+
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const startPos = new THREE.Vector3(0, 0.25, 0);
+      const focusPos = camera.position.clone().addScaledVector(camDir, 2.55);
+      const exitPos = focusPos.clone().addScaledVector(camUp, 1.4).addScaledVector(camDir, -0.2);
+
+      trioRoot.position.copy(startPos);
+      trioRoot.scale.setScalar(0.2);
+      scene.add(trioRoot);
+
+      activeHeroAnim = {
+        sym: symbols[0],
+        pts: 0,
+        combo: combo,
+        isFinal: true,
+        isTrio: true,
+        heroGroup: trioRoot,
+        sparkleGroup: null,
+        particles: [],
+        particleMats: [],
+        geos: geos,
+        mats: mats,
+        texs: texs,
+        startPos: startPos,
+        focusPos: focusPos,
+        exitPos: exitPos,
+        elapsed: 0,
+        flyInDur: 0.36,
+        showcaseDur: 1.24,
+        exitDur: 0.28,
+        burstTriggered: false
+      };
+    }
+
+    function triggerKrattPrank(clientX, clientY) {
+      if (destroyed || finished || pendingWinAfterHero) return;
+      score = Math.max(0, score - 25);
+      combo = 0;
+      krattShakeTimer = 0.24;
+      updateHud();
+      Core.emit(container, 'scorechange', { module: 'book-3d', score: score, delta: -25 }, opts.onScoreChange);
+
+      // Lühike madal krati müksatus Web Audio kaudu
+      const ctx = getAudioCtx();
+      if (ctx) {
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(165, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(78, ctx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.05, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.16);
+        } catch (_) {}
+      }
+
+      if (stageEl) {
+        const sRect = stageEl.getBoundingClientRect();
+        const lx = Math.max(48, Math.min(sRect.width - 48, clientX - sRect.left));
+        const ly = Math.max(24, Math.min(sRect.height - 24, clientY - sRect.top));
+        const pop = document.createElement('div');
+        pop.className = 'pm-b3d-kratt-pop';
+        pop.textContent = KRATT_TAUNTS[Math.floor(Math.random() * KRATT_TAUNTS.length)];
+        pop.style.left = Math.round(lx) + 'px';
+        pop.style.top = Math.round(ly) + 'px';
+        stageEl.appendChild(pop);
+        const tid = setTimeout(function () {
+          if (pop.parentNode) pop.parentNode.removeChild(pop);
+        }, 950);
+        krattPopTimers.push(tid);
       }
     }
 
@@ -1505,6 +1648,9 @@
       createdTexs = [];
       leaves = [];
       popups = [];
+      lanternLight = null;
+      glintMesh = null;
+      glintMat = null;
       scene = null;
       camera = null;
       raycaster = null;
@@ -1599,6 +1745,20 @@
         dir.shadow.radius = 3;
         dir.shadow.bias = -0.0008;
         scene.add(dir);
+
+        // Pehme soe küünla-/laternavalgus kursori all (loob sooja fookuslaigu ilma lehti üle valgustamata)
+        lanternLight = new THREE.PointLight(0xffcf78, 0.68, 4.4, 2);
+        lanternLight.position.set(0, 0.9, 0.15);
+        scene.add(lanternLight);
+
+        // Peen metallihelk, mis süttib korraks peidetud eseme lähedal laternavalguses
+        const glintGeo = new THREE.OctahedronGeometry(0.052, 0);
+        glintMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0, depthWrite: false });
+        createdGeos.push(glintGeo);
+        createdMats.push(glintMat);
+        glintMesh = new THREE.Mesh(glintGeo, glintMat);
+        glintMesh.visible = false;
+        scene.add(glintMesh);
 
         bookGroup = new THREE.Group();
         scene.add(bookGroup);
@@ -1953,17 +2113,50 @@
           }
         }
 
-        // Peen 2–3° kaamera hiire-parallaks sujuva sumbumisega
+        // Peen 2–3° kaamera hiire-parallaks + kerge Krati mikro-võpatus vale klõpsu korral
+        let shakeX = 0;
+        let shakeY = 0;
+        if (krattShakeTimer > 0) {
+          krattShakeTimer = Math.max(0, krattShakeTimer - dt);
+          const mag = (krattShakeTimer / 0.24) * 0.085;
+          shakeX = Math.sin(krattShakeTimer * 58) * mag;
+          shakeY = Math.cos(krattShakeTimer * 46) * mag * 0.6;
+        }
         if (!Core.prefersReducedMotion()) {
           const damp = Math.min(1, dt * 5.2);
           smoothParallax.x += (pointerParallax.x - smoothParallax.x) * damp;
           smoothParallax.y += (pointerParallax.y - smoothParallax.y) * damp;
           camera.position.set(
-            baseCamPos.x + smoothParallax.x * 0.28,
-            baseCamPos.y - smoothParallax.y * 0.16,
+            baseCamPos.x + smoothParallax.x * 0.28 + shakeX,
+            baseCamPos.y - smoothParallax.y * 0.16 + shakeY,
             baseCamPos.z + smoothParallax.y * 0.14
           );
           camera.lookAt(0, 0, 0.12);
+        } else if (shakeX || shakeY) {
+          camera.position.set(baseCamPos.x + shakeX, baseCamPos.y + shakeY, baseCamPos.z);
+          camera.lookAt(0, 0, 0.12);
+        }
+
+        // Küünla-/laternavalguse sujuv liikumine ja kerge elav värelus
+        glintClock += dt;
+        if (lanternLight) {
+          const lDamp = Math.min(1, dt * 8.5);
+          lanternLight.position.x += (lanternTarget.x - lanternLight.position.x) * lDamp;
+          lanternLight.position.y += (lanternTarget.y - lanternLight.position.y) * lDamp;
+          lanternLight.position.z += (lanternTarget.z - lanternLight.position.z) * lDamp;
+          lanternLight.intensity = 0.66 + Math.sin(glintClock * 7.2) * 0.045;
+        }
+        if (glintMesh && glintMat) {
+          if (glintOpacity > 0.01) {
+            glintOpacity = Math.max(0, glintOpacity - dt * 1.9);
+            glintMesh.visible = true;
+            glintMat.opacity = glintOpacity;
+            glintMesh.rotation.y += dt * 4.5;
+            glintMesh.scale.setScalar(0.75 + glintOpacity * 0.55);
+          } else {
+            glintMesh.visible = false;
+            glintMat.opacity = 0;
+          }
         }
         if (activeHeroAnim) updateHeroAnim(dt);
         renderer.render(scene, camera);
@@ -1993,6 +2186,8 @@
       foundCount = 0;
       combo = 0;
       lastFindTime = 0;
+      glintOpacity = 0;
+      krattShakeTimer = 0;
       onboardingDone = false;
       onboardingElapsed = 0;
       score = 0;
@@ -2062,7 +2257,7 @@
         return;
       }
 
-      // Hover-vihje: kergita parema või vasaku pealmise lehe nurka kursori all
+      // Hover-vihje + liikuv küünlavalgus ja metallihelk peidetud eseme lähedal
       if (!finished) {
         const relX = (ev.clientX - rect.left) / Math.max(1, rect.width);
         const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
@@ -2071,6 +2266,31 @@
           if (inside && i === currentSpread && relX > 0.68) lift = 1;
           else if (inside && i === currentSpread - 1 && relX < 0.32) lift = 0.85;
           leaves[i].targetHoverLift = lift;
+        }
+        if (inside) {
+          const hoverHit = raycastBook(ev.clientX, ev.clientY);
+          if (hoverHit && hoverHit.point) {
+            lanternTarget.x = hoverHit.point.x;
+            lanternTarget.y = hoverHit.point.y + 0.62;
+            lanternTarget.z = hoverHit.point.z + 0.12;
+            if (hoverHit.object && hoverHit.uv) {
+              const pIdx = hoverHit.object.userData.pageIdx;
+              const sym = getSymbolOnPage(pIdx);
+              if (sym && !sym.found) {
+                const isBack = hoverHit.object.userData.side === 'back';
+                const hu = isBack ? (1 - hoverHit.uv.x) : hoverHit.uv.x;
+                const hv = hoverHit.uv.y;
+                if (Math.hypot(hu - sym.u, hv - sym.v) <= 0.18 && glintMesh) {
+                  glintMesh.position.set(hoverHit.point.x, hoverHit.point.y + 0.06, hoverHit.point.z);
+                  glintOpacity = Math.max(glintOpacity, 0.72);
+                }
+              }
+            }
+          }
+        } else {
+          lanternTarget.x = 0;
+          lanternTarget.y = 0.9;
+          lanternTarget.z = 0.15;
         }
       }
     }
@@ -2117,6 +2337,9 @@
           goToSpread(currentSpread + 1);
         } else if ((isBack || pageIdx === 0) && hitU < 0.28 && currentSpread > 0) {
           goToSpread(currentSpread - 1);
+        } else if (hitV >= 0.22 && hitV <= 0.82 && hitU >= 0.12 && hitU <= 0.88) {
+          // Vale klõps peitepildi alal -> Krati vingerpuss (-25 pt + kombo nulli)
+          triggerKrattPrank(ev.clientX, ev.clientY);
         }
       }
     }

@@ -338,6 +338,28 @@
   transform: translateY(6px);
 }
 
+@keyframes pmB3dKrattPop {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.82); }
+  18% { opacity: 1; transform: translate(-50%, -60%) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -155%) scale(0.95); }
+}
+
+.pm-b3d-kratt-pop {
+  position: absolute;
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fee2e2;
+  background: rgba(127, 29, 29, 0.92);
+  border: 1px solid rgba(252, 165, 165, 0.72);
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  animation: pmB3dKrattPop 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Võidu / lõpu ülekate */
 .pm-b3d-win {
   position: absolute;
