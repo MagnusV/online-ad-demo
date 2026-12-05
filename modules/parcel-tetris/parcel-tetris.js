@@ -36,10 +36,25 @@
 
   const COLS = 10;
   const ROWS = 18;
+  const BEST_STORAGE_KEY = 'ad_mod_parcel_tetris_best';
   const LOCK_DELAY = 0.3;      // 300 ms andestav lukustusviive
   const MAX_LOCK_RESETS = 6;
-  const DAS_DELAY = 0.145;     // Sujuv horisontaalne kordusviive
-  const ARR_RATE = 0.045;
+  const DAS_DELAY = 0.13;      // ~130 ms kohene esimene samm + ühtlane libisemine
+  const ARR_RATE = 0.04;
+
+  function loadBestScore() {
+    try {
+      return Math.max(0, Number(window.localStorage.getItem(BEST_STORAGE_KEY)) || 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function saveBestScore(val) {
+    try {
+      window.localStorage.setItem(BEST_STORAGE_KEY, String(Math.max(0, Math.round(val))));
+    } catch (_) {}
+  }
 
   const PIECES = Object.freeze([
     { id: 'I', shape: [[1, 1, 1, 1]], fill: '#d99b52', dark: '#9b6224', light: '#f4cf99', tape: '#fef3c7', label: 'TORU' },
@@ -96,6 +111,8 @@
     let bag = [];
     let score = 0;
     let displayedScore = 0;
+    let bestScore = loadBestScore();
+    let recordBrokenThisRun = false;
     let lines = 0;
     let level = 1;
     let combo = 0;
@@ -263,6 +280,7 @@
     const holdCanvas = container.querySelector('[data-pt-hold]');
     const holdCtx = holdCanvas.getContext('2d');
     const holdBtnWrap = container.querySelector('[data-pt-hold-btn]');
+    const holdCtrlBtn = container.querySelector('[data-pt-act="hold"]');
     const scoreEl = container.querySelector('[data-pt-score]');
     const comboEl = container.querySelector('[data-pt-combo]');
     const linesEl = container.querySelector('[data-pt-lines]');
@@ -377,12 +395,30 @@
     function addScore(delta, fxX, fxY, labelOverride) {
       if (!delta) return;
       score = Math.max(0, score + delta);
+      if (bestScore > 0 && score > bestScore && !recordBrokenThisRun) {
+        recordBrokenThisRun = true;
+        playSfx('levelup');
+        if (!Core.prefersReducedMotion()) {
+          floaters.push({
+            x: boardX + COLS * cellSize * 0.5,
+            y: boardY + cellSize * 3.4,
+            text: '★ UUS REKORD!',
+            color: '#fde047',
+            life: 0,
+            maxLife: 1.15
+          });
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        saveBestScore(bestScore);
+      }
       if (!Core.prefersReducedMotion()) {
         floaters.push({
           x: Math.max(44, Math.min(cw - 44, fxX)),
           y: Math.max(24, fxY),
           text: labelOverride || ('+' + delta),
-          color: labelOverride && (labelOverride.indexOf('⚡') !== -1 || labelOverride.indexOf('KOMBO') !== -1) ? '#fde047' : '#fffbeb',
+          color: labelOverride && (labelOverride.indexOf('⚡') !== -1 || labelOverride.indexOf('KOMBO') !== -1 || labelOverride.indexOf('COMBO') !== -1) ? '#fde047' : '#fffbeb',
           life: 0,
           maxLife: 0.85
         });
@@ -433,6 +469,10 @@
       endReason = reason;
       heldDir = 0;
       softDropHeld = false;
+      if (score > bestScore) {
+        bestScore = score;
+        saveBestScore(bestScore);
+      }
       if (reason === 'force-win') {
         spawnConfetti();
         playSfx('clear');
@@ -452,7 +492,7 @@
         if (winMetaEl) {
           winMetaEl.innerHTML =
             'Skoor <strong>' + res.score + ' pt</strong> • <strong>' + res.lines + ' rida</strong> • ' +
-            'Tase <strong>' + res.level + '</strong> • parim kombo <strong>×' + Math.max(1, res.bestCombo) + '</strong> • kood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
+            'Tase <strong>' + res.level + '</strong> • Rekord <strong>' + bestScore + ' pt</strong> • kood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong>';
         }
         if (winLbEl) {
           const rows = [
@@ -493,6 +533,19 @@
       }
     }
 
+    function syncHoldAvailabilityUi() {
+      const used = Boolean(holdUsedThisTurn);
+      if (holdBtnWrap) {
+        holdBtnWrap.classList.toggle('is-used', used);
+        holdBtnWrap.classList.toggle('is-ready', !used);
+        holdBtnWrap.setAttribute('aria-disabled', used ? 'true' : 'false');
+      }
+      if (holdCtrlBtn) {
+        holdCtrlBtn.classList.toggle('is-used', used);
+        holdCtrlBtn.setAttribute('aria-disabled', used ? 'true' : 'false');
+      }
+    }
+
     function spawnNextPiece() {
       current = nextPiece || createNextPieceObj();
       nextPiece = createNextPieceObj();
@@ -504,7 +557,7 @@
       dropAccum = 0;
       drawMiniPreview(nextCtx, nextCanvas, nextPiece);
       drawMiniPreview(holdCtx, holdCanvas, heldPiece);
-      if (holdBtnWrap) holdBtnWrap.classList.remove('is-used');
+      syncHoldAvailabilityUi();
       if (collides(current, current.x, current.y)) {
         finishGame('topout');
       }
@@ -529,7 +582,8 @@
       lockResets = 0;
       dropAccum = 0;
       drawMiniPreview(holdCtx, holdCanvas, heldPiece);
-      if (holdBtnWrap) holdBtnWrap.classList.add('is-used');
+      syncHoldAvailabilityUi();
+      playSfx('rotate');
       if (collides(current, current.x, current.y)) {
         finishGame('topout');
       }
@@ -619,11 +673,18 @@
     function rotatePiece() {
       if (!current || finished) return false;
       const rotated = rotateMatrixCW(current.shape);
-      const kicks = [0, -1, 1, -2, 2];
+      // 2D wall-kick & floor-kick nihutuskontroll, et pööramine serva või teiste pakkide ääres ei takerduks
+      const kicks = [
+        [0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0],
+        [0, -1], [-1, -1], [1, -1], [0, -2]
+      ];
       for (let i = 0; i < kicks.length; i += 1) {
-        if (!collides(current, current.x + kicks[i], current.y, rotated)) {
+        const kx = kicks[i][0];
+        const ky = kicks[i][1];
+        if (!collides(current, current.x + kx, current.y + ky, rotated)) {
           current.shape = rotated;
-          current.x += kicks[i];
+          current.x += kx;
+          current.y += ky;
           bumpLockReset();
           playSfx('rotate');
           return true;
@@ -891,9 +952,13 @@
               const cx = bx + (visualX + c) * cellSize;
               const cy = by + (visualY + r) * cellSize;
               drawParcelCell(ctx, cx, cy, cellSize, current.style, current.isExpress, false, shimmer);
-              if (lockGlow > 0.05) {
-                ctx.fillStyle = 'rgba(255, 255, 255, ' + (lockGlow * 0.24).toFixed(2) + ')';
+              if (lockGlow > 0.04) {
+                // Peen lukustusviive toonimuutus + alumine kahanev lukustusjoon
+                ctx.fillStyle = 'rgba(254, 243, 199, ' + (lockGlow * 0.24).toFixed(2) + ')';
                 ctx.fillRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4);
+                const barW = Math.max(2, (cellSize - 4) * (1 - lockGlow));
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(cx + (cellSize - barW) * 0.5, cy + cellSize - 3.5, barW, 2.5);
               }
             }
           }
@@ -1035,6 +1100,8 @@
       holdUsedThisTurn = false;
       score = 0;
       displayedScore = 0;
+      bestScore = loadBestScore();
+      recordBrokenThisRun = false;
       lines = 0;
       level = 1;
       combo = 0;

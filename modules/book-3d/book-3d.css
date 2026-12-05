@@ -1,0 +1,486 @@
+/* =========================================================
+   AdModules.Book3DGame — "3D Raamatumäng" (Kuldsete sümbolite jaht)
+   Soe raamatukogu & kuldse köite esteetika • 60 fps Three.js • 0 kerimisriba
+   Toetab Squeeze 50/50, Overlay 50/50 (50% läbipaistvus), 16:9, 100% Overlay & bänneriformaate
+   ========================================================= */
+
+.ad-mod-gm-panel.pm-gm-panel--book3d {
+  background-color: #20130d;
+  background:
+    radial-gradient(circle at 22% 12%, rgba(251, 191, 36, 0.18), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(180, 83, 9, 0.2), transparent 46%),
+    linear-gradient(165deg, #2b1810 0%, #160c08 100%);
+  color: #fef3c7;
+  font-family: "Nunito", "Georgia", system-ui, -apple-system, sans-serif;
+  border-left: 2px solid rgba(251, 191, 36, 0.45);
+  padding: 8px 12px 10px;
+  gap: 5px;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Overlay 50/50: täpselt 50% taustaläbipaistvus video peal */
+.ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--book3d {
+  background:
+    radial-gradient(circle at 22% 12%, rgba(251, 191, 36, 0.12), transparent 42%),
+    linear-gradient(165deg, rgba(43, 24, 16, 0.5) 0%, rgba(22, 12, 8, 0.5) 100%);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--book3d::before {
+  content: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__head {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 8;
+  width: auto;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__badge,
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__score,
+.ad-mod-gm-panel.pm-gm-panel--book3d [data-gm-subgame-lb] {
+  display: none !important;
+}
+
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__close,
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__win-test,
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__16x9-btn {
+  pointer-events: auto;
+  background: rgba(28, 16, 10, 0.88);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.52);
+}
+
+.ad-mod-gm-panel.pm-gm-panel--book3d .ad-mod-gm__body,
+.ad-mod-gm-panel.pm-gm-panel--book3d [data-gm-subgame-slot] {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.pm-b3d-root,
+.pm-b3d-root *,
+.pm-b3d-root *::before,
+.pm-b3d-root *::after {
+  box-sizing: border-box;
+}
+
+.pm-b3d-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 5px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pm-b3d-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 138px;
+  min-width: 0;
+}
+
+.pm-b3d-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pm-b3d-icon {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+.pm-b3d-brand__txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.pm-b3d-brand__title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef3c7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-b3d-brand__sub {
+  font-size: 10px;
+  color: rgba(253, 230, 138, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-b3d-hud {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pm-b3d-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(28, 16, 10, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  white-space: nowrap;
+}
+
+.pm-b3d-pill strong {
+  color: #fffbeb;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-b3d-pill--time {
+  margin-left: auto;
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.pm-b3d-sym-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pm-b3d-sym-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  background: rgba(28, 16, 10, 0.72);
+  border: 1px dashed rgba(251, 191, 36, 0.42);
+  opacity: 0.45;
+  transform: scale(0.92);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.pm-b3d-sym-dot.is-found {
+  opacity: 1;
+  transform: scale(1.06);
+  background: rgba(22, 163, 74, 0.32);
+  border-style: solid;
+  border-color: #4ade80;
+}
+
+/* 3D-raamatu lava */
+.pm-b3d-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.14), transparent 62%),
+    rgba(16, 9, 6, 0.46);
+  border: 1px solid rgba(251, 191, 36, 0.24);
+}
+
+.pm-b3d-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.pm-b3d-viewport:active {
+  cursor: grabbing;
+}
+
+.pm-b3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Toast-vihje */
+.pm-b3d-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fffbeb;
+  background: rgba(28, 16, 10, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+/* Võidu / lõpu ülekate */
+.pm-b3d-win {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(16, 9, 6, 0.78);
+}
+
+.pm-b3d-win[hidden] {
+  display: none !important;
+}
+
+.pm-b3d-win__card {
+  width: 100%;
+  max-width: 280px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  text-align: center;
+  background: linear-gradient(165deg, #2e1a11 0%, #190e09 100%);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+.pm-b3d-win__badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  margin-bottom: 6px;
+}
+
+.pm-b3d-win__title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #fffbeb;
+}
+
+.pm-b3d-win__meta {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fde68a;
+}
+
+.pm-b3d-win__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pm-b3d-primary,
+.pm-b3d-secondary {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.pm-b3d-primary {
+  border: 1px solid #f59e0b;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1008;
+}
+
+.pm-b3d-secondary {
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(28, 16, 10, 0.85);
+  color: #fde68a;
+}
+
+.pm-b3d-primary:hover,
+.pm-b3d-secondary:hover {
+  transform: translateY(-1px);
+}
+
+/* Alumine lehekeeramise riba */
+.pm-b3d-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-b3d-nav-btn {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.44);
+  background: rgba(28, 16, 10, 0.82);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.pm-b3d-nav-btn:hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.2);
+  transform: translateY(-1px);
+}
+
+.pm-b3d-nav-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.pm-b3d-spread-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(253, 230, 138, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2D Fallback raamat (kui Three.js / WebGL pole saadaval) */
+.pm-b3d-fb-book {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  gap: 4px;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.pm-b3d-fb-page {
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  padding: 10px 10px 12px;
+  border-radius: 6px;
+  background-color: #f8f0dc;
+  background: linear-gradient(180deg, #fbf4e4 0%, #efe2c4 100%);
+  color: #292524;
+  border: 1px solid #d6c39c;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pm-b3d-fb-ch {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #92400e;
+}
+
+.pm-b3d-fb-page strong {
+  font-size: 12px;
+  color: #1c1917;
+  line-height: 1.2;
+}
+
+.pm-b3d-fb-page p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #44403c;
+}
+
+.pm-b3d-fb-sym {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid #b45309;
+  background: radial-gradient(circle, #fef08a 0%, #f59e0b 100%);
+  font-size: 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.pm-b3d-fb-sym:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.pm-b3d-fb-sym.is-found {
+  border-color: #15803d;
+  background: #dcfce7;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+
+@media (max-width: 768px) {
+  .pm-b3d-brand__sub {
+    display: none;
+  }
+  .pm-b3d-nav-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pm-b3d-top {
+    padding-right: 118px;
+  }
+  .pm-b3d-pill {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+}

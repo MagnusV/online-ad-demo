@@ -213,6 +213,7 @@
     else if (snap.gameType === 'solitaire') step1Label = '1. Solitaire';
     else if (snap.gameType === 'bookquote') step1Label = '1. Pealkiri & tsitaat';
     else if (snap.gameType === 'parceltetris') step1Label = '1. Pakkide Tetris';
+    else if (snap.gameType === 'book-3d') step1Label = '1. 3D Raamatumäng';
 
     const steps = [
       { id: 'play', label: step1Label },
@@ -338,13 +339,16 @@
 
     const mode = MODES[raw.mode] ? raw.mode : 'clean';
     const allowedVars = getAllowedVariantsForMode(mode);
-    const variant = (raw.variant && allowedVars.indexOf(raw.variant) !== -1) ? raw.variant : 'zero';
+    const variant = (raw.variant && allowedVars.indexOf(raw.variant) !== -1)
+      ? raw.variant
+      : ((mode === 'game' && raw.game) ? 'squeeze' : 'zero');
 
     let game = 'quiz';
     if (mode === 'game' && AdModules.Game && Array.isArray(AdModules.Game.GAME_TYPES)) {
       const validGames = AdModules.Game.GAME_TYPES.map(function (g) { return g.id; });
-      if (raw.game && validGames.indexOf(raw.game) !== -1) {
-        game = raw.game;
+      const rawGame = raw.game === 'book3d' ? 'book-3d' : raw.game;
+      if (rawGame && validGames.indexOf(rawGame) !== -1) {
+        game = rawGame;
       }
     }
 
@@ -1115,14 +1119,20 @@
       const activeLayer = root.querySelector('.pm-demo__layer--' + mode);
       if (activeLayer && mode !== 'clean') {
         activeLayer.removeAttribute('hidden');
-        if (TIMED_MODES[mode]) {
-          mountTimedMode(mode, activeLayer, initSt);
-        } else if (mode === 'game') {
-          mountGameMode(activeLayer, initSt);
-        } else if (mode === 'shoppable') {
-          mountShoppableMode(activeLayer, initSt);
-        } else if (mode === 'real-estate-3d') {
-          mountRealEstateMode(activeLayer, initSt);
+        try {
+          if (TIMED_MODES[mode]) {
+            mountTimedMode(mode, activeLayer, initSt);
+          } else if (mode === 'game') {
+            mountGameMode(activeLayer, initSt);
+          } else if (mode === 'shoppable') {
+            mountShoppableMode(activeLayer, initSt);
+          } else if (mode === 'real-estate-3d') {
+            mountRealEstateMode(activeLayer, initSt);
+          }
+        } catch (err) {
+          if (window.console && typeof window.console.error === 'function') {
+            window.console.error('[PMDemo] Mooduli käivitamise viga (' + mode + '):', err);
+          }
         }
       }
 

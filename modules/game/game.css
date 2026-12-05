@@ -35,7 +35,9 @@
   border-left: 2px solid var(--ad-gm-accent);
   color: #faf5ff;
   overflow-y: auto;
-  will-change: transform;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   box-shadow: -16px 0 42px rgba(0, 0, 0, 0.72);
   animation: adModInRight var(--ad-duration) var(--ad-ease-move) both;
 }
@@ -61,13 +63,13 @@
 
 /* 16:9 täisekraan üle pildi vaade kõigile mängudele (scale-to-fit, 0 kerimisriba, sujuv is-exiting) */
 @keyframes adModFull16x9In {
-  0% { opacity: 0; transform: scale(0.985); }
-  100% { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes adModFull16x9Out {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.985); }
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
 }
 
 .ad-mod-gm-panel--full16x9 {
@@ -158,7 +160,10 @@
 .ad-mod-gm-panel::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: radial-gradient(circle at 80% 15%, rgba(168, 85, 247, 0.22), transparent 58%);
   pointer-events: none;
 }

@@ -48,6 +48,44 @@
     return size >= 8 ? 3 : 2;
   }
 
+  function supports3dBoard() {
+    try {
+      if (typeof window.CSS === 'undefined' || typeof window.CSS.supports !== 'function') return false;
+      return window.CSS.supports('transform-style', 'preserve-3d') &&
+        window.CSS.supports('perspective', '800px') &&
+        window.CSS.supports('aspect-ratio', '1 / 1');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function buildFallbackPieceSvg(side, isKing) {
+    // Iseseisev 2D SVG ilma väliste url(#...) viideteta (töötab ka vanemates brauserites)
+    if (side === 'coffee') {
+      const fill = isKing ? '#facc15' : '#ffffff';
+      const band = isKing ? '#b45309' : '#1d4ed8';
+      const stroke = isKing ? '#78350f' : '#1e3a8a';
+      return (
+        '<svg class="ad-chk__svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<circle cx="32" cy="32" r="25" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>' +
+          '<circle cx="32" cy="32" r="17" fill="' + band + '"/>' +
+          '<text x="32" y="36.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#ffffff">' + (isKing ? '👑' : '0%') + '</text>' +
+        '</svg>'
+      );
+    }
+    const cFill = isKing ? '#fde047' : '#e2e8f0';
+    const cStroke = isKing ? '#854d0e' : '#475569';
+    return (
+      '<svg class="ad-chk__svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<rect x="10" y="10" width="44" height="44" rx="9" fill="' + cFill + '" stroke="' + cStroke + '" stroke-width="3.5"/>' +
+        '<rect x="17" y="17" width="30" height="30" rx="5" fill="#ffffff" opacity="0.65"/>' +
+        (isKing
+          ? '<text x="32" y="37.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#78350f">👑</text>'
+          : '<circle cx="26" cy="28" r="2.2" fill="#64748b"/><circle cx="37" cy="27" r="2" fill="#64748b"/><circle cx="32" cy="36" r="2.4" fill="#64748b"/>') +
+      '</svg>'
+    );
+  }
+
   let instanceSeq = 0;
 
   function build3dDefsSvg(p) {
@@ -520,7 +558,26 @@
     let opponent = opts.opponent === '2p' ? '2p' : 'ai';
 
     const rootEl = document.createElement('div');
-    rootEl.className = 'ad-chk-root';
+    let use2dFallback = !supports3dBoard();
+    rootEl.className = 'ad-chk-root' + (use2dFallback ? ' is-2d-fallback' : '');
+
+    function activate2dFallback() {
+      if (use2dFallback) return;
+      use2dFallback = true;
+      rootEl.classList.add('is-2d-fallback');
+    }
+
+    function safePieceSvg(side, isKing) {
+      if (use2dFallback) return buildFallbackPieceSvg(side, isKing);
+      try {
+        return side === 'coffee'
+          ? buildCoffeePieceSvg(isKing, defPrefix)
+          : buildCandyPieceSvg(isKing, defPrefix);
+      } catch (_) {
+        activate2dFallback();
+        return buildFallbackPieceSvg(side, isKing);
+      }
+    }
 
     let board = [];
     let pieces = [];
@@ -1058,52 +1115,58 @@
     }
 
     function syncPiecesTransform() {
-      const layer = rootEl.querySelector('[data-chk-pieces]');
-      if (!layer) return;
-      const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-      const hasMandatoryCap = legal.length > 0 && Boolean(legal[0].captureId);
-      const movableIds = {};
-      const victimIds = {};
-      for (let i = 0; i < legal.length; i += 1) {
-        movableIds[legal[i].pieceId] = true;
-        if (selectedId && legal[i].pieceId === selectedId && legal[i].captureId) {
-          victimIds[legal[i].captureId] = true;
+      try {
+        const layer = rootEl.querySelector('[data-chk-pieces]');
+        if (!layer) return;
+        const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
+        const movableIds = {};
+        const victimIds = {};
+        for (let i = 0; i < legal.length; i += 1) {
+          movableIds[legal[i].pieceId] = true;
+          if (selectedId && legal[i].pieceId === selectedId && legal[i].captureId) {
+            victimIds[legal[i].captureId] = true;
+          }
         }
-      }
 
-      layer.querySelectorAll('[data-chk-piece]').forEach(function (el) {
-        const id = Number(el.getAttribute('data-chk-piece'));
-        const p = pieces.find(function (x) { return x.id === id; });
-        if (!p) return;
-        const isSel = selectedId === p.id;
-        const isMov = movingPieceId === p.id;
-        const isDrag = draggingId === p.id;
-        const isCapMov = Boolean(isMov && movingIsCapture);
-        const isOwnTurn = !winner && p.side === turn && !(turn === 'candy' && opponent === 'ai');
-        const canSelect = isOwnTurn && Boolean(movableIds[p.id]);
-        if (!isDrag) {
-          el.style.transform = 'translate3d(' + (p.c * 100) + '%,' + (p.r * 100) + '%,0)';
-        }
-        if (el.style.setProperty) {
-          if (isMov && movingTiltDir) el.style.setProperty('--chk-tilt-dir', String(movingTiltDir));
-          else el.style.removeProperty('--chk-tilt-dir');
-        }
-        el.classList.toggle('is-selected', isSel);
-        el.classList.toggle('is-dragging', isDrag);
-        el.classList.toggle('is-moving', isMov);
-        el.classList.toggle('is-capturing', isCapMov);
-        el.classList.toggle('is-own-turn', isOwnTurn);
-        el.classList.toggle('is-selectable', Boolean(canSelect));
-        el.classList.toggle('is-capture-victim', Boolean(victimIds[p.id]));
-        el.classList.toggle('is-king', p.king);
-        el.classList.toggle('is-just-crowned', crownedPieceId === p.id);
-        el.classList.toggle('is-fallen', fallenPieceId === p.id);
-      });
+        layer.querySelectorAll('[data-chk-piece]').forEach(function (el) {
+          const id = Number(el.getAttribute('data-chk-piece'));
+          const p = pieces.find(function (x) { return x.id === id; });
+          if (!p) return;
+          const isSel = selectedId === p.id;
+          const isMov = movingPieceId === p.id;
+          const isDrag = draggingId === p.id;
+          const isCapMov = Boolean(isMov && movingIsCapture);
+          const isOwnTurn = !winner && p.side === turn && !(turn === 'candy' && opponent === 'ai');
+          const canSelect = isOwnTurn && Boolean(movableIds[p.id]);
+          if (!isDrag) {
+            el.style.transform = use2dFallback
+              ? ('translate(' + (p.c * 100) + '%,' + (p.r * 100) + '%)')
+              : ('translate3d(' + (p.c * 100) + '%,' + (p.r * 100) + '%,0)');
+          }
+          if (el.style.setProperty) {
+            if (!use2dFallback && isMov && movingTiltDir) el.style.setProperty('--chk-tilt-dir', String(movingTiltDir));
+            else el.style.removeProperty('--chk-tilt-dir');
+          }
+          el.classList.toggle('is-selected', isSel);
+          el.classList.toggle('is-dragging', isDrag);
+          el.classList.toggle('is-moving', isMov);
+          el.classList.toggle('is-capturing', isCapMov);
+          el.classList.toggle('is-own-turn', isOwnTurn);
+          el.classList.toggle('is-selectable', Boolean(canSelect));
+          el.classList.toggle('is-capture-victim', Boolean(victimIds[p.id]));
+          el.classList.toggle('is-king', p.king);
+          el.classList.toggle('is-just-crowned', crownedPieceId === p.id);
+          el.classList.toggle('is-fallen', fallenPieceId === p.id);
+        });
+      } catch (_) {
+        activate2dFallback();
+      }
     }
 
     function renderBoardState() {
       if (destroyed) return;
-      const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
+      try {
+        const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
       const selectedMoves = selectedId
         ? legal.filter(function (m) { return m.pieceId === selectedId; })
         : [];
@@ -1161,9 +1224,7 @@
         for (let i = 0; i < pieces.length; i += 1) {
           const p = pieces[i];
           let node = layer.querySelector('[data-chk-piece="' + p.id + '"]');
-          const visualSvg = p.side === 'coffee'
-            ? buildCoffeePieceSvg(p.king, defPrefix)
-            : buildCandyPieceSvg(p.king, defPrefix);
+          const visualSvg = safePieceSvg(p.side, p.king);
           if (!node) {
             node = document.createElement('button');
             node.type = 'button';
@@ -1211,9 +1272,7 @@
             fallenNode.style.width = (100 / boardSize) + '%';
             fallenNode.style.height = (100 / boardSize) + '%';
             fallenNode.style.transform = 'translate3d(' + (fp.c * 100) + '%,' + (fp.r * 100) + '%,0)';
-            const fSvg = fp.side === 'coffee'
-              ? buildCoffeePieceSvg(fp.king, defPrefix)
-              : buildCandyPieceSvg(fp.king, defPrefix);
+            const fSvg = safePieceSvg(fp.side, fp.king);
             fallenNode.innerHTML =
               '<span class="ad-chk__piece-shadow" aria-hidden="true"></span>' +
               '<span class="ad-chk__piece-visual">' + fSvg + '</span>';
@@ -1245,6 +1304,9 @@
         } else {
           endSlot.innerHTML = '';
         }
+      }
+      } catch (_) {
+        activate2dFallback();
       }
     }
 
@@ -1479,8 +1541,13 @@
         }
       }
 
+      let defsHtml = '';
+      if (!use2dFallback) {
+        try { defsHtml = build3dDefsSvg(defPrefix); } catch (_) { activate2dFallback(); }
+      }
+
       rootEl.innerHTML =
-        build3dDefsSvg(defPrefix) +
+        defsHtml +
         '<div class="ad-chk__top">' +
           '<div class="ad-chk__controls">' +
             '<div class="ad-chk__group" aria-label="Laua suurus">' + sizeBtns + '</div>' +
@@ -1512,6 +1579,21 @@
           '<button type="button" class="ad-chk__primary" data-chk-continue>Jätka andmekogumisele →</button>' +
           '<button type="button" class="ad-chk__secondary" data-chk-restart>Uus partii</button>' +
         '</div>';
+
+      // Käitusaja turvakontroll: kui 3D laud kukkus vanemas brauseris 0px kõrguseks, lülitu kohe 2D varulahendusele
+      if (!use2dFallback) {
+        try {
+          const b3d = rootEl.querySelector('.ad-chk__board-3d');
+          if (b3d && b3d.getBoundingClientRect) {
+            const br = b3d.getBoundingClientRect();
+            if (br.width > 40 && br.height < 40) {
+              activate2dFallback();
+            }
+          }
+        } catch (_) {
+          activate2dFallback();
+        }
+      }
 
       rootEl.querySelectorAll('[data-chk-size]').forEach(function (btn) {
         btn.addEventListener('click', function () {

@@ -248,6 +248,7 @@
   padding: 4px;
   border-radius: 12px;
   border: 2px solid rgba(17, 24, 39, 0.22);
+  background-color: #ffffff;
   background: #ffffff;
   display: flex;
   align-items: center;
@@ -257,6 +258,19 @@
   touch-action: manipulation;
   box-shadow: 0 2px 0 rgba(17, 24, 39, 0.22);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+@supports not (aspect-ratio: 1 / 1) {
+  .pm-sdk-cell {
+    width: 52px;
+    height: 52px;
+  }
+  .pm-sdk-grid[data-size="6"] .pm-sdk-cell {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 
 .pm-sdk-sym-svg {

@@ -74,8 +74,8 @@ body.pm-standalone .pm-page {
   --pm-accent-text: #0a0a0a;
   --pm-radius: 10px;
   --pm-gap: 12px;
-  --pm-ease-move: cubic-bezier(0.7, 0, 0.2, 1);
-  --pm-ease-ui: cubic-bezier(0.55, 0, 0.2, 1);
+  --pm-ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+  --pm-ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --pm-duration: 650ms;
 
   font-family: var(--pm-font);
@@ -580,9 +580,13 @@ body.pm-full-overlay-open {
 
 .pm-demo__stage.is-full-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 9998;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -591,6 +595,28 @@ body.pm-full-overlay-open {
   border: 0;
   margin: 0;
   overflow: hidden;
+}
+
+@supports not (aspect-ratio: 16 / 9) {
+  .pm-demo__stage {
+    height: 540px;
+    min-height: 420px;
+  }
+  .pm-demo__stage[data-format="1:1"]:not(.is-full-overlay) {
+    height: 560px;
+  }
+  .pm-demo__stage[data-format="3:4"]:not(.is-full-overlay) {
+    height: 600px;
+  }
+  .pm-demo__stage[data-format="portrait"]:not(.is-full-overlay) {
+    height: 640px;
+  }
+  .pm-demo__stage[data-format="4:3"]:not(.is-full-overlay) {
+    height: 555px;
+  }
+  .pm-demo__video-wrap {
+    height: 100%;
+  }
 }
 
 .pm-demo__stage.is-full-overlay .ad-mod-gm-panel,
@@ -660,7 +686,10 @@ body.pm-full-overlay-open {
 
 .pm-demo__video-placeholder {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 0;
   display: flex;
   flex-direction: column;
@@ -693,7 +722,10 @@ body.pm-full-overlay-open {
 .pm-demo__layer {
   position: absolute;
   z-index: 3;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
 }
 

@@ -12,8 +12,8 @@
 
 .ad-mod-root {
   --ad-font: "GT Eesti", "GT Eesti Display", "GT Eesti Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --ad-ease-move: cubic-bezier(0.7, 0, 0.2, 1);
-  --ad-ease-ui: cubic-bezier(0.55, 0, 0.2, 1);
+  --ad-ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+  --ad-ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --ad-duration: 650ms;
 
   --ad-brand: #38bdf8;
@@ -36,12 +36,17 @@
 
 .ad-mod-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
 }
 
 .ad-mod-layer > * {
   pointer-events: auto;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* Sümmeetrilised serva alt libisemise keyframe'id (täisläbipaistmatud, ilma opacity-trikita) */

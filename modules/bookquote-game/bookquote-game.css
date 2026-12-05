@@ -5,6 +5,7 @@
    ========================================================= */
 
 .ad-mod-gm-panel.pm-gm-panel--bookquote {
+  background-color: #241610;
   background:
     radial-gradient(circle at 18% 12%, rgba(212, 160, 56, 0.2), transparent 42%),
     radial-gradient(circle at 86% 88%, rgba(155, 44, 44, 0.22), transparent 44%),
@@ -354,7 +355,9 @@
   line-height: 1.15;
   cursor: grab;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, border-color 140ms ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 170ms ease, border-color 170ms ease;
   will-change: transform;
 }
 
@@ -681,7 +684,10 @@
 /* Lohistamiskiht */
 .pm-bq-drag-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   z-index: 25;
   overflow: hidden;

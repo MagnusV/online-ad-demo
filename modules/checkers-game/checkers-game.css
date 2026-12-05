@@ -194,7 +194,10 @@
 
 .ad-chk__confetti {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   overflow: hidden;
   z-index: 25;
@@ -282,7 +285,69 @@
 }
 
 .ad-chk__cell--dark {
+  background-color: #172554;
   background: linear-gradient(150deg, #1e3a8a 0%, #172554 100%);
+}
+
+/* Turvaline 2D/CSS/SVG varulahendus vanematele brauseritele (kus 3D või aspect-ratio pole toetatud) */
+.ad-chk-root.is-2d-fallback .ad-chk__stage {
+  perspective: none;
+  padding: 4px 8px 8px;
+}
+
+.ad-chk-root.is-2d-fallback .ad-chk__board-3d {
+  width: 268px;
+  height: 268px;
+  max-width: 100%;
+  transform: none !important;
+  transform-style: flat !important;
+  background: #172554;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.ad-chk-root.is-2d-fallback .ad-chk__pieces-layer,
+.ad-chk-root.is-2d-fallback .ad-chk__piece {
+  transform-style: flat !important;
+}
+
+.ad-chk-root.is-2d-fallback .ad-chk__piece-visual {
+  transform: none !important;
+  animation: none !important;
+  filter: none;
+}
+
+.ad-chk-root.is-2d-fallback .ad-chk__piece-shadow {
+  display: none;
+}
+
+@supports not (aspect-ratio: 1 / 1) {
+  .ad-chk__board-3d {
+    width: 268px;
+    height: 268px;
+    max-width: 100%;
+    transform: none;
+    transform-style: flat;
+  }
+  .ad-chk__piece-visual {
+    transform: none;
+  }
+}
+
+@supports not (transform-style: preserve-3d) {
+  .ad-chk__stage {
+    perspective: none;
+  }
+  .ad-chk__board-3d,
+  .ad-chk__pieces-layer,
+  .ad-chk__piece {
+    transform-style: flat;
+  }
+  .ad-chk__board-3d {
+    transform: none;
+  }
+  .ad-chk__piece-visual {
+    transform: none;
+  }
 }
 
 .ad-chk__cell.is-origin {
@@ -338,7 +403,10 @@
 /* Nuppude kiht: välimine hitbox püsib stabiilsena (ei virvenda hoveril ega tõstmisel!) */
 .ad-chk__pieces-layer {
   position: absolute;
-  inset: 5px;
+  top: 5px;
+  right: 5px;
+  bottom: 5px;
+  left: 5px;
   pointer-events: none;
   transform-style: preserve-3d;
 }

@@ -26,7 +26,8 @@
     { id: 'drinkbar', label: 'Joogibaar' },
     { id: 'solitaire', label: 'Solitaire' },
     { id: 'bookquote', label: 'Pealkiri & tsitaat' },
-    { id: 'parceltetris', label: 'Pakkide Tetris' }
+    { id: 'parceltetris', label: 'Pakkide Tetris' },
+    { id: 'book-3d', label: '3D Raamatumäng' }
   ]);
 
   const VARIANTS = Object.freeze([
@@ -249,6 +250,13 @@
       { name: 'Sandra L.', score: 1380 },
       { name: 'Mihkel A.', score: 1120 },
       { name: 'Oskar T.', score: 890 }
+    ],
+    'book-3d': [
+      { name: 'Kärt V.', score: 1480 },
+      { name: 'Sandra L.', score: 1340 },
+      { name: 'Romet K.', score: 1190 },
+      { name: 'Mihkel A.', score: 1020 },
+      { name: 'Oskar T.', score: 860 }
     ]
   });
 
@@ -741,6 +749,7 @@
       solitaireResult: null,
       bookquoteResult: null,
       parceltetrisResult: null,
+      book3dResult: null,
       name: '',
       email: '',
       consent: false,
@@ -871,6 +880,7 @@
       if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'parceltetris') return state.parceltetrisResult ? (Number(state.parceltetrisResult.score) || 0) : 0;
+      if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
       return state.score;
@@ -1254,6 +1264,17 @@
           rewardCode: 'PAKK10'
         };
       }
+      if (state.gameType === 'book-3d') {
+        return state.book3dResult || {
+          module: 'book-3d',
+          score: 0,
+          foundCount: 0,
+          totalSymbols: 3,
+          elapsedSec: 0,
+          completed: false,
+          rewardCode: 'RAAMAT3D10'
+        };
+      }
       return {
         score: state.score,
         questionsAnswered: Math.min(state.qIndex + (state.step !== 'play' ? 1 : 0), questions.length)
@@ -1277,6 +1298,7 @@
       const isSolitaire = state.gameType === 'solitaire';
       const isBookQuote = state.gameType === 'bookquote';
       const isParcelTetris = state.gameType === 'parceltetris';
+      const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'MÄNG + ANDMEKOGUMINE';
       let rightStat = 'Skoor: ' + state.score + ' pt';
 
@@ -1328,6 +1350,9 @@
       } else if (isParcelTetris) {
         badgeLabel = 'PAKKIDE TETRIS';
         rightStat = 'Skoor: ' + (state.parceltetrisResult ? state.parceltetrisResult.score : 0) + ' pt';
+      } else if (isBook3D) {
+        badgeLabel = '3D RAAMATUMÄNG';
+        rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
       }
 
       const winTestBtn = state.step === 'play'
@@ -1702,7 +1727,7 @@
         );
       }
 
-      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isParcelTetris)) {
+      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isParcelTetris || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -1803,6 +1828,11 @@
           captureHeading = pt
             ? ('Pakkide Tetris: ' + pt.score + ' pt (kood ' + Core.escapeHtml(pt.rewardCode) + ') — jäta kontakt')
             : 'Pakkide Tetris — jäta kontakt';
+        } else if (isBook3D) {
+          const b3 = state.book3dResult;
+          captureHeading = b3
+            ? ('3D Raamatumäng: ' + b3.score + ' pt (' + b3.foundCount + '/' + b3.totalSymbols + ' sümbolit, kood ' + Core.escapeHtml(b3.rewardCode) + ') — jäta kontakt')
+            : '3D Raamatumäng — jäta kontakt';
         }
 
         let backLabel = '← Mängule';
@@ -1822,6 +1852,7 @@
         else if (isSolitaire) backLabel = '← Solitaire';
         else if (isBookQuote) backLabel = '← Pealkiri & tsitaat';
         else if (isParcelTetris) backLabel = '← Pakkide Tetris';
+        else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         captureOpenedAt = Date.now();
         isSubmittingLead = false;
@@ -1946,6 +1977,11 @@
         doneSummary =
           'Sinu Pakkide Tetrise tulemus <strong>' + pt.score + ' punkti</strong> (<strong>' + pt.lines + ' rida</strong>) ja sooduskood <strong>' + Core.escapeHtml(pt.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
+      } else if (isBook3D) {
+        const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
+        doneSummary =
+          'Sinu 3D Raamatumängu tulemus <strong>' + b3.score + ' punkti</strong> (<strong>' + b3.foundCount + '/' + b3.totalSymbols + ' sümbolit</strong>) ja sooduskood <strong>' + Core.escapeHtml(b3.rewardCode) + '</strong> ' +
+          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else {
         doneSummary =
           'Sinu vastused ja kontakt (<strong>' + displayEmail + '</strong>) on salvestatud. ' +
@@ -1996,7 +2032,8 @@
         (state.gameType === 'drinkbar' && state.step === 'play' ? ' pm-gm-panel--drinkbar' : '') +
         (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
-        (state.gameType === 'parceltetris' && state.step === 'play' ? ' pm-gm-panel--parceltetris' : '');
+        (state.gameType === 'parceltetris' && state.step === 'play' ? ' pm-gm-panel--parceltetris' : '') +
+        (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
       let panel = rootEl.querySelector('[data-gm-panel]');
       if (!panel || animateEntrance) {
@@ -2688,10 +2725,11 @@
         };
       }
 
-      // Iseseisvad alammängud: "Püüa brändimärk" (CatchGame) ja "Kraabi ja ava" (ScratchCardGame)
+      // Iseseisvad alammängud (turvalise try/catch kaitsega, et ühe mooduli viga ei katkestaks paneeli ega nuppe)
       const subSlot = rootEl.querySelector('[data-gm-subgame-slot]');
       const subLbSlot = rootEl.querySelector('[data-gm-subgame-lb]');
       const scoreBadgeEl = rootEl.querySelector('[data-gm-score]');
+      try {
       if (subSlot && state.step === 'play' && state.gameType === 'catch' && AdModules.CatchGame) {
         const catchOpts = Object.assign({}, opts.catchOptions || {}, {
           onScoreChange: function (detail) {
@@ -3036,6 +3074,40 @@
           }
         });
         subGameInstance = AdModules.ParcelTetris.mount(subSlot, parcelOpts);
+      } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
+        const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
+          onScoreChange: function (detail) {
+            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
+            Core.emit(container, 'scorechange', {
+              module: 'game',
+              gameType: 'book-3d',
+              score: detail.score,
+              delta: detail.delta || 0
+            }, opts.onScoreChange);
+          },
+          onComplete: function (result) {
+            state.book3dResult = result;
+            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
+          },
+          onContinue: function (result) {
+            state.book3dResult = result;
+            state.step = 'capture';
+            render(false);
+          }
+        });
+        subGameInstance = AdModules.Book3DGame.mount(subSlot, book3dOpts);
+      }
+      } catch (subErr) {
+        if (window.console && typeof window.console.error === 'function') {
+          window.console.error('[AdModules.Game] Alammängu käivitamise viga:', subErr);
+        }
+        if (subSlot) {
+          subSlot.innerHTML =
+            '<div style="padding:16px;text-align:center;color:#f8fafc;">' +
+              '<p style="margin:0 0 10px;font-size:13px;">Mänguvaate laadimine ebaõnnestus selles seadmes.</p>' +
+              '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka andmekogumisele →</button>' +
+            '</div>';
+        }
       }
 
       const toCaptureBtn = rootEl.querySelector('[data-gm-to-capture]');
@@ -3232,10 +3304,11 @@
     }
 
     function setGameType(gameType) {
-      const valid = gameType === 'quiz' || gameType === 'wheel' || gameType === 'timing' || gameType === 'pump' || gameType === 'catch' || gameType === 'scratch' || gameType === 'twin' || gameType === 'checkers' || gameType === 'memory' || gameType === 'sudoku' || gameType === 'lockmaze' || gameType === 'drinksort' || gameType === 'connect' || gameType === 'drinkbar' || gameType === 'solitaire' || gameType === 'bookquote' || gameType === 'parceltetris';
+      const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
+      const valid = normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'drinksort' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'parceltetris' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
-      state.gameType = gameType;
+      state.gameType = normalized;
       state.step = 'play';
       state.wheelSpinning = false;
       if (gameType === 'timing' && state.timingPhase === 'summary') {
