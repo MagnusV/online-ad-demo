@@ -824,9 +824,16 @@
     let turnShadowMesh = null;
     let turnShadowMat = null;
     let frontCoverPivot = null;
+    let frontCoverMesh = null;
     let coverOpening = false;
+    let coverClosing = false;
+    let coverOpenStart = 0;
     let coverOpenElapsed = 0;
+    let coverOpenDur = 1.1;
     let coverOpenProgress = 0;
+    let coverHoverAngle = 0;
+    let coverHoverTarget = 0;
+    let coverDrag = null;
     let lanternLight = null;
     let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
     let warmthTarget = 0;
@@ -907,20 +914,11 @@
             '<span class="pm-b3d-hero-card__bonus" data-b3d-hc-bonus></span>' +
           '</div>' +
           '<div class="pm-b3d-toast" data-b3d-toast hidden></div>' +
-          '<div class="pm-b3d-start" data-b3d-start>' +
-            '<div class="pm-b3d-win__card">' +
-              '<span class="pm-b3d-win__badge">📖 Andrus Kivirähk • 24 lk • 6 eset</span>' +
-              '<h3 class="pm-b3d-win__title">Rehepapi peitepildiraamat</h3>' +
-              '<ol class="pm-b3d-start__steps">' +
-                '<li>1. Sirvi 24 lehekülge nurgast lohistades, nooltega või järjehoidjatest</li>' +
-                '<li>2. Leia gravüüridest 6 lamedat eset (topeltklõps suumib lehele)</li>' +
-                '<li>3. Vaata leide raamatu lõpus „Leidude kogu“ herbaariumis</li>' +
-              '</ol>' +
-              '<div class="pm-b3d-mode-toggle" role="group" aria-label="Mängurežiim">' +
-                '<button type="button" class="pm-b3d-mode-btn is-active" data-b3d-mode="calm" aria-pressed="true">🌿 Rahulik avastamine</button>' +
-                '<button type="button" class="pm-b3d-mode-btn" data-b3d-mode="timed" aria-pressed="false">⏱ Ajapeale jaht</button>' +
-              '</div>' +
-              '<button type="button" class="pm-b3d-primary" data-b3d-start-btn>Ava raamat ja alusta →</button>' +
+          '<div class="pm-b3d-start-bar" data-b3d-start>' +
+            '<span class="pm-b3d-start-bar__hint">👆 Lohista kaant või klõpsa raamatul, et avada</span>' +
+            '<div class="pm-b3d-mode-toggle" role="group" aria-label="Mängurežiim">' +
+              '<button type="button" class="pm-b3d-mode-btn is-active" data-b3d-mode="calm" aria-pressed="true">🌿 Rahulik avastamine</button>' +
+              '<button type="button" class="pm-b3d-mode-btn" data-b3d-mode="timed" aria-pressed="false">⏱ Ajapeale jaht</button>' +
             '</div>' +
           '</div>' +
           '<div class="pm-b3d-win" data-b3d-win hidden>' +
@@ -2116,38 +2114,56 @@
       spawnFloatingPopup(note, 'is-lore', clientX, clientY, 1850);
     }
 
-    // --- Virtualiseeritud ühe lehe pööramine (kõigile 24 leheküljele) ---
+    // --- Virtualiseeritud ühe lehe pööramine (hing täpselt x = 0, kaks FrontSide külge, 0 venitus) ---
     function applyTurnLeafBend() {
       if (!turnLeaf) return;
-      const geo = turnLeaf.geo;
-      const pos = geo.attributes.position;
-      const base = turnLeaf.basePos;
+      const fPos = turnLeaf.frontGeo.attributes.position;
+      const bPos = turnLeaf.backGeo.attributes.position;
+      const fBase = turnLeaf.frontBasePos;
+      const bBase = turnLeaf.backBasePos;
       const ang = turnLeaf.angle;
+      const progress = Math.max(0, Math.min(1, ang / Math.PI));
       const turnSin = Math.sin(ang);
-      const lift = turnLeaf.hoverLift || 0;
       const pageW = turnLeaf.pageW;
-      const pageH = turnLeaf.pageH;
       const leftTopY = leftStaticMesh ? leftStaticMesh.position.y : 0.05;
       const rightTopY = rightStaticMesh ? rightStaticMesh.position.y : 0.05;
       const settleOffset = turnLeaf.settleTimer > 0
-        ? (Math.sin((turnLeaf.settleTimer / 0.18) * Math.PI) * 0.022)
+        ? (Math.sin((turnLeaf.settleTimer / 0.18) * Math.PI) * 0.018)
         : 0;
-      const baseY = rightTopY + (leftTopY - rightTopY) * (ang / Math.PI) + 0.02 + turnSin * 0.095 + settleOffset;
+      // Alati selgelt mõlema seisva leheploki kohal (z-fighting vaba)
+      const baseY = Math.max(leftTopY, rightTopY) + 0.022 + settleOffset;
 
-      for (let i = 0; i < pos.count; i += 1) {
-        const bx = base[i * 3];
-        const bz = base[i * 3 + 2];
+      for (let i = 0; i < fPos.count; i += 1) {
+        const bx = fBase[i * 3]; // 0 .. pageW (hing rangelt x = 0)
+        const bz = fBase[i * 3 + 2];
         const u = Math.max(0, Math.min(1, bx / pageW));
-        const v = bz / pageH;
-        const lag = 0.36 * turnSin * Math.pow(u, 1.35);
+        // Seljaserv (u = 0) püsib 100% paigal; välisserval õrn follow-through järelpaine
+        const lag = 0.24 * turnSin * u * u;
         const localAng = Math.max(0, Math.min(Math.PI, ang - lag));
-        const archY = Math.sin(u * Math.PI) * 0.44 * turnSin;
-        const cornerCurl = lift > 0.002 ? (lift * 0.2 * u * u * Math.max(0, 0.55 + v)) : 0;
-
-        pos.setXYZ(i, bx * Math.cos(localAng), baseY + bx * Math.sin(localAng) * 0.22 + archY + cornerCurl, bz);
+        const archLift = Math.sin(progress * Math.PI) * Math.sin(u * Math.PI * 0.85) * 0.14;
+        const rx = bx * Math.cos(localAng);
+        const ry = baseY + bx * Math.sin(localAng) + archLift;
+        fPos.setXYZ(i, rx, ry, bz);
       }
-      pos.needsUpdate = true;
-      geo.computeVertexNormals();
+      fPos.needsUpdate = true;
+      turnLeaf.frontGeo.computeVertexNormals();
+
+      for (let i = 0; i < bPos.count; i += 1) {
+        const bx = bBase[i * 3];
+        const bz = bBase[i * 3 + 2];
+        const u = Math.max(0, Math.min(1, bx / pageW));
+        const lag = 0.24 * turnSin * u * u;
+        const localAng = Math.max(0, Math.min(Math.PI, ang - lag));
+        const archLift = Math.sin(progress * Math.PI) * Math.sin(u * Math.PI * 0.85) * 0.14;
+        // Minimaalne normaalinihe (-0.0025) esikülje taha, et kaks FrontSide pinda ei z-fightiks kunagi
+        const nx = -Math.sin(localAng);
+        const ny = Math.cos(localAng);
+        const rx = bx * Math.cos(localAng) - nx * 0.0025;
+        const ry = baseY + bx * Math.sin(localAng) + archLift - ny * 0.0025;
+        bPos.setXYZ(i, rx, ry, bz);
+      }
+      bPos.needsUpdate = true;
+      turnLeaf.backGeo.computeVertexNormals();
 
       // Pehme liikuv vari alumisele lehele (ilma z-fighting-uta)
       if (turnShadowMesh && turnShadowMat) {
@@ -2158,7 +2174,7 @@
           const underY = (shadowX >= 0 ? rightTopY : leftTopY) + 0.008;
           turnShadowMesh.position.set(shadowX, underY, 0);
           turnShadowMesh.scale.x = 0.45 + turnSin * 0.55;
-          turnShadowMat.opacity = turnSin * 0.32;
+          turnShadowMat.opacity = turnSin * 0.30;
         }
       }
     }
@@ -2279,6 +2295,7 @@
       turnShadowMesh = null;
       turnShadowMat = null;
       frontCoverPivot = null;
+      frontCoverMesh = null;
       leftCoverGroup = null;
       leftBlock = null;
       rightBlock = null;
@@ -2476,32 +2493,44 @@
         turnShadowMesh.visible = false;
         bookGroup.add(turnShadowMesh);
 
-        // 1 virtualiseeritud painduv 3D-leht (kasutatakse kõigi 24 lk keeramiseks!)
-        const leafGeo = new THREE.PlaneGeometry(pageW, pageH, 20, 4);
-        leafGeo.rotateX(-Math.PI * 0.5);
-        leafGeo.translate(pageW * 0.5, 0, 0);
-        createdGeos.push(leafGeo);
+        // 1 virtualiseeritud painduv 3D-leht: kaks eraldi FrontSide geomeetriat (hing täpselt x = 0, õigetpidi UV)
+        const frontGeo = new THREE.PlaneGeometry(pageW, pageH, 24, 4);
+        frontGeo.rotateX(-Math.PI * 0.5);
+        frontGeo.translate(pageW * 0.5, 0, 0);
+
+        const backGeo = new THREE.PlaneGeometry(pageW, pageH, 24, 4);
+        backGeo.rotateX(Math.PI * 0.5);
+        backGeo.translate(pageW * 0.5, 0, 0);
+        // Pööra tagakülje UV-d ühekordselt nii, et 180° vasakule maandudes on tekst ja pilt 100% õigetpidi
+        const bUv = backGeo.attributes.uv;
+        for (let ui = 0; ui < bUv.count; ui += 1) {
+          bUv.setXY(ui, 1 - bUv.getX(ui), 1 - bUv.getY(ui));
+        }
+        bUv.needsUpdate = true;
+        createdGeos.push(frontGeo, backGeo);
 
         const frontCanvas = document.createElement('canvas');
         frontCanvas.width = 512; frontCanvas.height = 680;
         const backCanvas = document.createElement('canvas');
         backCanvas.width = 512; backCanvas.height = 680;
         const frontTex = makePageTexture(frontCanvas, false);
-        const backTex = makePageTexture(backCanvas, true);
+        const backTex = makePageTexture(backCanvas, false);
         const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000, side: THREE.FrontSide });
-        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000, side: THREE.BackSide });
+        const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000, side: THREE.FrontSide });
         createdMats.push(frontMat, backMat);
 
-        const frontMesh = new THREE.Mesh(leafGeo, frontMat);
+        const frontMesh = new THREE.Mesh(frontGeo, frontMat);
         frontMesh.castShadow = true; frontMesh.receiveShadow = true; frontMesh.visible = false;
-        const backMesh = new THREE.Mesh(leafGeo, backMat);
+        const backMesh = new THREE.Mesh(backGeo, backMat);
         backMesh.castShadow = true; backMesh.receiveShadow = true; backMesh.visible = false;
         bookGroup.add(frontMesh);
         bookGroup.add(backMesh);
 
         turnLeaf = {
-          pageW: pageW, pageH: pageH, geo: leafGeo,
-          basePos: new Float32Array(leafGeo.attributes.position.array),
+          pageW: pageW, pageH: pageH,
+          frontGeo: frontGeo, backGeo: backGeo,
+          frontBasePos: new Float32Array(frontGeo.attributes.position.array),
+          backBasePos: new Float32Array(backGeo.attributes.position.array),
           frontMesh: frontMesh, backMesh: backMesh,
           frontCanvas: frontCanvas, backCanvas: backCanvas,
           frontTex: frontTex, backTex: backTex,
@@ -2539,6 +2568,7 @@
         const frontSlab = new THREE.Mesh(coverGeo, [coverMat, coverMat, frontCoverTopMat, frontCoverInnerMat, coverMat, coverMat]);
         frontSlab.position.set(pageW * 0.5 + 0.06, 0.055, 0);
         frontSlab.castShadow = true; frontSlab.receiveShadow = true;
+        frontCoverMesh = frontSlab;
         frontCoverPivot.add(frontSlab);
         [[pageW + 0.01, -(pageH * 0.5 - 0.03)], [pageW + 0.01, (pageH * 0.5 - 0.03)]].forEach(function (pt) {
           const fc = new THREE.Mesh(cornerGeo, goldMat);
@@ -2585,6 +2615,17 @@
       const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
       const hits = raycaster.intersectObjects([leftStaticMesh, rightStaticMesh], false);
+      return hits.length ? hits[0] : null;
+    }
+
+    function raycastFrontCover(clientX, clientY) {
+      if (!useWebGL || !renderer || !camera || !raycaster || !frontCoverMesh || !frontCoverPivot || !frontCoverPivot.visible) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+      const hits = raycaster.intersectObject(frontCoverMesh, false);
       return hits.length ? hits[0] : null;
     }
 
@@ -2635,12 +2676,20 @@
       }
 
       if (useWebGL && renderer && scene && camera) {
-        // Esikaane sujuv täis-avanemine 0° -> 180° (~1.15 s ease-in-out)
+        // Kinnise kaane peen hover-vihje (~4° kergitus kursori all)
+        if (phase === 'START' && frontCoverPivot && !coverDrag && !coverOpening && !coverClosing) {
+          coverHoverAngle += (coverHoverTarget - coverHoverAngle) * Math.min(1, dt * 8.5);
+          frontCoverPivot.rotation.z = coverHoverAngle;
+        }
+
+        // Esikaane sujuv täis-avanemine (klõpsust või lohistamise inertsist 0° -> 180°)
         if (coverOpening && frontCoverPivot) {
           coverOpenElapsed += dt;
-          const p = Math.min(1, coverOpenElapsed / 1.15);
-          const easeIO = p < 0.5 ? (4 * p * p * p) : (1 - Math.pow(-2 * p + 2, 3) / 2);
-          applyCoverOpenProgress(easeIO);
+          const p = Math.min(1, coverOpenElapsed / Math.max(0.25, coverOpenDur));
+          const ease = coverOpenStart < 0.05
+            ? (p < 0.5 ? (4 * p * p * p) : (1 - Math.pow(-2 * p + 2, 3) / 2))
+            : (1 - Math.pow(1 - p, 3));
+          applyCoverOpenProgress(coverOpenStart + (1 - coverOpenStart) * ease);
           if (p >= 1) {
             coverOpening = false;
             applyCoverOpenProgress(1);
@@ -2650,6 +2699,15 @@
             if (onboardEl) onboardEl.classList.remove('is-hidden');
             startAmbientHearth();
             updateHud();
+          }
+        } else if (coverClosing && frontCoverPivot) {
+          coverOpenElapsed += dt;
+          const p = Math.min(1, coverOpenElapsed / 0.36);
+          const easeOut = 1 - Math.pow(1 - p, 3);
+          applyCoverOpenProgress(coverOpenStart * (1 - easeOut));
+          if (p >= 1) {
+            coverClosing = false;
+            applyCoverOpenProgress(0);
           }
         }
 
@@ -2733,13 +2791,18 @@
       rafId = window.requestAnimationFrame(tick);
     }
 
-    function startGame() {
+    function startGame(fromProgress) {
       if (destroyed || phase !== 'START') return;
       if (startEl) startEl.hidden = true;
+      coverClosing = false;
+      coverHoverTarget = 0;
+      coverHoverAngle = 0;
       playPageRustle();
       if (useWebGL && frontCoverPivot && coverOpenProgress < 0.99) {
         setPhase('OPENING');
         coverOpening = true;
+        coverOpenStart = typeof fromProgress === 'number' ? Math.max(0, Math.min(0.98, fromProgress)) : coverOpenProgress;
+        coverOpenDur = Math.max(0.38, 1.12 * (1 - coverOpenStart));
         coverOpenElapsed = 0;
         updateHud();
         return;
@@ -2771,9 +2834,14 @@
       disposeHeroAnim();
       stopAmbientHearth();
       dragTurn = null;
+      coverDrag = null;
       setPhase('START');
       coverOpening = false;
+      coverClosing = false;
+      coverOpenStart = 0;
       coverOpenElapsed = 0;
+      coverHoverAngle = 0;
+      coverHoverTarget = 0;
       loupeActive = false;
       zoomState.target = 'none';
       zoomState.elapsed = zoomState.dur;
@@ -2872,9 +2940,28 @@
     }
 
     function onPointerDown(ev) {
-      if (destroyed || phase !== 'PLAYING' || !useWebGL || isTurnActive()) return;
+      if (destroyed || !useWebGL) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       if (!viewportEl.contains(ev.target)) return;
+
+      // Algolekus saab kasutaja kinnist 3D-esikaant ise lohistada või sellele klõpsata
+      if (phase === 'START' && !coverOpening) {
+        const coverHit = raycastFrontCover(ev.clientX, ev.clientY);
+        if (coverHit) {
+          coverClosing = false;
+          coverHoverTarget = 0;
+          coverDrag = {
+            startX: ev.clientX,
+            startY: ev.clientY,
+            startProgress: coverOpenProgress,
+            moved: false,
+            pointerId: ev.pointerId
+          };
+        }
+        return;
+      }
+
+      if (phase !== 'PLAYING' || isTurnActive()) return;
       const rect = renderer.domElement.getBoundingClientRect();
       const relX = (ev.clientX - rect.left) / Math.max(1, rect.width);
 
@@ -2920,6 +3007,26 @@
       if (rect.width && rect.height) {
         pointerParallax.x = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / rect.width - 0.5) * 2));
         pointerParallax.y = Math.max(-1, Math.min(1, ((ev.clientY - rect.top) / rect.height - 0.5) * 2));
+      }
+
+      if (coverDrag && ev.pointerId === coverDrag.pointerId) {
+        const dx = ev.clientX - coverDrag.startX;
+        if (!coverDrag.moved && Math.abs(dx) > 8) {
+          coverDrag.moved = true;
+          if (startEl) startEl.hidden = true;
+        }
+        if (coverDrag.moved) {
+          const span = Math.max(150, rect.width * 0.44);
+          const nextProg = Math.max(0, Math.min(1, coverDrag.startProgress - dx / span));
+          applyCoverOpenProgress(nextProg);
+        }
+        return;
+      }
+
+      if (phase === 'START' && !coverOpening && !coverClosing) {
+        const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+        coverHoverTarget = (inside && raycastFrontCover(ev.clientX, ev.clientY)) ? 0.075 : 0;
+        return;
       }
 
       if (dragTurn && ev.pointerId === dragTurn.pointerId) {
@@ -2977,12 +3084,29 @@
     }
 
     function onPointerUp(ev) {
+      if (coverDrag && ev.pointerId === coverDrag.pointerId) {
+        const cState = coverDrag;
+        coverDrag = null;
+        const moveDist = Math.hypot(ev.clientX - cState.startX, ev.clientY - cState.startY);
+        if (!cState.moved && moveDist < 8) {
+          startGame(0);
+        } else if (coverOpenProgress > 0.30) {
+          startGame(coverOpenProgress);
+        } else {
+          coverClosing = true;
+          coverOpenStart = coverOpenProgress;
+          coverOpenElapsed = 0;
+          if (startEl) startEl.hidden = false;
+        }
+        return;
+      }
+
       if (!dragTurn || ev.pointerId !== dragTurn.pointerId) return;
       const dtState = dragTurn;
       dragTurn = null;
 
       if (dtState.moved && turnLeaf && turnLeaf.active) {
-        const crossed = dtState.dir > 0 ? (turnLeaf.angle >= Math.PI * 0.45) : (turnLeaf.angle <= Math.PI * 0.55);
+        const crossed = dtState.dir > 0 ? (turnLeaf.angle >= Math.PI * 0.35) : (turnLeaf.angle <= Math.PI * 0.65);
         if (crossed) {
           turnLeaf.targetAngle = dtState.dir > 0 ? Math.PI : 0;
         } else {
@@ -3002,6 +3126,11 @@
     }
 
     function onWindowBlur() {
+      if (coverDrag) {
+        coverDrag = null;
+        if (coverOpenProgress > 0.30) startGame(coverOpenProgress);
+        else { coverClosing = true; coverOpenStart = coverOpenProgress; coverOpenElapsed = 0; if (startEl) startEl.hidden = false; }
+      }
       if (dragTurn) {
         dragTurn = null;
         if (turnLeaf && turnLeaf.active) {
@@ -3060,6 +3189,10 @@
         return;
       }
       const fbCvs = !useWebGL && ev.target.closest ? ev.target.closest('.pm-b3d-fb-canvas') : null;
+      if (fbCvs && phase === 'START') {
+        startGame(0);
+        return;
+      }
       if (fbCvs && phase === 'PLAYING') {
         const r = fbCvs.getBoundingClientRect();
         if (r.width && r.height) {

@@ -646,8 +646,44 @@
   background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
 }
 
-/* Stardi- ja võidu / lõpu ülekate */
-.pm-b3d-start,
+/* Kompaktne stardiriba raamatu allservas (ei kata kinnist 3D-raamatut!) */
+.pm-b3d-start-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: calc(100% - 20px);
+  max-width: 360px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(22, 12, 8, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pm-b3d-start-bar[hidden] {
+  display: none !important;
+}
+
+.pm-b3d-start-bar__hint {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.pm-b3d-start-bar .pm-b3d-mode-toggle {
+  width: 100%;
+  margin: 0;
+}
+
+/* Võidu / lõpu ülekate */
 .pm-b3d-win {
   position: absolute;
   top: 0;
