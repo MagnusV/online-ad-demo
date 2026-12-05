@@ -425,6 +425,33 @@
       }
     }
 
+    // Gravüüri paberifaktuur ja lisadetailid (tünnid, oksad, kivid, aknaruudud, linnud)
+    ctx.fillStyle = 'rgba(62, 38, 22, 0.08)';
+    for (let d = 0; d < 46; d += 1) {
+      const dx = bx + ((d * 73 + 19) % Math.max(1, Math.floor(bw - 16))) + 8;
+      const dy = by + ((d * 47 + 31) % Math.max(1, Math.floor(bh - 16))) + 8;
+      ctx.fillRect(dx, dy, 2, 2);
+    }
+    // Väike vares/öökulli siluett taeva servas ja oksad
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx + 18, by + 44);
+    ctx.quadraticCurveTo(bx + 54, by + 56, bx + 92, by + 36);
+    ctx.moveTo(bx + 52, by + 50);
+    ctx.lineTo(bx + 70, by + 64);
+    ctx.stroke();
+    // Puidust tünn ja latern vasakul/paremal nurgas
+    ctx.fillStyle = 'rgba(72, 46, 26, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(bx + 36, by + bh - 34, 18, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx + 20, by + bh - 42); ctx.lineTo(bx + 52, by + bh - 42);
+    ctx.moveTo(bx + 20, by + bh - 26); ctx.lineTo(bx + 52, by + bh - 26);
+    ctx.stroke();
+
     ctx.strokeStyle = 'rgba(62, 38, 22, 0.55)';
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
@@ -567,7 +594,7 @@
     ctx.restore();
   }
 
-  function renderPageCanvas(canvas, pageIdx, hiddenSym, isFound) {
+  function renderPageCanvas(canvas, pageIdx, hiddenSym, isFound, customBgImg) {
     const w = canvas.width;
     const h = canvas.height;
     const ctx = canvas.getContext('2d');
@@ -601,8 +628,20 @@
     ctx.font = 'bold 26px Georgia, serif';
     ctx.fillText(info.title, w * 0.5, 102, w - 84);
 
-    // Detailirohke Rehepapi gravüür-peitepilt lehe keskel (x: 44..468, y: 120..520)
-    drawRehepappEngravingScene(ctx, info.scene || 'crossroads', 44, 120, w - 88, 400);
+    // Kui kaustas assets/book-3d/ on antud lehepilt, joonista see taustaks; muidu detailne gravüür-peitepilt
+    if (customBgImg && customBgImg.complete && customBgImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(44, 120, w - 88, 400);
+      ctx.clip();
+      ctx.drawImage(customBgImg, 44, 120, w - 88, 400);
+      ctx.strokeStyle = 'rgba(62, 38, 22, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(44, 120, w - 88, 400);
+      ctx.restore();
+    } else {
+      drawRehepappEngravingScene(ctx, info.scene || 'crossroads', 44, 120, w - 88, 400);
+    }
 
     // Kui sellel lehel on peidetud ese, joonista see otse peitepildi sisse
     if (hiddenSym) {
@@ -732,6 +771,16 @@
     let dragTurn = null; // { leafIdx, startX, startY, startAngle, moved, pointerId }
     let activeHeroAnim = null;
     let pendingWinAfterHero = false;
+    let frontCoverPivot = null;
+    let coverOpenProgress = 0; // 0 = kinnine kaas, 1 = avatud raamat
+    let coverOpening = false;
+    let coverOpenElapsed = 0;
+    let livingSmoke = [];
+    let livingOwlEyes = null;
+    let scoreRoll = { from: 0, to: 0, elapsed: 0.35, dur: 0.32 };
+    let loupeActive = false;
+    let loadedPageImages = {};
+    let fallbackCanvases = { left: null, right: null };
     let lanternLight = null;
     let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
     let glintMesh = null;
@@ -764,6 +813,7 @@
           '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad esemed"></div>' +
           '<span class="pm-b3d-combo" data-b3d-combo hidden>×2</span>' +
           '<span class="pm-b3d-pill">Skoor: <strong data-b3d-score>0</strong></span>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-loupe aria-pressed="false" title="Lülita peitepildi luup sisse/välja">🔍 Luup</button>' +
           '<button type="button" class="pm-b3d-tool-btn" data-b3d-hint title="Näita suunavihjet">💡 Vihje</button>' +
           '<button type="button" class="pm-b3d-tool-btn" data-b3d-mute aria-pressed="false" title="Lülita heli sisse/välja">🔊</button>' +
           '<span class="pm-b3d-pill pm-b3d-pill--time" data-b3d-time-pill>⏱ <strong data-b3d-time>' + formatClock(ROUND_SECONDS) + '</strong></span>' +
@@ -771,6 +821,7 @@
         '<div class="pm-b3d-timebar" aria-hidden="true"><div class="pm-b3d-timebar__fill" data-b3d-timebar-fill></div></div>' +
         '<div class="pm-b3d-stage" data-b3d-stage>' +
           '<div class="pm-b3d-viewport" data-b3d-viewport></div>' +
+          '<canvas class="pm-b3d-loupe" data-b3d-loupe-canvas width="144" height="144" hidden></canvas>' +
           '<div class="pm-b3d-onboard is-hidden" data-b3d-onboard>👆 Haara nurgast ja keera lehte</div>' +
           '<div class="pm-b3d-toast" data-b3d-toast hidden></div>' +
           '<div class="pm-b3d-start" data-b3d-start>' +
@@ -817,6 +868,8 @@
     const timePillEl = container.querySelector('[data-b3d-time-pill]');
     const timeEl = container.querySelector('[data-b3d-time]');
     const timebarFillEl = container.querySelector('[data-b3d-timebar-fill]');
+    const loupeBtn = container.querySelector('[data-b3d-loupe]');
+    const loupeCanvas = container.querySelector('[data-b3d-loupe-canvas]');
     const muteBtn = container.querySelector('[data-b3d-mute]');
     const onboardEl = container.querySelector('[data-b3d-onboard]');
     const startEl = container.querySelector('[data-b3d-start]');
@@ -939,7 +992,123 @@
       if (onboardEl) onboardEl.classList.add('is-hidden');
     }
 
+    function hideLoupe() {
+      if (loupeCanvas) loupeCanvas.hidden = true;
+    }
+
+    function setScoreTarget(nextScore) {
+      const clamped = Math.max(0, Math.round(nextScore));
+      scoreRoll.from = displayedScore;
+      scoreRoll.to = clamped;
+      scoreRoll.elapsed = 0;
+      score = clamped;
+    }
+
+    function spawnFloatingPopup(text, isBonus, clientX, clientY) {
+      if (!stageEl) return;
+      const sRect = stageEl.getBoundingClientRect();
+      const lx = typeof clientX === 'number'
+        ? Math.max(52, Math.min(sRect.width - 52, clientX - sRect.left))
+        : sRect.width * 0.5;
+      const ly = typeof clientY === 'number'
+        ? Math.max(26, Math.min(sRect.height - 26, clientY - sRect.top))
+        : sRect.height * 0.42;
+      const pop = document.createElement('div');
+      pop.className = 'pm-b3d-kratt-pop' + (isBonus ? ' is-bonus' : '');
+      pop.textContent = text;
+      pop.style.left = Math.round(lx) + 'px';
+      pop.style.top = Math.round(ly) + 'px';
+      stageEl.appendChild(pop);
+      const tid = setTimeout(function () {
+        if (pop.parentNode) pop.parentNode.removeChild(pop);
+      }, 950);
+      krattPopTimers.push(tid);
+    }
+
+    function getPageCanvasByIdx(pageIdx) {
+      if (useWebGL) {
+        if (pageIdx === 0) return baseLeftCanvas;
+        if (pageIdx === 11) return baseRightCanvas;
+        const leafIdx = Math.floor((pageIdx - 1) / 2);
+        const lf = leaves[leafIdx];
+        if (!lf) return null;
+        return (pageIdx % 2 === 1) ? lf.frontCanvas : lf.backCanvas;
+      }
+      const leftIdx = currentSpread * 2;
+      if (pageIdx === leftIdx) return fallbackCanvases.left;
+      if (pageIdx === leftIdx + 1) return fallbackCanvases.right;
+      return null;
+    }
+
+    function updateLoupeAt(sourceCanvas, u, v, clientX, clientY, isTouch) {
+      if (!loupeActive || !loupeCanvas || !sourceCanvas || !stageEl || !started || finished) {
+        hideLoupe();
+        return;
+      }
+      const sRect = stageEl.getBoundingClientRect();
+      const lx = Math.max(58, Math.min(sRect.width - 58, clientX - sRect.left));
+      const lyOffset = isTouch ? -64 : 0;
+      const ly = Math.max(58, Math.min(sRect.height - 58, clientY - sRect.top + lyOffset));
+      loupeCanvas.style.left = Math.round(lx) + 'px';
+      loupeCanvas.style.top = Math.round(ly) + 'px';
+      loupeCanvas.hidden = false;
+
+      const lCtx = loupeCanvas.getContext('2d');
+      const lw = loupeCanvas.width;
+      const lh = loupeCanvas.height;
+      const sw = sourceCanvas.width;
+      const sh = sourceCanvas.height;
+      // ~1.9× suurendus otse lehe CanvasTexture-ist
+      const cropW = Math.round(sw * 0.28);
+      const cropH = Math.round(cropW);
+      const cx = u * sw;
+      const cy = (1 - v) * sh;
+      const sx = Math.max(0, Math.min(sw - cropW, cx - cropW * 0.5));
+      const sy = Math.max(0, Math.min(sh - cropH, cy - cropH * 0.5));
+
+      lCtx.clearRect(0, 0, lw, lh);
+      lCtx.save();
+      lCtx.beginPath();
+      lCtx.arc(lw * 0.5, lh * 0.5, lw * 0.5, 0, Math.PI * 2);
+      lCtx.clip();
+      lCtx.fillStyle = '#f2e8d5';
+      lCtx.fillRect(0, 0, lw, lh);
+      lCtx.drawImage(sourceCanvas, sx, sy, cropW, cropH, 0, 0, lw, lh);
+      // Õrn optiline klaasihelk
+      const g = lCtx.createRadialGradient(lw * 0.34, lh * 0.32, 4, lw * 0.5, lh * 0.5, lw * 0.52);
+      g.addColorStop(0, 'rgba(255, 252, 240, 0.22)');
+      g.addColorStop(1, 'rgba(42, 24, 12, 0.14)');
+      lCtx.fillStyle = g;
+      lCtx.fillRect(0, 0, lw, lh);
+      lCtx.restore();
+    }
+
+    function initOptionalPageImages() {
+      // Valikuline päris pildifailide tugi (assets/book-3d/page-1.webp..page-12.webp) — ilma 404 vigadeta kui pole seadistatud
+      const customMap = opts.pageImages || window.AD_BOOK3D_PAGES || null;
+      const autoLoad = Boolean(opts.loadExternalPageImages);
+      if (!customMap && !autoLoad) return;
+      for (let i = 0; i < PAGE_CONTENT.length; i += 1) {
+        const src = customMap
+          ? (Array.isArray(customMap) ? customMap[i] : customMap[i + 1])
+          : ('assets/book-3d/page-' + (i + 1) + '.webp');
+        if (!src) continue;
+        (function (pageIdx, url) {
+          const img = new window.Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = function () {
+            if (destroyed) return;
+            loadedPageImages[pageIdx] = img;
+            redrawAllPages();
+          };
+          img.onerror = function () {};
+          img.src = url;
+        })(i, src);
+      }
+    }
+
     function clearTimers() {
+      hideLoupe();
       if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       if (hintGlowTimer) { clearTimeout(hintGlowTimer); hintGlowTimer = null; }
       if (levelAdvanceTimer) { clearTimeout(levelAdvanceTimer); levelAdvanceTimer = null; }
@@ -1044,6 +1213,10 @@
         muteBtn.classList.toggle('is-muted', isMuted);
         muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
       }
+      if (loupeBtn) {
+        loupeBtn.classList.toggle('is-active', loupeActive);
+        loupeBtn.setAttribute('aria-pressed', loupeActive ? 'true' : 'false');
+      }
       const leftPg = currentSpread * 2 + 1;
       const rightPg = leftPg + 1;
       if (spreadLbl) spreadLbl.textContent = 'Lk ' + leftPg + '–' + rightPg + ' / ' + PAGE_CONTENT.length;
@@ -1092,9 +1265,10 @@
       dismissOnboarding();
       if (reason === 'win' || reason === 'force-win') {
         const timeBonus = Math.max(100, Math.round(timeLeft * 12));
-        score += timeBonus;
+        setScoreTarget(score + timeBonus);
         playVictoryChord();
       }
+      hideLoupe();
       updateHud();
       if (winEl) {
         const res = buildResultPayload();
@@ -1153,12 +1327,12 @@
       if (useWebGL) {
         if (baseLeftCanvas && baseLeftTex) {
           const s0 = getSymbolOnPage(0);
-          renderPageCanvas(baseLeftCanvas, 0, s0, s0 ? s0.found : false);
+          renderPageCanvas(baseLeftCanvas, 0, s0, s0 ? s0.found : false, loadedPageImages[0]);
           baseLeftTex.needsUpdate = true;
         }
         if (baseRightCanvas && baseRightTex) {
           const sLast = getSymbolOnPage(11);
-          renderPageCanvas(baseRightCanvas, 11, sLast, sLast ? sLast.found : false);
+          renderPageCanvas(baseRightCanvas, 11, sLast, sLast ? sLast.found : false, loadedPageImages[11]);
           baseRightTex.needsUpdate = true;
         }
         for (let i = 0; i < leaves.length; i += 1) {
@@ -1167,8 +1341,8 @@
           const backPageIdx = i * 2 + 2;
           const sf = getSymbolOnPage(frontPageIdx);
           const sb = getSymbolOnPage(backPageIdx);
-          renderPageCanvas(lf.frontCanvas, frontPageIdx, sf, sf ? sf.found : false);
-          renderPageCanvas(lf.backCanvas, backPageIdx, sb, sb ? sb.found : false);
+          renderPageCanvas(lf.frontCanvas, frontPageIdx, sf, sf ? sf.found : false, loadedPageImages[frontPageIdx]);
+          renderPageCanvas(lf.backCanvas, backPageIdx, sb, sb ? sb.found : false, loadedPageImages[backPageIdx]);
           lf.frontTex.needsUpdate = true;
           lf.backTex.needsUpdate = true;
         }
@@ -1748,8 +1922,8 @@
     }
 
     function triggerKrattPrank(clientX, clientY) {
-      if (destroyed || finished || pendingWinAfterHero) return;
-      score = Math.max(0, score - 25);
+      if (destroyed || !started || finished || pendingWinAfterHero) return;
+      setScoreTarget(Math.max(0, score - 25));
       combo = 0;
       krattShakeTimer = 0.24;
       updateHud();
@@ -1773,21 +1947,7 @@
         } catch (_) {}
       }
 
-      if (stageEl) {
-        const sRect = stageEl.getBoundingClientRect();
-        const lx = Math.max(48, Math.min(sRect.width - 48, clientX - sRect.left));
-        const ly = Math.max(24, Math.min(sRect.height - 24, clientY - sRect.top));
-        const pop = document.createElement('div');
-        pop.className = 'pm-b3d-kratt-pop';
-        pop.textContent = KRATT_TAUNTS[Math.floor(Math.random() * KRATT_TAUNTS.length)];
-        pop.style.left = Math.round(lx) + 'px';
-        pop.style.top = Math.round(ly) + 'px';
-        stageEl.appendChild(pop);
-        const tid = setTimeout(function () {
-          if (pop.parentNode) pop.parentNode.removeChild(pop);
-        }, 950);
-        krattPopTimers.push(tid);
-      }
+      spawnFloatingPopup(KRATT_TAUNTS[Math.floor(Math.random() * KRATT_TAUNTS.length)], false, clientX, clientY);
     }
 
     function advanceToLevel2() {
@@ -1809,17 +1969,23 @@
     }
 
     function startGame() {
-      if (destroyed || finished || started) return;
+      if (destroyed || finished || started || coverOpening) return;
+      if (startEl) startEl.hidden = true;
+      playPageRustle();
+      if (useWebGL && frontCoverPivot && coverOpenProgress < 0.99) {
+        // Raske 3D-kaas avaneb sujuva kaarega (~0.75 s), alles seejärel käivitub taimer
+        coverOpening = true;
+        coverOpenElapsed = 0;
+        return;
+      }
       started = true;
       onboardingDone = false;
       onboardingElapsed = 0;
-      if (startEl) startEl.hidden = true;
       if (onboardEl) onboardEl.classList.remove('is-hidden');
-      playPageRustle();
       updateHud();
     }
 
-    function collectSymbol(sym, worldHitPos) {
+    function collectSymbol(sym, worldHitPos, clientX, clientY) {
       if (!sym || sym.found || !started || finished || pendingWinAfterHero) return;
       sym.found = true;
       foundCount += 1;
@@ -1834,7 +2000,8 @@
       }
       lastFindTime = nowSec;
       const pts = 250 * combo;
-      score += pts;
+      setScoreTarget(score + pts);
+      spawnFloatingPopup('+' + pts + ' pt • +' + FIND_TIME_BONUS + ' s', true, clientX, clientY);
       const isLevelClear = levelIdx === 0 && foundCount >= symbols.length;
       const isFinal = levelIdx === 1 && foundCount >= symbols.length;
       if (isLevelClear || isFinal) pendingWinAfterHero = true;
@@ -1858,40 +2025,32 @@
       if (!useWebGL) renderFallback2D();
     }
 
-    // --- 2D Fallback (kui WebGL / Three.js pole saadaval) ---
+    // --- 2D Fallback (täielikult mängitav 2D gravüür-raamat, kui WebGL / Three.js pole saadaval) ---
     function renderFallback2D() {
       if (destroyed || !viewportEl) return;
       const leftIdx = currentSpread * 2;
       const rightIdx = currentSpread * 2 + 1;
       const sL = getSymbolOnPage(leftIdx);
       const sR = getSymbolOnPage(rightIdx);
-      const infoL = PAGE_CONTENT[leftIdx] || PAGE_CONTENT[0];
-      const infoR = PAGE_CONTENT[rightIdx] || PAGE_CONTENT[1];
 
-      const symBtn = function (sym) {
-        if (!sym) return '';
-        return (
-          '<button type="button" class="pm-b3d-fb-sym' + (sym.found ? ' is-found' : '') + '" data-fb-sym="' + sym.id + '" ' +
-            'style="left:' + Math.round(sym.u * 76 + 12) + '%;top:' + Math.round((1 - sym.v) * 70 + 15) + '%" ' +
-            'aria-label="' + Core.escapeHtml(sym.name) + '">' + sym.icon + '</button>'
-        );
-      };
-
-      viewportEl.innerHTML =
-        '<div class="pm-b3d-fb-book">' +
-          '<div class="pm-b3d-fb-page pm-b3d-fb-page--left">' +
-            '<span class="pm-b3d-fb-ch">' + Core.escapeHtml(infoL.chapter) + '</span>' +
-            '<strong>' + Core.escapeHtml(infoL.title) + '</strong>' +
-            '<p>' + Core.escapeHtml(infoL.lines.join(' ')) + '</p>' +
-            symBtn(sL) +
-          '</div>' +
-          '<div class="pm-b3d-fb-page pm-b3d-fb-page--right">' +
-            '<span class="pm-b3d-fb-ch">' + Core.escapeHtml(infoR.chapter) + '</span>' +
-            '<strong>' + Core.escapeHtml(infoR.title) + '</strong>' +
-            '<p>' + Core.escapeHtml(infoR.lines.join(' ')) + '</p>' +
-            symBtn(sR) +
-          '</div>' +
-        '</div>';
+      if (!fallbackCanvases.left || !fallbackCanvases.right || !viewportEl.querySelector('.pm-b3d-fb-book')) {
+        viewportEl.innerHTML =
+          '<div class="pm-b3d-fb-book">' +
+            '<div class="pm-b3d-fb-page" data-fb-side="left"><canvas class="pm-b3d-fb-canvas" width="512" height="680"></canvas></div>' +
+            '<div class="pm-b3d-fb-page" data-fb-side="right"><canvas class="pm-b3d-fb-canvas" width="512" height="680"></canvas></div>' +
+          '</div>';
+        const cvs = viewportEl.querySelectorAll('.pm-b3d-fb-canvas');
+        fallbackCanvases.left = cvs[0] || null;
+        fallbackCanvases.right = cvs[1] || null;
+      }
+      if (fallbackCanvases.left) {
+        fallbackCanvases.left.setAttribute('data-fb-page', String(leftIdx));
+        renderPageCanvas(fallbackCanvases.left, leftIdx, sL, sL ? sL.found : false, loadedPageImages[leftIdx]);
+      }
+      if (fallbackCanvases.right) {
+        fallbackCanvases.right.setAttribute('data-fb-page', String(rightIdx));
+        renderPageCanvas(fallbackCanvases.right, rightIdx, sR, sR ? sR.found : false, loadedPageImages[rightIdx]);
+      }
     }
 
     // --- Three.js 3D-raamat ---
@@ -1919,6 +2078,9 @@
       createdMats = [];
       createdTexs = [];
       leaves = [];
+      frontCoverPivot = null;
+      livingSmoke = [];
+      livingOwlEyes = null;
       lanternLight = null;
       glintMesh = null;
       glintMat = null;
@@ -2185,6 +2347,88 @@
           leaves.push(leafObj);
         }
 
+        // Kinnine 3D esikaas stardivaates ("REHEPAPP ehk NOVEMBER — Andrus Kivirähk") + kuldsed nurgad
+        const coverCanvas = document.createElement('canvas');
+        coverCanvas.width = 512;
+        coverCanvas.height = 680;
+        const cCtx = coverCanvas.getContext('2d');
+        const cGrad = cCtx.createLinearGradient(0, 0, 512, 680);
+        cGrad.addColorStop(0, '#5a211d');
+        cGrad.addColorStop(0.5, '#421614');
+        cGrad.addColorStop(1, '#2b0d0b');
+        cCtx.fillStyle = cGrad;
+        cCtx.fillRect(0, 0, 512, 680);
+        cCtx.strokeStyle = '#d4a038';
+        cCtx.lineWidth = 6;
+        cCtx.strokeRect(26, 26, 460, 628);
+        cCtx.lineWidth = 2;
+        cCtx.strokeRect(38, 38, 436, 604);
+        cCtx.fillStyle = '#f5d06c';
+        cCtx.textAlign = 'center';
+        cCtx.font = 'bold 20px Georgia, serif';
+        cCtx.fillText('ANDRUS KIVIRÄHK', 256, 152);
+        cCtx.font = 'bold 54px Georgia, serif';
+        cCtx.fillText('REHEPAPP', 256, 246);
+        cCtx.font = 'italic 28px Georgia, serif';
+        cCtx.fillText('ehk November', 256, 294);
+        cCtx.strokeStyle = '#d4a038';
+        cCtx.lineWidth = 2.5;
+        cCtx.beginPath(); cCtx.moveTo(136, 332); cCtx.lineTo(376, 332); cCtx.stroke();
+        // Kuldne kuusirp esikaanel
+        cCtx.fillStyle = '#e5b84b';
+        cCtx.beginPath(); cCtx.arc(256, 428, 48, 0.45, Math.PI * 1.65); cCtx.fill();
+        cCtx.font = 'bold 16px Georgia, serif';
+        cCtx.fillStyle = '#e8c468';
+        cCtx.fillText('3D PEITEPILDIRAAMAT', 256, 560);
+
+        const frontCoverTex = makePageTexture(coverCanvas, false);
+        const frontCoverTopMat = new THREE.MeshStandardMaterial({ map: frontCoverTex, roughness: 0.52, metalness: 0.24 });
+        const frontCoverInnerMat = new THREE.MeshStandardMaterial({ color: 0x3a1814, roughness: 0.85, metalness: 0.05 });
+        createdMats.push(frontCoverTopMat, frontCoverInnerMat);
+
+        frontCoverPivot = new THREE.Group();
+        frontCoverPivot.position.set(0, 0.095, 0);
+        const frontSlab = new THREE.Mesh(coverGeo, [coverMat, coverMat, frontCoverTopMat, frontCoverInnerMat, coverMat, coverMat]);
+        frontSlab.position.set(pageW * 0.5 + 0.06, 0.04, 0);
+        frontSlab.castShadow = true;
+        frontSlab.receiveShadow = true;
+        frontCoverPivot.add(frontSlab);
+        // Kuldsed nurgad esikaanel
+        [
+          [pageW + 0.01, -(pageH * 0.5 - 0.03)],
+          [pageW + 0.01, (pageH * 0.5 - 0.03)]
+        ].forEach(function (pt) {
+          const fc = new THREE.Mesh(cornerGeo, goldMat);
+          fc.position.set(pt[0], 0.045, pt[1]);
+          frontCoverPivot.add(fc);
+        });
+        bookGroup.add(frontCoverPivot);
+
+        // Elavad pisidetailid (Secondary Action): vaikselt tõusev suitsujuga + pilgutavad öökullisilmad
+        const smokeGeo = new THREE.SphereGeometry(0.055, 8, 8);
+        const smokeMat = new THREE.MeshBasicMaterial({ color: 0xe6dac4, transparent: true, opacity: 0.26, depthWrite: false });
+        const eyeGeo = new THREE.SphereGeometry(0.028, 8, 8);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0, depthWrite: false });
+        createdGeos.push(smokeGeo, eyeGeo);
+        createdMats.push(smokeMat, eyeMat);
+
+        livingSmoke = [];
+        for (let sm = 0; sm < 3; sm += 1) {
+          const sMesh = new THREE.Mesh(smokeGeo, smokeMat);
+          sMesh.visible = false;
+          bookGroup.add(sMesh);
+          livingSmoke.push({ mesh: sMesh, phase: sm * 0.33 });
+        }
+
+        livingOwlEyes = new THREE.Group();
+        const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.045, 0, 0);
+        const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.045, 0, 0);
+        livingOwlEyes.add(eyeL, eyeR);
+        livingOwlEyes.position.set(0.95, 0.09, -0.58);
+        livingOwlEyes.visible = false;
+        livingOwlEyes.userData = { mat: eyeMat };
+        bookGroup.add(livingOwlEyes);
+
         resizeThree();
         return true;
       } catch (_) {
@@ -2250,8 +2494,11 @@
         if (timeLeft <= 0) finishGame('timeout');
       }
 
-      if (Math.abs(score - displayedScore) > 0.5) {
-        displayedScore += (score - displayedScore) * Math.min(1, dt * 11);
+      if (scoreRoll.elapsed < scoreRoll.dur) {
+        scoreRoll.elapsed = Math.min(scoreRoll.dur, scoreRoll.elapsed + dt);
+        const p = scoreRoll.elapsed / scoreRoll.dur;
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        displayedScore = scoreRoll.from + (scoreRoll.to - scoreRoll.from) * easeOut;
         if (scoreEl) scoreEl.textContent = String(Math.round(displayedScore));
       } else if (displayedScore !== score) {
         displayedScore = score;
@@ -2259,6 +2506,54 @@
       }
 
       if (useWebGL && renderer && scene && camera) {
+        // Raske 3D-esikaane avanemisanimatsioon (~0.75 s) stardis
+        if (coverOpening && frontCoverPivot) {
+          coverOpenElapsed += dt;
+          const p = Math.min(1, coverOpenElapsed / 0.75);
+          const ease = 1 - Math.pow(1 - p, 3);
+          coverOpenProgress = ease;
+          frontCoverPivot.rotation.z = ease * Math.PI;
+          if (bookGroup) bookGroup.position.x = -(1 - ease) * 0.92;
+          if (p >= 1) {
+            coverOpening = false;
+            frontCoverPivot.visible = false;
+            if (bookGroup) bookGroup.position.x = 0;
+            started = true;
+            onboardingDone = false;
+            onboardingElapsed = 0;
+            if (onboardEl) onboardEl.classList.remove('is-hidden');
+            updateHud();
+          }
+        }
+
+        // Elavad pisidetailid: rehetare suitsujuga ja öise metsa pilgutavad öökullisilmad
+        const leftScene = (PAGE_CONTENT[currentSpread * 2] || {}).scene;
+        const rightScene = (PAGE_CONTENT[currentSpread * 2 + 1] || {}).scene;
+        const showSmoke = started && !finished && (leftScene === 'rehetare' || rightScene === 'rehetare');
+        for (let sm = 0; sm < livingSmoke.length; sm += 1) {
+          const item = livingSmoke[sm];
+          item.mesh.visible = showSmoke;
+          if (showSmoke) {
+            item.phase = (item.phase + dt * 0.32) % 1;
+            const sideX = rightScene === 'rehetare' ? 1.08 : -0.92;
+            item.mesh.position.set(
+              sideX + Math.sin(item.phase * Math.PI * 2 + sm) * 0.08,
+              0.12 + item.phase * 0.55,
+              -0.46 - item.phase * 0.16
+            );
+            item.mesh.scale.setScalar(0.65 + item.phase * 1.15);
+          }
+        }
+        if (livingOwlEyes) {
+          const showOwl = started && !finished && (leftScene === 'forest' || rightScene === 'forest');
+          livingOwlEyes.visible = showOwl;
+          if (showOwl) {
+            const blinkCycle = glintClock % 3.6;
+            const openAmt = (blinkCycle > 0.12 && blinkCycle < 0.34) ? 0.05 : 0.78;
+            livingOwlEyes.position.x = rightScene === 'forest' ? 1.02 : -1.02;
+            livingOwlEyes.userData.mat.opacity = openAmt;
+          }
+        }
         // Esimese sekundi onboarding: kergita parema lehe alumist nurka korra õrnalt pärast starti
         if (started && !onboardingDone && !finished && currentSpread === 0 && leaves[0] && !dragTurn) {
           onboardingElapsed += dt;
@@ -2350,12 +2645,16 @@
       if (destroyed) return;
       disposeHeroAnim();
       pendingWinAfterHero = false;
+      coverOpening = false;
+      coverOpenProgress = 1;
+      if (frontCoverPivot) { frontCoverPivot.rotation.z = Math.PI; frontCoverPivot.visible = false; }
+      if (bookGroup) bookGroup.position.x = 0;
       started = true;
       levelIdx = 1;
       symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
       foundCount = symbols.length;
       totalFoundCount = TOTAL_TARGET_ITEMS;
-      if (score < 1450) score = 1450;
+      if (score < 1450) setScoreTarget(1450);
       redrawAllPages();
       finishGame('force-win');
     }
@@ -2367,6 +2666,16 @@
       pendingWinAfterHero = false;
       dragTurn = null;
       started = false;
+      coverOpening = false;
+      coverOpenElapsed = 0;
+      coverOpenProgress = 0;
+      loupeActive = false;
+      hideLoupe();
+      if (frontCoverPivot) {
+        frontCoverPivot.rotation.z = 0;
+        frontCoverPivot.visible = true;
+      }
+      if (bookGroup) bookGroup.position.x = useWebGL ? -0.92 : 0;
       levelIdx = 0;
       symbols = assignHiddenSymbols(0);
       foundCount = 0;
@@ -2379,6 +2688,7 @@
       onboardingElapsed = 0;
       score = 0;
       displayedScore = 0;
+      scoreRoll = { from: 0, to: 0, elapsed: 0.32, dur: 0.32 };
       timeLeft = ROUND_SECONDS;
       maxTimeForBar = ROUND_SECONDS;
       currentSpread = 0;
@@ -2403,19 +2713,42 @@
       rafId = window.requestAnimationFrame(tick);
     }
 
-    // --- Interaktsioon: 3D lehe lohistamine, hover-nurgatõste ja UV sümboliklõps ---
+    function getHitRadius(ev) {
+      const isTouch = (ev && ev.pointerType === 'touch') || (window.innerWidth && window.innerWidth <= 768);
+      return isTouch ? 0.24 : 0.16;
+    }
+
+    // --- Interaktsioon: 3D lehe lohistamine, luup, hover-nurgatõste ja andestav UV sümboliklõps ---
     function onPointerDown(ev) {
       if (destroyed || !started || finished || !useWebGL) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       if (!viewportEl.contains(ev.target)) return;
       const rect = renderer.domElement.getBoundingClientRect();
       const relX = (ev.clientX - rect.left) / Math.max(1, rect.width);
+
+      // Kui sõrm/kursor vajutab otse leidmata eseme peale, väldi juhuslikku lehe keeramist
+      let onSymbol = false;
+      const downHit = raycastBook(ev.clientX, ev.clientY);
+      if (downHit && downHit.object && downHit.uv) {
+        const sym = getSymbolOnPage(downHit.object.userData.pageIdx);
+        if (sym && !sym.found) {
+          const isBack = downHit.object.userData.side === 'back';
+          const hu = isBack ? (1 - downHit.uv.x) : downHit.uv.x;
+          if (Math.hypot(hu - sym.u, downHit.uv.y - sym.v) <= getHitRadius(ev)) {
+            onSymbol = true;
+          }
+        }
+      }
+
       // Määra, kumba lehte kasutaja haarab (parem pool -> järgmine leht, vasak pool -> eelmine leht)
       let leafIdx = -1;
-      if (relX >= 0.5 && currentSpread < LEAF_COUNT) leafIdx = currentSpread;
-      else if (relX < 0.5 && currentSpread > 0) leafIdx = currentSpread - 1;
+      if (!onSymbol) {
+        if (relX >= 0.5 && currentSpread < LEAF_COUNT) leafIdx = currentSpread;
+        else if (relX < 0.5 && currentSpread > 0) leafIdx = currentSpread - 1;
+      }
       dragTurn = {
         leafIdx: leafIdx,
+        onSymbol: onSymbol,
         startX: ev.clientX,
         startY: ev.clientY,
         startAngle: leafIdx >= 0 ? leaves[leafIdx].angle : 0,
@@ -2425,7 +2758,25 @@
     }
 
     function onPointerMove(ev) {
-      if (destroyed || !useWebGL || !renderer) return;
+      if (destroyed) return;
+      // 2D fallback luup
+      if (!useWebGL) {
+        if (loupeActive && started && !finished) {
+          const fbCvs = ev.target && ev.target.closest ? ev.target.closest('.pm-b3d-fb-canvas') : null;
+          if (fbCvs) {
+            const r = fbCvs.getBoundingClientRect();
+            if (r.width && r.height) {
+              const u = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+              const v = Math.max(0, Math.min(1, 1 - (ev.clientY - r.top) / r.height));
+              updateLoupeAt(fbCvs, u, v, ev.clientX, ev.clientY, ev.pointerType === 'touch');
+            }
+          } else {
+            hideLoupe();
+          }
+        }
+        return;
+      }
+      if (!renderer) return;
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width && rect.height) {
         pointerParallax.x = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / rect.width - 0.5) * 2));
@@ -2434,8 +2785,9 @@
 
       if (dragTurn && ev.pointerId === dragTurn.pointerId) {
         const dx = ev.clientX - dragTurn.startX;
-        if (!dragTurn.moved && Math.abs(dx) > 8 && dragTurn.leafIdx >= 0) {
+        if (!dragTurn.moved && !dragTurn.onSymbol && Math.abs(dx) > 10 && dragTurn.leafIdx >= 0) {
           dragTurn.moved = true;
+          hideLoupe();
         }
         if (dragTurn.moved && dragTurn.leafIdx >= 0) {
           const span = Math.max(140, rect.width * 0.45);
@@ -2447,14 +2799,14 @@
         return;
       }
 
-      // Hover-vihje + liikuv küünlavalgus ja metallihelk peidetud eseme lähedal
+      // Hover-vihje + liikuv küünlavalgus + luup + metallihelk peidetud eseme lähedal
       if (!finished) {
         const relX = (ev.clientX - rect.left) / Math.max(1, rect.width);
         const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
         for (let i = 0; i < leaves.length; i += 1) {
           let lift = 0;
-          if (inside && i === currentSpread && relX > 0.68) lift = 1;
-          else if (inside && i === currentSpread - 1 && relX < 0.32) lift = 0.85;
+          if (inside && started && i === currentSpread && relX > 0.68) lift = 1;
+          else if (inside && started && i === currentSpread - 1 && relX < 0.32) lift = 0.85;
           leaves[i].targetHoverLift = lift;
         }
         if (inside) {
@@ -2465,19 +2817,25 @@
             lanternTarget.z = hoverHit.point.z + 0.12;
             if (hoverHit.object && hoverHit.uv) {
               const pIdx = hoverHit.object.userData.pageIdx;
+              const isBack = hoverHit.object.userData.side === 'back';
+              const hu = isBack ? (1 - hoverHit.uv.x) : hoverHit.uv.x;
+              const hv = hoverHit.uv.y;
+              if (loupeActive) {
+                updateLoupeAt(getPageCanvasByIdx(pIdx), hu, hv, ev.clientX, ev.clientY, ev.pointerType === 'touch');
+              } else {
+                hideLoupe();
+              }
               const sym = getSymbolOnPage(pIdx);
-              if (sym && !sym.found) {
-                const isBack = hoverHit.object.userData.side === 'back';
-                const hu = isBack ? (1 - hoverHit.uv.x) : hoverHit.uv.x;
-                const hv = hoverHit.uv.y;
-                if (Math.hypot(hu - sym.u, hv - sym.v) <= 0.18 && glintMesh) {
-                  glintMesh.position.set(hoverHit.point.x, hoverHit.point.y + 0.06, hoverHit.point.z);
-                  glintOpacity = Math.max(glintOpacity, 0.72);
-                }
+              if (sym && !sym.found && Math.hypot(hu - sym.u, hv - sym.v) <= 0.18 && glintMesh) {
+                glintMesh.position.set(hoverHit.point.x, hoverHit.point.y + 0.06, hoverHit.point.z);
+                glintOpacity = Math.max(glintOpacity, 0.72);
               }
             }
+          } else {
+            hideLoupe();
           }
         } else {
+          hideLoupe();
           lanternTarget.x = 0;
           lanternTarget.y = 0.9;
           lanternTarget.z = 0.15;
@@ -2506,26 +2864,25 @@
         return;
       }
 
-      // Lühike klõps: kontrolli esmalt UV-tabamust peidetud kuldsele sümbolile!
+      // Lühike klõps: kontrolli esmalt UV-tabamust peidetud esemele (andestava puuteraadiusega)!
       const hit = raycastBook(ev.clientX, ev.clientY);
       if (hit && hit.object && hit.uv) {
         const pageIdx = hit.object.userData.pageIdx;
         const sym = getSymbolOnPage(pageIdx);
-        // BackSide tekstuur on X-suunas peegeldatud (repeat.x = -1), arvuta täpne tekstuur-U
         const isBack = hit.object.userData.side === 'back';
         const hitU = isBack ? (1 - hit.uv.x) : hit.uv.x;
         const hitV = hit.uv.y;
         if (sym && !sym.found) {
           const dist = Math.hypot(hitU - sym.u, hitV - sym.v);
-          if (dist <= 0.16) {
-            collectSymbol(sym, hit.point);
+          if (dist <= getHitRadius(ev)) {
+            collectSymbol(sym, hit.point, ev.clientX, ev.clientY);
             return;
           }
         }
         // Kui klõpsati lehe välisserva, keera lehte sujuvalt
-        if (!isBack && hitU > 0.72 && currentSpread < LEAF_COUNT) {
+        if (!isBack && hitU > 0.76 && currentSpread < LEAF_COUNT) {
           goToSpread(currentSpread + 1);
-        } else if ((isBack || pageIdx === 0) && hitU < 0.28 && currentSpread > 0) {
+        } else if ((isBack || pageIdx === 0) && hitU < 0.24 && currentSpread > 0) {
           goToSpread(currentSpread - 1);
         } else if (hitV >= 0.22 && hitV <= 0.82 && hitU >= 0.12 && hitU <= 0.88) {
           // Vale klõps peitepildi alal -> Krati vingerpuss (-25 pt + kombo nulli)
@@ -2537,11 +2894,29 @@
     function onRootClick(ev) {
       if (destroyed) return;
       if (ev.target.closest('[data-b3d-start-btn]')) { startGame(); return; }
-      const fbSym = ev.target.closest('[data-fb-sym]');
-      if (fbSym) {
-        const sid = fbSym.getAttribute('data-fb-sym');
-        const foundSym = symbols.find(function (s) { return s.id === sid; });
-        if (foundSym) collectSymbol(foundSym);
+      if (ev.target.closest('[data-b3d-loupe]')) {
+        loupeActive = !loupeActive;
+        if (!loupeActive) hideLoupe();
+        updateHud();
+        return;
+      }
+      // 2D fallback lehe klõpsamine (täielik peitepildi tabamiskontroll)
+      const fbCvs = !useWebGL && ev.target.closest ? ev.target.closest('.pm-b3d-fb-canvas') : null;
+      if (fbCvs && started && !finished) {
+        const r = fbCvs.getBoundingClientRect();
+        if (r.width && r.height) {
+          const hitU = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+          const hitV = Math.max(0, Math.min(1, 1 - (ev.clientY - r.top) / r.height));
+          const pIdx = Number(fbCvs.getAttribute('data-fb-page'));
+          const sym = getSymbolOnPage(pIdx);
+          if (sym && !sym.found && Math.hypot(hitU - sym.u, hitV - sym.v) <= getHitRadius(ev)) {
+            collectSymbol(sym, null, ev.clientX, ev.clientY);
+            return;
+          }
+          if (hitV >= 0.22 && hitV <= 0.82 && hitU >= 0.12 && hitU <= 0.88) {
+            triggerKrattPrank(ev.clientX, ev.clientY);
+          }
+        }
         return;
       }
       if (ev.target.closest('[data-b3d-hint]')) { triggerHint(); return; }
@@ -2572,6 +2947,7 @@
     }
 
     useWebGL = initThreeBook();
+    initOptionalPageImages();
 
     rootEl.addEventListener('click', onRootClick);
     viewportEl.addEventListener('pointerdown', onPointerDown);
