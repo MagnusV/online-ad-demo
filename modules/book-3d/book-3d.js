@@ -42,12 +42,20 @@
   const FIND_TIME_BONUS = 10;
 
   const CHAPTER_BOOKMARKS = Object.freeze([
-    { label: 'I. Mõisa ait', spread: 1 },
-    { label: 'II. Rehetare', spread: 3 },
-    { label: 'III. Risttee', spread: 5 },
-    { label: 'IV. Öine mets', spread: 8 },
-    { label: 'Leidude kogu', spread: 11 }
+    { label: 'I. Mõisa ait', spread: 1, minPage: 0, maxPage: 5 },
+    { label: 'II. Rehetare', spread: 3, minPage: 6, maxPage: 9 },
+    { label: 'III. Risttee', spread: 5, minPage: 10, maxPage: 15 },
+    { label: 'IV. Öine mets', spread: 8, minPage: 16, maxPage: 21 },
+    { label: 'Leidude kogu', spread: 11, minPage: 22, maxPage: 23, isHerbarium: true }
   ]);
+
+  function getChapterForPage(pageIdx) {
+    for (let i = 0; i < CHAPTER_BOOKMARKS.length; i += 1) {
+      const bm = CHAPTER_BOOKMARKS[i];
+      if (!bm.isHerbarium && pageIdx >= bm.minPage && pageIdx <= bm.maxPage) return bm.label;
+    }
+    return 'I. Mõisa ait';
+  }
 
   const SYMBOLS = Object.freeze([
     {
@@ -623,6 +631,19 @@
         }
         ctx.restore();
       }
+      // 1-realine Kivirähu-stiilis vihje järgmise leidmata eseme peatüki kohta
+      const nextUnfound = allSymbols.find(function (s) { return !s.found; });
+      ctx.fillStyle = '#7c3f14';
+      ctx.font = 'italic bold 14px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        nextUnfound
+          ? ('Vihje: järgmine leid ootab peatükis ' + getChapterForPage(nextUnfound.pageIdx) + '…')
+          : 'Kõik 6 Rehepapi eset on auga välja teenitud!',
+        w * 0.5,
+        h - 64,
+        w - 84
+      );
     } else if (info.type === 'story') {
       // Atmosfäärne lugemis- ja vihjeleht (kaardimotiiv + Kivirähu-hõnguline tsitaat)
       ctx.strokeStyle = '#c89232';
@@ -796,17 +817,19 @@
     let rightBlock = null;
     let leftStaticMesh = null;
     let rightStaticMesh = null;
-    let leftStaticCanvas = null;
-    let rightStaticCanvas = null;
-    let leftStaticTex = null;
-    let rightStaticTex = null;
-    let turnLeaf = null; // 1 pöörduv 3D-leht: { geo, basePos, frontMesh, backMesh, frontCanvas, backCanvas, frontTex, backTex, active, dir, fromSpread, toSpread, angle, targetAngle, hoverLift, targetHoverLift }
+    let pageTexPool = []; // 8 taaskasutatavat LRU CanvasTexture-it kõigi 24 lk peale (0 GC mikroläg)
+    let pageTexClock = 0;
+    let turnLeaf = null; // 1 pöörduv 3D-leht koos maandumise follow-through-ga
+    let turnShadowMesh = null;
+    let turnShadowMat = null;
     let frontCoverPivot = null;
     let coverOpening = false;
     let coverOpenElapsed = 0;
     let coverOpenProgress = 0;
     let lanternLight = null;
     let lanternTarget = { x: 0, y: 0.9, z: 0.15 };
+    let warmthTarget = 0;
+    let warmthCurrent = 0;
     let glintMesh = null;
     let glintMat = null;
     let glintOpacity = 0;
@@ -1306,7 +1329,16 @@
       if (bookmarksEl) {
         bookmarksEl.querySelectorAll('[data-b3d-bm]').forEach(function (btn) {
           const sp = Number(btn.getAttribute('data-b3d-bm'));
+          const bm = CHAPTER_BOOKMARKS.find(function (b) { return b.spread === sp; });
           btn.classList.toggle('is-active', sp === currentSpread);
+          if (bm && !bm.isHerbarium) {
+            const inChapter = symbols.filter(function (s) { return s.pageIdx >= bm.minPage && s.pageIdx <= bm.maxPage; });
+            const unfoundInChapter = inChapter.filter(function (s) { return !s.found; }).length;
+            const badge = unfoundInChapter > 0
+              ? '<span class="pm-b3d-bm-dot" title="Selles peatükis on veel leidmata ese"></span>'
+              : '<span class="pm-b3d-bm-ok" title="Peatükk läbi uuritud">✓</span>';
+            btn.innerHTML = Core.escapeHtml(bm.label) + badge;
+          }
         });
       }
       const leftPg = currentSpread * 2 + 1;
@@ -1441,7 +1473,63 @@
       Core.emit(container, 'complete', payload, opts.onComplete);
     }
 
-    // --- Virtualiseeritud leheplokkide paksus ja tekstuuride uuendus ---
+    function getNextUnfoundChapterClue() {
+      const nextSym = symbols.find(function (s) { return !s.found; });
+      return nextSym ? ('Järgmine vihje: ' + getChapterForPage(nextSym.pageIdx)) : 'Kõik 6 eset leitud!';
+    }
+
+    // --- 8-pesaline taaskasutatav LRU CanvasTexture-puhver (0 GC-mikroläg 24 lehel) ---
+    function initPageTexPool() {
+      pageTexPool = [];
+      pageTexClock = 0;
+      for (let i = 0; i < 8; i += 1) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 680;
+        const tex = makePageTexture(c, false);
+        pageTexPool.push({ canvas: c, tex: tex, pageIdx: -1, dirty: true, lastUsed: 0 });
+      }
+    }
+
+    function markPageDirty(pageIdx) {
+      for (let i = 0; i < pageTexPool.length; i += 1) {
+        if (pageIdx === -1 || pageTexPool[i].pageIdx === pageIdx) {
+          pageTexPool[i].dirty = true;
+        }
+      }
+    }
+
+    function acquirePooledPage(pageIdx, pinnedSlot) {
+      pageTexClock += 1;
+      for (let i = 0; i < pageTexPool.length; i += 1) {
+        const slot = pageTexPool[i];
+        if (slot.pageIdx === pageIdx) {
+          if (slot.dirty) {
+            renderPageCanvas(slot.canvas, pageIdx, symbols, loadedPageImages[pageIdx]);
+            slot.tex.needsUpdate = true;
+            slot.dirty = false;
+          }
+          slot.lastUsed = pageTexClock;
+          return slot;
+        }
+      }
+      // Vali kõige vanem mitte-lukustatud puhvripesa
+      let victim = null;
+      for (let i = 0; i < pageTexPool.length; i += 1) {
+        const slot = pageTexPool[i];
+        if (slot === pinnedSlot) continue;
+        if (!victim || slot.lastUsed < victim.lastUsed) victim = slot;
+      }
+      if (!victim) victim = pageTexPool[0];
+      victim.pageIdx = pageIdx;
+      renderPageCanvas(victim.canvas, pageIdx, symbols, loadedPageImages[pageIdx]);
+      victim.tex.needsUpdate = true;
+      victim.dirty = false;
+      victim.lastUsed = pageTexClock;
+      return victim;
+    }
+
+    // --- Virtualiseeritud leheplokkide paksus ja puhvripõhine tekstuuride sidumine ---
     function syncBookBlockThickness(spreadFloat) {
       if (!leftBlock || !rightBlock || !leftStaticMesh || !rightStaticMesh) return;
       const t = Math.max(0, Math.min(1, spreadFloat / (TOTAL_SPREADS - 1)));
@@ -1461,16 +1549,24 @@
     }
 
     function refreshVisibleSpreadTextures(leftPageIdx, rightPageIdx) {
-      if (useWebGL) {
-        if (leftStaticCanvas && leftStaticTex && leftStaticMesh) {
+      if (useWebGL && pageTexPool.length) {
+        const leftSlot = acquirePooledPage(leftPageIdx, null);
+        const rightSlot = acquirePooledPage(rightPageIdx, leftSlot);
+        if (leftStaticMesh) {
           leftStaticMesh.userData.pageIdx = leftPageIdx;
-          renderPageCanvas(leftStaticCanvas, leftPageIdx, symbols, loadedPageImages[leftPageIdx]);
-          leftStaticTex.needsUpdate = true;
+          leftStaticMesh.userData.canvas = leftSlot.canvas;
+          if (leftStaticMesh.material.map !== leftSlot.tex) {
+            leftStaticMesh.material.map = leftSlot.tex;
+            leftStaticMesh.material.needsUpdate = true;
+          }
         }
-        if (rightStaticCanvas && rightStaticTex && rightStaticMesh) {
+        if (rightStaticMesh) {
           rightStaticMesh.userData.pageIdx = rightPageIdx;
-          renderPageCanvas(rightStaticCanvas, rightPageIdx, symbols, loadedPageImages[rightPageIdx]);
-          rightStaticTex.needsUpdate = true;
+          rightStaticMesh.userData.canvas = rightSlot.canvas;
+          if (rightStaticMesh.material.map !== rightSlot.tex) {
+            rightStaticMesh.material.map = rightSlot.tex;
+            rightStaticMesh.material.needsUpdate = true;
+          }
         }
       } else {
         renderFallback2D();
@@ -1484,8 +1580,8 @@
 
     function getActivePageCanvas(pageIdx) {
       if (useWebGL) {
-        if (leftStaticMesh && leftStaticMesh.userData.pageIdx === pageIdx) return leftStaticCanvas;
-        if (rightStaticMesh && rightStaticMesh.userData.pageIdx === pageIdx) return rightStaticCanvas;
+        if (leftStaticMesh && leftStaticMesh.userData.pageIdx === pageIdx) return leftStaticMesh.userData.canvas;
+        if (rightStaticMesh && rightStaticMesh.userData.pageIdx === pageIdx) return rightStaticMesh.userData.canvas;
         return null;
       }
       const lIdx = currentSpread * 2;
@@ -1543,6 +1639,7 @@
           img.onload = function () {
             if (destroyed) return;
             loadedPageImages[pageIdx] = img;
+            markPageDirty(pageIdx);
             redrawCurrentSpread();
           };
           img.onerror = function () {};
@@ -1580,7 +1677,7 @@
       return tex;
     }
 
-    function buildFlatHeroArtifact3D(THREE, sym) {
+    function buildFlatHeroArtifact3D(THREE, sym, nextClueText) {
       const group = new THREE.Group();
       const geos = [], mats = [], texs = [];
       const symId = sym.id;
@@ -1593,12 +1690,12 @@
         ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, w * 0.42, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = inkCol;
         ctx.textAlign = 'center';
-        ctx.font = 'bold 25px Georgia, serif';
-        ctx.fillText('REHEPAPP', w * 0.5, h * 0.46);
-        ctx.font = 'italic 17px Georgia, serif';
-        ctx.fillText(subtitle || 'ehk November', w * 0.5, h * 0.59);
-        ctx.font = 'bold 13px Georgia, serif';
-        ctx.fillText('★ A. KIVIRÄHK ★', w * 0.5, h * 0.72);
+        ctx.font = 'bold 24px Georgia, serif';
+        ctx.fillText('REHEPAPP', w * 0.5, h * 0.41);
+        ctx.font = 'italic 16px Georgia, serif';
+        ctx.fillText(subtitle || 'ehk November', w * 0.5, h * 0.53);
+        ctx.font = 'bold 12px Georgia, serif';
+        ctx.fillText(nextClueText || '★ A. KIVIRÄHK ★', w * 0.5, h * 0.69, w * 0.72);
       };
 
       if (symId === 'coin' || symId === 'brooch') {
@@ -1775,7 +1872,8 @@
       disposeHeroAnim();
       playGoldenChime();
 
-      const built = buildFlatHeroArtifact3D(THREE, sym);
+      const nextClue = getNextUnfoundChapterClue();
+      const built = buildFlatHeroArtifact3D(THREE, sym, nextClue);
       const startPos = worldHitPos
         ? new THREE.Vector3(worldHitPos.x, worldHitPos.y + 0.04, worldHitPos.z)
         : new THREE.Vector3(0, 0.16, 0);
@@ -1802,7 +1900,7 @@
 
       showHeroCard(
         isInspectOnly ? sym.name : ('LEITUD: ' + sym.name),
-        isInspectOnly ? sym.story : sym.desc,
+        isInspectOnly ? (sym.story + ' (' + nextClue + ')') : (sym.desc + ' • ' + nextClue),
         isInspectOnly ? sym.stamp : ('+' + pts + ' pt' + (playMode === 'timed' ? ('  •  +' + FIND_TIME_BONUS + ' s') : ''))
       );
 
@@ -1999,6 +2097,9 @@
       setScoreTarget(score + pts);
       spawnFloatingPopup('+' + pts + ' pt' + (playMode === 'timed' ? (' • +' + FIND_TIME_BONUS + ' s') : ''), 'is-bonus', clientX, clientY, 1200);
       const isFinal = foundCount >= SYMBOLS.length;
+      markPageDirty(sym.pageIdx);
+      markPageDirty(22);
+      markPageDirty(23);
       redrawCurrentSpread();
       updateHud();
       Core.emit(container, 'scorechange', { module: 'book-3d', score: score, delta: pts }, opts.onScoreChange);
@@ -2027,22 +2128,38 @@
       const pageH = turnLeaf.pageH;
       const leftTopY = leftStaticMesh ? leftStaticMesh.position.y : 0.05;
       const rightTopY = rightStaticMesh ? rightStaticMesh.position.y : 0.05;
-      const baseY = rightTopY + (leftTopY - rightTopY) * (ang / Math.PI) + 0.02 + turnSin * 0.095;
+      const settleOffset = turnLeaf.settleTimer > 0
+        ? (Math.sin((turnLeaf.settleTimer / 0.18) * Math.PI) * 0.022)
+        : 0;
+      const baseY = rightTopY + (leftTopY - rightTopY) * (ang / Math.PI) + 0.02 + turnSin * 0.095 + settleOffset;
 
       for (let i = 0; i < pos.count; i += 1) {
         const bx = base[i * 3];
         const bz = base[i * 3 + 2];
         const u = Math.max(0, Math.min(1, bx / pageW));
         const v = bz / pageH;
-        const lag = 0.34 * turnSin * Math.pow(u, 1.35);
+        const lag = 0.36 * turnSin * Math.pow(u, 1.35);
         const localAng = Math.max(0, Math.min(Math.PI, ang - lag));
-        const archY = Math.sin(u * Math.PI) * 0.42 * turnSin;
+        const archY = Math.sin(u * Math.PI) * 0.44 * turnSin;
         const cornerCurl = lift > 0.002 ? (lift * 0.2 * u * u * Math.max(0, 0.55 + v)) : 0;
 
         pos.setXYZ(i, bx * Math.cos(localAng), baseY + bx * Math.sin(localAng) * 0.22 + archY + cornerCurl, bz);
       }
       pos.needsUpdate = true;
       geo.computeVertexNormals();
+
+      // Pehme liikuv vari alumisele lehele (ilma z-fighting-uta)
+      if (turnShadowMesh && turnShadowMat) {
+        const showShadow = turnLeaf.active && turnSin > 0.04;
+        turnShadowMesh.visible = showShadow;
+        if (showShadow) {
+          const shadowX = Math.cos(ang) * pageW * 0.52;
+          const underY = (shadowX >= 0 ? rightTopY : leftTopY) + 0.008;
+          turnShadowMesh.position.set(shadowX, underY, 0);
+          turnShadowMesh.scale.x = 0.45 + turnSin * 0.55;
+          turnShadowMat.opacity = turnSin * 0.32;
+        }
+      }
     }
 
     function beginTurnAnimation(targetSpread, fromDrag) {
@@ -2094,8 +2211,10 @@
       if (!turnLeaf || !turnLeaf.active) return;
       currentSpread = turnLeaf.toSpread;
       turnLeaf.active = false;
+      turnLeaf.settleTimer = 0.18;
       turnLeaf.frontMesh.visible = false;
       turnLeaf.backMesh.visible = false;
+      if (turnShadowMesh) turnShadowMesh.visible = false;
       turnLeaf.hoverLift = 0;
       turnLeaf.targetHoverLift = 0;
       redrawCurrentSpread();
@@ -2154,7 +2273,10 @@
       createdGeos = [];
       createdMats = [];
       createdTexs = [];
+      pageTexPool = [];
       turnLeaf = null;
+      turnShadowMesh = null;
+      turnShadowMat = null;
       frontCoverPivot = null;
       leftBlock = null;
       rightBlock = null;
@@ -2294,38 +2416,55 @@
         rightBlock.receiveShadow = true;
         bookGroup.add(rightBlock);
 
-        // 2 seisvat aktiivse lehepaari tasapinda (virtualiseeritud)
+        // 8-pesaline taaskasutatav LRU CanvasTexture-puhver
+        initPageTexPool();
+
+        // 2 seisvat aktiivse lehepaari tasapinda (seotud LRU puhvriga)
         const staticGeo = new THREE.PlaneGeometry(pageW, pageH);
         staticGeo.rotateX(-Math.PI * 0.5);
         createdGeos.push(staticGeo);
 
-        leftStaticCanvas = document.createElement('canvas');
-        leftStaticCanvas.width = 512; leftStaticCanvas.height = 680;
-        leftStaticTex = makePageTexture(leftStaticCanvas, false);
         const leftStaticMat = new THREE.MeshStandardMaterial({
-          map: leftStaticTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
+          map: pageTexPool[0].tex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
           polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
         });
         createdMats.push(leftStaticMat);
         leftStaticMesh = new THREE.Mesh(staticGeo, leftStaticMat);
         leftStaticMesh.position.set(-pageW * 0.5, 0.02, 0);
         leftStaticMesh.receiveShadow = true;
-        leftStaticMesh.userData = { side: 'left', pageIdx: 0 };
+        leftStaticMesh.userData = { side: 'left', pageIdx: 0, canvas: pageTexPool[0].canvas };
         bookGroup.add(leftStaticMesh);
 
-        rightStaticCanvas = document.createElement('canvas');
-        rightStaticCanvas.width = 512; rightStaticCanvas.height = 680;
-        rightStaticTex = makePageTexture(rightStaticCanvas, false);
         const rightStaticMat = new THREE.MeshStandardMaterial({
-          map: rightStaticTex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
+          map: pageTexPool[1].tex, roughness: 0.92, metalness: 0.0, emissive: 0x000000,
           polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
         });
         createdMats.push(rightStaticMat);
         rightStaticMesh = new THREE.Mesh(staticGeo, rightStaticMat);
         rightStaticMesh.position.set(pageW * 0.5, 0.02, 0);
         rightStaticMesh.receiveShadow = true;
-        rightStaticMesh.userData = { side: 'right', pageIdx: 1 };
+        rightStaticMesh.userData = { side: 'right', pageIdx: 1, canvas: pageTexPool[1].canvas };
         bookGroup.add(rightStaticMesh);
+
+        // Pehme liikuv vari alumisele lehele pööramise ajal
+        const shCanvas = document.createElement('canvas');
+        shCanvas.width = 128; shCanvas.height = 16;
+        const shCtx = shCanvas.getContext('2d');
+        const shGrad = shCtx.createLinearGradient(0, 0, 128, 0);
+        shGrad.addColorStop(0, 'rgba(20, 10, 4, 0)');
+        shGrad.addColorStop(0.5, 'rgba(20, 10, 4, 0.85)');
+        shGrad.addColorStop(1, 'rgba(20, 10, 4, 0)');
+        shCtx.fillStyle = shGrad;
+        shCtx.fillRect(0, 0, 128, 16);
+        const shTex = makePageTexture(shCanvas, false);
+        const shGeo = new THREE.PlaneGeometry(pageW * 0.86, pageH * 0.98);
+        shGeo.rotateX(-Math.PI * 0.5);
+        turnShadowMat = new THREE.MeshBasicMaterial({ map: shTex, transparent: true, opacity: 0, depthWrite: false });
+        createdGeos.push(shGeo);
+        createdMats.push(turnShadowMat);
+        turnShadowMesh = new THREE.Mesh(shGeo, turnShadowMat);
+        turnShadowMesh.visible = false;
+        bookGroup.add(turnShadowMesh);
 
         // 1 virtualiseeritud painduv 3D-leht (kasutatakse kõigi 24 lk keeramiseks!)
         const leafGeo = new THREE.PlaneGeometry(pageW, pageH, 20, 4);
@@ -2356,7 +2495,7 @@
           frontMesh: frontMesh, backMesh: backMesh,
           frontCanvas: frontCanvas, backCanvas: backCanvas,
           frontTex: frontTex, backTex: backTex,
-          active: false, dir: 1, fromSpread: 0, toSpread: 0,
+          active: false, dir: 1, fromSpread: 0, toSpread: 0, settleTimer: 0,
           angle: 0, targetAngle: 0, hoverLift: 0, targetHoverLift: 0
         };
 
@@ -2534,14 +2673,23 @@
           camera.lookAt(camCurrentLook.x, camCurrentLook.y, camCurrentLook.z);
         }
 
-        // Küünla-/laternavalgus ja peen metallihelk
+        if (turnLeaf && !turnLeaf.active && turnLeaf.settleTimer > 0) {
+          turnLeaf.settleTimer = Math.max(0, turnLeaf.settleTimer - dt);
+        }
+
+        // Küünla-/laternavalgus, "Soe / Külm" läheduskuma ja peen metallihelk
         glintClock += dt;
+        warmthCurrent += (warmthTarget - warmthCurrent) * Math.min(1, dt * 6.5);
         if (lanternLight) {
           const lDamp = Math.min(1, dt * 8.0);
           lanternLight.position.x += (lanternTarget.x - lanternLight.position.x) * lDamp;
           lanternLight.position.y += (lanternTarget.y - lanternLight.position.y) * lDamp;
           lanternLight.position.z += (lanternTarget.z - lanternLight.position.z) * lDamp;
-          lanternLight.intensity = 0.66 + Math.sin(glintClock * 7.0) * 0.04;
+          lanternLight.intensity = 0.66 + warmthCurrent * 0.26 + Math.sin(glintClock * 7.0) * 0.04;
+          lanternLight.color.setRGB(1.0, 0.81 - warmthCurrent * 0.08, 0.47 - warmthCurrent * 0.22);
+        }
+        if (loupeCanvas && !loupeCanvas.hidden) {
+          loupeCanvas.classList.toggle('is-warm', warmthCurrent > 0.32);
         }
         if (glintMesh && glintMat) {
           if (glintOpacity > 0.01) {
@@ -2590,6 +2738,7 @@
       symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
       foundCount = SYMBOLS.length;
       if (score < 1500) setScoreTarget(1500);
+      markPageDirty(-1);
       redrawCurrentSpread();
       finishGame('force-win');
     }
@@ -2626,6 +2775,8 @@
       maxTimeForBar = TIMED_SECONDS;
       currentSpread = 0;
       glintOpacity = 0;
+      warmthTarget = 0;
+      warmthCurrent = 0;
       onboardingDone = false;
       onboardingElapsed = 0;
       if (startEl) startEl.hidden = false;
@@ -2635,6 +2786,7 @@
       if (onboardEl) onboardEl.classList.add('is-hidden');
       if (scoreEl) scoreEl.textContent = '0';
 
+      markPageDirty(-1);
       redrawCurrentSpread();
       updateHud();
       Core.emit(container, 'scorechange', { module: 'book-3d', score: 0, delta: 0 }, opts.onScoreChange);
@@ -2777,17 +2929,30 @@
               if (loupeActive) updateLoupeAt(getActivePageCanvas(pIdx), hit.uv.x, hit.uv.y, ev.clientX, ev.clientY, ev.pointerType === 'touch');
               else hideLoupe();
               const sym = getSymbolOnPage(pIdx);
-              if (sym && !sym.found && Math.hypot(hit.uv.x - sym.u, hit.uv.y - sym.v) <= 0.18 && glintMesh) {
-                glintMesh.position.set(hit.point.x, hit.point.y + 0.06, hit.point.z);
-                glintOpacity = Math.max(glintOpacity, 0.72);
+              if (sym && !sym.found) {
+                const dist = Math.hypot(hit.uv.x - sym.u, hit.uv.y - sym.v);
+                warmthTarget = Math.max(0, Math.min(1, 1 - dist / 0.36));
+                if (dist <= 0.18 && glintMesh) {
+                  glintMesh.position.set(hit.point.x, hit.point.y + 0.06, hit.point.z);
+                  glintOpacity = Math.max(glintOpacity, 0.72);
+                }
+              } else {
+                warmthTarget = 0;
               }
             }
-          } else hideLoupe();
+          } else {
+            hideLoupe();
+            warmthTarget = 0;
+          }
         } else {
           hideLoupe();
+          warmthTarget = 0;
           lanternTarget.x = 0; lanternTarget.y = 0.9; lanternTarget.z = 0.15;
         }
-      } else hideLoupe();
+      } else {
+        hideLoupe();
+        warmthTarget = 0;
+      }
     }
 
     function onPointerUp(ev) {
@@ -2832,7 +2997,10 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (ev.key === 'ArrowLeft') { ev.preventDefault(); goToSpread(currentSpread - 1); }
       else if (ev.key === 'ArrowRight') { ev.preventDefault(); goToSpread(currentSpread + 1); }
-      else if (ev.key === 'Escape' && zoomState.target !== 'none') { setFocusZoom('none'); }
+      else if (ev.key === 'Escape') {
+        if (zoomState.target !== 'none') setFocusZoom('none');
+        if (loupeActive) { loupeActive = false; hideLoupe(); updateHud(); }
+      }
     }
 
     function onRootClick(ev) {
