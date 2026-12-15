@@ -59,11 +59,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "malumang",
   "n": "Mälumäng",
-  "t": "Leia kaks ühesugust kohukest. Kaardi tagaküljel on sinu märk.",
+  "t": "Pakendid vahetavad kohti, kohuke otsib oma maitset ja üks paar on kullast.",
   "w": 0,
   "time": "1–2 minutit",
   "fit": "kohukesed, maiustused, uued maitsed",
-  "sees": "tootepildid, paaride arv, kaardi tagakülg",
+  "sees": "tootepildid, maitsed, paaride arv, pakendi värvid",
   "b": 1
  },
  {
@@ -345,6 +345,16 @@ window.ITEMS = [
    300,
    600
   ],
+  "o": [
+   [
+    "ule",
+    "Ülekandel"
+   ],
+   [
+    "leht",
+    "Eraldi"
+   ]
+  ],
   "t": "Pööra maja, vali tubade arv ja näe kohe hinda.",
   "fit": "uusarendused, kinnisvarabürood",
   "sees": "maja, korterid, hinnad, tekst",
@@ -359,6 +369,16 @@ window.ITEMS = [
    970,
    250
   ],
+  "o": [
+   [
+    "ule",
+    "Ülekandel"
+   ],
+   [
+    "leht",
+    "Eraldi"
+   ]
+  ],
   "t": "Pööra maja, vali tubade arv ja näe kohe hinda.",
   "fit": "uusarendused, kinnisvarabürood",
   "sees": "maja, korterid, hinnad, tekst",
@@ -372,6 +392,16 @@ window.ITEMS = [
   "z": [
    300,
    250
+  ],
+  "o": [
+   [
+    "ule",
+    "Ülekandel"
+   ],
+   [
+    "leht",
+    "Eraldi"
+   ]
   ],
   "t": "Pööra maja, vali tubade arv ja näe kohe hinda.",
   "fit": "uusarendused, kinnisvarabürood",

@@ -1,1611 +1,297 @@
-/* =========================================================
-   KOHUKESTE MEMO-MÄNG ("Leia kohukesepaarid")
-   AdModules.MemoryGame + window.mountBrandMemoryGame
-   ========================================================= */
+/**
+ * AdModules.MemoryGame: "Leia paarid". Kinnine kaart on kohukese pakend, avatud kaart näitab maitse sisu.
+ *   mount(el, { title, codePrefix, flavors, colors: { base, dark, accent }, onScoreChange, onComplete, onContinue, onFlavorPick })
+ * Tasemed: 1) samad maitsed, 2) pakendid vahetavad kohti, 3) kohuke ja tema maitse on paar.
+ * Kuldne paar: üks mängu kohta. Esimese katsega leitud kuld annab topeltpunktid ja parema koodi, eksimusega kaob kuld.
+ * Pildid: assets/mangud/kohukesed.webp ja maitsed.webp (4 × 2 ruutu, järjekord FLAVORS), pakk-vari.webp ja pakk-laige.webp.
+ */
 (function (window) {
   'use strict';
-
   const AdModules = (window.AdModules = window.AdModules || {});
-  const Core = AdModules.Core || {
-    resolveContainer: function (t) {
-      if (!t) return null;
-      return typeof t === 'string' ? document.querySelector(t) : (t instanceof Element ? t : null);
-    },
-    emit: function (el, name, detail, cb) {
-      if (typeof cb === 'function') {
-        try { cb(detail); } catch (_) {}
-      }
-      if (el && el.dispatchEvent) {
-        el.dispatchEvent(new CustomEvent('ad-mod:' + name, { detail: detail, bubbles: true }));
-      }
-    }
+  const Core = AdModules.Core;
+  const DIR = 'assets/mangud/', RATIO = 0.78;
+  const FLAVORS = Object.freeze([
+    { id: 'vanilli', taste: 'Vanill', name: 'vanill', label: 'Vanilli', bg: '#ffe9a8', ink: '#6b4300' }, { id: 'mango', taste: 'Mango', name: 'mango', label: 'Mango', bg: '#ffd08a', ink: '#7a3300' },
+    { id: 'maasikas', taste: 'Maasikad', name: 'maasikas', label: 'Maasika', bg: '#ffc2cb', ink: '#8a0d26' }, { id: 'mustikas', taste: 'Mustikad', name: 'mustikas', label: 'Mustika', bg: '#d3c8f5', ink: '#37217a' },
+    { id: 'kakao', taste: 'Kakao', name: 'kakao', label: 'Kakao', bg: '#e3c4a8', ink: '#4a210d' }, { id: 'karamell', taste: 'Karamell', name: 'karamell', label: 'Karamelli', bg: '#f9cf95', ink: '#70380a' },
+    { id: 'pistaatsia', taste: 'Pistaatsia', name: 'pistaatsia', label: 'Pistaatsia', bg: '#d5e2a3', ink: '#3d4f12' }, { id: 'kookos', taste: 'Kookos', name: 'kookos', label: 'Kookose', bg: '#cdeaf0', ink: '#0f4d5c' }
+  ]);
+  const LEVELS = [
+    { pairs: 3, peek: 1800, intro: 'Jäta meelde. Puuduta, kui valmis', hint: 'Leia kaks sama maitset' },
+    { pairs: 4, peek: 2300, intro: 'Nüüd vahetavad pakendid kohti', hint: 'Leia kaks sama maitset', swap: true },
+    { pairs: 6, peek: 3200, intro: 'Paar on kohuke ja tema maitse', hint: 'Leia kohuke ja tema maitse', taste: true }
+  ];
+  const LB_KEY = 'ad_kohuke_lb_v3';
+  const DEFAULT_LB = [['Sandra L.', 2260, 41], ['Oskar T.', 2040, 48], ['Grete M.', 1790, 57], ['Joonas P.', 1560, 63], ['Liina V.', 1320, 74]].map(function (r) { return { name: r[0], score: r[1], timeSec: r[2] }; });
+  const ICON = {
+    again: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    sound: function (on) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>'; }
   };
+  const clock = function (s) { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const shuffle = function (a) { a = a.slice(); for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const pic = function (i, taste) { return '<i class="km-pic' + (taste ? ' km-pic--taste' : '') + '" style="background-position:' + ((i % 4) / 3 * 100).toFixed(2) + '% ' + (Math.floor(i / 4) * 100) + '%"></i>'; };
+  const cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  const calm = function () { return Boolean(Core.prefersReducedMotion && Core.prefersReducedMotion()); };
 
-  const ASSET_BASE = 'assets/paarimang/';
-  const ASSET_PATHS = Object.freeze({
-    base: ASSET_BASE,
-    bg: ASSET_BASE + 'kohuke_bg.jpg',
-    cardCover: ASSET_BASE + 'kaart_front.png'
-  });
+  /* ---------- Pakend ---------- */
+  /* Oma tegelane: eesti punane lehm surfab piimalainel, lauaks kohuke. Rätt on kliendi lisavärvis, muu on alati sama. */
+  function cow(c) {
+    const R = '#b9572c', D = '#7a3218', W = '#fff4e0', P = '#f9bda9';
+    const limb = function (d, w) { return '<path d="' + d + '" fill="none" stroke="var-d" stroke-width="' + (w + 18) + '"/><path d="' + d + '" fill="none" stroke="' + R + '" stroke-width="' + w + '"/>'; };
+    const hoof = function (x, y, r) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M-30-16h60l6 34c0 12-72 12-72 0z" fill="' + D + '"/><path d="M0-14V22" fill="none" stroke-width="6"/></g>'; };
+    const ear = '<path d="M-118-92C-178-150-262-146-290-104c8 52 92 82 164 46z" fill="' + R + '"/><path d="M-146-88c-38-30-88-30-112-10 14 26 68 40 110 24z" fill="' + P + '" stroke="none"/>', horn = '<path d="M-84-156c-34-22-46-62-24-96 14 30 40 42 66 62z" fill="#fff0cf"/>';
+    const flip = function (x) { return x + '<g transform="scale(-1 1)">' + x + '</g>'; };
+    const head = '<g transform="translate(300 262) rotate(-9) scale(.74)" stroke-width="12">' + flip(ear) + flip(horn) +
+      '<path d="M0-182c84 0 132 44 134 112 2 60-22 92-24 138 0 60-50 90-110 90s-110-30-110-90c-2-46-26-78-24-138 2-68 50-112 134-112z" fill="' + R + '"/><path d="M0-170c26 40 20 92 34 136 12 36 40 44 46 76H-80c6-32 34-40 46-76C-20-78-26-130 0-170z" fill="' + W + '" stroke="none"/>' +
+      '<path d="M-56-170c-6-40 20-44 18-78 18 8 30 24 32 42 10-18 30-30 52-30-4 18 2 30 12 42 8 12 4 22-4 28-32 20-78 20-110-4z" fill="' + D + '"/>' +
+      '<ellipse cx="-58" cy="-58" rx="42" ry="50" fill="#fff"/><ellipse cx="56" cy="-52" rx="34" ry="40" fill="#fff"/><circle cx="-44" cy="-46" r="17" fill="var-d" stroke="none"/><circle cx="64" cy="-44" r="15" fill="var-d" stroke="none"/><path d="M-104-118c18-16 50-20 72-8M34-114c16-10 40-8 54 6" fill="none" stroke-width="14"/>' +
+      '<path d="M-34 124c10 66 98 74 132 8z" fill="#8e1f2f"/><path d="M6 160c22-22 66-20 78 0-18 20-58 22-78 0z" fill="#ee5a6b" stroke="none"/>' +
+      '<path d="M0 14c92 0 144 30 144 74 0 46-60 62-144 62s-144-16-144-62c0-44 52-74 144-74z" fill="' + P + '"/><ellipse cx="-56" cy="66" rx="18" ry="13" fill="#a8503c" stroke="none" transform="rotate(-14 -56 66)"/><ellipse cx="56" cy="66" rx="18" ry="13" fill="#a8503c" stroke="none" transform="rotate(14 56 66)"/><path d="M-96 106c50 24 142 24 192 0" fill="none"/></g>';
+    const scarf = '<path d="M392 392c44-30 70-4 112-34 10 24 2 44-14 54 22 2 34 14 38 32-54 20-92-14-136-10z" fill="' + c.accent + '"/><path d="M196 372c66 34 146 36 214 4l8 44c-74 34-162 30-230-6z" fill="' + c.accent + '"/><g fill="#fff" stroke="none"><circle cx="232" cy="410" r="8"/><circle cx="284" cy="424" r="8"/><circle cx="338" cy="424" r="8"/><circle cx="388" cy="412" r="8"/><circle cx="456" cy="392" r="8"/><circle cx="488" cy="428" r="7"/></g>';
+    const board = '<g transform="rotate(-7 312 640)"><path d="M92 612c60-18 380-20 430-2 34 12 34 62 0 74-50 16-370 16-430 0-38-12-38-60 0-72z" fill="#4b2210"/><path d="M150 608l-18 74M214 602l-20 88M280 600l-20 92M346 600l-20 92M412 600l-20 90" fill="none" stroke="#fbe7b4" stroke-width="11"/><path d="M500 604c44 6 48 78 2 86-36-6-38-80-2-86z" fill="#fff0c8"/><ellipse cx="500" cy="647" rx="13" ry="22" fill="#ff9413" stroke="none"/></g>';
+    const body = '<path d="M408 520c64 10 94-26 86-70-6-30-38-26-34-2" fill="none" stroke-width="12"/><path d="M452 446c-18-12-22-34-8-50 22 4 34 26 26 48z" fill="' + D + '"/>' +
+      limb('M248 560C226 586 214 604 206 622', 44) + limb('M366 560c26 18 40 34 48 52', 44) + hoof(202, 628, -4) + hoof(420, 608, -10) +
+      '<path d="M306 366c82 0 118 54 124 120 6 70-42 112-122 112s-130-38-126-110c4-68 42-122 124-122z" fill="' + R + '"/><path d="M308 440c48 0 74 30 74 72s-30 66-74 66-76-24-76-66 28-72 76-72z" fill="' + W + '" stroke="none"/><path d="M270 566c0-24 80-26 80 0 0 16-8 20-10 32-6 8-16 4-16-8h-26c0 12-12 16-18 6-2-10-10-14-10-30z" fill="' + P + '" stroke-width="8"/>' +
+      limb('M208 440C150 448 108 424 84 380', 38) + limb('M402 446c40 34 84 36 122 12', 38) + hoof(78, 362, 152) + hoof(540, 448, 62);
+    const art = '<g stroke="var-d" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">' + board + body + scarf + head + '</g>';
+    // sama joonis valgena ja paksemalt all: kleepsuserv, et lehm ei sulaks ühegi brändi värviga kokku
+    return '<g stroke-linejoin="round" stroke-linecap="round" stroke="#fff" stroke-width="30">' + art.replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#fff"').replace(/stroke-width="([^"]*)"/g, function (_, w) { return 'stroke-width="' + (Number(w) + 22) + '"'; }) + '</g>' + art;
+  }
+  function wrapperArt(c) {
+    const drop = function (x, y, k, r) { return '<path transform="translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + k + ')" d="M0-34C20-8 30 6 30 22a30 30 0 0 1-60 0C-30 6-20-8 0-34z" fill="#fff" stroke="var-d" stroke-width="' + (7 / k) + '"/>'; };
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="624" height="800" viewBox="0 0 624 800"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' + c.light + '"/><stop offset=".45" stop-color="' + c.base + '"/><stop offset="1" stop-color="' + c.dark + '"/></linearGradient><radialGradient id="s"><stop stop-color="#fff" stop-opacity=".62"/><stop offset=".7" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+      '<path fill="url(#b)" d="M0 0h624v800H0z"/><circle cx="312" cy="380" r="340" fill="url(#s)"/>' +
+      '<path d="M0 560c50 10 90 56 150 64 90 12 190-10 290-26 70-12 130-40 184-96v298H0z" fill="#e6effa" stroke="var-d" stroke-width="9" stroke-linejoin="round"/>' + cow(c) + drop(60, 520, .8, -24) + drop(574, 560, .62, 24) + drop(112, 572, .5, -10) +
+      '<path d="M0 700c44-26 84-28 126-4 44 24 70 24 108 4 46-24 98-26 144 0 36 20 66 20 106-2 48-26 94-24 140 8v94H0z" fill="#fff" stroke="var-d" stroke-width="9"/></svg>').replace(/var-d/g, c.dark);
+  }
+  function load(src) { return new Promise(function (ok, no) { const i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
+  function makeWrapper(c) {   // trükk × kile varjud + läige = üks valmis pilt kõigile kaartidele
+    return Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wrapperArt(c))), load(DIR + 'pakk-vari.webp'), load(DIR + 'pakk-laige.webp')]).then(function (im) {
+      const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = 624; k.height = 800;
+      x.drawImage(im[0], 0, 0);
+      x.globalCompositeOperation = 'multiply'; x.drawImage(im[1], 0, 0);
+      x.globalCompositeOperation = 'screen'; x.globalAlpha = 0.95; x.drawImage(im[2], 0, 0); x.globalAlpha = 1;
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(im[1], 0, 0);
+      return new Promise(function (ok) { k.toBlob(function (b) { ok(URL.createObjectURL(b)); }, 'image/png'); });
+    });
+  }
 
-  const BACK_COW_SVG =
-    '<svg class="pm-memo-card__cow-svg" viewBox="0 0 44 44" fill="none" aria-hidden="true">' +
-      '<ellipse cx="9.5" cy="14" rx="5.2" ry="3.1" transform="rotate(-24 9.5 14)" fill="#fffdf9" stroke="#5c3a21" stroke-width="1.3"/>' +
-      '<ellipse cx="34.5" cy="14" rx="5.2" ry="3.1" transform="rotate(24 34.5 14)" fill="#fffdf9" stroke="#5c3a21" stroke-width="1.3"/>' +
-      '<path d="M14.5 9.2C13.8 6.2 15.8 5.2 17.5 8" stroke="#e59a24" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<path d="M29.5 9.2C30.2 6.2 28.2 5.2 26.5 8" stroke="#e59a24" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<rect x="11.5" y="9" width="21" height="20.5" rx="9.5" fill="#fffdf9" stroke="#5c3a21" stroke-width="1.4"/>' +
-      '<path d="M22.5 9.5C26.8 9.8 31 12.2 31.8 16.5C28 17.2 24.8 15.2 22.5 9.5Z" fill="#5c3a21"/>' +
-      '<circle cx="17.6" cy="17.8" r="1.8" fill="#162447"/>' +
-      '<circle cx="26.4" cy="17.8" r="1.8" fill="#162447"/>' +
-      '<ellipse cx="22" cy="27" rx="10.8" ry="6.8" fill="#fbcfe8" stroke="#5c3a21" stroke-width="1.3"/>' +
-      '<ellipse cx="18.2" cy="26.2" rx="1.6" ry="1.1" fill="#5c3a21"/>' +
-      '<ellipse cx="25.8" cy="26.2" rx="1.6" ry="1.1" fill="#5c3a21"/>' +
-      '<path d="M18.8 29.8C20.6 31.2 23.4 31.2 25.2 29.8" stroke="#5c3a21" stroke-width="1.3" stroke-linecap="round"/>' +
-    '</svg>';
+  function loadBoard() {
+    try { const raw = JSON.parse(window.localStorage.getItem(LB_KEY)); if (Array.isArray(raw) && raw.length) return Core.sanitizeLeaderboardRows ? Core.sanitizeLeaderboardRows(raw, DEFAULT_LB, 8) : raw; } catch (_) {}
+    return DEFAULT_LB.slice();
+  }
 
-  const MEDAL_SVG =
-    '<svg class="pm-pair-medal" viewBox="0 0 80 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      /* Vasak ja parem pruun lint */
-      '<path d="M25 56L14 90L28 82L37 93L42 62Z" fill="#9c5a2b" stroke="#232738" stroke-width="2.6" stroke-linejoin="round"/>' +
-      '<path d="M55 56L66 90L52 82L43 93L38 62Z" fill="#874b21" stroke="#232738" stroke-width="2.6" stroke-linejoin="round"/>' +
-      /* Hammastatud kuldne/pronksjas medaliring */
-      '<circle cx="40" cy="38" r="28" fill="#d98a3c" stroke="#232738" stroke-width="2.6"/>' +
-      '<circle cx="40" cy="38" r="22" fill="#f3b664" stroke="#232738" stroke-width="2"/>' +
-    '</svg>';
+  function mount(target, options) {
+    const el = Core.resolveContainer(target);
+    if (!el) return null;
+    const opts = options || {}, flavors = opts.flavors || FLAVORS, colors = opts.colors || { base: '#1f5fc4', light: '#4f8be6', dark: '#12306b', accent: '#ff9d2e' };
+    let level = 0, cards = [], open = [], matched = 0, score = 0, shown = 0, moves = 0, errors = 0, levelErrors = 0, streak = 0, best = 0, sec = 0, startedAt = 0, peeks = 1;
+    let phase = 'ready';   // ready | peek | play | between | end
+    let picked = -1, playerName = '', saved = false, session = 0, dead = false, clockId = 0, rollId = 0, closeId = 0, wrapUrl = '', bag = [], peekEnd = null, peekAt = 0, goldLevel = 1, gold = 'peidus';   // gold: peidus | leitud | kadunud
+    const timers = new Set();
+    const q = function (s) { return el.querySelector(s); };
+    const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
+    function later(fn, ms) { const s = session, id = setTimeout(function () { timers.delete(id); if (!dead && s === session) fn(); }, ms); timers.add(id); return id; }
+    function stopAll() { session += 1; timers.forEach(clearTimeout); timers.clear(); clearInterval(clockId); cancelAnimationFrame(rollId); clockId = 0; }
 
-  /**
-   * Loob paaride valikuriba (3 paari / 4 paari / 8 paari) koos liikuva medaljoniga.
-   */
-  function createPairSelector(options) {
-    const opts = options || {};
-    const values = Array.isArray(opts.values) && opts.values.length ? opts.values : [3, 4, 5];
-    let currentPairs = values.indexOf(opts.initialPairs) !== -1 ? opts.initialPairs : 3;
+    function result() {
+      return { module: 'memory-game', pairCount: cards.length / 2, matchedPairs: matched, moves: moves, elapsedSec: sec, score: score, completed: phase === 'end', favorite: picked >= 0 ? flavors[picked].id : null,
+        rewardCode: (opts.codePrefix || 'KOHUKE') + (gold === 'leitud' ? '30' : score >= 1600 ? '25' : score >= 1200 ? '15' : '10') };
+    }
+    function addScore(d) {
+      const from = score; score = Math.max(0, score + d); const real = score - from;
+      if (real) {
+        const wrap = q('[data-km-wrap]');
+        if (wrap) { const f = document.createElement('span'); f.className = 'pm-score-float ' + (real > 0 ? 'pm-score-float--plus' : 'pm-score-float--minus'); f.textContent = (real > 0 ? '+' : '−') + Math.abs(real); wrap.appendChild(f); f.addEventListener('animationend', function () { f.remove(); }); }
+        Core.emit(el, 'scorechange', { module: 'memory-game', score: score, delta: real, matchedPairs: matched, moves: moves }, opts.onScoreChange);
+      }
+      cancelAnimationFrame(rollId); const t0 = performance.now(), a = shown;
+      (function roll(now) { const t = Math.min(1, Math.max(0, (now - t0) / 300)); shown = Math.round(a + (score - a) * (1 - Math.pow(1 - t, 3))); const s = q('[data-km-score]'); if (s) s.textContent = shown + ' pt'; if (t < 1 && !dead) rollId = requestAnimationFrame(roll); })(t0);
+    }
+    function hint(text, kind) { const h = q('[data-km-hint]'); if (h) { h.textContent = text; h.className = 'km-hint' + (kind ? ' is-' + kind : ''); } }
+    function startClock() {
+      if (clockId) return; startedAt = performance.now() - sec * 1000;
+      clockId = setInterval(function () { const s = Math.floor((performance.now() - startedAt) / 1000); if (s !== sec) { sec = s; const t = q('[data-km-time]'); if (t) t.textContent = clock(sec); } }, 250);
+    }
 
-    const root = document.createElement('div');
-    root.className = 'pm-pair-selector';
-    root.setAttribute('data-active-pairs', String(currentPairs));
-
-    const buttonsHtml = values.map(function (count) {
-      const activeClass = count === currentPairs ? ' is-active' : '';
-      return (
-        '<button type="button" class="pm-pair-btn' + activeClass + '" data-pair-count="' + count + '" aria-pressed="' + (count === currentPairs) + '">' +
-          count + ' paari' +
-        '</button>'
-      );
-    }).join('');
-
-    root.innerHTML =
-      MEDAL_SVG +
-      '<div class="pm-pair-selector__track" role="group" aria-label="Paaride arv">' +
-        buttonsHtml +
-      '</div>';
-
-    function syncActive() {
-      root.setAttribute('data-active-pairs', String(currentPairs));
-      root.querySelectorAll('[data-pair-count]').forEach(function (btn) {
-        const isActive = Number(btn.getAttribute('data-pair-count')) === currentPairs;
-        btn.classList.toggle('is-active', isActive);
-        btn.setAttribute('aria-pressed', String(isActive));
+    function deal() {
+      const n = LEVELS[level].pairs, take = [];
+      while (take.length < n) { if (!bag.length) bag = shuffle(flavors.map(function (_, i) { return i; })); const i = bag.pop(); if (take.indexOf(i) < 0) take.push(i); }
+      const g = level === goldLevel ? take[Math.floor(Math.random() * n)] : -1, L = LEVELS[level];
+      cards = shuffle(take.map(function (f) { return { f: f }; }).concat(take.map(function (f) { return { f: f, taste: Boolean(L.taste) }; }))).map(function (c) { return { f: c.f, taste: Boolean(c.taste), gold: c.f === g, open: false, done: false, seen: false }; });
+      open = []; matched = 0; levelErrors = 0; peeks = 1;
+      const board = q('[data-km-board]');
+      board.innerHTML = cards.map(function (c, i) {
+        const f = flavors[c.f];
+        return '<button type="button" class="km-card" data-km-card="' + i + '" aria-label="Kaart ' + (i + 1) + '" style="--d:' + i * 32 + 'ms"><span class="km-card__in"><span class="km-card__back"></span><span class="km-card__front' + (c.gold ? ' is-gold' : '') + '" style="--fb:' + f.bg + ';--fi:' + f.ink + '">' + pic(c.f, c.taste) + '<b>' + Core.escapeHtml(c.taste ? f.taste : f.label) + '</b></span></span></button>';
+      }).join('');
+      board.classList.remove('is-dealt', 'is-leaving'); void board.offsetWidth; board.classList.add('is-dealt');
+      el.querySelectorAll('[data-km-dot]').forEach(function (d, i) { d.className = i < level ? 'is-done' : i === level ? 'is-on' : ''; });
+      layout(); sync();
+    }
+    function layout() {   // suurim kaart, mis antud ruumi mahub
+      const b = q('[data-km-board]'); if (!b || !b.clientWidth) return;
+      const W = b.clientWidth, H = b.clientHeight, n = cards.length, g = W < 620 ? 9 : 16; let bestW = 0, cols = 2;
+      for (let c = 2; c <= 6; c += 1) { const r = Math.ceil(n / c), w = Math.min((W - g * (c - 1)) / c, ((H - g * (r - 1)) / r) * RATIO); if (w > bestW + 0.5) { bestW = w; cols = c; } }
+      bestW = Math.floor(Math.min(bestW, 250)); b.style.setProperty('--w', bestW + 'px'); b.style.setProperty('--g', g + 'px'); b.style.setProperty('--row', Math.ceil(bestW * cols + g * (cols - 1) + 1) + 'px');
+    }
+    function sync() {
+      cards.forEach(function (c, i) {
+        const b = q('[data-km-card="' + i + '"]'); if (!b) return;
+        b.classList.toggle('is-open', c.open || c.done || phase === 'peek'); b.classList.toggle('is-done', c.done); b.classList.toggle('is-wrong', Boolean(c.wrong));
+        b.querySelector('.km-card__front').classList.toggle('is-gold', c.gold);
+        b.setAttribute('aria-label', 'Kaart ' + (i + 1) + (c.open || c.done ? ': ' + (c.taste ? flavors[c.f].taste : flavors[c.f].name + ' kohuke') : ''));
       });
+      q('[data-km-board]').classList.toggle('is-peek', phase === 'peek');
+      const st = q('[data-km-start]'), pk = q('[data-km-peek]'); if (st) st.hidden = phase !== 'ready'; if (pk) { pk.hidden = phase === 'ready'; pk.disabled = phase !== 'play' || !peeks; }
     }
 
-    root.querySelectorAll('[data-pair-count]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const next = Number(btn.getAttribute('data-pair-count'));
-        if (next === currentPairs) return;
-        currentPairs = next;
-        syncActive();
-        if (typeof opts.onChange === 'function') {
-          opts.onChange(currentPairs);
-        }
+    // Kõik pakendid avanevad lainena. Puudutus lõpetab vaatamise kohe, ootama ei pea.
+    function showAll(ms, text, then) {
+      phase = 'peek'; peekAt = performance.now(); sound('flip'); hint(text); sync();
+      peekEnd = function () { if (phase !== 'peek') return; clearTimeout(id); peekEnd = null; phase = 'play'; sync(); hint(LEVELS[level].hint); if (then) then(); };
+      const id = later(function () { if (peekEnd) peekEnd(); }, ms);
+    }
+    function begin() {
+      if (phase !== 'ready' && phase !== 'between') return;
+      const L = LEVELS[level];
+      if (level === 0) Core.emit(el, 'start', { module: 'memory-game' }, opts.onStart);
+      showAll(L.peek, L.intro, function () { startClock(); if (L.swap) later(swapTwo, 420); });
+    }
+    function peek() {
+      if (phase !== 'play' || !peeks) return;
+      closeWrong(); peeks -= 1; addScore(-50);
+      showAll(1500, 'Vaata kiiresti', function () { cards.forEach(function (c) { c.seen = true; }); });
+    }
+    // 2. tase: kaks suletud pakendit vahetavad nähtavalt kohad. Mängida saab samal ajal edasi.
+    function swapTwo() {
+      if (phase !== 'play' || calm()) return;
+      const pool = shuffle(cards.map(function (_, i) { return i; }).filter(function (i) { return !cards[i].done && !cards[i].open; })), i = pool[0], j = pool.find(function (k) { return cards[k].f !== cards[i].f; });
+      if (j === undefined) return;
+      const a = q('[data-km-card="' + i + '"]'), b = q('[data-km-card="' + j + '"]'), A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), m = document.createElement('i');
+      a.before(m); b.before(a); m.replaceWith(b);
+      const dx = A.left - B.left, dy = A.top - B.top, d = Math.hypot(dx, dy) || 1, ox = -dy / d * A.width * 0.32, oy = dx / d * A.width * 0.32;
+      [[a, dx, dy, 1], [b, -dx, -dy, -1]].forEach(function (x) {
+        x[0].style.zIndex = 3;
+        x[0].animate([{ transform: 'translate(' + x[1] + 'px,' + x[2] + 'px)' }, { transform: 'translate(' + (x[1] / 2 + ox * x[3]) + 'px,' + (x[2] / 2 + oy * x[3]) + 'px) scale(' + (x[3] > 0 ? 1.12 : 0.94) + ')' }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.45, .05, .3, 1)' }).onfinish = function () { x[0].style.zIndex = ''; };
       });
-    });
-
-    return {
-      el: root,
-      getValue: function () {
-        return currentPairs;
-      },
-      setValue: function (next) {
-        if (values.indexOf(next) === -1) return;
-        currentPairs = next;
-        syncActive();
-      }
-    };
-  }
-
-  /**
-   * Loob skoori, paaride ja käikude loenduri koos punkti-animatsiooniga.
-   */
-  function createScoreCounter(initialTotalPairs) {
-    let totalPairs = Number(initialTotalPairs) || 4;
-    let matchedPairs = 0;
-    let moves = 0;
-    let score = 0;
-
-    const el = document.createElement('div');
-    el.className = 'pm-score-hud';
-    el.setAttribute('aria-live', 'polite');
-
-    function paint(bumpPoints) {
-      el.innerHTML =
-        '<span class="pm-score-hud__item">Paarid: <strong>' + matchedPairs + '/' + totalPairs + '</strong></span>' +
-        '<span class="pm-score-hud__item">Käigud: <strong>' + moves + '</strong></span>' +
-        '<span class="pm-score-hud__item pm-score-hud__points' + (bumpPoints ? ' is-bump' : '') + '"><strong>' + score + ' pt</strong></span>';
+      sound('flip'); if (!q('.km-hint.is-gold')) hint('Vaata, kaks vahetavad kohad');
+      later(function () { if (phase === 'play' && /^Vaata, /.test(q('[data-km-hint]').textContent)) hint(LEVELS[level].hint); }, 1500);
     }
-
-    paint(false);
-
-    return {
-      el: el,
-      recordMove: function (isMatch, pointsDelta, mismatchPenalty) {
-        moves += 1;
-        const prevScore = score;
-        if (isMatch) {
-          matchedPairs += 1;
-          const gain = typeof pointsDelta === 'number' ? pointsDelta : 100;
-          score += gain;
-        } else {
-          const penalty = typeof mismatchPenalty === 'number' ? mismatchPenalty : 15;
-          score = Math.max(0, score - penalty);
-        }
-        const delta = score - prevScore;
-        paint(delta > 0);
-        return {
-          moves: moves,
-          matchedPairs: matchedPairs,
-          totalPairs: totalPairs,
-          score: score,
-          delta: delta,
-          isCompleted: matchedPairs >= totalPairs
-        };
-      },
-      reset: function (nextTotalPairs) {
-        if (typeof nextTotalPairs === 'number' && nextTotalPairs > 0) {
-          totalPairs = nextTotalPairs;
-        }
-        matchedPairs = 0;
-        moves = 0;
-        score = 0;
-        paint(false);
-      },
-      getState: function () {
-        return {
-          moves: moves,
-          matchedPairs: matchedPairs,
-          totalPairs: totalPairs,
-          score: score
-        };
-      }
-    };
-  }
-
-  window.PMKohukeHud = {
-    createPairSelector: createPairSelector,
-    createScoreCounter: createScoreCounter
-  };
-
-  const KOHUKE_FLAVORS = Object.freeze([
-    { id: 'mango', label: 'Mango', sub: 'Kohuke', icon: '🥭', accent: '#f97316', bg: 'linear-gradient(160deg, #fff7ed 0%, #fed7aa 100%)' },
-    { id: 'vanilli', label: 'Vanilli', sub: 'Kohuke', icon: '🌼', accent: '#2563eb', bg: 'linear-gradient(160deg, #eff6ff 0%, #dbeafe 100%)' },
-    { id: 'kakao', label: 'Kakao', sub: 'Kohuke', icon: '🍫', accent: '#78350f', bg: 'linear-gradient(160deg, #fef3c7 0%, #e7d5c5 100%)' },
-    { id: 'johvikas', label: 'Jõhvika-kaneeli', sub: 'Kohuke', icon: '🍒', accent: '#be123c', bg: 'linear-gradient(160deg, #fff1f2 0%, #fecdd3 100%)' },
-    { id: 'koorekomm', label: 'Koorekommi', sub: 'Kohuke', icon: '🍮', accent: '#d97706', bg: 'linear-gradient(160deg, #fffbeb 0%, #fde68a 100%)' },
-    { id: 'metsmaasikas', label: 'Metsmaasika', sub: 'Kohuke', icon: '🍓', accent: '#16a34a', bg: 'linear-gradient(160deg, #f0fdf4 0%, #bbf7d0 100%)' },
-    { id: 'vaarikas', label: 'Vaarika', sub: 'Kohuke', icon: '🫐', accent: '#e11d48', bg: 'linear-gradient(160deg, #ffe4e6 0%, #fda4af 100%)' },
-    { id: 'karamell', label: 'Karamelli', sub: 'Kohuke', icon: '🍯', accent: '#b45309', bg: 'linear-gradient(160deg, #fefce8 0%, #fef08a 100%)' }
-  ]);
-
-  // Loomulikud "käsitsi lauale laotud" nihked ja kaldenurgad
-  const HAND_LAID_OFFSETS = Object.freeze([
-    { rot: -3.2, tx: -2, ty: 2 },
-    { rot: 2.4, tx: 2, ty: -2 },
-    { rot: -1.8, tx: -1, ty: 1 },
-    { rot: 3.1, tx: 2, ty: 2 },
-    { rot: 2.1, tx: -2, ty: -1 },
-    { rot: -2.8, tx: 1, ty: 2 },
-    { rot: 1.6, tx: -1, ty: -2 },
-    { rot: -2.2, tx: 2, ty: 1 }
-  ]);
-
-  function soundIcon(off) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (off ? 'M16 9.500l5 5M21 9.500l-5 5' : 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11') + '"/></svg>';
-  }
-
-  function normalizePairs(pairCount) {
-    const n = Number(pairCount);
-    return (n === 3 || n === 4 || n === 5) ? n : 3;
-  }
-
-  function createMemoDeck(pairCount, flavors) {
-    const count = normalizePairs(pairCount);
-    const selected = (flavors || KOHUKE_FLAVORS).slice(0, count);
-    const cards = [];
-
-    selected.forEach(function (flavor) {
-      cards.push({ uid: flavor.id + '-a', flavor: flavor, flipped: false, matched: false, mismatch: false });
-      cards.push({ uid: flavor.id + '-b', flavor: flavor, flipped: false, matched: false, mismatch: false });
-    });
-
-    for (let i = cards.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = cards[i];
-      cards[i] = cards[j];
-      cards[j] = tmp;
+    function closeWrong() {
+      clearTimeout(closeId); if (open.length < 2) return;
+      open.forEach(function (i) { cards[i].open = false; cards[i].wrong = false; }); open = [];
     }
-
-    return cards.map(function (card, idx) {
-      const jitter = HAND_LAID_OFFSETS[idx % HAND_LAID_OFFSETS.length];
-      card.rot = jitter.rot;
-      card.tx = jitter.tx;
-      card.ty = jitter.ty;
-      card.delay = idx * 35;
-      return card;
-    });
-  }
-
-  function createMemoState(pairCount, flavors) {
-    const pairs = normalizePairs(pairCount);
-    return {
-      pairs: pairs,
-      cards: createMemoDeck(pairs, flavors),
-      openedIndices: [],
-      matchedPairs: 0,
-      moves: 0,
-      score: 0,
-      locked: false
-    };
-  }
-
-  function spawnScoreDelta(anchorEl, delta) {
-    if (!anchorEl || typeof delta !== 'number' || delta === 0) return;
-
-    const badge = document.createElement('span');
-    const isPositive = delta > 0;
-    badge.className = 'pm-score-float ' + (isPositive ? 'pm-score-float--plus' : 'pm-score-float--minus');
-    badge.textContent = (isPositive ? '+' : '') + delta;
-
-    anchorEl.appendChild(badge);
-
-    if (typeof badge.addEventListener === 'function') {
-      badge.addEventListener('animationend', function () {
-        if (badge.parentNode) badge.parentNode.removeChild(badge);
-      }, { once: true });
-    }
-  }
-
-  const KOHUKE_LB_KEY = 'ad_kohuke_lb_v1';
-  const DEFAULT_KOHUKE_LB = Object.freeze([
-    { name: 'Sandra L.', score: 785, timeSec: 18 },
-    { name: 'Oskar T.', score: 670, timeSec: 23 },
-    { name: 'Grete M.', score: 540, timeSec: 27 },
-    { name: 'Joonas P.', score: 400, timeSec: 14 },
-    { name: 'Liina V.', score: 385, timeSec: 19 }
-  ]);
-
-  function loadKohukeLeaderboard() {
-    try {
-      const raw = Core.safeStorage
-        ? Core.safeStorage.get(KOHUKE_LB_KEY)
-        : (window.localStorage && window.localStorage.getItem(KOHUKE_LB_KEY));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Core.sanitizeLeaderboardRows) {
-          return Core.sanitizeLeaderboardRows(parsed, DEFAULT_KOHUKE_LB, 8);
-        }
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-      }
-    } catch (_) {}
-    return DEFAULT_KOHUKE_LB.map(function (r) { return Object.assign({}, r); });
-  }
-
-  function saveKohukeLeaderboard(rows) {
-    const data = JSON.stringify(rows.slice(0, 8));
-    if (Core.safeStorage) {
-      Core.safeStorage.set(KOHUKE_LB_KEY, data);
-    } else {
-      try {
-        if (window.localStorage) window.localStorage.setItem(KOHUKE_LB_KEY, data);
-      } catch (_) {}
-    }
-  }
-
-  function resetKohukeLeaderboard() {
-    if (Core.safeStorage) {
-      Core.safeStorage.remove(KOHUKE_LB_KEY);
-    } else {
-      try {
-        if (window.localStorage) window.localStorage.removeItem(KOHUKE_LB_KEY);
-      } catch (_) {}
-    }
-  }
-
-  function escHtml(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  function spawnKohukeConfetti(containerEl, durationMs) {
-    if (!containerEl || typeof window.requestAnimationFrame !== 'function') return null;
-    if (Core.prefersReducedMotion && Core.prefersReducedMotion()) return null;
-
-    const dur = typeof durationMs === 'number' && durationMs > 0 ? durationMs : 2600;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'pm-kohuke-confetti';
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;';
-    containerEl.appendChild(canvas);
-
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) {
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      return null;
-    }
-
-    const rect = containerEl.getBoundingClientRect ? containerEl.getBoundingClientRect() : { width: 320, height: 320 };
-    canvas.width = Math.max(1, rect.width || 320);
-    canvas.height = Math.max(1, rect.height || 320);
-
-    const palette = ['#f3c46b', '#d99b38', '#8c5824', '#1d4ed8', '#38bdf8', '#fffbeb'];
-    const items = [];
-    for (let i = 0; i < 48; i += 1) {
-      const isRibbon = i % 5 === 0;
-      items.push({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * canvas.height * 0.4,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: 2.2 + Math.random() * 3.4,
-        w: isRibbon ? 6 : 6 + Math.random() * 6,
-        h: isRibbon ? 22 + Math.random() * 14 : 4 + Math.random() * 5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
-        phase: Math.random() * Math.PI * 2,
-        color: palette[i % palette.length],
-        isRibbon: isRibbon
-      });
-    }
-
-    const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    let rafId = 0;
-    let stopped = false;
-
-    function cleanup() {
-      if (stopped) return;
-      stopped = true;
-      if (rafId && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-      }
-      rafId = 0;
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    }
-
-    function frame(now) {
-      if (stopped) return;
-      const elapsed = now - start;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1;
-
-      let stillVisible = false;
-      const bottomLimit = canvas.height + 40;
-
-      for (let i = 0; i < items.length; i += 1) {
-        const p = items[i];
-        p.x += p.vx + Math.sin(now * 0.004 + p.phase) * 0.6;
-        p.y += p.vy;
-        p.rot += p.vRot;
-
-        if (p.y <= bottomLimit) {
-          stillVisible = true;
-        }
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-
-        if (p.isRibbon) {
-          ctx.beginPath();
-          ctx.moveTo(-p.w / 2, -p.h / 2);
-          ctx.bezierCurveTo(p.w, -p.h / 6, -p.w, p.h / 6, p.w / 2, p.h / 2);
-          ctx.lineTo(-p.w / 2, p.h / 2);
-          ctx.bezierCurveTo(-p.w * 1.2, p.h / 6, p.w * 1.2, -p.h / 6, p.w / 2, -p.h / 2);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          const flipScale = Math.max(0.25, Math.abs(Math.cos(p.rot * 1.4)));
-          ctx.fillRect(-p.w / 2, (-p.h * flipScale) / 2, p.w, p.h * flipScale);
-        }
-        ctx.restore();
-      }
-
-      if (stillVisible && elapsed < 7000) {
-        rafId = window.requestAnimationFrame(frame);
+    function tap(i) {
+      if (dead) return;
+      if (phase === 'ready') { begin(); return; }
+      if (phase === 'peek') { if (peekEnd && performance.now() - peekAt > 500) peekEnd(); return; }
+      if (phase !== 'play') return;
+      const c = cards[i]; if (!c || c.done || (c.open && open.length < 2)) return;
+      if (open.length === 2) { const again = c.open; closeWrong(); if (again) { sync(); return; } }   // ootama ei pea: järgmine puudutus sulgeb vale paari
+      c.open = true; open.push(i); sound('flip');
+      if (open.length < 2) { c.wasSeen = c.seen; c.seen = true; sync(); return; }
+      moves += 1; const a = cards[open[0]];
+      if (a.f === c.f) {
+        a.done = c.done = true; matched += 1; streak += 1; best = Math.max(best, streak); sound('match', streak);
+        const pair = open.slice(); open = []; sync(); pair.forEach(burst);
+        if (c.gold) { gold = 'leitud'; sound('win'); hint('Kuldne paar! Topeltpunktid', 'gold'); } else hint(cap(flavors[c.f].name) + (streak > 1 ? '! ' + streak + ' järjest' : ' on leitud'), 'good');
+        addScore((100 + Math.min(60, (streak - 1) * 20)) * (c.gold ? 2 : 1));
+        if (matched * 2 === cards.length) levelDone(); else if (LEVELS[level].swap) later(swapTwo, 520);
       } else {
-        cleanup();
+        // Punkte kaotab ainult siis, kui õige paarilise asukoht oli juba nähtud.
+        const knew = cards.some(function (x) { return x !== a && x !== c && x.seen && (x.f === a.f || x.f === c.f); }) || (c.seen && a.wasSeen);
+        a.wrong = c.wrong = true; streak = 0; sound('miss'); hint(LEVELS[level].taste && a.taste === c.taste ? (a.taste ? 'Kaks maitset. Otsi juurde kohuke' : 'Kaks kohukest. Otsi juurde maitse') : cap(flavors[a.f].name) + ' ja ' + flavors[c.f].name + ' ei ole paar', 'bad');
+        const lost = gold === 'peidus' && (a.gold || c.gold) && knew;   // kuld kaob, kui paarilist oli juba näha
+        if (knew) { errors += 1; levelErrors += 1; addScore(-15); }
+        sync(); closeId = later(function () { closeWrong(); sync(); if (phase === 'play') hint(LEVELS[level].hint); }, lost ? 1500 : 950);
+        if (lost) { gold = 'kadunud'; hint('Kuld kadus. Järgmine kord!', 'bad'); later(function () { cards.forEach(function (x) { x.gold = false; }); sync(); }, 700); }
       }
+      c.seen = true;
+    }
+    function burst(i) {
+      const b = q('[data-km-card="' + i + '"]'); if (!b || calm()) return;
+      const s = document.createElement('span'); s.className = 'km-burst';
+      for (let k = 0; k < 9; k += 1) { const a = k / 9 * Math.PI * 2, d = 0.62 + (k % 3) * 0.14; s.innerHTML += '<i style="--x:' + (Math.cos(a) * d).toFixed(2) + ';--y:' + (Math.sin(a) * d).toFixed(2) + ';--s:' + (0.6 + (k % 3) * 0.3) + '"></i>'; }
+      b.appendChild(s); later(function () { s.remove(); }, 750);
+    }
+    function levelDone() {
+      const clean = levelErrors === 0; phase = 'between'; sync();
+      if (clean) later(function () { addScore(100); hint('Täpne mälu! +100', 'good'); }, 450);
+      if (level + 1 >= LEVELS.length) { clearInterval(clockId); clockId = 0; later(finish, clean ? 1350 : 900); return; }
+      later(function () { q('[data-km-board]').classList.add('is-leaving'); }, clean ? 950 : 600);
+      later(function () { level += 1; deal(); begin(); }, clean ? 1200 : 850);
+    }
+    function finish() { phase = 'end'; sound('win'); Core.emit(el, 'complete', result(), opts.onComplete); confetti(); endCard(); }
+    function confetti() {
+      if (calm()) return; const s = document.createElement('span'); s.className = 'km-rain'; const C = [colors.base, colors.accent, '#ffffff', '#ffc93c', '#7cc04b'];
+      for (let i = 0; i < 36; i += 1) s.innerHTML += '<i style="left:' + (i * 2.8 + Math.random() * 2) + '%;background:' + C[i % 5] + ';--t:' + (2 + Math.random() * 1.8).toFixed(2) + 's;--w:' + (Math.random() * 0.7).toFixed(2) + 's;--r:' + Math.round(Math.random() * 900 - 450) + 'deg"></i>';
+      q('.km').appendChild(s); later(function () { s.remove(); }, 4600);
     }
 
-    rafId = window.requestAnimationFrame(frame);
-    return cleanup;
-  }
-
-  function mountAmbientMilkWave(hostEl) {
-    if (!hostEl) return null;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'pm-memo-milk-layer';
-    canvas.setAttribute('aria-hidden', 'true');
-    hostEl.appendChild(canvas);
-
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) {
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      return null;
-    }
-
-    const reduced = Core.prefersReducedMotion ? Core.prefersReducedMotion() : false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let width = 320;
-    let height = 110;
-    let rafId = 0;
-    let stopped = false;
-    let phase = 0;
-    let lastTs = 0;
-
-    // Viskoosse koorese piimapinna 1D vedrusamba mudel (pehme ja tihe lainetus)
-    const NODE_COUNT = 26;
-    const nodeY = new Float32Array(NODE_COUNT);
-    const nodeV = new Float32Array(NODE_COUNT);
-
-    // Ainult loksuva laine seina-kokkupõrkel tekkivad juhuslikud sujuvad pinnapaisutused (C-inf sile) ja pehmed tilgad
-    const wallDrops = [];
-    const swells = [];
-    let prevFrontTilt = 0;
-    let wallCooldownL = 0;
-    let wallCooldownR = 0;
-    let smoothDt = 0.016;
-    let winBoost = 0;
-
-    function triggerWinSlosh() {
-      if (stopped || reduced) return;
-      winBoost = 1.0;
-      const centers = [0.26, 0.52, 0.76];
-      for (let i = 0; i < centers.length && swells.length < 7; i += 1) {
-        swells.push({
-          nx: centers[i] + (Math.random() - 0.5) * 0.08,
-          driftVx: (i % 2 === 0 ? 1 : -1) * (0.025 + Math.random() * 0.025),
-          amp: 8 + Math.random() * 6,
-          sigma: 0.095 + Math.random() * 0.045,
-          life: 0,
-          maxLife: 1.55 + Math.random() * 0.55
-        });
-      }
-      for (let i = 0; i < 4 && wallDrops.length < 9; i += 1) {
-        const nx = 0.2 + (i / 3) * 0.6 + (Math.random() - 0.5) * 0.08;
-        wallDrops.push({
-          x: nx * width,
-          y: height * (0.64 + Math.random() * 0.05),
-          vx: (Math.random() - 0.5) * 24,
-          vy: -(24 + Math.random() * 12),
-          r: 2.0 + Math.random() * 1.2,
-          life: 0,
-          maxLife: 0.95 + Math.random() * 0.3
-        });
-      }
-    }
-
-    function spawnWallSplash(side) {
-      const isLeft = side === 'left';
-
-      // 1 sujuv juhuslik pinnapaisutus (C1-sile, null jõnksu)
-      if (swells.length < 5) {
-        const edgeNx = isLeft
-          ? (0.06 + Math.random() * 0.18)
-          : (0.94 - Math.random() * 0.18);
-        swells.push({
-          nx: edgeNx,
-          driftVx: (isLeft ? 1 : -1) * (0.03 + Math.random() * 0.035),
-          amp: 6 + Math.random() * 6,
-          sigma: 0.085 + Math.random() * 0.05,
-          life: 0,
-          maxLife: 1.45 + Math.random() * 0.6
-        });
-      }
-
-      // 1-2 puhast ümarat piimatilka sujuva ja loomuliku gravitatsioonikaarega
-      if (wallDrops.length < 4) {
-        const count = 1 + (Math.random() < 0.45 ? 1 : 0);
-        for (let i = 0; i < count && wallDrops.length < 5; i += 1) {
-          wallDrops.push({
-            x: isLeft ? (width * (0.06 + Math.random() * 0.12)) : (width * (0.94 - Math.random() * 0.12)),
-            y: height * (0.66 + Math.random() * 0.05),
-            vx: (isLeft ? 1 : -1) * (10 + Math.random() * 12),
-            vy: -(18 + Math.random() * 10),
-            r: 1.9 + Math.random() * 1.1,
-            life: 0,
-            maxLife: 0.9 + Math.random() * 0.3
-          });
-        }
-      }
-    }
-
-    function sampleSwellsOffset(nx) {
-      let sum = 0;
-      for (let i = 0; i < swells.length; i += 1) {
-        const s = swells[i];
-        const t = Math.max(0, Math.min(1, s.life / s.maxLife));
-        const sinT = Math.sin(t * Math.PI);
-        const env = sinT * sinT; // C1-sile (algkiirus 0 -> pehme tipp -> lõppkiirus 0, null jõnksu)
-        const dx = nx - s.nx;
-        sum -= s.amp * env * Math.exp(-(dx * dx) / (2 * s.sigma * s.sigma));
-      }
-      return sum;
-    }
-
-    function syncSize() {
-      if (stopped) return;
-      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
-      width = Math.max(1, Math.round((rect && rect.width) || (hostEl.clientWidth * 1.08) || 360));
-      height = Math.max(1, Math.round((rect && rect.height) || 140));
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (reduced) drawFrame(0);
-    }
-
-    function stepViscousSurface(dt) {
-      if (dt <= 0) return;
-      const k = 6.5;      // aeglane, pehme ja tihe vedru
-      const damp = 0.95;  // tugev viskoosne sumbumine
-      const spread = 0.18;
-      for (let i = 0; i < NODE_COUNT; i += 1) {
-        const nx = i / (NODE_COUNT - 1);
-        const target =
-          Math.sin(nx * Math.PI * 2.1 + phase * 0.82) * 3.0 +
-          Math.sin(nx * Math.PI * 3.3 - phase * 0.48 + 0.8) * 1.5 +
-          Math.cos(nx * Math.PI * 1.2 + phase * 0.95) * 1.2;
-        const accel = (target - nodeY[i]) * k;
-        nodeV[i] = (nodeV[i] + accel * dt) * Math.pow(damp, dt * 60);
-        nodeY[i] += nodeV[i] * dt;
-      }
-      for (let pass = 0; pass < 2; pass += 1) {
-        for (let i = 0; i < NODE_COUNT; i += 1) {
-          if (i > 0) {
-            const dL = spread * (nodeY[i] - nodeY[i - 1]);
-            nodeV[i - 1] += dL * 3.2 * dt;
-          }
-          if (i < NODE_COUNT - 1) {
-            const dR = spread * (nodeY[i] - nodeY[i + 1]);
-            nodeV[i + 1] += dR * 3.2 * dt;
-          }
-        }
-      }
-    }
-
-    function sampleViscousOffset(nx) {
-      const clamped = Math.max(0, Math.min(1, nx));
-      const pos = clamped * (NODE_COUNT - 1);
-      const i0 = Math.floor(pos);
-      const i1 = Math.min(NODE_COUNT - 1, i0 + 1);
-      const frac = pos - i0;
-      return nodeY[i0] * (1 - frac) + nodeY[i1] * frac;
-    }
-
-    function waveY(nx, yBase, amp, freq, spd, sloshTilt, viscWeight) {
-      // Mitmekomponentne sujuv dünaamika: põhilaine + rulluv vastulaine + aeglane harjaliikumine
-      const primary = Math.sin(nx * Math.PI * freq + phase * spd);
-      const counter = Math.sin(nx * Math.PI * (freq * 1.48) - phase * (spd * 0.84) + 0.9) * 0.46;
-      const rolling = Math.cos(nx * Math.PI * (freq * 0.68) + phase * (spd * 1.28) - 0.5) * 0.34;
-      const visc = viscWeight ? (sampleViscousOffset(nx) * viscWeight) : 0;
-
-      const edgeL = Math.pow(Math.max(0, 1 - Math.max(0, nx) * 3.5), 2);
-      const edgeR = Math.pow(Math.max(0, 1 - Math.max(0, 1 - nx) * 3.5), 2);
-      const wallSurgeL = Math.max(0, sloshTilt) * 0.62 * edgeL;
-      const wallSurgeR = Math.max(0, -sloshTilt) * 0.62 * edgeR;
-
-      const swellOff = viscWeight ? (sampleSwellsOffset(nx) * viscWeight) : 0;
-      return yBase + (nx - 0.5) * sloshTilt + (primary + counter + rolling) * amp + visc + swellOff - wallSurgeL - wallSurgeR;
-    }
-
-    function drawSmoothBezierWave(yBase, amp, freq, spd, sloshTilt, viscWeight, fillStyle) {
-      const pts = [];
-      const count = 30;
-      for (let i = 0; i <= count; i += 1) {
-        const x = -24 + ((width + 48) * i) / count;
-        const nx = x / Math.max(1, width);
-        pts.push([x, waveY(nx, yBase, amp, freq, spd, sloshTilt, viscWeight)]);
-      }
-
-      // Täis-läbipaistmatu sile piimalaine — null halli joont ega stroke-kontuuri
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(-24, height + 14);
-      ctx.lineTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length - 1; i += 1) {
-        const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
-        const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
-        ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
-      }
-      const last = pts[pts.length - 1];
-      ctx.lineTo(last[0], last[1]);
-      ctx.lineTo(width + 24, height + 14);
-      ctx.closePath();
-      ctx.fillStyle = fillStyle;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawFrame(dt) {
-      ctx.clearRect(0, 0, width, height);
-      if (dt > 0 && winBoost > 0.001) {
-        winBoost *= Math.pow(0.986, dt * 60);
-        if (winBoost < 0.002) winBoost = 0;
-      }
-      const boostAmp = 1 + winBoost * 0.42;
-      const boostSpd = 1 + winBoost * 0.38;
-      phase += dt * 0.72 * boostSpd;
-      stepViscousSurface(dt);
-
-      const backTilt = Math.sin(phase * 0.6) * (7.5 * boostAmp);
-      const frontTilt = Math.sin(phase * 0.74 + 0.8) * (9.5 * boostAmp);
-
-      // Seina vastu laksamise tuvastus: sujuv rütm
-      if (dt > 0) {
-        wallCooldownL = Math.max(0, wallCooldownL - dt);
-        wallCooldownR = Math.max(0, wallCooldownR - dt);
-        if (frontTilt > 8.6 && prevFrontTilt <= 8.6 && wallCooldownL <= 0) {
-          spawnWallSplash('left');
-          wallCooldownL = 2.4;
-        }
-        if (frontTilt < -8.6 && prevFrontTilt >= -8.6 && wallCooldownR <= 0) {
-          spawnWallSplash('right');
-          wallCooldownR = 2.4;
-        }
-        prevFrontTilt = frontTilt;
-
-        for (let i = swells.length - 1; i >= 0; i -= 1) {
-          const s = swells[i];
-          s.life += dt;
-          s.nx += s.driftVx * dt;
-          s.driftVx *= Math.pow(0.97, dt * 60);
-          if (s.life >= s.maxLife) {
-            swells.splice(i, 1);
-          }
-        }
-      }
-
-      // 1. Tagumine pehme soe kreemjas-valge piimakiht (madalamal allosas, null halli joont)
-      const backMilk = ctx.createLinearGradient(0, height * 0.42, 0, height);
-      backMilk.addColorStop(0, '#fffcf2');
-      backMilk.addColorStop(0.38, '#f8edd6');
-      backMilk.addColorStop(0.76, '#f0dfb9');
-      backMilk.addColorStop(1, '#e8d2a4');
-      drawSmoothBezierWave(height * 0.6, 5.6 * boostAmp, 1.95, 0.76, backTilt, 0.42, backMilk);
-
-      // 2. Esimene säravvalge -> soe kreemjas-valge piimamass (madalamal allosas)
-      const frontMilk = ctx.createLinearGradient(0, height * 0.54, 0, height);
-      frontMilk.addColorStop(0, '#ffffff');
-      frontMilk.addColorStop(0.22, '#fffef8');
-      frontMilk.addColorStop(0.55, '#fbf2dc');
-      frontMilk.addColorStop(0.84, '#f3e3c0');
-      frontMilk.addColorStop(1, '#ebd6aa');
-      drawSmoothBezierWave(height * 0.72, 5.2 * boostAmp, 2.25, 0.94, frontTilt, 0.68, frontMilk);
-
-      // 3. Üksikud puhtad ümarad valged-kreemjad piimatilgad harja kohal (sujuv gravitatsioonikaar)
-      for (let i = wallDrops.length - 1; i >= 0; i -= 1) {
-        const d = wallDrops[i];
-        if (dt > 0) {
-          d.life += dt;
-          d.vx *= Math.pow(0.985, dt * 60);
-          d.vy += 125 * dt;
-          d.x += d.vx * dt;
-          d.y += d.vy * dt;
-        }
-        const surfaceY = waveY(d.x / Math.max(1, width), height * 0.74, 5.2 * boostAmp, 2.25, 0.94, frontTilt, 0.68);
-        if (d.life >= d.maxLife || (d.vy > 0 && d.y > surfaceY + 3)) {
-          wallDrops.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.globalAlpha = 1;
-        const dropGrad = ctx.createRadialGradient(
-          d.x - d.r * 0.25, d.y - d.r * 0.25, d.r * 0.1,
-          d.x, d.y, d.r
-        );
-        dropGrad.addColorStop(0, '#ffffff');
-        dropGrad.addColorStop(0.65, '#fffcf2');
-        dropGrad.addColorStop(1, '#f3e4c3');
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        ctx.fillStyle = dropGrad;
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function tick(now) {
-      if (stopped) return;
-      if (document.hidden || (hostEl.classList && hostEl.classList.contains('is-exiting'))) {
-        lastTs = now;
-        rafId = window.requestAnimationFrame(tick);
-        return;
-      }
-      const rawDt = lastTs ? Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000)) : 0.016;
-      lastTs = now;
-      smoothDt += (rawDt - smoothDt) * 0.25;
-      drawFrame(smoothDt);
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    let ro = null;
-    if (typeof window.ResizeObserver === 'function') {
-      ro = new window.ResizeObserver(syncSize);
-      ro.observe(hostEl);
-    }
-    window.addEventListener('resize', syncSize);
-    syncSize();
-
-    if (!reduced && typeof window.requestAnimationFrame === 'function') {
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    function stopMilk() {
-      if (stopped) return;
-      stopped = true;
-      if (rafId && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-      }
-      rafId = 0;
-      window.removeEventListener('resize', syncSize);
-      if (ro) {
-        ro.disconnect();
-        ro = null;
-      }
-      winBoost = 0;
-      wallDrops.length = 0;
-      swells.length = 0;
-      nodeY.fill(0);
-      nodeV.fill(0);
-      canvas.width = 0;
-      canvas.height = 0;
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    }
-
-    return {
-      stop: stopMilk,
-      celebrate: triggerWinSlosh
-    };
-  }
-
-  function mountBrandMemoryGame(target, options) {
-    const containerEl = Core.resolveContainer(target);
-    if (!containerEl) return null;
-
-    const opts = options || {};
-    const assetBase = opts.assetBase
-      ? (String(opts.assetBase).replace(/\/+$/, '') + '/')
-      : ASSET_BASE;
-    const flavors = Array.isArray(opts.flavors) && opts.flavors.length >= 5 ? opts.flavors : null;
-    const cardCoverSrc = opts.cardCoverSrc || (assetBase + 'kaart_front.png');
-    const panelHost = containerEl.closest ? (containerEl.closest('.pm-gm-panel--memo') || containerEl.closest('.ad-mod-gm-panel')) : null;
-    const mode = opts.mode === 'fullscreen' || opts.mode === 'overlay-full'
-      ? 'fullscreen'
-      : (opts.mode === 'standalone' || !panelHost ? 'standalone' : 'embedded');
-    let activeFormat = typeof opts.format === 'string' && opts.format ? opts.format : 'auto';
-    if (opts.assetBase && panelHost && panelHost.style && panelHost.style.setProperty) {
-      panelHost.style.setProperty('--pm-memo-bg-image', 'url("' + assetBase + 'kohuke_bg.jpg")');
-    }
-    const LEVELS = [
-      { level: 1, pairs: 3, label: 'Tase 1/3', desc: '3 paari' },
-      { level: 2, pairs: 4, label: 'Tase 2/3', desc: '4 paari' },
-      { level: 3, pairs: 5, label: 'Tase 3/3', desc: '5 paari' }
-    ];
-    function levelIndexForPairs(p) {
-      if (Number(p) === 4) return 1;
-      if (Number(p) === 5) return 2;
-      return 0;
-    }
-
-    let levelIdx = levelIndexForPairs(opts.initialPairs || opts.pairCount || 3);
-    let state = createMemoState(LEVELS[levelIdx].pairs, flavors);
-    let cumulativeScore = 0;
-    let flipTimer = null;
-    let winOverlayTimer = null;
-    let stopConfettiFn = null;
-    let stopMilkFn = null;
-    let scoreRafId = null;
-    let clockIntervalId = null;
-    let roundStartTs = 0;
-    let elapsedSec = 0;
-    let displayedScore = 0;
-    let endPhase = 'play'; // 'play' | 'win-score' | 'leaderboard'
-    let savedPlayerName = '';
-    let addedToBoard = false;
-    let streak = 0;
-    let bestStreak = 0;
-    let sessionSeq = 0;
-    let destroyed = false;
-
-    const scoreCounter = createScoreCounter(state.pairs);
-
-    function formatClock(totalSec) {
-      const s = Math.max(0, Math.floor(totalSec || 0));
-      const m = Math.floor(s / 60);
-      const rem = s % 60;
-      return (m < 10 ? '0' : '') + m + ':' + (rem < 10 ? '0' : '') + rem;
-    }
-
-    function paintClock() {
-      if (destroyed || !containerEl) return;
-      const el = containerEl.querySelector('[data-memo-time]');
-      if (el) el.textContent = formatClock(elapsedSec);
-    }
-
-    function stopClock() {
-      if (clockIntervalId) {
-        clearInterval(clockIntervalId);
-        clockIntervalId = null;
-      }
-    }
-
-    function resetClock() {
-      stopClock();
-      roundStartTs = 0;
-      elapsedSec = 0;
-      paintClock();
-    }
-
-    function startClockIfNeeded() {
-      if (destroyed || roundStartTs > 0) return;
-      roundStartTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      Core.emit(containerEl, 'start', { module: 'memory-game', pairCount: state.pairs }, opts.onStart);
-      const sid = sessionSeq;
-      stopClock();
-      clockIntervalId = setInterval(function () {
-        if (destroyed || sid !== sessionSeq) {
-          stopClock();
-          return;
-        }
-        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const nextSec = Math.floor((now - roundStartTs) / 1000);
-        if (nextSec !== elapsedSec) {
-          elapsedSec = nextSec;
-          paintClock();
-        }
-      }, 250);
-    }
-
-    function stopScoreRoll() {
-      if (scoreRafId && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(scoreRafId);
-      }
-      scoreRafId = null;
-    }
-
-    function animateScoreRoll(targetScore) {
-      stopScoreRoll();
-      const barScoreEl = containerEl ? containerEl.querySelector('[data-memo-bar-score]') : null;
-      const startVal = displayedScore;
-      const endVal = Math.max(0, Math.round(Number(targetScore) || 0));
-
-      if (!barScoreEl || startVal === endVal || typeof window.requestAnimationFrame !== 'function') {
-        displayedScore = endVal;
-        if (barScoreEl) barScoreEl.textContent = String(endVal);
-        return;
-      }
-
-      const sid = sessionSeq;
-      const durationMs = 280;
-      const startTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-
-      function step(now) {
-        if (destroyed || sid !== sessionSeq) {
-          scoreRafId = null;
-          return;
-        }
-        const t = Math.min(1, Math.max(0, (now - startTime) / durationMs));
-        const eased = 1 - Math.pow(1 - t, 3);
-        const cur = Math.round(startVal + (endVal - startVal) * eased);
-        displayedScore = cur;
-        barScoreEl.textContent = String(cur);
-        if (t < 1) {
-          scoreRafId = window.requestAnimationFrame(step);
-        } else {
-          displayedScore = endVal;
-          barScoreEl.textContent = String(endVal);
-          scoreRafId = null;
-        }
-      }
-
-      scoreRafId = window.requestAnimationFrame(step);
-    }
-
-    function clearMemoTimers() {
-      if (flipTimer) {
-        clearTimeout(flipTimer);
-        flipTimer = null;
-      }
-      if (winOverlayTimer) {
-        clearTimeout(winOverlayTimer);
-        winOverlayTimer = null;
-      }
-      if (typeof stopConfettiFn === 'function') {
-        stopConfettiFn();
-        stopConfettiFn = null;
-      }
-      stopScoreRoll();
-      stopClock();
-      state.locked = false;
-    }
-
-    function buildResult() {
-      const rewardCode = (opts.codePrefix || 'KOHUKE') + (state.score >= 700 ? '25' : (state.score >= 400 ? '15' : '10'));
-      return {
-        module: 'memory-game',
-        pairCount: state.pairs,
-        matchedPairs: state.matchedPairs,
-        moves: state.moves,
-        elapsedSec: elapsedSec,
-        score: state.score,
-        completed: state.matchedPairs === state.pairs,
-        rewardCode: rewardCode
-      };
-    }
-
-    function syncVisualState() {
-      if (destroyed || !containerEl) return;
-      const lvlEl = containerEl.querySelector('[data-memo-level]');
-      if (lvlEl && LEVELS[levelIdx]) {
-        lvlEl.textContent = LEVELS[levelIdx].label;
-      }
-      const progFill = containerEl.querySelector('[data-memo-progress-fill]');
-      if (progFill) {
-        const ratio = state.pairs > 0 ? Math.min(1, state.matchedPairs / state.pairs) : 0;
-        progFill.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
-      }
-      const comboEl = containerEl.querySelector('[data-memo-combo]');
-      if (comboEl) {
-        if (streak >= 2) {
-          comboEl.textContent = streak + ' järjest!';
-          comboEl.removeAttribute('hidden');
-        } else {
-          comboEl.setAttribute('hidden', '');
-        }
-      }
-      const hintEl = containerEl.querySelector('[data-memo-hint]');
-      if (hintEl) {
-        hintEl.textContent = state.matchedPairs === state.pairs
-          ? 'Kõik paarid leitud! Liigu edasi või mängi uuesti.'
-          : (opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed');
-      }
-      const barScoreEl = containerEl.querySelector('[data-memo-bar-score]');
-      if (barScoreEl) {
-        const changed = displayedScore !== state.score;
-        if (changed) {
-          animateScoreRoll(state.score);
-          if (state.score > 0 && barScoreEl.classList) {
-            barScoreEl.classList.remove('is-bump');
-            void barScoreEl.offsetWidth;
-            barScoreEl.classList.add('is-bump');
-          }
-        } else {
-          barScoreEl.textContent = String(state.score);
-        }
-      }
-
-      containerEl.querySelectorAll('[data-card-idx]').forEach(function (btn) {
-        const idx = Number(btn.getAttribute('data-card-idx'));
-        const card = state.cards[idx];
-        if (!card) return;
-        btn.classList.toggle('is-flipped', card.flipped);
-        btn.classList.toggle('is-matched', card.matched);
-        btn.classList.toggle('is-mismatch', Boolean(card.mismatch));
-        btn.classList.toggle('is-locked', Boolean(state.locked));
-        btn.setAttribute('aria-pressed', (card.flipped || card.matched) ? 'true' : 'false');
-      });
-    }
-
-    function transitionToEndFrame() {
-      if (destroyed || !containerEl) return;
-      const tableEl = containerEl.querySelector('[data-memo-table]');
-      const footerEl = containerEl.querySelector('[data-memo-footer]');
-      if (tableEl) tableEl.classList.add('is-exiting-to-end');
-      if (footerEl) footerEl.classList.add('is-exiting-to-end');
-
-      if (typeof stopConfettiFn === 'function') stopConfettiFn();
-      const confettiHost = panelHost || containerEl;
-      stopConfettiFn = spawnKohukeConfetti(confettiHost);
-      if (stopMilkFn && typeof stopMilkFn.celebrate === 'function') {
-        stopMilkFn.celebrate();
-      }
-      if (Core.Sound) Core.Sound.play('win');
-
-      const sid = sessionSeq;
-      if (winOverlayTimer) clearTimeout(winOverlayTimer);
-      winOverlayTimer = setTimeout(function () {
-        winOverlayTimer = null;
-        if (destroyed || sid !== sessionSeq) return;
-        if (tableEl) tableEl.classList.remove('is-exiting-to-end');
-        if (footerEl) footerEl.classList.remove('is-exiting-to-end');
-        endPhase = 'win-score';
-        renderEndOverlay();
-      }, 250);
-    }
-
-    function handleCardClick(idx) {
-      if (destroyed || state.locked) return;
-      const card = state.cards[idx];
-      if (!card || card.flipped || card.matched) return;
-
-      startClockIfNeeded();
-      card.flipped = true;
-      if (Core.Sound) Core.Sound.play('flip');
-      state.openedIndices.push(idx);
-      syncVisualState();
-
-      if (state.openedIndices.length === 2) {
-        const first = state.cards[state.openedIndices[0]];
-        const second = state.cards[state.openedIndices[1]];
-        const isMatch = Boolean(first && second && first.flavor.id === second.flavor.id);
-        if (isMatch) {
-          streak += 1;
-          if (streak > bestStreak) bestStreak = streak;
-        } else {
-          streak = 0;
-        }
-        const comboBonus = isMatch && streak >= 2 ? Math.min(60, (streak - 1) * 20) : 0;
-        const snap = scoreCounter.recordMove(isMatch, 100 + comboBonus, 15);
-        state.moves = snap.moves;
-        state.matchedPairs = snap.matchedPairs;
-        state.score = cumulativeScore + snap.score;
-        if (Core.Sound) Core.Sound.play(isMatch ? 'match' : 'miss', streak);
-
-        const scoreWrapEl = containerEl.querySelector('[data-memo-score-wrap]');
-        if (snap.delta !== 0 && scoreWrapEl) {
-          spawnScoreDelta(scoreWrapEl, snap.delta);
-        }
-
-        if (isMatch) {
-          first.matched = true;
-          second.matched = true;
-          state.openedIndices = [];
-          syncVisualState();
-
-          Core.emit(containerEl, 'scorechange', {
-            module: 'memory-game',
-            score: state.score,
-            delta: snap.delta,
-            matchedPairs: state.matchedPairs,
-            moves: state.moves
-          }, opts.onScoreChange);
-
-          if (snap.isCompleted) {
-            if (levelIdx + 1 < LEVELS.length) {
-              // Tase 1/3 (3 paari) -> Tase 2/3 (4 paari) -> Tase 3/3 (5 paari) sujuv edasiliikumine
-              state.locked = true;
-              const nextSpec = LEVELS[levelIdx + 1];
-              const hintEl = containerEl.querySelector('[data-memo-hint]');
-              if (hintEl) hintEl.textContent = LEVELS[levelIdx].label + ' läbitud! Järgmine: ' + nextSpec.label + ' (' + nextSpec.desc + ')';
-              const sid = sessionSeq;
-              if (winOverlayTimer) clearTimeout(winOverlayTimer);
-              winOverlayTimer = setTimeout(function () {
-                winOverlayTimer = null;
-                if (destroyed || sid !== sessionSeq) return;
-                cumulativeScore = state.score;
-                levelIdx = levelIdx + 1;
-                state = createMemoState(nextSpec.pairs, flavors);
-                state.score = cumulativeScore;
-                displayedScore = cumulativeScore;
-                scoreCounter.reset(nextSpec.pairs);
-                if (hintEl) hintEl.textContent = opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed';
-                renderCards(true);
-                const nextTable = containerEl.querySelector('[data-memo-table]');
-                if (nextTable && !(Core.prefersReducedMotion && Core.prefersReducedMotion()) && typeof window.requestAnimationFrame === 'function') {
-                  nextTable.style.transition = 'none';
-                  nextTable.style.transform = 'scale(0.9)';
-                  nextTable.style.opacity = '0.35';
-                  window.requestAnimationFrame(function () {
-                    if (destroyed || sid !== sessionSeq) return;
-                    window.requestAnimationFrame(function () {
-                      if (destroyed || sid !== sessionSeq) return;
-                      nextTable.style.transition = 'transform 310ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease';
-                      nextTable.style.transform = 'scale(1)';
-                      nextTable.style.opacity = '1';
-                    });
-                  });
-                }
-                animateScoreRoll(state.score);
-              }, 460);
-            } else {
-              // Tase 3/3 (5 paari / 10 kaarti) läbitud -> kogu mäng võidetud!
-              stopClock();
-              if (roundStartTs > 0) {
-                const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-                elapsedSec = Math.max(elapsedSec, Math.floor((now - roundStartTs) / 1000));
-                paintClock();
-              }
-              Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
-              const sid = sessionSeq;
-              if (winOverlayTimer) clearTimeout(winOverlayTimer);
-              winOverlayTimer = setTimeout(function () {
-                winOverlayTimer = null;
-                if (destroyed || sid !== sessionSeq) return;
-                transitionToEndFrame();
-              }, 300);
-            }
-          }
-        } else {
-          state.locked = true;
-          if (first) first.mismatch = true;
-          if (second) second.mismatch = true;
-          syncVisualState();
-
-          if (snap.delta !== 0) {
-            Core.emit(containerEl, 'scorechange', {
-              module: 'memory-game',
-              score: state.score,
-              delta: snap.delta,
-              matchedPairs: state.matchedPairs,
-              moves: state.moves
-            }, opts.onScoreChange);
-          }
-
-          const sid = sessionSeq;
-          if (flipTimer) clearTimeout(flipTimer);
-          flipTimer = setTimeout(function () {
-            flipTimer = null;
-            if (destroyed || sid !== sessionSeq) return;
-            if (first) {
-              first.flipped = false;
-              first.mismatch = false;
-            }
-            if (second) {
-              second.flipped = false;
-              second.mismatch = false;
-            }
-            state.openedIndices = [];
-            state.locked = false;
-            syncVisualState();
-          }, 680);
-        }
-      }
-    }
-
-    function renderCards(animateDeal) {
-      if (destroyed || !containerEl) return;
-      const tableEl = containerEl.querySelector('[data-memo-table]');
-      if (!tableEl) return;
-
-      tableEl.setAttribute('data-pairs', String(state.pairs));
-      tableEl.removeAttribute('data-grid');
-      tableEl.innerHTML = state.cards.map(function (card, idx) {
-        const classes = [
-          'pm-memo-card',
-          card.flipped ? 'is-flipped' : '',
-          card.matched ? 'is-matched' : ''
-        ].filter(Boolean).join(' ');
-
-        const styleVars =
-          '--rot:' + card.rot + 'deg;' +
-          '--tx:' + card.tx + 'px;' +
-          '--ty:' + card.ty + 'px;' +
-          '--deal-delay:' + (animateDeal ? card.delay : 0) + 'ms;' +
-          (animateDeal ? '' : 'animation:none;');
-
-        return (
-          '<button type="button" class="' + classes + '" data-card-idx="' + idx + '" data-flavor="' + card.flavor.id + '" style="' + styleVars + '" aria-label="Kaart ' + (idx + 1) + '" aria-pressed="' + ((card.flipped || card.matched) ? 'true' : 'false') + '">' +
-            '<span class="pm-memo-card__lift">' +
-              '<span class="pm-memo-card__inner">' +
-                '<span class="pm-memo-card__face pm-memo-card__face--back">' +
-                  '<img class="pm-memo-card__cover-img" src="' + cardCoverSrc + '" alt="" draggable="false" />' +
-                  '<span class="pm-memo-card__back-pattern">' +
-                    '<span class="pm-memo-card__cow" aria-hidden="true">' + BACK_COW_SVG + '</span>' +
-                  '</span>' +
-                '</span>' +
-                '<span class="pm-memo-card__face pm-memo-card__face--front" style="--flavor-bg:' + card.flavor.bg + ';--flavor-accent:' + card.flavor.accent + ';">' +
-                  '<span class="pm-memo-card__stripe"></span>' +
-                  '<span class="pm-memo-card__icon" aria-hidden="true">' + card.flavor.icon + '</span>' +
-                  '<span class="pm-memo-card__flavor">' + card.flavor.label + '</span>' +
-                  '<span class="pm-memo-card__sub">' + card.flavor.sub + '</span>' +
-                '</span>' +
-              '</span>' +
-            '</span>' +
-          '</button>'
-        );
-      }).join('');
-
-      tableEl.querySelectorAll('.pm-memo-card__cover-img').forEach(function (img) {
-        img.addEventListener('error', function () {
-          img.style.display = 'none';
-          if (img.parentNode && img.parentNode.classList) {
-            img.parentNode.classList.add('is-img-fallback');
-          }
+    function endCard() {
+      const r = result(), box = q('[data-km-end]'), f = flavors[picked];
+      q('.km').classList.add('is-end'); box.hidden = false;
+      box.innerHTML = '<div class="pm-memo-end-card"><h4 class="pm-memo-end-title">Kõik maitsed leitud!</h4><div class="pm-memo-end-score">' + r.score + ' pt</div>' +
+        '<div class="pm-memo-end-meta"><span class="pm-memo-end-pill">Aeg ' + clock(sec) + '</span><span class="pm-memo-end-pill">' + (errors ? 'Eksimusi ' + errors : 'Vigadeta') + '</span>' + (gold === 'leitud' ? '<span class="pm-memo-end-pill is-gold">Kuldne paar</span>' : '') + (best > 1 ? '<span class="pm-memo-end-pill">' + best + ' järjest</span>' : '') + '</div>' +
+        '<p class="km-ask">Millist prooviksid esimesena?</p><div class="km-picks" role="group" aria-label="Maitsed">' + flavors.map(function (x, i) { return '<button type="button" data-km-pick="' + i + '" aria-pressed="' + (i === picked) + '" style="--fb:' + x.bg + ';--fi:' + x.ink + '">' + pic(i) + '<span>' + Core.escapeHtml(x.label) + '</span></button>'; }).join('') + '</div>' +
+        '<p class="km-code" data-km-code aria-live="polite">' + codeText(f) + '</p>' +
+        '<div class="pm-memo-end-actions"><button type="button" class="pm-memo-cta" data-memo-to-board>Edetabel</button><button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button></div></div>';
+      box.querySelectorAll('[data-km-pick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          picked = Number(b.dataset.kmPick); sound('flip'); box.querySelectorAll('[data-km-pick]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+          q('[data-km-code]').innerHTML = codeText(flavors[picked]); Core.emit(el, 'flavorpick', { module: 'memory-game', flavor: flavors[picked].id }, opts.onFlavorPick);
         });
       });
-
-      tableEl.querySelectorAll('[data-card-idx]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          handleCardClick(Number(btn.getAttribute('data-card-idx')));
-        });
+      q('[data-memo-to-board]').addEventListener('click', boardCard); q('[data-memo-end-restart]').addEventListener('click', reset);
+    }
+    function codeText(f) { return (f ? Core.escapeHtml(f.label) + ' kohuke soodsamalt: ' : 'Sinu kood: ') + '<b>' + result().rewardCode + '</b>'; }
+    function rows() {
+      return loadBoard().filter(function (r) { return !r.isYou; }).concat([{ name: playerName || 'Sina', score: score, timeSec: sec, isYou: true }])
+        .sort(function (a, b) { return b.score - a.score || a.timeSec - b.timeSec; }).slice(0, 6);
+    }
+    function boardCard() {
+      const r = result(), box = q('[data-km-end]');
+      box.innerHTML = '<div class="pm-memo-end-card"><h4 class="pm-memo-end-title">Edetabel</h4><p class="km-code">' + codeText(flavors[picked]) + '</p>' +
+        (saved ? '' : '<form class="pm-memo-lb-form" data-memo-lb-form><input type="text" class="pm-memo-lb-input" data-memo-lb-name placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" /><button type="submit" class="pm-memo-lb-add">Lisa</button></form>') +
+        '<table class="pm-memo-lb-table" aria-label="Edetabel"><thead><tr><th>Koht</th><th>Nimi</th><th>Skoor</th><th>Aeg</th></tr></thead><tbody>' + rows().map(function (x, i) { return '<tr class="' + (x.isYou ? 'is-you' : '') + '"><td>' + (i + 1) + '</td><td>' + Core.escapeHtml(x.name) + '</td><td>' + x.score + ' pt</td><td>' + clock(x.timeSec) + '</td></tr>'; }).join('') + '</tbody></table>' +
+        '<div class="pm-memo-end-actions"><button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka</button><button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button></div></div>';
+      const form = q('[data-memo-lb-form]');
+      if (form) form.addEventListener('submit', function (e) {
+        e.preventDefault(); playerName = q('[data-memo-lb-name]').value.trim() || 'Sina'; saved = true;
+        try { window.localStorage.setItem(LB_KEY, JSON.stringify(rows().map(function (x) { return { name: x.name, score: x.score, timeSec: x.timeSec }; }))); } catch (_) {}
+        Core.emit(el, 'submit', { module: 'memory-game', name: playerName, result: r }, opts.onSubmit); boardCard();
       });
-
-      syncVisualState();
+      q('[data-memo-end-restart]').addEventListener('click', reset);
+      q('[data-memo-end-continue]').addEventListener('click', function () { stopAll(); if (typeof opts.onContinue === 'function') opts.onContinue(r); Core.emit(el, 'continue', { module: 'memory-game', result: r }); });
     }
 
-    function buildSortedBoardRows() {
-      const base = loadKohukeLeaderboard().filter(function (r) { return !r.isYou; });
-      const playerRow = {
-        name: savedPlayerName || 'Sina',
-        score: state.score,
-        timeSec: elapsedSec,
-        isYou: true
-      };
-      const merged = base.concat([playerRow]);
-      merged.sort(function (a, b) {
-        if (b.score !== a.score) return b.score - a.score;
-        return (a.timeSec || 0) - (b.timeSec || 0);
-      });
-      return merged.slice(0, 5);
+    function shell() {
+      el.innerHTML = '<div class="km"><div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia paarid') + '</h3><span class="gu-stat"><span class="pm-kohuke-score-wrap" data-km-wrap><strong data-km-score>0 pt</strong></span><span data-km-time>00:00</span></span></div>' +
+        '<div class="km-sub"><span class="km-dots" aria-hidden="true">' + LEVELS.map(function () { return '<i data-km-dot></i>'; }).join('') + '</span><p class="km-hint" data-km-hint aria-live="polite"></p></div>' +
+        '<div class="km-board" data-km-board></div><div class="pm-memo-end-stage" data-km-end hidden></div>' +
+        '<div class="gu-bar km-tools"><button type="button" class="gu-btn km-start" data-km-start>Alusta</button><button type="button" class="gu-btn km-peek" data-km-peek hidden>' + ICON.eye + 'Piilu korra</button><span class="km-sp"></span><button type="button" class="gu-btn" data-km-again aria-label="Alusta uuesti">' + ICON.again + '</button><button type="button" class="gu-btn" data-km-sound aria-label="Heli">' + ICON.sound(!Core.Sound || Core.Sound.isEnabled()) + '</button></div></div>';
+      if (wrapUrl) q('.km').style.setProperty('--wrap', 'url("' + wrapUrl + '")');
+      q('[data-km-board]').addEventListener('click', function (e) { const b = e.target.closest('[data-km-card]'); if (b) tap(Number(b.dataset.kmCard)); });
+      q('[data-km-start]').addEventListener('click', begin); q('[data-km-peek]').addEventListener('click', peek); q('[data-km-again]').addEventListener('click', reset);
+      q('[data-km-sound]').addEventListener('click', function () { if (Core.Sound) this.innerHTML = ICON.sound(Core.Sound.toggle()); });
+      if (ro) { ro.disconnect(); ro.observe(q('[data-km-board]')); }
+      deal(); hint('Iga pakend peidab üht maitset. Üks paar on kullast');
     }
-
-    function renderEndOverlay() {
-      if (destroyed || !containerEl) return;
-      const tableEl = containerEl.querySelector('[data-memo-table]');
-      const endStage = containerEl.querySelector('[data-memo-end-stage]');
-      const footerEl = containerEl.querySelector('[data-memo-footer]');
-      if (!endStage) return;
-
-      if (endPhase === 'play') {
-        endStage.setAttribute('hidden', '');
-        endStage.innerHTML = '';
-        if (tableEl) tableEl.removeAttribute('hidden');
-        if (footerEl) footerEl.removeAttribute('hidden');
-        return;
-      }
-
-      if (tableEl) tableEl.setAttribute('hidden', '');
-      if (footerEl) footerEl.setAttribute('hidden', '');
-      endStage.removeAttribute('hidden');
-
-      const res = buildResult();
-      const timeStr = formatClock(elapsedSec);
-
-      if (endPhase === 'win-score') {
-        const accPct = res.moves > 0 ? Math.min(100, Math.round((res.matchedPairs / res.moves) * 100)) : 100;
-        endStage.innerHTML =
-          '<div class="pm-memo-end-card">' +
-            '<h4 class="pm-memo-end-title">Kõik 3 taset läbitud!</h4>' +
-            '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
-            '<div class="pm-memo-end-offer">🎁 Kampaaniakood: <strong>' + res.rewardCode + '</strong> • Täpsus ' + accPct + '%</div>' +
-            '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
-              (bestStreak >= 2 ? '<span class="pm-memo-end-pill">🔥 Seeria: ' + bestStreak + '×</span>' : '') +
-            '</div>' +
-            '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-memo-cta" data-memo-to-board>Edetabel</button>' +
-              '<button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button>' +
-            '</div>' +
-          '</div>';
-
-        const toBoardBtn = endStage.querySelector('[data-memo-to-board]');
-        if (toBoardBtn) {
-          toBoardBtn.addEventListener('click', function () {
-            endPhase = 'leaderboard';
-            renderEndOverlay();
-          });
-        }
-        const restBtn = endStage.querySelector('[data-memo-end-restart]');
-        if (restBtn) restBtn.addEventListener('click', reset);
-        return;
-      }
-
-      const rows = buildSortedBoardRows();
-      const rowsHtml = rows.map(function (r, idx) {
-        const label = escHtml(r.name) + (r.isYou ? ' (Sina)' : '');
-        return (
-          '<tr class="' + (r.isYou ? 'is-you' : '') + '">' +
-            '<td>#' + (idx + 1) + '</td>' +
-            '<td>' + label + '</td>' +
-            '<td>' + r.score + ' pt</td>' +
-            '<td>' + formatClock(r.timeSec) + '</td>' +
-          '</tr>'
-        );
-      }).join('');
-
-      endStage.innerHTML =
-        '<div class="pm-memo-end-card">' +
-          '<h4 class="pm-memo-end-title">Võitsid!</h4>' +
-          '<div class="pm-memo-end-meta">' +
-            '<span class="pm-memo-end-pill">' + res.score + ' pt</span>' +
-            '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
-            '<span class="pm-memo-end-pill">Kood: ' + res.rewardCode + '</span>' +
-          '</div>' +
-          (!addedToBoard
-            ? '<form class="pm-memo-lb-form" data-memo-lb-form>' +
-                '<input type="text" class="pm-memo-lb-input" data-memo-lb-name value="' + escHtml(savedPlayerName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
-              '</form>'
-            : '') +
-          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
-            '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-          '<div class="pm-memo-end-actions">' +
-            '<button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-memo-reset" data-memo-lb-reset>Nulli edetabel</button>' +
-            '<button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka</button>' +
-          '</div>' +
-        '</div>';
-
-      const lbResetBtn = endStage.querySelector('[data-memo-lb-reset]');
-      if (lbResetBtn) {
-        lbResetBtn.addEventListener('click', function () {
-          resetKohukeLeaderboard();
-          addedToBoard = false;
-          savedPlayerName = '';
-          renderEndOverlay();
-        });
-      }
-
-      const form = endStage.querySelector('[data-memo-lb-form]');
-      if (form) {
-        form.addEventListener('submit', function (ev) {
-          ev.preventDefault();
-          const input = form.querySelector('[data-memo-lb-name]');
-          const val = input ? String(input.value || '').trim() : '';
-          savedPlayerName = val || 'Sina';
-          addedToBoard = true;
-          const nextRows = buildSortedBoardRows();
-          saveKohukeLeaderboard(nextRows);
-          Core.emit(containerEl, 'submit', {
-            module: 'memory-game',
-            name: savedPlayerName,
-            result: buildResult()
-          }, opts.onSubmit);
-          renderEndOverlay();
-        });
-      }
-
-      const restBtn = endStage.querySelector('[data-memo-end-restart]');
-      if (restBtn) restBtn.addEventListener('click', reset);
-
-      const contBtn = endStage.querySelector('[data-memo-end-continue]');
-      if (contBtn) {
-        contBtn.addEventListener('click', function () {
-          clearMemoTimers();
-          const result = buildResult();
-          if (typeof opts.onContinue === 'function') opts.onContinue(result);
-          Core.emit(containerEl, 'continue', { module: 'memory-game', result: result });
-        });
-      }
-    }
-
-    function renderShell() {
-      if (destroyed || !containerEl) return;
-
-      const rootClasses = [
-        'pm-memo-root',
-        mode === 'fullscreen' ? 'pm-memo-root--fullscreen' : '',
-        mode === 'standalone' ? 'pm-memo-root--standalone' : ''
-      ].filter(Boolean).join(' ');
-      const showOwnClose = mode === 'fullscreen' || (mode === 'standalone' && opts.closable);
-
-      containerEl.innerHTML =
-        '<div class="' + rootClasses + '" data-memo-root data-mode="' + mode + '" data-format="' + escHtml(activeFormat) + '">' +
-          (showOwnClose
-            ? '<button type="button" class="pm-memo-shell__close" data-memo-close aria-label="Sulge mäng">×</button>'
-            : '') +
-          '<div class="gu-head">' +
-            '<h3 class="gu-title">' + escHtml(opts.title || 'Leia kohukesepaarid') + '</h3>' +
-            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-memo-score-wrap aria-live="polite"><strong data-memo-bar-score>' + state.score + '</strong>&nbsp;pt</span><span data-memo-time>00:00</span></span>' +
-          '</div>' +
-          '<div class="pm-memo-sub"><span data-memo-level>' + LEVELS[levelIdx].label + '</span><span data-memo-hint>' + escHtml(opts.hint || 'Pööra kaks kaarti ja leia samad maitsed') + '</span><b data-memo-combo hidden></b></div>' +
-          '<div class="pm-memo-table" data-memo-table data-pairs="' + state.pairs + '"></div>' +
-          '<div class="gu-bar pm-memo-tools">' +
-            '<button type="button" class="gu-btn" data-memo-refresh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg>Alusta uuesti</button>' +
-            '<button type="button" class="gu-btn" data-memo-sound aria-label="Heli">' + soundIcon(Core.Sound && !Core.Sound.isEnabled()) + '</button>' +
-          '</div>' +
-          '<div class="pm-memo-end-stage" data-memo-end-stage hidden></div>' +
-        '</div>';
-
-      const closeBtn = containerEl.querySelector('[data-memo-close]');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', destroy);
-      }
-
-      const refreshBtn = containerEl.querySelector('[data-memo-refresh]');
-      if (refreshBtn) {
-        refreshBtn.addEventListener('click', reset);
-      }
-
-      const soundBtn = containerEl.querySelector('[data-memo-sound]');
-      if (soundBtn && Core.Sound) {
-        soundBtn.addEventListener('click', function () {
-          const on = Core.Sound.toggle();
-          soundBtn.innerHTML = soundIcon(!on);
-          soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-      }
-
-      renderCards(true);
-    }
-
-    function setFormat(nextFormat) {
-      if (destroyed || !containerEl) return;
-      activeFormat = typeof nextFormat === 'string' && nextFormat ? nextFormat : 'auto';
-      const rootEl = containerEl.querySelector('[data-memo-root]');
-      if (rootEl) rootEl.setAttribute('data-format', activeFormat);
-    }
-
-    function setPairCount(nextPairs) {
-      if (destroyed) return;
-      sessionSeq += 1;
-      clearMemoTimers();
-      displayedScore = 0;
-      cumulativeScore = 0;
-      streak = 0;
-      bestStreak = 0;
-      endPhase = 'play';
-      addedToBoard = false;
-      resetClock();
-      levelIdx = levelIndexForPairs(nextPairs);
-      state = createMemoState(LEVELS[levelIdx].pairs, flavors);
-      scoreCounter.reset(state.pairs);
-      renderEndOverlay();
-      renderCards(true);
-      Core.emit(containerEl, 'scorechange', {
-        module: 'memory-game',
-        score: 0,
-        delta: 0,
-        matchedPairs: 0,
-        moves: 0
-      }, opts.onScoreChange);
-      Core.emit(containerEl, 'statechange', {
-        module: 'memory-game',
-        pairCount: state.pairs,
-        matchedPairs: 0,
-        moves: 0,
-        score: 0
-      }, opts.onStateChange);
-    }
-
     function reset() {
-      if (destroyed) return;
-      sessionSeq += 1;
-      clearMemoTimers();
-      if (stopMilkFn) {
-        if (typeof stopMilkFn.stop === 'function') stopMilkFn.stop();
-        else if (typeof stopMilkFn === 'function') stopMilkFn();
-        stopMilkFn = null;
-      }
-      const milkHost = panelHost || containerEl.querySelector('[data-memo-root]') || containerEl;
-      stopMilkFn = mountAmbientMilkWave(milkHost);
-      displayedScore = 0;
-      cumulativeScore = 0;
-      streak = 0;
-      bestStreak = 0;
-      endPhase = 'play';
-      addedToBoard = false;
-      resetClock();
-      levelIdx = 0;
-      state = createMemoState(LEVELS[0].pairs, flavors);
-      scoreCounter.reset(state.pairs);
-      renderEndOverlay();
-      renderCards(true);
-      Core.emit(containerEl, 'scorechange', {
-        module: 'memory-game',
-        score: 0,
-        delta: 0,
-        matchedPairs: 0,
-        moves: 0
-      }, opts.onScoreChange);
+      stopAll(); level = 0; score = shown = moves = errors = streak = best = sec = 0; phase = 'ready'; peekEnd = null; gold = 'peidus'; goldLevel = 1 + Math.floor(Math.random() * 2); picked = -1; saved = false; shell();
+      Core.emit(el, 'scorechange', { module: 'memory-game', score: 0, delta: 0, matchedPairs: 0, moves: 0 }, opts.onScoreChange);
     }
+    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) URL.revokeObjectURL(wrapUrl); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
+    function forceWin() { if (dead || phase === 'end') return; stopAll(); level = 2; deal(); matched = 6; moves = 15; best = 4; score = Math.max(score, 1720); shown = score; sec = Math.max(sec, 46); q('[data-km-score]').textContent = score + ' pt'; q('[data-km-time]').textContent = clock(sec); finish(); }
 
-    function handleEscKey(ev) {
-      if (ev && ev.key === 'Escape') destroy();
-    }
-
-    function destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      sessionSeq += 1;
-      clearMemoTimers();
-      if (mode === 'fullscreen') {
-        window.removeEventListener('keydown', handleEscKey);
-      }
-      if (stopMilkFn) {
-        if (typeof stopMilkFn.stop === 'function') stopMilkFn.stop();
-        else if (typeof stopMilkFn === 'function') stopMilkFn();
-        stopMilkFn = null;
-      }
-      if (Core.Sound && typeof Core.Sound.close === 'function') {
-        Core.Sound.close();
-      }
-      if (containerEl) containerEl.innerHTML = '';
-      Core.emit(containerEl, 'close', { module: 'memory-game' }, opts.onClose);
-    }
-
-    function forceWin() {
-      if (destroyed) return;
-      clearMemoTimers();
-      levelIdx = LEVELS.length - 1;
-      state = createMemoState(LEVELS[levelIdx].pairs, flavors);
-      renderCards(false);
-      for (let i = 0; i < state.cards.length; i += 1) {
-        state.cards[i].flipped = true;
-        state.cards[i].matched = true;
-        state.cards[i].mismatch = false;
-      }
-      state.openedIndices = [];
-      state.matchedPairs = state.pairs;
-      state.moves = Math.max(state.moves, 12);
-      state.score = Math.max(state.score, 1240);
-      elapsedSec = Math.max(elapsedSec, 24);
-      displayedScore = state.score;
-      scoreCounter.reset(state.pairs);
-      for (let i = 0; i < state.pairs; i += 1) {
-        scoreCounter.recordMove(true, 100, 15);
-      }
-      paintClock();
-      syncVisualState();
-      Core.emit(containerEl, 'scorechange', {
-        module: 'memory-game',
-        score: state.score,
-        delta: state.score,
-        matchedPairs: state.matchedPairs,
-        moves: state.moves
-      }, opts.onScoreChange);
-      Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
-      transitionToEndFrame();
-    }
-
-    renderShell();
-    const initialMilkHost = panelHost || containerEl.querySelector('[data-memo-root]') || containerEl;
-    stopMilkFn = mountAmbientMilkWave(initialMilkHost);
-    if (mode === 'fullscreen') {
-      window.addEventListener('keydown', handleEscKey);
-    }
-
-    return {
-      setPairCount: setPairCount,
-      setFormat: setFormat,
-      forceWin: forceWin,
-      reset: reset,
-      destroy: destroy,
-      getState: function () { return buildResult(); }
-    };
+    const ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
+    shell();
+    goldLevel = 1 + Math.floor(Math.random() * 2);
+    (new Image()).src = DIR + 'maitsed.webp';
+    makeWrapper(colors).then(function (u) { wrapUrl = u; if (dead) return; const k = q('.km'); if (k) k.style.setProperty('--wrap', 'url("' + u + '")'); }).catch(function () {});
+    return { forceWin: forceWin, reset: reset, destroy: destroy, getState: result };
   }
-
-  function mountFullscreenOverlay(options) {
-    const opts = options || {};
-    const hostParent = Core.resolveContainer(opts.mountTo) || document.body;
-    if (!hostParent) return null;
-
-    const overlayEl = document.createElement('div');
-    overlayEl.className = 'pm-memo-overlay-shell';
-    overlayEl.setAttribute('role', 'dialog');
-    overlayEl.setAttribute('aria-modal', 'true');
-    overlayEl.setAttribute('aria-label', 'Leia kohukesepaarid');
-    hostParent.appendChild(overlayEl);
-
-    const userOnClose = opts.onClose;
-    const api = mountBrandMemoryGame(overlayEl, Object.assign({}, opts, {
-      mode: 'fullscreen',
-      onClose: function (detail) {
-        if (overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl);
-        if (typeof userOnClose === 'function') userOnClose(detail);
-      }
-    }));
-
-    return api;
-  }
-
-  window.mountBrandMemoryGame = mountBrandMemoryGame;
-  AdModules.MemoryGame = Object.freeze({
-    mount: mountBrandMemoryGame,
-    mountOverlay: mountFullscreenOverlay,
-    KOHUKE_FLAVORS: KOHUKE_FLAVORS,
-    ASSET_PATHS: ASSET_PATHS
-  });
+  AdModules.MemoryGame = Object.freeze({ mount: mount, FLAVORS: FLAVORS });
 })(window);

@@ -6,7 +6,7 @@ export const GAMES = [
   { slug: 'valikumang', id: 'quiz', mod: 'quick-games', name: 'Leia õige kink', brand: true, short: 'Kolm küsimust ja valmis kingisoovitus. Sina näed, mida kliendid otsivad.', time: 'alla minuti', fit: 'e-pood, kinkekaardid, tootesoovitaja', sees: 'küsimused, vastused, soovitused' },
   { slug: 'peatu-oigel-hetkel', id: 'timing', mod: 'quick-games', name: 'Peatu õigel hetkel', brand: true, short: 'Täpp jookseb ringi, sina peatad. Viis vooru, iga kord raskem.', time: 'umbes minut', fit: 'sport, autod, kiirtoit', sees: 'kiirus, voorude arv, auhinnad tulemuse järgi' },
   { slug: 'kasva-aga-ara-plahvata', id: 'pump', mod: 'quick-games', name: 'Kasva, aga ära plahvata', brand: true, short: 'Puhu õhupall suureks ja lase lahti enne pauku. Kolm palli.', time: 'umbes minut', fit: 'noorem sihtrühm, joogid, meelelahutus', sees: 'risk, voorude arv, auhinnad tulemuse järgi' },
-  { slug: 'malumang', id: 'memory', mod: 'memory-game', name: 'Mälumäng', brand: true, short: 'Leia kaks ühesugust kohukest. Kaardi tagaküljel on sinu märk.', time: '1–2 minutit', fit: 'kohukesed, maiustused, uued maitsed', sees: 'tootepildid, paaride arv, kaardi tagakülg' },
+  { slug: 'malumang', id: 'memory', mod: 'memory-game', extraCss: 'modules/memory-game/kohuke.css', name: 'Mälumäng', brand: true, short: 'Pakendid vahetavad kohti, kohuke otsib oma maitset ja üks paar on kullast.', time: '1–2 minutit', fit: 'kohukesed, maiustused, uued maitsed', sees: 'tootepildid, maitsed, paaride arv, pakendi värvid' },
   { slug: 'puua-brandimark', id: 'catch', mod: 'quick-games', name: 'Püüa brändimärk', brand: true, short: 'Topsid kukuvad. Püüa ainult need, mille peal on sinu märk.', time: '20 sekundit', fit: 'uus logo, kohvik, joogid', sees: 'ese, märgid, kestus' },
   { slug: 'leia-samad', id: 'twin', card: true, mod: 'twin-game', extraCss: 'modules/twin-game/pagar.css', name: 'Leia samad', short: 'Kaks sõõrikut. Samad või erinevad? Mida kaugemale jõuad, seda sarnasemad need on.', time: '20 sekundit', fit: 'pagar, kosmeetika, mood', sees: 'toote välimus, kestus, raskus' },
   { slug: 'uhenda-paarid', id: 'connect', endCard: true, mod: 'connect-game', extraCss: 'modules/connect-game/kino.css', name: 'Ühenda paarid', short: 'Tõmba valguskiir kahe kokku kuuluva asja vahele. Filmid, popkorn ja kuld.', time: '2–3 minutit', fit: 'kino, üritused', sees: 'paarid, tasemete arv, teema' },
@@ -32,7 +32,7 @@ export const VIDEOS = [
   { s: 'promobug', n: 'Promobug', t: 'Väike sooduskoodi silt pildi nurgas.', time: '10 sekundit', o: [['br', 'Tavaline'], ['br-ext', 'Laienev']], ...VF },
   { s: 'ostetav', n: 'Ostetav video', t: 'Vajuta klappidel, mantlil või kellal.', time: 'kogu video', o: [['all', 'Punktid'], ['extended', 'Tooteriba']], ...VF }
 ];
-const BF = { t: 'Pööra maja, vali tubade arv ja näe kohe hinda.', fit: 'uusarendused, kinnisvarabürood', sees: 'maja, korterid, hinnad, tekst', time: 'vaataja oma tempos' };
+const BF = { o: [['ule', 'Ülekandel'], ['leht', 'Eraldi']], t: 'Pööra maja, vali tubade arv ja näe kohe hinda.', fit: 'uusarendused, kinnisvarabürood', sees: 'maja, korterid, hinnad, tekst', time: 'vaataja oma tempos' };
 export const BANNERS = [
   { s: 'banner-pystine', n: 'Püstine bänner', z: [300, 600], ...BF },
   { s: 'banner-lai', n: 'Lai bänner', z: [970, 250], ...BF },
