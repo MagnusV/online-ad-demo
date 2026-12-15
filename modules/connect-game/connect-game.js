@@ -21,8 +21,10 @@
     }
   };
 
-  /* Ikoonid: assets/mangud/kino-a.webp ja kino-b.webp (sama ruudustik, valgus vasakult / paremalt), 8 veergu. Järjekord on siin. */
-  const ICONS = 'film-frames film-projector popcorn cup-with-straw admission-tickets seat glasses clapper-board three-oclock megaphone musical-score violin man-mage ring ship ice t-rex dna high-voltage castle lion crown sunglasses pill rocket crossed-swords balance-scale house-with-garden bat joker cyclone vurr robot speech-balloon desert worm milky-way hole bomb atom-symbol racing-car fire shark water-wave candle scroll house trophy'.split(' ');
+  /* Ikoonid: assets/mangud/kino-ikoonid.svg, iga ikoon on <symbol>. Värvid tulevad CSS-ist: --ik-b põhi, --ik-c pind, --ik-d taust, --ik-h vari. */
+  const ICON_FILE = 'assets/mangud/kino-ikoonid.svg';
+  // Ühendatud paaride kampaaniavärvid, järjest.
+  const TINTS = Object.freeze(['#fde3bf', '#ffc7cd', '#fff0a0', '#cfdcb8', '#bfe2e8', '#ffcfa6', '#e3d3ee']);
 
   const ROUNDS = Object.freeze([
     { sub: 'Tõmba joon asjade vahele, mis kokku käivad', pairs: [
@@ -63,8 +65,7 @@
   ]);
 
   function icon(name) {
-    const n = Math.max(0, ICONS.indexOf(name));
-    return '<span class="pm-cn-ico" style="--p:' + ((n % 8) / 7 * 100).toFixed(3) + '% ' + (Math.floor(n / 8) / 5 * 100).toFixed(3) + '%" aria-hidden="true"><i></i><i></i></span>';
+    return '<span class="pm-cn-ico" aria-hidden="true"><svg><use href="' + ICON_FILE + '#' + name + '"/></svg></span>';
   }
 
   const LB_KEY = 'ad_connect_lb_v2';
@@ -144,7 +145,7 @@
     canvas.width = Math.max(1, rect.width || 320);
     canvas.height = Math.max(1, rect.height || 320);
 
-    const palette = ['#f97316', '#ea580c', '#fb923c', '#facc15', '#ffffff', '#ffedd5'];
+    const palette = ['#f36f21', '#ffffff', '#fde3bf', '#ffc7cd', '#fff0a0', '#cfdcb8'];
     const items = [];
     for (let i = 0; i < 46; i += 1) {
       items.push({
@@ -371,7 +372,7 @@
     }
 
     function buildResult() {
-      const prefix = opts.codePrefix || 'APOLLO';
+      const prefix = opts.codePrefix || 'KINO';
       const code = prefix + (score >= 4200 ? '25' : (score >= 2600 ? '15' : '10'));
       return {
         module: 'connect-game',
@@ -399,21 +400,28 @@
       };
     }
 
-    // Valguskiir: lai kuma, kuldne kiir ja hele südamik. Ilma filtriteta, et telefonis oleks kerge.
     function beam(d, kind) {
-      return '<g class="pm-cn-beam pm-cn-beam--' + kind + '"><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/></g>';
+      return '<g class="pm-cn-beam pm-cn-beam--' + kind + '"><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/></g>';
+    }
+
+    // Ümmargune märk vasaku kaardi serval: arvutis punktid, telefonis linnuke. Seal ei kuhju märgid ristuvate joonte peale.
+    function badge(p1, p2, m, fresh) {
+      const wide = Math.abs(p2.x - p1.x) > 120, n = ROUNDS[roundIdx].pairs.length;
+      return '<g class="pm-cn-badge' + (fresh ? ' is-fresh' : '') + (n > 5 ? ' is-small' : '') + '" transform="translate(' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ')"><g><circle r="' + (wide ? (n > 5 ? 25 : 32) : 14) + '"/>' +
+        (wide ? '<text y="' + (n > 5 ? 5.5 : 6.5) + '">+' + m.pts + '</text>' : '<path d="M-5.500 .5l3.800 3.800 7-8"/>') + '</g></g>';
     }
 
     function redrawSvg() {
       const svg = containerEl.querySelector('[data-cn-svg]');
       if (!svg) return;
-      let paths = '';
+      let paths = '', badges = '';
 
       Object.keys(matchedMap).forEach(function (pairId) {
         const p1 = getDotCenter('left', pairId);
         const p2 = getDotCenter('right', pairId);
         if (p1 && p2) {
           paths += beam(buildCurvePath(p1.x, p1.y, p2.x, p2.y), 'ok' + (pairId === freshId ? ' is-fresh' : ''));
+          badges += badge(p1, p2, matchedMap[pairId], pairId === freshId);
         }
       });
 
@@ -429,7 +437,7 @@
         paths += beam(buildCurvePath(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2), 'drag') + '<circle class="pm-cn-tip" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="13"/><circle class="pm-cn-tip pm-cn-tip--in" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="5"/>';
       }
 
-      svg.innerHTML = paths;
+      svg.innerHTML = paths + badges;
     }
 
     function transitionToEnd() {
@@ -478,6 +486,7 @@
         const side = parts[0];
         const id = parts[1];
         btn.classList.toggle('is-matched', Boolean(matchedMap[id]));
+        if (matchedMap[id]) btn.style.setProperty('--tint', matchedMap[id].tint);
         btn.classList.toggle('is-selected', Boolean(selectedNode && selectedNode.side === side && selectedNode.id === id));
       });
       redrawSvg();
@@ -492,13 +501,13 @@
       selectedNode = null;
 
       if (idA === idB) {
-        matchedMap[idA] = true;
         freshId = idA;
         clearTimeout(freshTimer);
         freshTimer = setTimeout(function () { freshId = null; }, 600);
         totalMatches += 1;
         streak += 1;
         const delta = 100 + Math.min(80, (streak - 1) * 20);
+        matchedMap[idA] = { pts: delta, tint: TINTS[Object.keys(matchedMap).length % TINTS.length] };
         score += delta;
         spawnFloat(delta);
         animateScoreRoll(score);
@@ -673,6 +682,9 @@
       });
     }
 
+    // Hiigeltäht kaardi taustal, nähtav pärast ühendamist.
+    function big(label) { const m = /[A-Za-zÕÄÖÜŠŽõäöüšž]/.exec(label); return '<span class="pm-cn-big" data-l="' + (m ? m[0].toUpperCase() : 'K') + '" aria-hidden="true"></span>'; }
+
     function renderBoard() {
       const boardEl = containerEl.querySelector('[data-cn-board]');
       const subEl = containerEl.querySelector('[data-cn-sub]');
@@ -690,7 +702,7 @@
 
       const leftHtml = leftItems.map(function (item) {
         return (
-          '<button type="button" class="pm-cn-node pm-cn-node--left" data-cn-node="left:' + item.id + '">' +
+          '<button type="button" class="pm-cn-node pm-cn-node--left" data-cn-node="left:' + item.id + '">' + big(item.leftLabel) +
             icon(item.leftIcon) +
             '<span class="pm-cn-lbl">' + escHtml(item.leftLabel) + '</span>' +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
@@ -700,7 +712,7 @@
 
       const rightHtml = rightItems.map(function (item) {
         return (
-          '<button type="button" class="pm-cn-node pm-cn-node--right" data-cn-node="right:' + item.id + '">' +
+          '<button type="button" class="pm-cn-node pm-cn-node--right" data-cn-node="right:' + item.id + '">' + big(item.rightLabel) +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
             '<span class="pm-cn-lbl">' + escHtml(item.rightLabel) + '</span>' +
             icon(item.rightIcon) +
@@ -729,6 +741,12 @@
         return (a.timeSec || 0) - (b.timeSec || 0);
       });
       return merged.slice(0, 5);
+    }
+
+    // Hajutatud tähed taustal (kliendi nimest või sõnast KINO).
+    function noise() {
+      const t = String(opts.letters || 'KINO').toUpperCase().replace(/[^A-ZÕÄÖÜŠŽ0-9]/g, '') || 'KINO';
+      return '<div class="pm-cn-noise" aria-hidden="true">' + [[4, 14, -18], [33, 52, 12], [63, 4, -8], [94, 40, 20], [10, 92, 14], [58, 98, -22], [92, 104, 6]].map(function (p, i) { return '<b style="--x:' + p[0] + '%;--y:' + p[1] + '%;--r:' + p[2] + 'deg">' + t[i % t.length] + '</b>'; }).join('') + '</div>';
     }
 
     function renderEndOverlay() {
@@ -847,7 +865,7 @@
       }).join('');
 
       containerEl.innerHTML =
-        '<div class="pm-cn-root">' +
+        '<div class="pm-cn-root">' + noise() +
           '<div class="gu-head">' +
             '<h3 class="gu-title">' + escHtml(opts.title || 'Ühenda paarid') + '</h3>' +
             '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-cn-score-wrap><strong data-cn-score>0 pt</strong></span><span data-cn-time>00:00</span></span>' +
@@ -941,7 +959,6 @@
       clearTimers();
       clearTimeout(freshTimer);
       clearTimeout(hintTimer);
-      window.removeEventListener('pointermove', onGlint);
       if (resizeHandler) {
         window.removeEventListener('resize', resizeHandler);
         resizeHandler = null;
@@ -955,14 +972,6 @@
     };
     window.addEventListener('resize', resizeHandler);
 
-    // Kuld läigib kursori järgi: kaks eri valgusega pilti, muutub ainult ülemise läbipaistvus.
-    let glintRaf = 0, glintX = 0.5;
-    const onGlint = function (ev) {
-      if (ev.pointerType === 'touch') return;
-      glintX = ev.clientX / Math.max(1, window.innerWidth);
-      if (!glintRaf) glintRaf = requestAnimationFrame(function () { glintRaf = 0; containerEl.style.setProperty('--gx', glintX.toFixed(3)); });
-    };
-    window.addEventListener('pointermove', onGlint, { passive: true });
 
     prepareRound(0);
     renderShell();

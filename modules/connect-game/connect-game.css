@@ -1,6 +1,6 @@
 /* =========================================================
-   AdModules.ConnectGame — "Ühendamismäng" (Apollo Kino teema)
-   Must taust + Apollo oranž (#f97316 / #ea580c / #fb923c) • Nunito Black (900)
+   AdModules.ConnectGame — "Ühendamismäng" (kino teema)
+   Must taust + oranž (#f97316 / #ea580c / #fb923c) • Nunito Black (900)
    ========================================================= */
 .ad-mod-gm-panel.pm-gm-panel--connect {
   background:
@@ -375,7 +375,7 @@
   box-shadow: 0 0 8px rgba(249, 115, 22, 0.85);
 }
 
-/* Lõpukaart Apollo Kino must-oranžis stiilis */
+/* Lõpukaart must-oranžis stiilis */
 .pm-gm-panel--connect .pm-memo-end-card {
   background: rgba(20, 20, 26, 0.96);
   border-color: #f97316;

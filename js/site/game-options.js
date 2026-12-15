@@ -51,20 +51,20 @@
   /* Vanasõnad: igast voorust loositakse üks. extra = liigsed sõnad, sky = taeva toonid, book = väljamõeldud raamatusoovitus. */
   const SAYINGS = [
     [
-      { id: 'soua', text: 'Tasa sõuad, kaugele jõuad', means: 'Kes ei kiirusta, peab kauem vastu.', sky: ['#7fbfd0', '#cfe8e6'], book: { title: 'Aerud vees', genre: 'Reisikiri' } },
-      { id: 'vaga', text: 'Vaga vesi, sügav põhi', means: 'Vaikses inimeses võib palju peidus olla.', sky: ['#8cc7d6', '#d9eee8'], book: { title: 'Põhjata järv', genre: 'Põnevik' } }
+      { id: 'soua', bg: 'sild', text: 'Tasa sõuad, kaugele jõuad', means: 'Kes ei kiirusta, peab kauem vastu.', sky: ['#7fbfd0', '#cfe8e6'], book: { title: 'Aerud vees', genre: 'Reisikiri' } },
+      { id: 'vaga', bg: 'sild', text: 'Vaga vesi, sügav põhi', means: 'Vaikses inimeses võib palju peidus olla.', sky: ['#8cc7d6', '#d9eee8'], book: { title: 'Põhjata järv', genre: 'Põnevik' } }
     ], [
-      { id: 'hirm', text: 'Hirmul on suured silmad', extra: ['kõrvad'], means: 'Kartes paistab kõik hullem, kui on.', sky: ['#1b2a52', '#4c6a94'], book: { title: 'Öökulli tund', genre: 'Õudusjutt' } },
-      { id: 'hommik', text: 'Hommik on õhtust targem', extra: ['laisem'], means: 'Suur otsus võib öö oodata.', sky: ['#3f5f95', '#f4b99b'], book: { title: 'Enne koitu', genre: 'Romaan' } }
+      { id: 'hirm', bg: 'oo', text: 'Hirmul on suured silmad', extra: ['kõrvad'], means: 'Kartes paistab kõik hullem, kui on.', sky: ['#1b2a52', '#4c6a94'], book: { title: 'Öökulli tund', genre: 'Õudusjutt' } },
+      { id: 'hommik', bg: 'hommik', text: 'Hommik on õhtust targem', extra: ['laisem'], means: 'Suur otsus võib öö oodata.', sky: ['#3f5f95', '#f4b99b'], book: { title: 'Enne koitu', genre: 'Romaan' } }
     ], [
-      { id: 'oinas', text: 'Igal oinal oma mihklipäev', extra: ['lambal'], means: 'Igaühe tund tuleb kord kätte.', sky: ['#e39a5b', '#f8dfae'], book: { title: 'Mihklikuu', genre: 'Külalood' } },
-      { id: 'kabi', text: 'Käbi ei kuku kännust kaugele', extra: ['pähe'], means: 'Lapsed on oma vanemate nägu.', sky: ['#86c0cf', '#dcecd0'], book: { title: 'Kolm põlve', genre: 'Perelugu' } }
+      { id: 'oinas', bg: 'aas', text: 'Igal oinal oma mihklipäev', extra: ['lambal'], means: 'Igaühe tund tuleb kord kätte.', sky: ['#e39a5b', '#f8dfae'], book: { title: 'Mihklikuu', genre: 'Külalood' } },
+      { id: 'kabi', bg: 'mets', text: 'Käbi ei kuku kännust kaugele', extra: ['pähe'], means: 'Lapsed on oma vanemate nägu.', sky: ['#86c0cf', '#dcecd0'], book: { title: 'Kolm põlve', genre: 'Perelugu' } }
     ], [
-      { id: 'mooda', text: 'Üheksa korda mõõda, üks kord lõika', extra: ['arva', 'kümme'], means: 'Kontrolli enne, kui tagasiteed enam pole.', sky: ['#2f6f7d', '#8fc3bd'], book: { title: 'Rätsepa käsi', genre: 'Käsitöö' } },
-      { id: 'kula', text: 'Kuidas küla koerale, nõnda koer külale', extra: ['kass', 'kassile'], means: 'Sind koheldakse nii, nagu sina teisi.', sky: ['#7db9d2', '#e3eed6'], book: { title: 'Küla koer', genre: 'Lasteraamat' } }
+      { id: 'mooda', bg: 'omblus', text: 'Üheksa korda mõõda, üks kord lõika', extra: ['arva', 'kümme'], means: 'Kontrolli enne, kui tagasiteed enam pole.', sky: ['#2f6f7d', '#8fc3bd'], book: { title: 'Rätsepa käsi', genre: 'Käsitöö' } },
+      { id: 'kula', bg: 'aas', text: 'Kuidas küla koerale, nõnda koer külale', extra: ['kass', 'kassile'], means: 'Sind koheldakse nii, nagu sina teisi.', sky: ['#7db9d2', '#e3eed6'], book: { title: 'Küla koer', genre: 'Lasteraamat' } }
     ], [
-      { id: 'auk', text: 'Kes teisele auku kaevab, see ise sisse kukub', extra: ['hüppab'], means: 'Kuri plaan tuleb ringiga tagasi.', sky: ['#84b9cc', '#e6ecd2'], book: { title: 'Värske muld', genre: 'Krimilugu' } },
-      { id: 'juku', text: 'Mida Juku ei õpi, seda Juhan ei tea', extra: ['tahab'], means: 'Mis noorelt õppimata jääb, seda vanana ei oska.', sky: ['#d98f5c', '#f6dcae'], book: { title: 'Tagumine pink', genre: 'Kooliromaan' } }
+      { id: 'auk', bg: 'mets', text: 'Kes teisele auku kaevab, see ise sisse kukub', extra: ['hüppab'], means: 'Kuri plaan tuleb ringiga tagasi.', sky: ['#84b9cc', '#e6ecd2'], book: { title: 'Värske muld', genre: 'Krimilugu' } },
+      { id: 'juku', bg: 'kool', text: 'Mida Juku ei õpi, seda Juhan ei tea', extra: ['tahab'], means: 'Mis noorelt õppimata jääb, seda vanana ei oska.', sky: ['#d98f5c', '#f6dcae'], book: { title: 'Tagumine pink', genre: 'Kooliromaan' } }
     ]
   ];
   /* Tops kliendi logoga: joogi värv tuleb retseptist, kleebis brändist. */
@@ -116,7 +116,7 @@
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
-      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
+      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO', letters: b.name === SITE.defaultBrand.name ? 'KINO' : b.name },
       drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
@@ -125,6 +125,8 @@
           : { coat: Brand.stage().accent, mark: '<text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (Brand.initials().length > 1 ? 38 : 50) + '" fill="' + Brand.inkOn(Brand.stage().accent) + '">' + Brand.esc(Brand.initials()) + '</text>' } },
         brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
       bookquoteOptions: { title: 'Vanasõnapusle', codePrefix: 'RAAMAT', rounds: SAYINGS, mark: Brand.cardBack() },
+      mergeOptions: { title: 'Palliralli', codePrefix: 'PALL', brand: b.name, names: ['Pingpong', 'Golfipall', 'Tennisepall', 'Käsipall', 'Võimlemispall', 'Jalgpall', 'Võrkpall', 'Korvpall', 'Rannapall', 'Hiigelpall'], gloss: [1, 0, 0, 1, 1, 0, 0, 0, 1, 1], ball: { c1: Brand.stage().bg, c2: b.c2, mark: Brand.uri(Brand.markSvg(240, 240)) } },
+      towerOptions: { title: 'Lao torn', codePrefix: 'KORRUS', brand: b.name, color: Brand.stage().bg, ink: '#ffffff', mark: Brand.uri(Brand.markSvg(240, 240)) },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
   };

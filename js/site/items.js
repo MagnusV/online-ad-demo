@@ -92,7 +92,7 @@ window.ITEMS = [
   "k": "mang",
   "s": "uhenda-paarid",
   "n": "Ühenda paarid",
-  "t": "Tõmba valguskiir kahe kokku kuuluva asja vahele. Filmid, popkorn ja kuld.",
+  "t": "Tõmba joon kahe kokku kuuluva asja vahele. Popkornist filmiklassikani.",
   "w": 0,
   "time": "2–3 minutit",
   "fit": "kino, üritused",
@@ -131,6 +131,28 @@ window.ITEMS = [
   "fit": "raamat, kataloog, muuseum",
   "sees": "kaas, 24 lehekülge, peidetud esemed",
   "b": 0
+ },
+ {
+  "k": "mang",
+  "s": "palliralli",
+  "n": "Palliralli",
+  "t": "Kaks ühesugust palli kokku ja neist saab suurem. Kas jõuad oma logoga hiigelpallini?",
+  "w": 1,
+  "time": "2–5 minutit",
+  "fit": "spordipood, spordiklubi, kommid, pagar",
+  "sees": "10 eset, koodide piirid, viimase eseme logo",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "lao-torn",
+  "n": "Lao torn",
+  "t": "Kraana kõigutab, sina lased õigel hetkel lahti. Üle serva jäänud osa murdub ära.",
+  "w": 1,
+  "time": "1–2 minutit",
+  "fit": "uusarendus, ehitaja, burger, tort",
+  "sees": "korruse välimus, auhinnad korruste järgi, tempo",
+  "b": 1
  },
  {
   "k": "mang",

@@ -3,7 +3,9 @@
  * Mängija laob sõnad leheküljele. Õige vanasõna peale tõuseb raamatu vahelt paberstseen püsti ja leht keerab edasi.
  * Ruumilisus on CSS-i 3D: kallutatud raamat, püsti tõusev pilt ja üks keerav leht. Pildid: assets/mangud/vs-*.webp.
  * Sisu: options.rounds = [[lause, lause], ...], igast voorust loositakse üks.
- *   lause: { id, text, means, extra: [liigsed sõnad], sky: [ülemine, alumine toon], book: { title, genre } }
+ * Iga vanasõna mängitakse eri kohas (bg -> assets/mangud/koht-<bg>-d|m.webp). Koht on renderdatud sama kaameraga, millega CSS raamatut joonistab:
+ *   perspektiiv 2.2w, kalle 30°, raamatu selg ekraani tasapinnal. Neid arve tohib muuta ainult koos piltidega.
+ *   lause: { id, bg, text, means, extra: [liigsed sõnad], sky: [ülemine, alumine toon], book: { title, genre } }
  * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
  */
 (function (window) {
@@ -29,6 +31,8 @@
   }
   function shuffle(a) { const o = a.slice(); for (let i = o.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); const t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
 
+  function pickOne(from, seen) { const s = Object.assign({}, from[Math.floor(Math.random() * from.length)]); seen[s.bg] = true; return s; }
+
   function mount(target, options) {
     const host = Core.resolveContainer(target);
     if (!host) return null;
@@ -37,9 +41,8 @@
 
     host.innerHTML =
       '<div class="vs-root">' +
-        '<i class="vs-prop vs-prop--a"></i><i class="vs-prop vs-prop--b"></i>' +
         '<header class="vs-head"><h3 class="vs-title">' + esc(opts.title || 'Vanasõnapusle') + '</h3><div class="vs-stat"><span class="vs-dots" data-vs-dots role="img"></span><span><strong data-vs-score>0</strong> pt</span></div></header>' +
-        '<div class="vs-desk"><div class="vs-view"><div class="vs-book" data-vs-book>' +
+        '<div class="vs-desk"><div class="vs-view"><div class="vs-place" data-vs-place></div><div class="vs-book" data-vs-book>' +
           '<div class="vs-cover"></div>' +
           '<div class="vs-page vs-page--top" data-vs-top><img class="vs-ghost" data-vs-ghost alt=""></div>' +
           '<div class="vs-page vs-page--low" data-vs-low></div>' +
@@ -68,6 +71,23 @@
     function dots() {
       q('dots').innerHTML = run.map(function (r, i) { return '<i class="' + (i < solved ? 'is-done' : i === at ? 'is-now' : '') + '"></i>'; }).join('');
       q('dots').setAttribute('aria-label', 'Vanasõna ' + Math.min(at + 1, run.length) + ' viiest'.replace('viiest', '/ ' + run.length));
+    }
+
+    // ---- koht ----
+    const PLACE = 'assets/mangud/koht-', tall = window.matchMedia('(max-aspect-ratio: 1/1)');
+    function place(id) {
+      const box = q('place'), old = box.lastElementChild;
+      if (old && old.dataset.id === id) return;
+      box.insertAdjacentHTML('beforeend', '<picture data-id="' + id + '"><source media="(max-aspect-ratio: 1/1)" srcset="' + PLACE + id + '-m.webp"><img src="' + PLACE + id + '-d.webp" alt=""></picture>');
+      const now = box.lastElementChild, img = now.lastElementChild;
+      const show = function () {
+        if (dead) return;
+        root.dataset.koht = id;
+        const gone = function () { while (box.firstElementChild && box.firstElementChild !== now && box.contains(now)) box.firstElementChild.remove(); };
+        if (calm || !old) { gone(); return; }
+        now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease-in-out' }).onfinish = gone;
+      };
+      if (img.decode) img.decode().then(show, show); else show();
     }
 
     // ---- lehekülg ----
@@ -119,7 +139,8 @@
       popup.hidden = true; dots(); paint();
       if (!calm) tray.querySelectorAll('.vs-word').forEach(function (e, i) { e.animate([{ transform: 'translateY(60px) rotate(8deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: (first ? 750 : 120) + i * 55, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1.200)' }); });
       say((s.extra || []).length ? 'Pane vanasõna kokku. ' + (s.extra.length > 1 ? s.extra.length + ' sõna on liigsed' : 'Üks sõna on liigne') : 'Pane vanasõna kokku');
-      const next = run[at + 1]; if (next) { new Image().src = ART + next.id + '.webp'; }
+      const next = run[at + 1]; if (next) { new Image().src = ART + next.id + '.webp'; new Image().src = PLACE + next.bg + (tall.matches ? '-m.webp' : '-d.webp'); }
+      place(s.bg);
     }
     // Leht jõuab kohale: ülemine lehekülg võtab lehe tagakülje pildi.
     function land() { const s = spec(); book.classList.remove('is-up'); q('top').style.background = 'linear-gradient(' + s.sky[0] + ',' + s.sky[1] + ')'; q('ghost').src = ART + s.id + '.webp'; }
@@ -162,7 +183,7 @@
     function rise() {
       popup.hidden = false; book.classList.add('is-up');
       if (calm) return;
-      popup.animate([{ transform: 'rotateX(-108deg)', opacity: 0 }, { transform: 'rotateX(-100deg)', opacity: 1, offset: 0.08 }, { transform: 'rotateX(-12deg)', offset: 0.6 }, { transform: 'rotateX(-31deg)', offset: 0.8 }, { transform: 'rotateX(-24deg)' }], { duration: 900, easing: 'cubic-bezier(.3,.6,.4,1)' });
+      popup.animate([{ transform: 'rotateX(-108deg)', opacity: 0 }, { transform: 'rotateX(-100deg)', opacity: 1, offset: 0.08 }, { transform: 'rotateX(-18deg)', offset: 0.6 }, { transform: 'rotateX(-37deg)', offset: 0.8 }, { transform: 'rotateX(-30deg)' }], { duration: 900, easing: 'cubic-bezier(.3,.6,.4,1)' });
       scraps();
     }
     function scraps() {
@@ -179,7 +200,7 @@
       q('leaf-a').innerHTML = low.innerHTML; q('leaf-a').className = 'vs-leaf__a is-inked';
       const go = function () { at += 1; low.classList.remove('is-inked'); load(); };
       if (calm) { go(); return; }
-      popup.animate([{ transform: 'rotateX(-24deg)', opacity: 1 }, { transform: 'rotateX(-104deg)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = function (ev) { popup.hidden = true; ev.target.cancel(); };
+      popup.animate([{ transform: 'rotateX(-30deg)', opacity: 1 }, { transform: 'rotateX(-104deg)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = function (ev) { popup.hidden = true; ev.target.cancel(); };
       leaf.hidden = false; tray.innerHTML = ''; say('');
       go(); phase = 'turn'; flip(function () { phase = 'play'; });
     }
@@ -203,7 +224,8 @@
     function start() {
       token += 1; timers.forEach(clearTimeout); timers = []; clearInterval(clock);
       const used = lastIds;
-      run = opts.rounds.map(function (g) { const p = g.filter(function (s) { return used.indexOf(s.id) < 0; }); const from = p.length ? p : g; return Object.assign({}, from[Math.floor(Math.random() * from.length)]); });
+      const seen = {};
+      run = opts.rounds.map(function (g) { const free = g.filter(function (s) { return !seen[s.bg]; }), a = free.length ? free : g, p = a.filter(function (s) { return used.indexOf(s.id) < 0; }), from = p.length ? p : a; return pickOne(from, seen); });
       lastIds = run.map(function (s) { return s.id; });
       at = solved = score = sec = misses = hints = streak = best = speed = 0; pickBook = null; over.hidden = true; low.classList.remove('is-inked'); leaf.hidden = true;
       clock = setInterval(function () { if (phase === 'play' && !document.hidden) sec += 1; }, 1000);
