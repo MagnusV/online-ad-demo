@@ -1,6 +1,6 @@
 # Kasutatud materjalid
 - `kino-a.webp`, `kino-b.webp`: kujundid põhinevad Microsofti Fluent Emoji High Contrast ikoonidel (MIT, Copyright (c) Microsoft Corporation, https://github.com/microsoft/fluentui-emoji). 3D-vorm, värvid ja renderdus on enda tehtud.
 - `soorikud/`, `kommid.webp`: enda mudelid ja renderid.
-- `kohukesed.webp`, `maitsed.webp`, `pakk-*.webp`: enda mudelid ja renderid.
+- `kohukesed.webp`, `maitsed.webp`, `pakk-*.webp`, `kaardid.webp`, `laud.webp`, `lina.webp`, `kauss.webp`, `klaas.webp`: enda mudelid ja renderid.
 - `js/vendor/hls.light.min.js`: hls.js 1.7.5, Apache License 2.0, Copyright (c) Dailymotion (https://github.com/video-dev/hls.js).
 - Font Oleo Script: SIL Open Font License 1.1.

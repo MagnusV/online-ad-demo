@@ -3,7 +3,8 @@
  *   mount(el, { title, codePrefix, flavors, colors: { base, dark, accent }, onScoreChange, onComplete, onContinue, onFlavorPick })
  * Tasemed: 1) samad maitsed, 2) pakendid vahetavad kohti, 3) kohuke ja tema maitse on paar.
  * Kuldne paar: üks mängu kohta. Esimese katsega leitud kuld annab topeltpunktid ja parema koodi, eksimusega kaob kuld.
- * Pildid: assets/mangud/kohukesed.webp ja maitsed.webp (4 × 2 ruutu, järjekord FLAVORS), pakk-vari.webp ja pakk-laige.webp.
+ * Pildid: assets/mangud/kohukesed.webp ja maitsed.webp (4 × 2 ruutu, järjekord FLAVORS), pakk-vari.webp ning pakk-laige(-b).webp (valgus paremalt ja vasakult),
+ *   kaardid.webp (8 maitse papp + kuldne), laud.webp, lina.webp, kauss.webp, klaas.webp.
  */
 (function (window) {
   'use strict';
@@ -67,13 +68,15 @@
   }
   function load(src) { return new Promise(function (ok, no) { const i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
   function makeWrapper(c) {   // trükk × kile varjud + läige = üks valmis pilt kõigile kaartidele
-    return Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wrapperArt(c))), load(DIR + 'pakk-vari.webp'), load(DIR + 'pakk-laige.webp')]).then(function (im) {
-      const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = 624; k.height = 800;
-      x.drawImage(im[0], 0, 0);
-      x.globalCompositeOperation = 'multiply'; x.drawImage(im[1], 0, 0);
-      x.globalCompositeOperation = 'screen'; x.globalAlpha = 0.95; x.drawImage(im[2], 0, 0); x.globalAlpha = 1;
-      x.globalCompositeOperation = 'destination-in'; x.drawImage(im[1], 0, 0);
-      return new Promise(function (ok) { k.toBlob(function (b) { ok(URL.createObjectURL(b)); }, 'image/png'); });
+    return Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wrapperArt(c))), load(DIR + 'pakk-vari.webp'), load(DIR + 'pakk-laige.webp'), load(DIR + 'pakk-laige-b.webp')]).then(function (im) {
+      return Promise.all([im[2], im[3]].map(function (shine) {
+        const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = 624; k.height = 800;
+        x.drawImage(im[0], 0, 0);
+        x.globalCompositeOperation = 'multiply'; x.drawImage(im[1], 0, 0);
+        x.globalCompositeOperation = 'screen'; x.drawImage(shine, 0, 0);
+        x.globalCompositeOperation = 'destination-in'; x.drawImage(im[1], 0, 0);
+        return new Promise(function (ok) { k.toBlob(function (b) { ok(URL.createObjectURL(b)); }, 'image/png'); });
+      }));
     });
   }
 
@@ -88,7 +91,7 @@
     const opts = options || {}, flavors = opts.flavors || FLAVORS, colors = opts.colors || { base: '#1f5fc4', light: '#4f8be6', dark: '#12306b', accent: '#ff9d2e' };
     let level = 0, cards = [], open = [], matched = 0, score = 0, shown = 0, moves = 0, errors = 0, levelErrors = 0, streak = 0, best = 0, sec = 0, startedAt = 0, peeks = 1;
     let phase = 'ready';   // ready | peek | play | between | end
-    let picked = -1, playerName = '', saved = false, session = 0, dead = false, clockId = 0, rollId = 0, closeId = 0, wrapUrl = '', bag = [], peekEnd = null, peekAt = 0, goldLevel = 1, gold = 'peidus';   // gold: peidus | leitud | kadunud
+    let picked = -1, playerName = '', saved = false, session = 0, dead = false, clockId = 0, rollId = 0, closeId = 0, wrapUrl = null, bag = [], peekEnd = null, peekAt = 0, goldLevel = 1, gold = 'peidus';   // gold: peidus | leitud | kadunud
     const timers = new Set();
     const q = function (s) { return el.querySelector(s); };
     const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
@@ -124,17 +127,17 @@
       const board = q('[data-km-board]');
       board.innerHTML = cards.map(function (c, i) {
         const f = flavors[c.f];
-        return '<button type="button" class="km-card" data-km-card="' + i + '" aria-label="Kaart ' + (i + 1) + '" style="--d:' + i * 32 + 'ms"><span class="km-card__in"><span class="km-card__back"></span><span class="km-card__front' + (c.gold ? ' is-gold' : '') + '" style="--fb:' + f.bg + ';--fi:' + f.ink + '">' + pic(c.f, c.taste) + '<b>' + Core.escapeHtml(c.taste ? f.taste : f.label) + '</b></span></span></button>';
+        return '<button type="button" class="km-card" data-km-card="' + i + '" aria-label="Kaart ' + (i + 1) + '" style="--d:' + i * 32 + 'ms;--r0:' + (Math.random() * 2.4 - 1.2).toFixed(2) + 'deg;order:' + i + '"><span class="km-card__in"><span class="km-card__back"></span><span class="km-card__front' + (c.gold ? ' is-gold' : '') + '" style="--fb:' + f.bg + ';--fi:' + f.ink + ';--t:' + c.f + '">' + pic(c.f, c.taste) + '<b>' + Core.escapeHtml(c.taste ? f.taste : f.label) + '</b></span></span></button>';
       }).join('');
-      board.classList.remove('is-dealt', 'is-leaving'); void board.offsetWidth; board.classList.add('is-dealt');
+      board.classList.remove('is-dealt', 'is-leaving'); void board.offsetWidth; board.classList.add('is-dealt'); later(function () { board.classList.remove('is-dealt'); }, cards.length * 32 + 480);
       el.querySelectorAll('[data-km-dot]').forEach(function (d, i) { d.className = i < level ? 'is-done' : i === level ? 'is-on' : ''; });
       layout(); sync();
     }
     function layout() {   // suurim kaart, mis antud ruumi mahub
       const b = q('[data-km-board]'); if (!b || !b.clientWidth) return;
-      const W = b.clientWidth, H = b.clientHeight, n = cards.length, g = W < 620 ? 9 : 16; let bestW = 0, cols = 2;
+      const W = b.clientWidth, H = b.clientHeight - 46, n = cards.length, g = W < 620 ? 9 : 16; let bestW = 0, cols = 2;
       for (let c = 2; c <= 6; c += 1) { const r = Math.ceil(n / c), w = Math.min((W - g * (c - 1)) / c, ((H - g * (r - 1)) / r) * RATIO); if (w > bestW + 0.5) { bestW = w; cols = c; } }
-      bestW = Math.floor(Math.min(bestW, 250)); b.style.setProperty('--w', bestW + 'px'); b.style.setProperty('--g', g + 'px'); b.style.setProperty('--row', Math.ceil(bestW * cols + g * (cols - 1) + 1) + 'px');
+      bestW = Math.floor(Math.min(bestW, 250)); b.style.setProperty('--w', bestW + 'px'); b.style.setProperty('--g', g + 'px'); b.style.setProperty('--pad', Math.max(0, Math.floor((W - bestW * cols - g * (cols - 1) - 1) / 2)) + 'px');
     }
     function sync() {
       cards.forEach(function (c, i) {
@@ -169,12 +172,13 @@
       if (phase !== 'play' || calm()) return;
       const pool = shuffle(cards.map(function (_, i) { return i; }).filter(function (i) { return !cards[i].done && !cards[i].open; })), i = pool[0], j = pool.find(function (k) { return cards[k].f !== cards[i].f; });
       if (j === undefined) return;
-      const a = q('[data-km-card="' + i + '"]'), b = q('[data-km-card="' + j + '"]'), A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), m = document.createElement('i');
-      a.before(m); b.before(a); m.replaceWith(b);
+      // Järjekorda muudab ainult CSS order. Kui kaart DOM-is ümber tõsta, algaks tema animatsioonid otsast ja ta vilguks.
+      const a = q('[data-km-card="' + i + '"]'), b = q('[data-km-card="' + j + '"]'), pos = function (e) { return { left: e.offsetLeft, top: e.offsetTop, width: e.offsetWidth }; }, A = pos(a), B = pos(b), o = a.style.order;
+      a.style.order = b.style.order; b.style.order = o;
       const dx = A.left - B.left, dy = A.top - B.top, d = Math.hypot(dx, dy) || 1, ox = -dy / d * A.width * 0.32, oy = dx / d * A.width * 0.32;
       [[a, dx, dy, 1], [b, -dx, -dy, -1]].forEach(function (x) {
         x[0].style.zIndex = 3;
-        x[0].animate([{ transform: 'translate(' + x[1] + 'px,' + x[2] + 'px)' }, { transform: 'translate(' + (x[1] / 2 + ox * x[3]) + 'px,' + (x[2] / 2 + oy * x[3]) + 'px) scale(' + (x[3] > 0 ? 1.12 : 0.94) + ')' }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.45, .05, .3, 1)' }).onfinish = function () { x[0].style.zIndex = ''; };
+        x[0].animate([{ transform: 'translate(' + x[1] + 'px,' + x[2] + 'px)' }, { transform: 'translate(' + (x[1] / 2 + ox * x[3]) + 'px,' + (x[2] / 2 + oy * x[3]) + 'px) scale(' + (x[3] > 0 ? 1.12 : 0.94) + ')' }, { transform: 'translate(0, 0)' }], { duration: 720, easing: 'cubic-bezier(.45, .05, .3, 1)' }).onfinish = function () { x[0].style.zIndex = ''; };
       });
       sound('flip'); if (!q('.km-hint.is-gold')) hint('Vaata, kaks vahetavad kohad');
       later(function () { if (phase === 'play' && /^Vaata, /.test(q('[data-km-hint]').textContent)) hint(LEVELS[level].hint); }, 1500);
@@ -267,13 +271,24 @@
       q('[data-memo-end-continue]').addEventListener('click', function () { stopAll(); if (typeof opts.onContinue === 'function') opts.onContinue(r); Core.emit(el, 'continue', { module: 'memory-game', result: r }); });
     }
 
+    function paintWrap() { const k = q('.km'); if (k && wrapUrl) { k.style.setProperty('--wrap', 'url("' + wrapUrl[0] + '")'); k.style.setProperty('--wrap2', 'url("' + wrapUrl[1] + '")'); } }
+    // Kile läigib kursori järgi: kaks renderit, muutub ainult ülemise läbipaistvus.
+    let lightRaf = 0, lightX = 0.5;
+    function onLight(e) {
+      if (e.pointerType === 'touch') return; lightX = e.clientX / Math.max(1, window.innerWidth);
+      if (!lightRaf) lightRaf = requestAnimationFrame(function () { lightRaf = 0; const k = q('.km'); if (k) k.style.setProperty('--gx', lightX.toFixed(2)); });
+    }
+    // Iga kord veidi teistsugune kalle, et kaardid ei liiguks nagu masin.
+    function lean(b) { const d = Math.random() < 0.5 ? -1 : 1; b.style.setProperty('--hr', (d * (1.2 + Math.random() * 3)).toFixed(2) + 'deg'); b.style.setProperty('--hx', (d * Math.random() * 4).toFixed(1) + 'px'); b.style.setProperty('--hy', (-4 - Math.random() * 6).toFixed(1) + 'px'); }
+
     function shell() {
-      el.innerHTML = '<div class="km"><div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia paarid') + '</h3><span class="gu-stat"><span class="pm-kohuke-score-wrap" data-km-wrap><strong data-km-score>0 pt</strong></span><span data-km-time>00:00</span></span></div>' +
+      el.innerHTML = '<div class="km"><i class="km-prop km-prop--bowl"></i><i class="km-prop km-prop--milk"></i><div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia paarid') + '</h3><span class="gu-stat"><span class="pm-kohuke-score-wrap" data-km-wrap><strong data-km-score>0 pt</strong></span><span data-km-time>00:00</span></span></div>' +
         '<div class="km-sub"><span class="km-dots" aria-hidden="true">' + LEVELS.map(function () { return '<i data-km-dot></i>'; }).join('') + '</span><p class="km-hint" data-km-hint aria-live="polite"></p></div>' +
         '<div class="km-board" data-km-board></div><div class="pm-memo-end-stage" data-km-end hidden></div>' +
-        '<div class="gu-bar km-tools"><button type="button" class="gu-btn km-start" data-km-start>Alusta</button><button type="button" class="gu-btn km-peek" data-km-peek hidden>' + ICON.eye + 'Piilu korra</button><span class="km-sp"></span><button type="button" class="gu-btn" data-km-again aria-label="Alusta uuesti">' + ICON.again + '</button><button type="button" class="gu-btn" data-km-sound aria-label="Heli">' + ICON.sound(!Core.Sound || Core.Sound.isEnabled()) + '</button></div></div>';
-      if (wrapUrl) q('.km').style.setProperty('--wrap', 'url("' + wrapUrl + '")');
+        '<div class="gu-bar km-tools"><button type="button" class="gu-btn km-start" data-km-start>Alusta</button><button type="button" class="gu-btn km-peek" data-km-peek hidden>' + ICON.eye + 'Piilu <small>−50</small></button><span class="km-sp"></span><button type="button" class="gu-btn" data-km-again aria-label="Alusta uuesti">' + ICON.again + '</button><button type="button" class="gu-btn" data-km-sound aria-label="Heli">' + ICON.sound(!Core.Sound || Core.Sound.isEnabled()) + '</button></div></div>';
+      paintWrap();
       q('[data-km-board]').addEventListener('click', function (e) { const b = e.target.closest('[data-km-card]'); if (b) tap(Number(b.dataset.kmCard)); });
+      q('[data-km-board]').addEventListener('pointerover', function (e) { const b = e.target.closest('[data-km-card]'); if (b && !b.contains(e.relatedTarget)) lean(b); });
       q('[data-km-start]').addEventListener('click', begin); q('[data-km-peek]').addEventListener('click', peek); q('[data-km-again]').addEventListener('click', reset);
       q('[data-km-sound]').addEventListener('click', function () { if (Core.Sound) this.innerHTML = ICON.sound(Core.Sound.toggle()); });
       if (ro) { ro.disconnect(); ro.observe(q('[data-km-board]')); }
@@ -283,14 +298,15 @@
       stopAll(); level = 0; score = shown = moves = errors = streak = best = sec = 0; phase = 'ready'; peekEnd = null; gold = 'peidus'; goldLevel = 1 + Math.floor(Math.random() * 2); picked = -1; saved = false; shell();
       Core.emit(el, 'scorechange', { module: 'memory-game', score: 0, delta: 0, matchedPairs: 0, moves: 0 }, opts.onScoreChange);
     }
-    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) URL.revokeObjectURL(wrapUrl); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
+    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) wrapUrl.forEach(function (u) { URL.revokeObjectURL(u); }); window.removeEventListener('pointermove', onLight); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
     function forceWin() { if (dead || phase === 'end') return; stopAll(); level = 2; deal(); matched = 6; moves = 15; best = 4; score = Math.max(score, 1720); shown = score; sec = Math.max(sec, 46); q('[data-km-score]').textContent = score + ' pt'; q('[data-km-time]').textContent = clock(sec); finish(); }
 
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
     shell();
     goldLevel = 1 + Math.floor(Math.random() * 2);
     (new Image()).src = DIR + 'maitsed.webp';
-    makeWrapper(colors).then(function (u) { wrapUrl = u; if (dead) return; const k = q('.km'); if (k) k.style.setProperty('--wrap', 'url("' + u + '")'); }).catch(function () {});
+    window.addEventListener('pointermove', onLight, { passive: true });
+    makeWrapper(colors).then(function (u) { wrapUrl = u; if (!dead) paintWrap(); }).catch(function () {});
     return { forceWin: forceWin, reset: reset, destroy: destroy, getState: result };
   }
   AdModules.MemoryGame = Object.freeze({ mount: mount, FLAVORS: FLAVORS });
