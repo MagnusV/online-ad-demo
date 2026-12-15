@@ -406,29 +406,9 @@
 
     container.innerHTML =
       '<div class="pm-sol-root" data-sol-root>' +
-        '<div class="pm-sol-top">' +
-          '<div class="pm-sol-brand">' +
-            '<span class="pm-sol-brand__title">Röstikoja Solitaire</span>' +
-            '<span class="pm-sol-brand__sub">Tume uba &amp; tilk vs. hele latte &amp; saiake</span>' +
-          '</div>' +
-          '<div class="pm-sol-modes" role="tablist" aria-label="Mängurežiim">' +
-            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="quick" role="tab">Kiire</button>' +
-            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw1" role="tab">52 • D1</button>' +
-            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw3" role="tab">52 • D3</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pm-sol-hud">' +
-          '<div class="pm-sol-stats">' +
-            '<span class="pm-sol-pill">Käike: <strong data-sol-moves>0</strong></span>' +
-            '<span class="pm-sol-pill pm-sol-pill--score">Skoor: <strong data-sol-score>0</strong><em class="pm-sol-combo" data-sol-combo hidden>×2</em></span>' +
-            '<span class="pm-sol-pill">Aeg: <strong data-sol-time>0:00</strong></span>' +
-          '</div>' +
-          '<div class="pm-sol-actions">' +
-            '<button type="button" class="pm-sol-btn" data-sol-undo disabled title="Võta viimane käik tagasi (-10 pt)">↶ Tagasi</button>' +
-            '<button type="button" class="pm-sol-btn" data-sol-hint title="Näita kehtivat käiku">💡 Vihje</button>' +
-            '<button type="button" class="pm-sol-btn pm-sol-btn--shuffle" data-sol-shuffle title="Sega varupakk ja peidetud kaardid (1× mängus)">🔀 Sega</button>' +
-            '<button type="button" class="pm-sol-btn" data-sol-new title="Jaga uued kaardid">↻ Uus</button>' +
-          '</div>' +
+        '<div class="gu-head">' +
+          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Solitaire') + '</h3>' +
+          '<span class="gu-stat"><span class="pm-sol-pill--score"><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span><span data-sol-moves>0</span> käiku</span><span data-sol-time>0:00</span></span>' +
         '</div>' +
         '<div class="pm-sol-stage" data-sol-stage>' +
           '<div class="pm-sol-board" data-sol-board>' +
@@ -446,16 +426,29 @@
           '<div class="pm-sol-win" data-sol-win hidden>' +
             '<div class="pm-sol-win-cascade" data-sol-win-cascade aria-hidden="true"></div>' +
             '<div class="pm-sol-win__card">' +
-              '<span class="pm-sol-win__badge">☕ Röstikoda tähistab!</span>' +
+              '<span class="pm-sol-win__badge">Kõik kaardid paigas</span>' +
               '<h3 class="pm-sol-win__title">Solitaire lahendatud!</h3>' +
               '<p class="pm-sol-win__meta" data-sol-win-meta></p>' +
               '<div class="pm-sol-win__actions">' +
-                '<button type="button" class="pm-sol-win__primary" data-sol-continue>Jätka auhinnani →</button>' +
+                '<button type="button" class="pm-sol-win__primary" data-sol-continue>Jätka</button>' +
                 '<button type="button" class="pm-sol-win__secondary" data-sol-play-again>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
           '<div class="pm-sol-drag-layer" data-sol-drag-layer aria-hidden="true"></div>' +
+        '</div>' +
+        '<div class="pm-sol-bar">' +
+          '<div class="pm-sol-modes" role="group" aria-label="Raskus">' +
+            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="quick">Kiire</button>' +
+            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw1">Tavaline</button>' +
+            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw3">Raske</button>' +
+          '</div>' +
+          '<div class="pm-sol-actions">' +
+            '<button type="button" class="pm-sol-btn" data-sol-undo disabled title="Võta viimane käik tagasi" aria-label="Tagasi"><svg viewBox="0 0 24 24"><path d="M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/></svg><span>Tagasi</span></button>' +
+            '<button type="button" class="pm-sol-btn" data-sol-hint title="Näita käiku" aria-label="Vihje"><svg viewBox="0 0 24 24"><path d="M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg><span>Vihje</span></button>' +
+            '<button type="button" class="pm-sol-btn pm-sol-btn--shuffle" data-sol-shuffle hidden>Sega kaardid</button>' +
+            '<button type="button" class="pm-sol-btn" data-sol-new title="Jaga uued kaardid" aria-label="Uus mäng"><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
@@ -648,7 +641,7 @@
       const maxCardWFromW = Math.floor(availW / cols);
       const maxCardHFromH = Math.floor((h - 14) / 3.4);
       const maxCardWFromH = Math.floor(maxCardHFromH / 1.38);
-      const cardW = Math.max(32, Math.min(84, maxCardWFromW, maxCardWFromH));
+      const cardW = Math.max(32, Math.min(w > 700 ? 124 : 84, maxCardWFromW, maxCardWFromH));
       const cardH = Math.round(cardW * 1.38);
 
       let maxDown = 0;
@@ -665,8 +658,8 @@
         if (u > maxUp) maxUp = u;
       }
       const availTabH = Math.max(cardH + 20, h - cardH - 18);
-      const rawStepDown = Math.max(4, Math.min(10, Math.round(cardH * 0.11)));
-      const rawStepUp = Math.max(11, Math.min(22, Math.round(cardH * 0.27)));
+      const rawStepDown = Math.max(4, Math.min(16, Math.round(cardH * 0.15)));
+      const rawStepUp = Math.max(11, Math.min(40, Math.round(cardH * 0.34)));
       const neededH = cardH + maxDown * rawStepDown + maxUp * rawStepUp;
       const scale = neededH > availTabH ? (availTabH - cardH) / Math.max(1, neededH - cardH) : 1;
       const stepDown = Math.max(3, Math.floor(rawStepDown * scale));
@@ -871,7 +864,9 @@
       if (shuffleBtn) {
         const canShuf = !state.shuffleUsed && !state.completed && !isBusy && (state.stock.length + state.waste.length > 1 || state.tableau.some(function (c) { return c.some(function (k) { return !k.faceUp; }); }));
         shuffleBtn.disabled = !canShuf;
-        shuffleBtn.textContent = state.shuffleUsed ? '🔀 Sega (0)' : '🔀 Sega';
+        // Sega ilmub alles siis, kui varupakk on korra läbi käidud või vihjet enam ei leidu.
+        if (!state.stock.length) state.canRescue = true;
+        shuffleBtn.hidden = !state.canRescue || !canShuf;
       }
 
       // Varupakk (Stock)
@@ -1359,6 +1354,7 @@
       if (isBusy || !state || state.completed) return;
       if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
       hintPair = findHint();
+      if (!hintPair) state.canRescue = true;
       render();
       if (hintPair) {
         hintTimer = setTimeout(function () {

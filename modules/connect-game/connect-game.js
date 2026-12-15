@@ -1,6 +1,6 @@
 /**
  * AdModules.ConnectGame — iseseisev "Ühendamismäng" (joonega paaride ühendamine)
- * 3 vooru (3 -> 4 -> 5 paari), pointer-drag ja klõpsuga ühendamine, skoor, ajakiht ja üldtabel.
+ * 3 vooru (3 -> 4 -> 5 paari), pointer-drag ja klõpsuga ühendamine, skoor, ajakiht ja edetabel.
  */
 (function (window) {
   'use strict';
@@ -24,7 +24,7 @@
   const ROUNDS = Object.freeze([
     {
       title: '1/5 • Väga lihtne',
-      sub: 'Tase 1/5: ühenda lihtsad kinoikoonid (lohista või klõpsa)',
+      sub: 'Tõmba joon asjade vahele, mis kokku käivad',
       pairs: [
         { id: 'cinema', leftIcon: '🎬', leftLabel: 'Kino', rightIcon: '🎞️', rightLabel: 'Filmilint' },
         { id: 'snack', leftIcon: '🍿', leftLabel: 'Popkorn', rightIcon: '🥤', rightLabel: 'Jook' },
@@ -33,7 +33,7 @@
     },
     {
       title: '2/5 • Lihtne',
-      sub: 'Tase 2/5: rohkem kinoikoone ja 3D-elamus',
+      sub: 'Nüüd on paare rohkem',
       pairs: [
         { id: 'glasses', leftIcon: '🕶️', leftLabel: '3D-prillid', rightIcon: '🔊', rightLabel: 'Kinosaal' },
         { id: 'combo', leftIcon: '🍿', leftLabel: 'Popkorn', rightIcon: '🥤', rightLabel: 'Kõrrejook' },
@@ -43,7 +43,7 @@
     },
     {
       title: '3/5 • Keskmine',
-      sub: 'Tase 3/5: ühenda tuntud film ja selle sümbol',
+      sub: 'Ühenda film ja selle sümbol',
       pairs: [
         { id: 'lotr', leftIcon: '🧙', leftLabel: 'Sõrmuste isand', rightIcon: '💍', rightLabel: 'Üks Sõrmus' },
         { id: 'titanic', leftIcon: '🚢', leftLabel: 'Titanic (1997)', rightIcon: '🧊', rightLabel: 'Jäämägi' },
@@ -54,7 +54,7 @@
     },
     {
       title: '4/5 • Keeruline',
-      sub: 'Tase 4/5: filmiküsimused ja kuulsad tsitaadid',
+      sub: 'Filmiküsimused ja kuulsad tsitaadid',
       dense: true,
       pairs: [
         { id: 'matrix', leftIcon: '🕶️', leftLabel: 'The Matrix', rightIcon: '💊', rightLabel: 'Punane pill' },
@@ -67,7 +67,7 @@
     },
     {
       title: '5/5 • Väga keerukas',
-      sub: 'Tase 5/5: suur filmiviktoriin — 7 tihedat paari!',
+      sub: 'Suur filmiviktoriin: seitse paari',
       dense: true,
       pairs: [
         { id: 'dune', leftIcon: '🏜️', leftLabel: 'Düün', rightIcon: '🪱', rightLabel: 'Liivauss' },
@@ -760,7 +760,7 @@
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-cn-cta" data-cn-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-cn-cta" data-cn-to-board>Edetabel</button>' +
               '<button type="button" class="pm-cn-reset" data-cn-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -799,16 +799,16 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-cn-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-cn-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-cn-reset" data-cn-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-cn-cta" data-cn-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-cn-cta" data-cn-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -839,26 +839,24 @@
     function renderShell() {
       if (destroyed) return;
       const lvlBtnsHtml = ROUNDS.map(function (r, idx) {
-        return '<button type="button" class="pm-cn-lvl-btn' + (idx === roundIdx ? ' is-active' : '') + '" data-cn-lvl="' + idx + '" title="' + escHtml(r.title) + '">' + (idx + 1) + '</button>';
+        return '<button type="button" class="pm-cn-lvl-btn' + (idx === roundIdx ? ' is-active' : '') + '" data-cn-lvl="' + idx + '" aria-label="Voor ' + (idx + 1) + '">' + (idx + 1) + '</button>';
       }).join('');
 
       containerEl.innerHTML =
         '<div class="pm-cn-root">' +
-          '<div class="pm-cn-hero">' +
-            '<h3 class="pm-cn-title">' + escHtml(opts.title || 'Apollo Kino • Ühendamismäng') + '</h3>' +
-            '<span class="pm-cn-sub" data-cn-sub>' + escHtml(ROUNDS[roundIdx].sub) + '</span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + escHtml(opts.title || 'Ühenda paarid') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-cn-score-wrap><strong data-cn-score>0 pt</strong></span><span data-cn-time>00:00</span></span>' +
           '</div>' +
-          '<div class="pm-cn-bar">' +
-            '<span class="pm-cn-round-pill" data-cn-round>' + ROUNDS[roundIdx].title + '</span>' +
-            '<span class="pm-cn-levels" aria-label="Tasemed">' + lvlBtnsHtml + '</span>' +
-            '<span class="pm-cn-score">Skoor: <span class="pm-kohuke-score-wrap" data-cn-score-wrap><strong data-cn-score>0 pt</strong></span></span>' +
-            '<span class="pm-cn-time">⏱ <span data-cn-time>00:00</span></span>' +
-          '</div>' +
+          '<p class="gu-hint" data-cn-sub>' + escHtml(ROUNDS[roundIdx].sub) + '</p>' +
           '<div class="pm-cn-board" data-cn-board></div>' +
           '<div class="pm-memo-end-stage" data-cn-end-stage hidden></div>' +
-          '<div class="pm-cn-footer" data-cn-footer>' +
-            '<button type="button" class="pm-cn-cta" data-cn-continue>Jätka →</button>' +
-            '<button type="button" class="pm-cn-reset" data-cn-restart>Mängi uuesti</button>' +
+          '<div class="pm-cn-foot" data-cn-footer>' +
+            '<div class="gu-bar">' +
+              '<div class="gu-seg" role="group" aria-label="Voor">' + lvlBtnsHtml + '</div>' +
+              '<button type="button" class="gu-btn" data-cn-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
+            '</div>' +
+            '<div class="gu-foot"><button type="button" class="gu-link" data-cn-continue>Vaata vormi</button></div>' +
           '</div>' +
         '</div>';
 

@@ -209,6 +209,10 @@
     { rot: -2.2, tx: 2, ty: 1 }
   ]);
 
+  function soundIcon(off) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (off ? 'M16 9.500l5 5M21 9.500l-5 5' : 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11') + '"/></svg>';
+  }
+
   function normalizePairs(pairCount) {
     const n = Number(pairCount);
     return (n === 3 || n === 4 || n === 5) ? n : 3;
@@ -963,7 +967,7 @@
       const comboEl = containerEl.querySelector('[data-memo-combo]');
       if (comboEl) {
         if (streak >= 2) {
-          comboEl.textContent = '🔥 ' + streak + '× seeria!';
+          comboEl.textContent = streak + ' järjest!';
           comboEl.removeAttribute('hidden');
         } else {
           comboEl.setAttribute('hidden', '');
@@ -1275,12 +1279,11 @@
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-offer">🎁 Kampaaniakood: <strong>' + res.rewardCode + '</strong> • Täpsus ' + accPct + '%</div>' +
             '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">3/3 taset (3→4→5 paari)</span>' +
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
               (bestStreak >= 2 ? '<span class="pm-memo-end-pill">🔥 Seeria: ' + bestStreak + '×</span>' : '') +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-memo-cta" data-memo-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-memo-cta" data-memo-to-board>Edetabel</button>' +
               '<button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -1321,17 +1324,17 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-memo-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-memo-lb-name value="' + escHtml(savedPlayerName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button>' +
             '<button type="button" class="pm-memo-reset" data-memo-lb-reset>Nulli edetabel</button>' +
-            '<button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -1393,33 +1396,16 @@
           (showOwnClose
             ? '<button type="button" class="pm-memo-shell__close" data-memo-close aria-label="Sulge mäng">×</button>'
             : '') +
-          '<div class="pm-memo-hero">' +
-            '<h3 class="pm-memo-title">' + escHtml(opts.title || 'Leia kohukesepaarid') + '</h3>' +
-            '<span class="pm-memo-hint" data-memo-hint>' + escHtml(opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed') + '</span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + escHtml(opts.title || 'Leia kohukesepaarid') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-memo-score-wrap aria-live="polite"><strong data-memo-bar-score>' + state.score + '</strong>&nbsp;pt</span><span data-memo-time>00:00</span></span>' +
           '</div>' +
-          '<div class="pm-memo-topbar">' +
-            '<div class="pm-memo-bar">' +
-              '<div class="pm-memo-bar__left">' +
-                '<span class="pm-memo-level-pill" data-memo-level>' + LEVELS[levelIdx].label + '</span>' +
-                '<span class="pm-memo-combo-pill" data-memo-combo hidden></span>' +
-              '</div>' +
-              '<div class="pm-score-medal pm-kohuke-score-wrap" data-memo-score-wrap aria-live="polite" aria-label="Skoor">' +
-                MEDAL_SVG +
-                '<span class="pm-score-medal__content">' +
-                  '<span class="pm-score-medal__label">SKOOR</span>' +
-                  '<strong class="pm-score-medal__value pm-score-hud__points" data-memo-bar-score>' + state.score + '</strong>' +
-                  '<span class="pm-score-medal__unit">pt</span>' +
-                '</span>' +
-              '</div>' +
-              '<div class="pm-memo-bar__right">' +
-                '<span class="pm-memo-time-layer" aria-label="Mänguaeg">⏱ <span data-memo-time>00:00</span></span>' +
-                '<button type="button" class="pm-memo-refresh-btn" data-memo-refresh title="Alusta uuesti 1. tasemest" aria-label="Alusta uuesti">↻</button>' +
-                '<button type="button" class="pm-memo-sound-btn" data-memo-sound title="Lülita heli sisse/välja" aria-label="Heli">' + (Core.Sound && !Core.Sound.isEnabled() ? '🔇' : '🔊') + '</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="pm-memo-progress" aria-hidden="true"><span class="pm-memo-progress__fill" data-memo-progress-fill></span></div>' +
+          '<div class="pm-memo-sub"><span data-memo-level>' + LEVELS[levelIdx].label + '</span><span data-memo-hint>' + escHtml(opts.hint || 'Pööra kaks kaarti ja leia samad maitsed') + '</span><b data-memo-combo hidden></b></div>' +
           '<div class="pm-memo-table" data-memo-table data-pairs="' + state.pairs + '"></div>' +
+          '<div class="gu-bar pm-memo-tools">' +
+            '<button type="button" class="gu-btn" data-memo-refresh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg>Alusta uuesti</button>' +
+            '<button type="button" class="gu-btn" data-memo-sound aria-label="Heli">' + soundIcon(Core.Sound && !Core.Sound.isEnabled()) + '</button>' +
+          '</div>' +
           '<div class="pm-memo-end-stage" data-memo-end-stage hidden></div>' +
         '</div>';
 
@@ -1437,7 +1423,7 @@
       if (soundBtn && Core.Sound) {
         soundBtn.addEventListener('click', function () {
           const on = Core.Sound.toggle();
-          soundBtn.textContent = on ? '🔊' : '🔇';
+          soundBtn.innerHTML = soundIcon(!on);
           soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
       }

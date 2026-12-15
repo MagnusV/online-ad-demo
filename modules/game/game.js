@@ -20,7 +20,7 @@
     { id: 'checkers', label: '3D Kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },
     { id: 'sudoku', label: 'Brändi-sudoku' },
-    { id: 'lockmaze', label: 'Luku labürint' },
+    { id: 'lockmaze', label: 'Ava lukk' },
     { id: 'drinksort', label: 'Joogi sorteerimine' },
     { id: 'connect', label: 'Ühendamismäng' },
     { id: 'drinkbar', label: 'Joogibaar' },
@@ -874,6 +874,7 @@
     }
 
     function getCurrentUserScore() {
+      if (quickGame()) return state.quickResult ? (Number(state.quickResult.score) || (state.quickResult.isGrandPrize ? 1000 : 500)) : 0;
       if (state.gameType === 'timing') return state.timingScore;
       if (state.gameType === 'pump') return state.pumpScore;
       if (state.gameType === 'catch') return state.catchResult ? (Number(state.catchResult.score) || 0) : 0;
@@ -1088,6 +1089,7 @@
     }
 
     function buildResultPayload() {
+      if (quickGame()) return state.quickResult || { score: 0 };
       if (state.gameType === 'wheel') {
         return {
           prize: state.wheelPrize ? state.wheelPrize.prize : null,
@@ -1289,6 +1291,8 @@
       };
     }
 
+    function quickGame() { return AdModules.QuickGames && AdModules.QuickGames[state.gameType]; }
+
     function buildPanelInnerHtml() {
       const isWheel = state.gameType === 'wheel';
       const isTiming = state.gameType === 'timing';
@@ -1383,6 +1387,9 @@
             (isClosable ? '<button type="button" class="ad-mod-gm__close" data-gm-close title="Sulge" aria-label="Sulge mängupaneel">×</button>' : '') +
           '</div>' +
         '</div>';
+
+      // Kiired mängud elavad omaette moodulis. Kui seda lehel pole, jääb alles sisseehitatud vana vaade.
+      if (state.step === 'play' && quickGame()) return header + '<div class="ad-mod-gm__body"><div data-gm-subgame-slot></div></div>';
 
       if (state.step === 'play' && isWheel) {
         const hasPrize = Boolean(state.wheelPrize);
@@ -1489,7 +1496,7 @@
         }
 
         const primaryBtnHtml = isFinished
-          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>'
+          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka</button>'
           : (isStopped
             ? '<button type="button" class="ad-mod-gm__primary" data-tm-next>' +
                 (state.timingRound + 1 < TIMING_ROUNDS.length ? 'Järgmine voor →' : 'Vaata tulemust →') +
@@ -1608,7 +1615,7 @@
         }
 
         const primaryBtnHtml = isFinished
-          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>'
+          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka</button>'
           : (isResolved
             ? '<button type="button" class="ad-mod-gm__primary" data-pmp-next>' +
                 (state.pumpRound + 1 < PUMP_ROUNDS.length ? 'Järgmine voor →' : 'Vaata tulemust →') +
@@ -1732,7 +1739,7 @@
             primaryBtnHtml +
             (isFinished
               ? '<button type="button" class="ad-mod-gm__secondary" data-gm-restart>Mängi uuesti</button>'
-              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka →</button>') +
+              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka</button>') +
           '</div>'
         );
       }
@@ -1806,8 +1813,8 @@
         } else if (isLockMaze) {
           const lmz = state.lockmazeResult;
           captureHeading = lmz
-            ? ('Luku labürint: ' + lmz.score + ' pt (kood ' + Core.escapeHtml(lmz.rewardCode) + ') — jäta kontakt')
-            : 'Luku labürint — jäta kontakt';
+            ? ('Ava lukk: ' + lmz.score + ' pt (kood ' + Core.escapeHtml(lmz.rewardCode) + ') — jäta kontakt')
+            : 'Ava lukk — jäta kontakt';
         } else if (isDrinkSort) {
           const ds = state.drinksortResult;
           captureHeading = ds
@@ -1845,6 +1852,12 @@
             : '3D Raamatumäng — jäta kontakt';
         }
 
+        // Üks sõnastus kõigile mängudele: mida inimene saab ja mida ta selleks teeb.
+        const won = buildResultPayload() || {};
+        if (won.prize) captureHeading = 'Saada võit endale: ' + Core.escapeHtml(won.prize);
+        else if (won.score) captureHeading = 'Kogusid ' + won.score + ' punkti. Kuhu saadame koodi?';
+        else captureHeading = 'Jäta oma kontakt';
+
         let backLabel = '← Mängule';
         if (isWheel) backLabel = '← Loosirattale';
         else if (isTiming) backLabel = '← Ajastusmängule';
@@ -1855,7 +1868,7 @@
         else if (isCheckers) backLabel = '← 3D Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
-        else if (isLockMaze) backLabel = '← Luku labürint';
+        else if (isLockMaze) backLabel = '← Ava lukk';
         else if (isDrinkSort) backLabel = '← Joogi sorteerimine';
         else if (isConnect) backLabel = '← Ühendamismäng';
         else if (isDrinkBar) backLabel = '← Joogibaar';
@@ -1864,6 +1877,7 @@
         else if (isParcelTetris) backLabel = '← Pakiladu';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
+        backLabel = 'Tagasi mängu';
         captureOpenedAt = Date.now();
         isSubmittingLead = false;
         const safePrivacyUrl = opts.privacyUrl ? Core.normalizeSafeMediaUrl(opts.privacyUrl) : null;
@@ -1897,7 +1911,7 @@
               '</details>' +
               '<p class="ad-mod-gm__error" data-gm-err role="alert" hidden></p>' +
               '<div class="ad-mod-gm__footer">' +
-                '<button type="submit" class="ad-mod-gm__primary" data-gm-submit>Saada andmed</button>' +
+                '<button type="submit" class="ad-mod-gm__primary" data-gm-submit>Saada</button>' +
                 '<button type="button" class="ad-mod-gm__secondary" data-gm-back-play>' + backLabel + '</button>' +
               '</div>' +
             '</form>' +
@@ -1955,7 +1969,7 @@
       } else if (isLockMaze) {
         const lmz = state.lockmazeResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'LUKK10' };
         doneSummary =
-          'Sinu Luku labürindi tulemus <strong>' + lmz.score + ' punkti</strong> (<strong>' + lmz.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(lmz.rewardCode) + '</strong> ' +
+          'Sinu lukumängu tulemus <strong>' + lmz.score + ' punkti</strong> (<strong>' + lmz.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(lmz.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isDrinkSort) {
         const ds = state.drinksortResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'JOOK10' };
@@ -1998,12 +2012,16 @@
           'Kogusid kokku <strong>' + state.score + ' punkti</strong> — võitjatega võtame ühendust e-posti teel.';
       }
 
-      const doneLbHtml = buildLeaderboardHtml(state.gameType, state.name ? null : { name: 'Sina', score: getCurrentUserScore() });
+      const got = buildResultPayload() || {}, gotCode = got.code || got.rewardCode;
+      doneSummary = (gotCode ? 'Saadame koodi <strong>' + Core.escapeHtml(gotCode) + '</strong> aadressile ' : 'Saadame kinnituse aadressile ') + '<strong>' + displayEmail + '</strong>.' +
+        (got.prize ? ' Sinu võit on <strong>' + Core.escapeHtml(got.prize) + '</strong>.' : (got.score ? ' Sinu tulemus on <strong>' + got.score + ' punkti</strong>.' : ''));
+      const noBoard = quickGame() && !(got.score > 0);
+      const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(state.gameType, state.name ? null : { name: 'Sina', score: getCurrentUserScore() });
 
       return (
         header +
         '<div class="ad-mod-gm__body">' +
-          '<span class="ad-mod-gm__ok">✓ Andmed saadetud</span>' +
+          
           '<h3 class="ad-mod-gm__question">Aitäh, ' + displayName + '!</h3>' +
           '<p class="ad-mod-gm__summary">' + doneSummary + '</p>' +
           doneLbHtml +
@@ -2034,6 +2052,7 @@
         (activeVariant === 'overlay16x9' ? ' ad-mod-gm-panel--full16x9' : '') +
         (isFullWidth ? ' ad-mod-gm-panel--full' : '') +
         (state.gameType === 'pump' && state.step === 'play' ? ' ad-mod-gm-panel--pump' : '') +
+        (state.step === 'play' && quickGame() ? ' pm-gm-panel--quick' : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
         (state.gameType === 'lockmaze' && state.step === 'play' ? ' pm-gm-panel--lockmaze' : '') +
@@ -2740,7 +2759,16 @@
       const subLbSlot = rootEl.querySelector('[data-gm-subgame-lb]');
       const scoreBadgeEl = rootEl.querySelector('[data-gm-score]');
       try {
-      if (subSlot && state.step === 'play' && state.gameType === 'catch' && AdModules.CatchGame) {
+      if (subSlot && state.step === 'play' && quickGame()) {
+        subGameInstance = quickGame()(subSlot, Object.assign({}, (opts.quickOptions || {})[state.gameType], {
+          onComplete: function (result) { state.quickResult = result; },
+          onContinue: function (result) {
+            state.quickResult = result;
+            state.step = 'capture';
+            render(false);
+          }
+        }));
+      } else if (subSlot && state.step === 'play' && state.gameType === 'catch' && AdModules.CatchGame) {
         const catchOpts = Object.assign({}, opts.catchOptions || {}, {
           onScoreChange: function (detail) {
             if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
@@ -3115,7 +3143,7 @@
           subSlot.innerHTML =
             '<div style="padding:16px;text-align:center;color:#f8fafc;">' +
               '<p style="margin:0 0 10px;font-size:13px;">Mänguvaate laadimine ebaõnnestus selles seadmes.</p>' +
-              '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>' +
+              '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka</button>' +
             '</div>';
         }
       }

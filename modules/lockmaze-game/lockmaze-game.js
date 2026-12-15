@@ -1,6 +1,7 @@
 /**
- * AdModules.LockMazeGame — iseseisev "Luku labürint (noolterada)" (5×5 / 6×6)
- * Lukuettevõtte teema: keera suunanooli, et juhtida võtme (🔑) rada avatud lukuni (🔓).
+ * AdModules.LockMazeGame — "Ava lukk".
+ * Luku sees on pöörlevad kettad nagu päris ketaslukus. Kui kõigi sälgud on üleval kohakuti, vajub riiv alla ja lukk avaneb.
+ * Kolm lukku: 1) kolm vaba ketast, 2) üks ketas veab teist kaasa, 3) neli ketast ja kaks seost.
  */
 (function (window) {
   'use strict';
@@ -21,12 +22,14 @@
     }
   };
 
-  // Suunad: 0 = üles, 1 = paremale, 2 = alla, 3 = vasakule
-  const DIRS = Object.freeze([
-    { dr: -1, dc: 0, deg: 0 },
-    { dr: 0, dc: 1, deg: 90 },
-    { dr: 1, dc: 0, deg: 180 },
-    { dr: 0, dc: -1, deg: 270 }
+  const STEPS = 8;              // ketta asendeid täisringis
+  const DEG = 360 / STEPS;
+  const CX = 200, CY = 322, R_OUT = 172, R_IN = 44;
+  // links: [vedav ketas, kaasa liikuv ketas, suund]. Ketas 0 on välimine. Seosed lähevad alati väljast sisse, nii on lukk alati lahendatav.
+  const LOCKS = Object.freeze([
+    { rings: 3, links: [], hint: 'Keera kettaid, kuni kõik avad on üleval' },
+    { rings: 3, links: [[0, 1, 1]], hint: 'Välimine ketas veab järgmist kaasa' },
+    { rings: 4, links: [[0, 1, 1], [1, 2, -1]], hint: 'Kaks ketast veavad teisi kaasa. Alusta väljast' }
   ]);
 
   const LB_KEY = 'ad_lockmaze_lb_v1';
@@ -66,109 +69,17 @@
     } catch (_) {}
   }
 
-  function generateMaze(size) {
-    // Ehita alati lahenduv monotoonne rada (0,0) -> (size-1, size-1)
-    const path = [[0, 0]];
-    let r = 0;
-    let c = 0;
-    while (r < size - 1 || c < size - 1) {
-      const canDown = r < size - 1;
-      const canRight = c < size - 1;
-      if (canDown && canRight) {
-        if (Math.random() < 0.5) r += 1;
-        else c += 1;
-      } else if (canDown) {
-        r += 1;
-      } else {
-        c += 1;
-      }
-      path.push([r, c]);
-    }
-
-    const onPath = {};
-    const solutionDir = {};
-    for (let i = 0; i < path.length; i += 1) {
-      const key = path[i][0] + ':' + path[i][1];
-      onPath[key] = true;
-      if (i < path.length - 1) {
-        const dr = path[i + 1][0] - path[i][0];
-        const dc = path[i + 1][1] - path[i][1];
-        solutionDir[key] = dr === 1 ? 2 : (dc === 1 ? 1 : (dr === -1 ? 0 : 3));
-      }
-    }
-
-    const grid = [];
-    const nonPathCells = [];
-    for (let rr = 0; rr < size; rr += 1) {
-      const row = [];
-      for (let cc = 0; cc < size; cc += 1) {
-        const key = rr + ':' + cc;
-        const isStart = rr === 0 && cc === 0;
-        const isGoal = rr === size - 1 && cc === size - 1;
-        let dir = Math.floor(Math.random() * 4);
-        if (onPath[key] && !isGoal) {
-          const sol = solutionDir[key];
-          // Keera rajal olevad nooled alguses vales suunas (v.a. mõni juhuslik)
-          dir = isStart ? ((sol + 1) % 4) : ((sol + 1 + Math.floor(Math.random() * 3)) % 4);
-        }
-        if (!onPath[key]) nonPathCells.push([rr, cc]);
-        row.push({
-          r: rr,
-          c: cc,
-          dir: dir,
-          solutionDir: solutionDir[key] !== undefined ? solutionDir[key] : dir,
-          isStart: isStart,
-          isGoal: isGoal,
-          isWall: false
-        });
-      }
-      grid.push(row);
-    }
-
-    // Lisa 3 turvaseina väljaspool lahendusrada
-    for (let i = nonPathCells.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = nonPathCells[i];
-      nonPathCells[i] = nonPathCells[j];
-      nonPathCells[j] = tmp;
-    }
-    const wallCount = Math.min(size === 6 ? 5 : 3, nonPathCells.length);
-    for (let w = 0; w < wallCount; w += 1) {
-      const pos = nonPathCells[w];
-      grid[pos[0]][pos[1]].isWall = true;
-    }
-
-    return { size: size, grid: grid, pathLen: path.length };
+  function scramble(n) {
+    const out = [];
+    for (let i = 0; i < n; i += 1) out.push(1 + Math.floor(Math.random() * (STEPS - 1)));
+    return out;
   }
 
-  function tracePath(grid, size) {
-    const lit = {};
-    let r = 0;
-    let c = 0;
-    let unlocked = false;
-    let steps = 0;
-    const maxSteps = size * size + 2;
+  function mod(v) { return ((v % STEPS) + STEPS) % STEPS; }
 
-    while (steps < maxSteps) {
-      const key = r + ':' + c;
-      if (lit[key]) break;
-      const cell = grid[r][c];
-      if (!cell || cell.isWall) break;
-      lit[key] = true;
-      if (cell.isGoal) {
-        unlocked = true;
-        break;
-      }
-      const d = DIRS[cell.dir];
-      const nr = r + d.dr;
-      const nc = c + d.dc;
-      if (nr < 0 || nr >= size || nc < 0 || nc >= size) break;
-      if (grid[nr][nc].isWall) break;
-      r = nr;
-      c = nc;
-      steps += 1;
-    }
-    return { lit: lit, unlocked: unlocked, litCount: Object.keys(lit).length };
+  function polar(r, deg) {
+    const a = (deg - 90) * Math.PI / 180;
+    return (CX + r * Math.cos(a)).toFixed(2) + ' ' + (CY + r * Math.sin(a)).toFixed(2);
   }
 
   function spawnConfetti(containerEl) {
@@ -254,12 +165,15 @@
 
     const opts = options || {};
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--lockmaze') : null;
-    let boardSize = Number(opts.boardSize) === 6 ? 6 : 5;
-    let maze = generateMaze(boardSize);
+    let lockIdx = 0;
+    let pos = scramble(LOCKS[0].rings);   // iga ketta asend, 0 = ava üleval
+    let turn = pos.slice();               // sama, aga ilma täisringi lõikamata, et pööre ei hüppaks tagasi
+    let opening = false;
+    let lockStart = 0;
+    let drag = null;
     let score = 0;
     let displayedScore = 0;
     let moves = 0;
-    let bestLit = 1;
     let roundStartTs = 0;
     let elapsedSec = 0;
     let endPhase = 'play'; // 'play' | 'win-score' | 'leaderboard'
@@ -377,7 +291,7 @@
       const code = score >= 820 ? 'LUKK25' : (score >= 600 ? 'LUKK15' : 'LUKK10');
       return {
         module: 'lockmaze-game',
-        boardSize: boardSize,
+        boardSize: LOCKS.length,
         score: score,
         moves: moves,
         elapsedSec: elapsedSec,
@@ -409,65 +323,152 @@
       }, 250);
     }
 
-    function syncBoardDom() {
-      const trace = tracePath(maze.grid, boardSize);
-      animateScoreRoll(score);
+    function ringWidth() { return (R_OUT - R_IN) / LOCKS[lockIdx].rings; }
 
-      containerEl.querySelectorAll('[data-lmz-cell]').forEach(function (btn) {
-        const parts = btn.getAttribute('data-lmz-cell').split(':');
-        const r = Number(parts[0]);
-        const c = Number(parts[1]);
-        const cell = maze.grid[r][c];
-        const key = r + ':' + c;
-        btn.classList.toggle('is-lit', Boolean(trace.lit[key]));
-        if (cell.isGoal) {
-          btn.classList.toggle('is-unlocked', trace.unlocked);
-          btn.textContent = trace.unlocked ? '🔓' : '🔒';
-        } else if (!cell.isWall) {
-          const arrowEl = btn.querySelector('.pm-lmz-arrow');
-          if (arrowEl) {
-            arrowEl.style.transform = 'rotate(' + DIRS[cell.dir].deg + 'deg)';
-          }
-        }
+    function paintRings(liveIdx, liveDeg) {
+      const links = LOCKS[lockIdx].links;
+      containerEl.querySelectorAll('[data-lmz-ring]').forEach(function (g) {
+        const i = Number(g.getAttribute('data-lmz-ring'));
+        let deg = turn[i] * DEG;
+        if (liveIdx === i) deg += liveDeg;
+        links.forEach(function (l) { if (liveIdx === l[0] && l[1] === i) deg += liveDeg * l[2]; });
+        g.style.transform = 'rotate(' + deg + 'deg)';
+        g.classList.toggle('is-live', liveIdx !== undefined);
+        g.classList.toggle('is-set', liveIdx === undefined && pos[i] === 0);
       });
-
-      return trace;
     }
 
-    function handleCellRotate(r, c) {
-      if (destroyed || endPhase !== 'play') return;
-      const cell = maze.grid[r][c];
-      if (!cell || cell.isWall || cell.isGoal) return;
-
+    function rotateRing(i, steps) {
+      if (destroyed || endPhase !== 'play' || opening || !steps) { paintRings(); return; }
       startClockIfNeeded();
-      cell.dir = (cell.dir + 1) % 4;
+      turn[i] += steps;
+      LOCKS[lockIdx].links.forEach(function (l) { if (l[0] === i) turn[l[1]] += steps * l[2]; });
+      pos = turn.map(mod);
       moves += 1;
+      paintRings();
+      if (pos.every(function (v) { return v === 0; })) openLock();
+    }
 
-      const trace = syncBoardDom();
-      if (trace.litCount > bestLit) {
-        const delta = (trace.litCount - bestLit) * 40;
-        bestLit = trace.litCount;
-        score += delta;
-        spawnFloat(delta);
-        animateScoreRoll(score);
-        Core.emit(containerEl, 'scorechange', { module: 'lockmaze-game', score: score, delta: delta }, opts.onScoreChange);
-      }
-
-      if (trace.unlocked) {
-        stopClock();
-        if (roundStartTs > 0) {
-          const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-          elapsedSec = Math.max(elapsedSec, Math.floor((now - roundStartTs) / 1000));
-          paintClock();
+    function openLock() {
+      opening = true;
+      const sec = Math.max(0, Math.round((Date.now() - lockStart) / 1000));
+      const delta = 200 + Math.max(0, 120 - sec * 4);
+      score += delta;
+      spawnFloat(delta);
+      animateScoreRoll(score);
+      Core.emit(containerEl, 'scorechange', { module: 'lockmaze-game', score: score, delta: delta }, opts.onScoreChange);
+      const stage = containerEl.querySelector('[data-lmz-grid]');
+      const sid = sessionSeq;
+      setTimeout(function () { if (!destroyed && sid === sessionSeq && stage) stage.classList.add('is-open'); }, 260);
+      if (winTimer) clearTimeout(winTimer);
+      winTimer = setTimeout(function () {
+        winTimer = null;
+        if (destroyed || sid !== sessionSeq) return;
+        if (lockIdx + 1 < LOCKS.length) {
+          lockIdx += 1;
+          loadLock();
+          return;
         }
-        const winBonus = Math.max(250, 520 - elapsedSec * 5);
-        score += winBonus;
-        spawnFloat(winBonus);
-        animateScoreRoll(score);
-        Core.emit(containerEl, 'scorechange', { module: 'lockmaze-game', score: score, delta: winBonus }, opts.onScoreChange);
+        stopClock();
+        endPhase = 'win-score';
         Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
+        endPhase = 'play';
         transitionToEnd();
+      }, 1500);
+    }
+
+    function loadLock() {
+      pos = scramble(LOCKS[lockIdx].rings);
+      turn = pos.slice();
+      opening = false;
+      drag = null;
+      lockStart = Date.now();
+      renderLock();
+    }
+
+    // Ketas = peaaegu täisring, mille ülaosas on ava. Ava laius on igal kettal sama, nii moodustub neist sirge kanal.
+    function ringSvg(i) {
+      const w = ringWidth(), r = R_OUT - w * (i + 0.5), gap = Math.asin(19 / r) * 180 / Math.PI;
+      const arc = 'M' + polar(r, gap) + 'A' + r + ' ' + r + ' 0 1 1 ' + polar(r, 360 - gap);
+      let marks = '';
+      for (let k = 1; k < STEPS * 3; k += 1) {
+        const a = k * DEG / 3;
+        if (a > gap + 5 && a < 355 - gap) marks += 'M' + polar(r - w * 0.14, a) + 'L' + polar(r + w * 0.14, a);
       }
+      return '<g class="pm-lmz-ring" data-lmz-ring="' + i + '" tabindex="0" role="slider" aria-label="Ketas ' + (i + 1) + '" aria-valuemin="0" aria-valuemax="7" aria-valuenow="' + pos[i] + '">' +
+        '<path class="pm-lmz-ring__edge" d="' + arc + '" stroke-width="' + (w - 3) + '"/>' +
+        '<path class="pm-lmz-ring__face" d="' + arc + '" stroke-width="' + (w - 8) + '"/>' +
+        '<path class="pm-lmz-ring__marks" d="' + marks + '"/></g>';
+    }
+
+    function renderLock() {
+      const stage = containerEl.querySelector('[data-lmz-grid]');
+      if (!stage) return;
+      let rings = '';
+      for (let i = 0; i < LOCKS[lockIdx].rings; i += 1) rings += ringSvg(i);
+      stage.classList.remove('is-open');
+      stage.innerHTML =
+        '<svg class="pm-lmz-svg" viewBox="0 0 400 524" role="group" aria-label="Lukk">' +
+          '<g class="pm-lmz-shackle"><path d="M108 190V108a92 92 0 0 1 184 0v82"/><path class="pm-lmz-shackle__light" d="M101 180V108a99 99 0 0 1 60-91"/></g>' +
+          '<rect class="pm-lmz-body" x="6" y="128" width="388" height="390" rx="72"/>' +
+          '<circle class="pm-lmz-well" cx="' + CX + '" cy="' + CY + '" r="' + (R_OUT + 3) + '"/>' +
+          rings +
+          '<g class="pm-lmz-core"><circle cx="' + CX + '" cy="' + CY + '" r="' + (R_IN - 5) + '"/><path d="M200 306a11 11 0 0 1 6 20l4 17h-20l4-17a11 11 0 0 1 6-20z"/></g>' +
+          '<rect class="pm-lmz-bolt" x="186" y="112" width="28" height="44" rx="9"/>' +
+        '</svg>';
+      const hint = containerEl.querySelector('[data-lmz-hint]');
+      if (hint) hint.textContent = LOCKS[lockIdx].hint;
+      const lvl = containerEl.querySelector('[data-lmz-level]');
+      if (lvl) lvl.textContent = 'Lukk ' + (lockIdx + 1) + '/' + LOCKS.length;
+      containerEl.querySelectorAll('[data-lmz-dot]').forEach(function (d, i) {
+        d.classList.toggle('is-done', i < lockIdx);
+        d.classList.toggle('is-current', i === lockIdx);
+      });
+      bindLock(stage.querySelector('svg'));
+      paintRings();
+    }
+
+    function bindLock(svg) {
+      function at(ev) {
+        const m = svg.getScreenCTM();
+        const x = (ev.clientX - m.e) / m.a - CX, y = (ev.clientY - m.f) / m.d - CY;
+        return { r: Math.hypot(x, y), a: Math.atan2(y, x) * 180 / Math.PI };
+      }
+      svg.addEventListener('pointerdown', function (ev) {
+        if (opening || endPhase !== 'play' || drag) return;
+        const q = at(ev);
+        if (q.r > R_OUT + 8 || q.r < R_IN) return;
+        ev.preventDefault();
+        drag = { i: Math.max(0, Math.min(LOCKS[lockIdx].rings - 1, Math.floor((R_OUT - q.r) / ringWidth()))), last: q.a, sum: 0, id: ev.pointerId };
+        try { svg.setPointerCapture(ev.pointerId); } catch (_) {}
+      });
+      svg.addEventListener('pointermove', function (ev) {
+        if (!drag || drag.id !== ev.pointerId) return;
+        const a = at(ev).a;
+        let d = a - drag.last;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        drag.sum += d;
+        drag.last = a;
+        if (Math.abs(drag.sum) > 4) paintRings(drag.i, drag.sum);
+      });
+      function end(ev) {
+        if (!drag || drag.id !== ev.pointerId) return;
+        const g = drag;
+        drag = null;
+        if (ev.type === 'pointercancel') { paintRings(); return; }
+        rotateRing(g.i, Math.abs(g.sum) <= 4 ? 1 : Math.round(g.sum / DEG));   // puudutus = üks samm edasi
+      }
+      svg.addEventListener('pointerup', end);
+      svg.addEventListener('pointercancel', end);
+      svg.querySelectorAll('[data-lmz-ring]').forEach(function (g) {
+        g.addEventListener('keydown', function (ev) {
+          const step = { ArrowRight: 1, ArrowUp: 1, Enter: 1, ' ': 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+          if (!step) return;
+          ev.preventDefault();
+          rotateRing(Number(g.getAttribute('data-lmz-ring')), step);
+        });
+      });
     }
 
     function buildBoardRows() {
@@ -505,15 +506,14 @@
       if (endPhase === 'win-score') {
         endStage.innerHTML =
           '<div class="pm-memo-end-card">' +
-            '<h4 class="pm-memo-end-title">Lukk avatud! 🔓</h4>' +
+            '<h4 class="pm-memo-end-title">Kõik lukud lahti!</h4>' +
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">' + boardSize + '×' + boardSize + '</span>' +
               '<span class="pm-memo-end-pill">Käigud: ' + res.moves + '</span>' +
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-lmz-cta" data-lmz-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-lmz-cta" data-lmz-to-board>Edetabel</button>' +
               '<button type="button" class="pm-lmz-reset" data-lmz-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -552,16 +552,16 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-lmz-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-lmz-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-lmz-reset" data-lmz-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-lmz-cta" data-lmz-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-lmz-cta" data-lmz-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -591,70 +591,21 @@
 
     function renderShell() {
       if (destroyed) return;
-      let cellsHtml = '';
-      for (let r = 0; r < boardSize; r += 1) {
-        for (let c = 0; c < boardSize; c += 1) {
-          const cell = maze.grid[r][c];
-          const cls = [
-            'pm-lmz-cell',
-            cell.isStart ? 'is-start' : '',
-            cell.isGoal ? 'is-goal' : '',
-            cell.isWall ? 'is-wall' : ''
-          ].filter(Boolean).join(' ');
-
-          let inner = '';
-          if (cell.isWall) inner = '🛡️';
-          else if (cell.isGoal) inner = '🔒';
-          else {
-            inner =
-              (cell.isStart ? '<span class="pm-lmz-key-badge" aria-hidden="true">🔑</span>' : '') +
-              '<span class="pm-lmz-arrow" style="transform:rotate(' + DIRS[cell.dir].deg + 'deg)">↑</span>';
-          }
-
-          cellsHtml +=
-            '<button type="button" class="' + cls + '" data-lmz-cell="' + r + ':' + c + '" aria-label="Ruut ' + (r + 1) + '-' + (c + 1) + '">' +
-              inner +
-            '</button>';
-        }
-      }
-
       containerEl.innerHTML =
         '<div class="pm-lmz-root">' +
-          '<div class="pm-lmz-hero">' +
-            '<h3 class="pm-lmz-title">Luku labürint</h3>' +
-            '<span class="pm-lmz-sub">Keera nooli ja juhi võti (🔑) lukuni (🔒)</span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + escHtml(opts.title || 'Ava lukk') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-lmz-score-wrap><strong data-lmz-score>0 pt</strong></span><span data-lmz-time>00:00</span></span>' +
           '</div>' +
-          '<div class="pm-lmz-bar">' +
-            '<button type="button" class="pm-lmz-size-btn' + (boardSize === 5 ? ' is-active' : '') + '" data-lmz-size="5">5×5</button>' +
-            '<button type="button" class="pm-lmz-size-btn' + (boardSize === 6 ? ' is-active' : '') + '" data-lmz-size="6">6×6</button>' +
-            '<span class="pm-lmz-score">Skoor: <span class="pm-kohuke-score-wrap" data-lmz-score-wrap><strong data-lmz-score>0 pt</strong></span></span>' +
-            '<span class="pm-lmz-time">⏱ <span data-lmz-time>00:00</span></span>' +
-          '</div>' +
-          '<div class="pm-lmz-grid" data-lmz-grid style="grid-template-columns:repeat(' + boardSize + ',minmax(0,1fr));">' +
-            cellsHtml +
-          '</div>' +
+          '<div class="gu-progress"><span data-lmz-level></span><div>' + LOCKS.map(function () { return '<i data-lmz-dot></i>'; }).join('') + '</div></div>' +
+          '<p class="gu-hint" data-lmz-hint></p>' +
+          '<div class="pm-lmz-grid" data-lmz-grid></div>' +
           '<div class="pm-memo-end-stage" data-lmz-end-stage hidden></div>' +
-          '<div class="pm-lmz-footer" data-lmz-footer>' +
-            '<button type="button" class="pm-lmz-cta" data-lmz-continue>Jätka →</button>' +
-            '<button type="button" class="pm-lmz-reset" data-lmz-restart>Mängi uuesti</button>' +
+          '<div class="gu-foot" data-lmz-footer>' +
+            '<button type="button" class="gu-link" data-lmz-restart>Alusta uuesti</button>' +
+            '<button type="button" class="gu-link" data-lmz-continue>Vaata vormi</button>' +
           '</div>' +
         '</div>';
-
-      containerEl.querySelectorAll('[data-lmz-size]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const next = Number(btn.getAttribute('data-lmz-size')) === 6 ? 6 : 5;
-          if (next === boardSize) return;
-          boardSize = next;
-          reset();
-        });
-      });
-
-      containerEl.querySelectorAll('[data-lmz-cell]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const parts = btn.getAttribute('data-lmz-cell').split(':');
-          handleCellRotate(Number(parts[0]), Number(parts[1]));
-        });
-      });
 
       const contBtn = containerEl.querySelector('[data-lmz-continue]');
       if (contBtn) {
@@ -669,23 +620,21 @@
       const restBtn = containerEl.querySelector('[data-lmz-restart]');
       if (restBtn) restBtn.addEventListener('click', reset);
 
-      syncBoardDom();
+      loadLock();
     }
 
     function forceWin() {
       if (destroyed || endPhase !== 'play') return;
       clearTimers();
-      for (let r = 0; r < boardSize; r += 1) {
-        for (let c = 0; c < boardSize; c += 1) {
-          maze.grid[r][c].dir = maze.grid[r][c].solutionDir;
-        }
-      }
-      moves = Math.max(moves, boardSize * 2);
+      turn = turn.map(function () { return 0; });
+      pos = turn.slice();
+      opening = true;
+      moves = Math.max(moves, 12);
       elapsedSec = Math.max(elapsedSec, 14);
       score = Math.max(score, 880);
       displayedScore = score;
       paintClock();
-      syncBoardDom();
+      paintRings();
       Core.emit(containerEl, 'scorechange', { module: 'lockmaze-game', score: score, delta: score }, opts.onScoreChange);
       Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
       transitionToEnd();
@@ -695,11 +644,10 @@
       if (destroyed) return;
       sessionSeq += 1;
       clearTimers();
-      maze = generateMaze(boardSize);
+      lockIdx = 0;
       score = 0;
       displayedScore = 0;
       moves = 0;
-      bestLit = 1;
       roundStartTs = 0;
       elapsedSec = 0;
       endPhase = 'play';

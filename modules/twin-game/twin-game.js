@@ -408,7 +408,7 @@
 
       setNumText(scoreEl, score + ' pt', true);
       if (streakEl) {
-        setNumText(streakEl, 'Seeria ' + streak + ' (×' + mult + ')', true);
+        streakEl.textContent = mult > 1 ? '×' + mult : '';
         streakEl.classList.toggle('is-hot', streak >= 3);
       }
       if (levelEl) {
@@ -451,8 +451,10 @@
       emitState();
     }
 
+    let showingAnswer = false, nextPairTimer = 0;
+
     function handleAnswer(userSaysMatch) {
-      if (phase !== 'playing' || destroyed) return;
+      if (phase !== 'playing' || destroyed || showingAnswer) return;
       const now = performance.now();
       const reactionMs = Math.max(80, Math.round(now - pairStartTs));
       lastReactionMs = reactionMs;
@@ -479,19 +481,19 @@
           endTimestamp = Math.min(now + durationMs, endTimestamp + bonusMs);
           remainingMs = Math.max(0, endTimestamp - now);
           timeBonusCount += 1;
-          timeMsg = ' • +0.6 s';
+          timeMsg = ', aega juurde';
         }
 
         if (Core.Sound) Core.Sound.play('match', streak);
-        const tag = currentPair.isNearMiss ? '⚡ Terav silm! ' : '';
-        flashFeedback(true, tag + '+' + delta + ' pt (' + reactionMs + ' ms)' + timeMsg);
+        const tag = currentPair.isNearMiss ? 'Terav silm! ' : '';
+        flashFeedback(true, tag + '+' + delta + timeMsg);
       } else {
         wrong += 1;
         streak = 0;
         delta = -Math.min(score, 40);
         score = Math.max(0, score - 40);
         if (Core.Sound) Core.Sound.play('miss');
-        flashFeedback(false, currentPair.isMatch ? 'Olid samad sõõrikud! (' + delta + ' pt)' : 'Olid erinevad sõõrikud! (' + delta + ' pt)');
+        flashFeedback(false, currentPair.isMatch ? 'Need olid samad' : 'Need olid erinevad');
       }
 
       Core.emit(container, 'scorechange', {
@@ -505,15 +507,27 @@
       }, opts.onScoreChange);
 
       const nextLevel = getLevelForCorrect(correct);
-      currentPair = generatePair(nextLevel);
-      pairStartTs = performance.now();
-      paintCurrentPair();
       updateHudDom();
+      // Vastus jääb hetkeks sama paari juurde: vea korral kauem, et erinevust jõuaks näha.
+      showingAnswer = true;
+      clearTimeout(nextPairTimer);
+      nextPairTimer = setTimeout(function () {
+        showingAnswer = false;
+        if (destroyed || phase !== 'playing') return;
+        currentPair = generatePair(nextLevel);
+        pairStartTs = performance.now();
+        paintCurrentPair();
+        const deck = rootEl.querySelector('[data-tw-deck]'), fb = rootEl.querySelector('[data-tw-fb]');
+        if (deck) deck.classList.remove('is-hit', 'is-miss');
+        if (fb) { fb.classList.remove('is-hit', 'is-miss'); fb.textContent = 'Kas need on samad?'; }
+      }, isCorrect ? 260 : 850);
     }
 
     function start() {
       if (destroyed) return;
       stopTimers();
+      clearTimeout(nextPairTimer);
+      showingAnswer = false;
       phase = 'playing';
       score = 0;
       streak = 0;
@@ -558,18 +572,14 @@
       if (phase === 'ready') {
         rootEl.innerHTML =
           '<div class="ad-twin__card ad-twin__card--intro">' +
-            '<div class="ad-twin__head">' +
-              '<span class="ad-twin__chip">' + Core.escapeHtml(opts.chipText || '🍩 APOLLO KLUBI × KRISPY KREME') + '</span>' +
-              '<span class="ad-twin__chip ad-twin__chip--accent">' + durationSec + ' s • Samad vs. Erinevad</span>' +
-            '</div>' +
-            '<h4 class="ad-twin__brand-title">Leia samad sõõrikud!</h4>' +
-            '<div class="ad-twin__preview" aria-hidden="true">' +
+            '<div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia samad') + '</h3></div>' +
+            '<h4 class="ad-twin__brand-title">Kas sõõrikud on samad?</h4>' +
+            '<div class="ad-twin__deck" aria-hidden="true">' +
               '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'cherry' }) + '</div>' +
-              '<span class="ad-twin__vs">VS</span>' +
               '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'none' }) + '</div>' +
             '</div>' +
-            '<p class="ad-twin__intro-text">Võrdle kahte glasuuritud sõõrikut ja vali <strong>Samad</strong> (← / A) või <strong>Erinevad</strong> (→ / D). Kiired seeriad annavad kordaja ja +0.6 s ajaboonuse; kõrgemal tempol ilmuvad petlikult sarnased paarid!</p>' +
-            '<button type="button" class="ad-twin__start-btn" data-tw-start>Alusta sõõrikumängu →</button>' +
+            '<p class="ad-twin__intro-text">Siin on erinevus kirsis. Vasta ' + durationSec + ' sekundi jooksul nii paljudele, kui jõuad.</p>' +
+            '<button type="button" class="gu-primary" data-tw-start>Alusta</button>' +
           '</div>';
 
         const startBtn = rootEl.querySelector('[data-tw-start]');
@@ -581,21 +591,10 @@
         const res = getSummaryResult();
         rootEl.innerHTML =
           '<div class="ad-twin__card ad-twin__card--summary">' +
-            '<div class="ad-twin__head">' +
-              '<span class="ad-twin__chip ad-twin__chip--win">✓ ' + Core.escapeHtml(res.tierTitle) + '</span>' +
-              '<span class="ad-twin__chip">Kood: ' + Core.escapeHtml(res.rewardCode) + '</span>' +
-            '</div>' +
-            '<div class="ad-twin__final-score" data-roll-number>' + res.score + ' pt</div>' +
-            '<div class="ad-twin__metrics">' +
-              '<span>Täpsus <strong>' + res.accuracyPct + '%</strong></span>' +
-              '<span>Keskm. <strong>' + (res.avgReactionMs ? (res.avgReactionMs + ' ms') : '–') + '</strong></span>' +
-              '<span>Seeria <strong>' + res.bestStreak + '×</strong></span>' +
-              '<span>Sarnased paarid <strong>' + res.nearMissSolved + '</strong></span>' +
-            '</div>' +
-            '<div class="ad-twin__summary-actions">' +
-              '<button type="button" class="ad-twin__start-btn" data-tw-continue>Jätka →</button>' +
-              '<button type="button" class="ad-twin__ghost-btn" data-tw-restart>Mängi uuesti</button>' +
-            '</div>' +
+            '<div class="qg-card"><p>' + Core.escapeHtml(res.tierTitle) + '</p><strong>' + res.score + ' pt</strong>' +
+            '<p class="qg-card__text">' + res.accuracyPct + '% õigeid. Pikim seeria ' + res.bestStreak + '.</p>' +
+            '<div class="qg-code"><span>Sinu kood</span><b>' + Core.escapeHtml(res.rewardCode) + '</b></div>' +
+            '<button type="button" class="gu-primary" data-tw-continue>Võta kood</button><button type="button" class="gu-link" data-tw-restart>Mängi uuesti</button></div>' +
           '</div>';
 
         const contBtn = rootEl.querySelector('[data-tw-continue]');
@@ -616,35 +615,19 @@
       // phase === 'playing'
       rootEl.innerHTML =
         '<div class="ad-twin__card">' +
-          '<div class="ad-twin__hud">' +
-            '<span class="ad-twin__hud-score" data-tw-score data-roll-number="fast">' + score + ' pt</span>' +
-            '<span class="ad-twin__hud-streak" data-tw-streak data-roll-number="fast">Seeria ' + streak + ' (×1)</span>' +
-            '<span class="ad-twin__hud-time" data-tw-time>' + durationSec.toFixed(1) + ' s</span>' +
-            '<button type="button" class="ad-twin__sound-btn" data-tw-sound title="Lülita heli sisse/välja" aria-label="Heli">' + (Core.Sound && !Core.Sound.isEnabled() ? '🔇' : '🔊') + '</button>' +
-          '</div>' +
+          '<div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia samad') + '</h3><span class="gu-stat"><b class="ad-twin__combo" data-tw-streak></b><strong data-tw-score>' + score + ' pt</strong></span></div>' +
           '<div class="ad-twin__timer-rail" aria-hidden="true">' +
             '<div class="ad-twin__timer-fill" data-tw-bar style="transform:scaleX(1)"></div>' +
           '</div>' +
-          '<div class="ad-twin__subhud">' +
-            '<span class="ad-twin__level" data-tw-level>Tase 1</span>' +
-            '<span class="ad-twin__react" data-tw-react>– ms</span>' +
-          '</div>' +
-          '<div class="ad-twin__deck" data-tw-deck>' +
-            '<div class="ad-twin__slot" data-tw-left></div>' +
-            '<div class="ad-twin__mid">' +
-              '<span class="ad-twin__vs">VS</span>' +
-              '<span class="ad-twin__pair-tag" data-tw-pair-tag>Tase 1</span>' +
-            '</div>' +
-            '<div class="ad-twin__slot" data-tw-right></div>' +
-          '</div>' +
-          '<div class="ad-twin__fb" data-tw-fb aria-live="polite">Võrdle sõõrikuid!</div>' +
+          '<div class="ad-twin__deck" data-tw-deck><div class="ad-twin__slot" data-tw-left></div><div class="ad-twin__slot" data-tw-right></div></div>' +
+          '<div class="ad-twin__fb" data-tw-fb aria-live="polite">Kas need on samad?</div>' +
           '<div class="ad-twin__actions">' +
             '<button type="button" class="ad-twin__btn ad-twin__btn--same" data-tw-same>' +
               '<kbd class="ad-twin__key" aria-hidden="true">A</kbd>' +
-              '<span class="ad-twin__btn-label">← SAMAD</span>' +
+              '<span class="ad-twin__btn-label">Samad</span>' +
             '</button>' +
             '<button type="button" class="ad-twin__btn ad-twin__btn--diff" data-tw-diff>' +
-              '<span class="ad-twin__btn-label">ERINEVAD →</span>' +
+              '<span class="ad-twin__btn-label">Erinevad</span>' +
               '<kbd class="ad-twin__key" aria-hidden="true">D</kbd>' +
             '</button>' +
           '</div>' +

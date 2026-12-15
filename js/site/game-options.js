@@ -14,15 +14,48 @@
       return { label: p[0], prize: p[1], code: p[2], defaultWeight: p[3], fill: fill, text: Brand.inkOn(fill), isGrandPrize: i === 7 };
     });
   }
-  function flavors(b) {
-    return [['kohv', 'Kohv', '☕'], ['kook', 'Kook', '🍰'], ['kink', 'Kingitus', '🎁'], ['pilet', 'Pilet', '🎟️'], ['kott', 'Ostukott', '🛍️'], ['lill', 'Lilled', '💐'], ['raamat', 'Raamat', '📚'], ['ratas', 'Ratas', '🚲']]
-      .map(function (f) { return { id: f[0], label: f[1], icon: f[2], sub: b.name, accent: b.c1, bg: '#ffffff' }; });
+  // Kohuke: glasuuritud pulk, mille lõikest paistab kohupiim ja täidis.
+  function kohuke(fill, glaze, stripe) {
+    return '<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="83" rx="66" ry="6" fill="#000" opacity=".14"/>' +
+      '<path d="M22 24h92c14 0 20 8 20 22v10c0 14-6 22-20 22H22C12 78 8 70 8 60V42c0-10 4-18 14-18z" fill="' + glaze + '"/>' +
+      '<path d="M22 24h92c8 0 14 3 17 9H12c2-6 5-9 10-9z" fill="#fff" opacity=".22"/>' +
+      '<path d="M28 25l10 52M50 25l10 52M72 25l10 52" stroke="' + stripe + '" stroke-width="4" stroke-linecap="round" opacity=".9"/>' +
+      '<rect x="102" y="20" width="48" height="62" rx="17" fill="' + glaze + '"/><rect x="107" y="25" width="38" height="52" rx="13" fill="#fffaf0"/>' +
+      '<ellipse cx="126" cy="51" rx="11" ry="15" fill="' + fill + '"/><ellipse cx="122" cy="45" rx="3" ry="5" fill="#fff" opacity=".45"/></svg>';
   }
-  const QUIZ = [
-    { q: 'Vaba õhtu. Mis läheb käima esimesena?', options: [{ label: 'Pliit', points: 2 }, { label: 'Uus sari', points: 1 }, { label: 'Jooksutossud', points: 2 }] },
-    { q: 'Kellele ostad kingituse kõige raskema südamega?', options: [{ label: 'Iseendale', points: 1 }, { label: 'Ämmale või äiale', points: 2 }, { label: 'Sellele, kellel on kõik olemas', points: 2 }] },
-    { q: 'Milline kingitus päästab alati?', options: [{ label: 'Kinkekaart', points: 2 }, { label: 'Midagi head süüa', points: 2 }, { label: 'Villased sokid', points: 1 }] }
-  ];
+  function flavors() {
+    return [['vanilli', 'Vanilli', '#f6cf57', '#4a2512', '#f6cf57', '#fff3c9'], ['vaarikas', 'Vaarika', '#e0295f', '#4a2512', '#ff8fb0', '#ffdbe5'], ['mustikas', 'Mustika', '#4b3fb5', '#f5ead6', '#7c72e0', '#dedcff'], ['mango', 'Mango', '#ff9820', '#f5ead6', '#ffb552', '#ffe4bd'], ['kakao', 'Kakao', '#6b3518', '#2d140a', '#a8693f', '#ecd9c8']]
+      .map(function (f) { return { id: f[0], label: f[1], icon: kohuke(f[2], f[3], f[4]), sub: 'kohuke', accent: f[2], bg: f[5] }; });
+  }
+  /* Kingiotsija: kellele × mis rõõmu teeb × eelarve = üks konkreetne soovitus. [pilt, nimi, põhjendus] */
+  const FINDER = {
+    code: 'KINK10',
+    steps: [
+      { q: 'Kellele kinki otsid?', options: [['🧑‍🤝‍🧑', 'Sõbrale', 'Sõbrale'], ['💛', 'Kallimale', 'Kallimale'], ['👵', 'Vanematele', 'Vanematele'], ['😎', 'Iseendale', 'Iseendale']] },
+      { q: 'Mis talle kõige rohkem rõõmu teeb?', options: [['🍫', 'Hea toit'], ['🛋️', 'Kodu ja rahu'], ['👟', 'Liikumine'], ['🎟️', 'Uued elamused']] },
+      { q: 'Kui palju tahad kulutada?', options: [['🪙', 'Kuni 20 €'], ['💶', '20–50 €'], ['💎', 'Üle 50 €']] }
+    ],
+    gifts: [
+      [['🍫', 'Käsitöökommide karp', 'Läheb alati jagamisele.'], ['🧀', 'Juustu- ja moosikomplekt', 'Valmis õhtu ühes karbis.'], ['🍽️', 'Õhtusöök kahele', 'Keegi ei pea kokkama.']],
+      [['🕯️', 'Lõhnaküünal', 'Toob õhtusse rahu.'], ['🧣', 'Villane pleed', 'Diivan ootab juba.'], ['☕', 'Filtrikohvi komplekt', 'Hommikud lähevad paremaks.']],
+      [['🧦', 'Soojad spordisokid', 'Neid pole kunagi liiga palju.'], ['🎒', 'Kerge seljakott', 'Mahub päevamatk ja trenn.'], ['⌚', 'Spordikell', 'Loeb sammud ja magatud tunnid.']],
+      [['🎲', 'Seltskonnamäng', 'Esimene mänguõhtu kohe täna.'], ['🎬', 'Kinopiletid kahele', 'Filmi saab ta ise valida.'], ['🎈', 'Kuumaõhupallilend', 'Seda mäletab ta kaua.']]
+    ]
+  };
+  /* Teiste firmade märgid: sama kuju, vale täht. Pool neist on kliendi enda värvis, et peaks päriselt vaatama. */
+  function fakes(b) {
+    const own = Brand.initials(), L = ['AB', 'RO', 'M', 'TX', 'G', 'PN', 'S', 'EV'].filter(function (x) { return x !== own; });
+    return L.map(function (t, i) {
+      const c = i % 2 ? Brand.stage().accent : ['#e5484d', '#8b5cf6', '#0d9488', '#f59e0b'][(i / 2) % 4];
+      return '<circle cx="42" cy="42" r="40" fill="' + c + '"/><text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Gabarito,Arial,sans-serif" font-weight="800" font-size="34" fill="' + Brand.inkOn(c) + '">' + t + '</text>';
+    });
+  }
+  /* Kliendi märk läbimõõduga 84: logo valgel ruudul või tähed ringis. */
+  function mark(b) {
+    const c = Brand.stage().accent;
+    return b.logo ? '<rect width="84" height="84" rx="18" fill="#fff"/><image href="' + b.logo + '" x="9" y="9" width="66" height="66"/>'
+      : '<circle cx="42" cy="42" r="40" fill="' + c + '"/><text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Gabarito,Arial,sans-serif" font-weight="800" font-size="' + (Brand.initials().length > 1 ? 34 : 44) + '" fill="' + Brand.inkOn(c) + '">' + Brand.esc(Brand.initials()) + '</text>';
+  }
   function say(id, text, rec, bg) { return { id: id, words: text.split(' '), bookTitle: 'Eesti vanasõna', author: 'rahvaluule', rec: rec, price: '', coverBg: bg, coverAccent: '#f5d08a', url: '' }; }
   const SAYINGS = [
     { round: 1, level: 'Väga lihtne', timeLimit: 24, items: [say('a1', 'Aeg parandab haavad', 'Mure läheb ajaga kergemaks.', '#6b2323'), say('a2', 'Harjutamine teeb meistriks', 'Oskus tuleb kordamisega.', '#264653')] },
@@ -60,7 +93,7 @@
 
   window.scratchOptions = function (b) {
     return {
-      ticketTitle: b.name, coverTitle: 'KRAABI SIIT', coverPrompt: 'Kraabi hiire või näpuga',
+      mark: mark(b), ctaText: 'Võta võit', ticketTitle: b.name, coverTitle: 'Kraabi siit', coverPrompt: 'Kraabi hiire või näpuga',
       prizes: [
         { label: '−20%', prize: '−20% ühelt ostult', code: 'KRAABI20', note: 'Kehtib nädala lõpuni poes ja e-poes.', weight: 45 },
         { label: 'Kingitus', prize: 'Kingitus ostuga', code: 'KINGITUS', note: 'Küsi kassast, kui ostad vähemalt 20 € eest.', weight: 35 },
@@ -72,14 +105,21 @@
     return {
       gameType: type, variant: 'overlay16x9', fullWidth: true, closable: false, leaderboard: { enabled: true },
       badgeText: b.name, dataController: b.name + ' (demo)',
-      wheelSegments: wheel(b), questions: QUIZ, scratchOptions: window.scratchOptions(b),
-      memoryOptions: { codePrefix: 'PAAR', title: 'Leia paarid', hint: 'Pööra kaks kaarti ja leia samasugused', flavors: flavors(b), cardCoverSrc: Brand.cardBack() },
+      quickOptions: {
+        wheel: { segments: wheel(b), mark: mark(b) }, quiz: { finder: FINDER }, timing: { mark: mark(b) }, pump: { mark: mark(b) }, catch: { mark: mark(b), fakes: fakes(b) }
+      },
+      wheelSegments: wheel(b), scratchOptions: window.scratchOptions(b),
+      memoryOptions: { codePrefix: 'KOHUKE', title: 'Leia paarid', hint: 'Leia kaks sama maitset', flavors: flavors(b), cardCoverSrc: Brand.cardBack() },
       twinOptions: { chipText: '🍩 ' + b.name },
-      connectOptions: { title: 'Kinoõhtu: ühenda paarid', codePrefix: 'KINO' },
+      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
-      sudokuOptions: { title: 'Sudoku', brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
-      bookquoteOptions: { title: 'Vanasõnapusle', roundBanks: SAYINGS },
+      sudokuOptions: { title: 'Sudoku',
+        candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
+          ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
+          : { coat: Brand.stage().accent, mark: '<text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (Brand.initials().length > 1 ? 38 : 50) + '" fill="' + Brand.inkOn(Brand.stage().accent) + '">' + Brand.esc(Brand.initials()) + '</text>' } },
+        brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
+      bookquoteOptions: { title: 'Vanasõnapusle', roundBanks: SAYINGS, storeName: b.name === SITE.defaultBrand.name ? '' : b.name },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
   };

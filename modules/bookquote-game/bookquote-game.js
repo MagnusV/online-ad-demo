@@ -318,7 +318,7 @@
     });
   }
 
-  function buildBookCoverSvg(item) {
+  function buildBookCoverSvg(item, storeName) {
     const bg = item.coverBg || '#5c2424';
     const accent = item.coverAccent || '#f5d08a';
     const titleShort = String(item.bookTitle || '').slice(0, 18);
@@ -335,7 +335,7 @@
         '<line x1="41" y1="35" x2="41" y2="44" stroke="' + bg + '" stroke-width="1.2"/>' +
         '<text x="41" y="64" text-anchor="middle" font-family="Georgia,serif" font-size="6.4" font-weight="700" fill="#fffbeb">' + Core.escapeHtml(titleShort) + '</text>' +
         '<line x1="27" y1="71" x2="55" y2="71" stroke="' + accent + '" stroke-opacity="0.6" stroke-width="1"/>' +
-        '<text x="41" y="80" text-anchor="middle" font-family="sans-serif" font-size="5.2" font-weight="700" fill="' + accent + '">RAAMATUPOOD</text>' +
+        '<text x="41" y="80" text-anchor="middle" font-family="sans-serif" font-size="5.2" font-weight="700" fill="' + accent + '">' + Core.escapeHtml(String(storeName || "Raamatupood").toUpperCase().slice(0, 18)) + '</text>' +
       '</svg>'
     );
   }
@@ -392,32 +392,21 @@
 
     container.innerHTML =
       '<div class="pm-bq-root" data-bq-root>' +
-        '<div class="pm-bq-header">' +
-          '<div class="pm-bq-brand">' +
-            '<span class="pm-bq-bookmark" aria-hidden="true">🔖</span>' +
-            '<div class="pm-bq-brand__txt">' +
-              '<span class="pm-bq-brand__title">' + Core.escapeHtml(opts.title || 'Pealkirja & tsitaadi kokkupanek') + '</span>' +
-              '<span class="pm-bq-brand__sub" data-bq-level>Voor 1/5 • Väga lihtne</span>' +
-            '</div>' +
-          '</div>' +
+        '<div class="gu-head">' +
+          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Vanasõnapusle') + '</h3>' +
+          '<span class="gu-stat"><span><strong data-bq-score>0</strong> pt<em class="pm-bq-combo" data-bq-combo hidden>×2</em></span><span data-bq-time>24s</span></span>' +
         '</div>' +
-        '<div class="pm-bq-hud">' +
-          '<div class="pm-bq-dots" data-bq-dots aria-label="Voorude edenemine"></div>' +
-          '<div class="pm-bq-stats">' +
-            '<span class="pm-bq-pill">Skoor: <strong data-bq-score>0</strong><em class="pm-bq-combo" data-bq-combo hidden>×2</em></span>' +
-            '<span class="pm-bq-pill pm-bq-pill--time">⏱ <strong data-bq-time>24s</strong></span>' +
-          '</div>' +
-        '</div>' +
+        '<div class="pm-bq-progress"><span data-bq-level>Voor 1/5</span><div class="pm-bq-dots" data-bq-dots aria-hidden="true"></div></div>' +
         '<div class="pm-bq-timer-track"><div class="pm-bq-timer-bar" data-bq-timer-bar></div></div>' +
         '<div class="pm-bq-stage" data-bq-stage>' +
           '<div class="pm-bq-play" data-bq-play>' +
-            '<div class="pm-bq-prompt">Pane sõnakaardid õigesse järjekorda (klõpsa või lohista):</div>' +
+            '<div class="pm-bq-prompt">Pane sõnad õigesse järjekorda</div>' +
             '<div class="pm-bq-slots" data-bq-slots aria-label="Lausealus"></div>' +
             '<div class="pm-bq-feedback" data-bq-feedback aria-live="polite"></div>' +
             '<div class="pm-bq-bank" data-bq-bank aria-label="Segamini sõnakaardid"></div>' +
             '<div class="pm-bq-controls">' +
-              '<button type="button" class="pm-bq-btn" data-bq-undo disabled>↶ Tagasi</button>' +
-              '<button type="button" class="pm-bq-btn" data-bq-clear disabled>↻ Tühjenda</button>' +
+              '<button type="button" class="gu-btn" data-bq-undo disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/></svg>Tagasi</button>' +
+              '<button type="button" class="gu-btn" data-bq-clear disabled>Tühjenda</button>' +
             '</div>' +
           '</div>' +
           '<div class="pm-bq-between" data-bq-between hidden>' +
@@ -425,11 +414,11 @@
           '</div>' +
           '<div class="pm-bq-win" data-bq-win hidden>' +
             '<div class="pm-bq-win-card">' +
-              '<span class="pm-bq-rec-badge">📚 Kõik 5 vooru lahendatud!</span>' +
+              '<span class="pm-bq-rec-badge">Kõik 5 vooru lahendatud</span>' +
               '<h3 class="pm-bq-win-title">Tõeline raamatusõber!</h3>' +
               '<p class="pm-bq-win-meta" data-bq-win-meta></p>' +
               '<div class="pm-bq-win-actions">' +
-                '<button type="button" class="pm-bq-primary" data-bq-continue>Jätka →</button>' +
+                '<button type="button" class="pm-bq-primary" data-bq-continue>Jätka</button>' +
                 '<button type="button" class="pm-bq-secondary" data-bq-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
@@ -563,7 +552,7 @@
     function renderBookCard(spec) {
       if (!bookCardEl) return;
       const isLast = roundIdx + 1 >= runRounds.length;
-      const nextLabel = isLast ? 'Vaata tulemust ja pakkumist →' : 'Järgmine voor →';
+      const nextLabel = isLast ? 'Vaata tulemust' : 'Järgmine voor';
       const bookUrl = resolveBookUrl(spec);
 
       if (previewBookOpen) {
@@ -571,7 +560,7 @@
           '<div class="pm-bq-book-preview">' +
             '<span class="pm-bq-rec-badge">📖 Toote eelvaade</span>' +
             '<div class="pm-bq-book-row">' +
-              '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec) + '</div>' +
+              '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec, opts.storeName) + '</div>' +
               '<div class="pm-bq-book-info">' +
                 '<h4 class="pm-bq-book-title">' + Core.escapeHtml(spec.bookTitle) + '</h4>' +
                 '<div class="pm-bq-book-author">' + Core.escapeHtml(spec.author) + '</div>' +
@@ -588,13 +577,13 @@
       }
 
       const topBadge = roundTimedOut
-        ? '<span class="pm-bq-rec-badge pm-bq-rec-badge--timeout">⏱ Aeg sai läbi — Voor ' + spec.round + '/' + runRounds.length + '</span>'
-        : '<span class="pm-bq-rec-badge">✓ Voor ' + spec.round + '/' + runRounds.length + ' õige!</span>';
+        ? '<span class="pm-bq-rec-badge pm-bq-rec-badge--timeout">Aeg sai läbi</span>'
+        : '<span class="pm-bq-rec-badge">Õige!</span>';
       const gainHtml = roundTimedOut
         ? '<div class="pm-bq-rec-gain"><span class="is-timeout">0 pt</span></div>'
         : ('<div class="pm-bq-rec-gain">' +
             '<span>+' + lastRoundGain.base + ' pt</span>' +
-            (lastRoundGain.speed > 0 ? '<span>⚡ +' + lastRoundGain.speed + '</span>' : '') +
+            (lastRoundGain.speed > 0 ? '<span>kiirus +' + lastRoundGain.speed + '</span>' : '') +
             (lastRoundGain.mult > 1 ? '<span class="is-combo">×' + lastRoundGain.mult + '</span>' : '') +
           '</div>');
       const originPrefix = roundTimedOut ? 'Õige vastus ja allikas: ' : (spec.price ? 'Pärit raamatust: ' : '');
@@ -606,7 +595,7 @@
         '</div>' +
         '<blockquote class="pm-bq-quote">„' + Core.escapeHtml(spec.words.join(' ')) + '“</blockquote>' +
         '<div class="pm-bq-book-row">' +
-          '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec) + '</div>' +
+          '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec, opts.storeName) + '</div>' +
           '<div class="pm-bq-book-info">' +
             '<div class="pm-bq-origin">' + originPrefix + '<strong>' + Core.escapeHtml(spec.bookTitle) + '</strong> — ' + Core.escapeHtml(spec.author) + '</div>' +
             (spec.price ? '<div class="pm-bq-book-author">Kampaaniahind: <span>' + Core.escapeHtml(spec.price) + '</span></div>' : '') +
@@ -624,13 +613,13 @@
       const spec = runRounds[roundIdx] || runRounds[runRounds.length - 1];
 
       if (levelEl) {
-        levelEl.textContent = 'Voor ' + spec.round + '/' + runRounds.length + ' • ' + spec.level;
+        levelEl.textContent = 'Voor ' + spec.round + '/' + runRounds.length;
       }
       if (dotsEl) {
         dotsEl.innerHTML = runRounds.map(function (r, idx) {
           const done = phase === 'win' || idx < roundIdx || (phase === 'bookcard' && idx === roundIdx);
           const curr = phase === 'play' && idx === roundIdx;
-          return '<span class="pm-bq-dot' + (done ? ' is-done' : '') + (curr ? ' is-current' : '') + '">' + r.round + '</span>';
+          return '<span class="pm-bq-dot' + (done ? ' is-done' : '') + (curr ? ' is-current' : '') + '"></span>';
         }).join('');
       }
       const mult = getComboMult();

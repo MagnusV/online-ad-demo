@@ -295,12 +295,12 @@
   }
 
   const SYMBOLS = Object.freeze([
-    { id: 0, label: 'Pähklipuistega trühvel', icon: renderSymbolSvg(0) },
-    { id: 1, label: 'Keerdglasuuriga piimašokolaad', icon: renderSymbolSvg(1) },
-    { id: 2, label: 'Triibuline valge šokolaadi pall', icon: renderSymbolSvg(2) },
-    { id: 3, label: 'Šokolaadikuppel punases paberis', icon: renderSymbolSvg(3) },
-    { id: 4, label: 'Valge šokolaadi südamik', icon: renderSymbolSvg(4) },
-    { id: 5, label: 'Kookose-šokolaadi trühvel', icon: renderSymbolSvg(5) }
+    { id: 0, label: 'Spritsitud piimašokolaad', icon: renderSymbolSvg(0) },
+    { id: 1, label: 'Pähklipraline', icon: renderSymbolSvg(1) },
+    { id: 2, label: 'Triibuline valge šokolaad', icon: renderSymbolSvg(2) },
+    { id: 3, label: 'Märgiga praline', icon: renderSymbolSvg(3) },
+    { id: 4, label: 'Vaarikasüda', icon: renderSymbolSvg(4) },
+    { id: 5, label: 'Tume šokolaad pistaatsiaga', icon: renderSymbolSvg(5) }
   ]);
 
   const LB_KEY = 'ad_sudoku_lb_v1';
@@ -551,7 +551,11 @@
     const opts = options || {};
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--sudoku') : null;
     // Üks ruudustiku märkidest võib olla kliendi oma (logo või toode).
+    // Ruumilised kommid, kui brauser oskab WebGL2. Muidu jäävad joonistatud kommid.
+    let candy3d = opts.candy3d && AdModules.Candy3D ? AdModules.Candy3D.create(Object.assign({ root: containerEl, onFail: function () { candy3d.destroy(); candy3d = null; if (!destroyed) renderShell(); } }, opts.candy3d)) : null;
+
     function symbolSvg(id) {
+      if (candy3d) return candy3d.html(id);
       return opts.brandSymbol && Number(id) === 3 ? opts.brandSymbol.icon : renderSymbolSvg(id);
     }
     let boardSize = Number(opts.boardSize) === 6 ? 6 : 4;
@@ -1011,7 +1015,7 @@
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-sdk-cta" data-sdk-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-sdk-cta" data-sdk-to-board>Edetabel</button>' +
               '<button type="button" class="pm-sdk-reset" data-sdk-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -1050,16 +1054,16 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-sdk-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-sdk-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-sdk-reset" data-sdk-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-sdk-cta" data-sdk-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-sdk-cta" data-sdk-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -1118,40 +1122,37 @@
             '<span class="pm-sdk-sym-candy" data-sdk-sheen>' + symbolSvg(s.id) + '</span>' +
           '</button>'
         );
-      }).join('') +
-        '<button type="button" class="pm-sdk-sym-btn pm-sdk-sym-btn--undo" data-sdk-undo disabled title="Võta tagasi (miinuspunktid jäävad)" aria-label="Võta tagasi">↶</button>' +
-        '<button type="button" class="pm-sdk-sym-btn pm-sdk-sym-btn--check" data-sdk-check title="Kontrolli lauda (vigade eest miinuspunktid)" aria-label="Kontrolli">✓</button>' +
-        '<button type="button" class="pm-sdk-sym-btn pm-sdk-sym-btn--clear" data-sdk-clear title="Tühjenda ruut (miinuspunktid jäävad)" aria-label="Tühjenda ruut">✕</button>';
-
-      const subText = n === 6
-        ? '6 erinevat kommi igas reas, veerus ja 2×3 plokis'
-        : '4 erinevat kommi igas reas, veerus ja 2×2 plokis';
+      }).join('');
 
       containerEl.innerHTML =
         '<div class="pm-sdk-root" data-size="' + n + '">' +
-          '<div class="pm-sdk-hero">' +
-            '<h3 class="pm-sdk-title">' + Core.escapeHtml(opts.title || 'Brändi-sudoku') + '</h3>' +
-            '<span class="pm-sdk-sub">' + subText + '</span>' +
-          '</div>' +
-          '<div class="pm-sdk-hud">' +
-            '<div class="pm-sdk-size-switch" role="group" aria-label="Laua suurus">' +
-              '<button type="button" class="pm-sdk-size-btn' + (n === 4 ? ' is-active' : '') + '" data-sdk-size="4" aria-pressed="' + (n === 4 ? 'true' : 'false') + '">4×4</button>' +
-              '<button type="button" class="pm-sdk-size-btn' + (n === 6 ? ' is-active' : '') + '" data-sdk-size="6" aria-pressed="' + (n === 6 ? 'true' : 'false') + '">6×6</button>' +
-            '</div>' +
-            '<div class="pm-sdk-size-switch pm-sdk-diff-switch" role="group" aria-label="Raskustase">' +
-              '<button type="button" class="pm-sdk-size-btn' + (difficulty === 'easy' ? ' is-active' : '') + '" data-sdk-diff="easy" aria-pressed="' + (difficulty === 'easy' ? 'true' : 'false') + '">Kerge</button>' +
-              '<button type="button" class="pm-sdk-size-btn' + (difficulty === 'hard' ? ' is-active' : '') + '" data-sdk-diff="hard" aria-pressed="' + (difficulty === 'hard' ? 'true' : 'false') + '">Raske</button>' +
-            '</div>' +
-            '<span>Skoor: <span class="pm-kohuke-score-wrap" data-sdk-score-wrap><strong data-sdk-score>0 pt</strong></span></span>' +
-            '<span class="pm-sdk-time">⏱ <span data-sdk-time>00:00</span></span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Sudoku') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-sdk-score-wrap><strong data-sdk-score>0 pt</strong></span><span data-sdk-time>00:00</span></span>' +
           '</div>' +
           '<div class="pm-sdk-grid" data-sdk-grid data-size="' + n + '">' + cellsHtml + '</div>' +
-          '<div class="pm-sdk-palette" data-sdk-palette data-size="' + n + '">' + paletteHtml + '</div>' +
-          '<div class="pm-memo-end-stage" data-sdk-end-stage hidden></div>' +
-          '<div class="pm-sdk-footer" data-sdk-footer>' +
-            '<button type="button" class="pm-sdk-cta" data-sdk-continue>Jätka →</button>' +
-            '<button type="button" class="pm-sdk-reset" data-sdk-restart>Mängi uuesti</button>' +
+          '<div class="pm-sdk-side">' +
+            '<p class="pm-sdk-rule">Iga komm on reas, veerus ja plokis üks kord</p>' +
+            '<div class="pm-sdk-palette" data-sdk-palette data-size="' + n + '">' + paletteHtml + '</div>' +
+            '<div class="pm-sdk-tools">' +
+              '<button type="button" class="gu-btn" data-sdk-undo disabled>Tagasi</button>' +
+              '<button type="button" class="gu-btn" data-sdk-clear>Kustuta</button>' +
+              '<button type="button" class="gu-btn gu-btn--main" data-sdk-check>Kontrolli</button>' +
+            '</div>' +
+            '<div class="gu-bar">' +
+              '<div class="gu-seg" role="group" aria-label="Laua suurus">' +
+                '<button type="button" class="' + (n === 4 ? 'is-active' : '') + '" data-sdk-size="4" aria-pressed="' + (n === 4) + '">4×4</button>' +
+                '<button type="button" class="' + (n === 6 ? 'is-active' : '') + '" data-sdk-size="6" aria-pressed="' + (n === 6) + '">6×6</button>' +
+              '</div>' +
+              '<div class="gu-seg" role="group" aria-label="Raskus">' +
+                '<button type="button" class="' + (difficulty === 'easy' ? 'is-active' : '') + '" data-sdk-diff="easy" aria-pressed="' + (difficulty === 'easy') + '">Kerge</button>' +
+                '<button type="button" class="' + (difficulty === 'hard' ? 'is-active' : '') + '" data-sdk-diff="hard" aria-pressed="' + (difficulty === 'hard') + '">Raske</button>' +
+              '</div>' +
+              '<button type="button" class="gu-btn" data-sdk-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg></button>' +
+            '</div>' +
           '</div>' +
+          '<div class="pm-memo-end-stage" data-sdk-end-stage hidden></div>' +
+          '<div class="gu-foot" data-sdk-footer><button type="button" class="gu-link" data-sdk-continue>Vaata vormi</button></div>' +
         '</div>';
 
       // Mängu alguses ja uue laua loomisel ei ole ükski ruut aktiivne
@@ -1176,7 +1177,7 @@
       // Kommi sees olev muutuv gradient + hele läige + vastasvari (ja keeruga kommil rotation)
       const reducedMotion = Core.prefersReducedMotion ? Core.prefersReducedMotion() : false;
       function attachCandySheen(hostEl, targetEl) {
-        if (reducedMotion || !hostEl || !targetEl) return;
+        if (candy3d || reducedMotion || !hostEl || !targetEl) return;
         hostEl.addEventListener('pointermove', function (ev) {
           if (destroyed) return;
           const rect = targetEl.getBoundingClientRect ? targetEl.getBoundingClientRect() : null;
@@ -1297,6 +1298,7 @@
               ghostEl.className = 'pm-sdk-drag-ghost';
               ghostEl.innerHTML = symbolSvg(symId);
               document.body.appendChild(ghostEl);
+              if (candy3d) candy3d.touch();
             }
             if (!isDragging) return;
             if (ghostEl) {
@@ -1471,6 +1473,7 @@
       destroyed = true;
       sessionSeq += 1;
       clearTimers();
+      if (candy3d) candy3d.destroy();
       if (containerEl) containerEl.innerHTML = '';
       Core.emit(containerEl, 'close', { module: 'sudoku-game' }, opts.onClose);
     }

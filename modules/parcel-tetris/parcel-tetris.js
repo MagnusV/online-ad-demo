@@ -216,58 +216,45 @@
 
     container.innerHTML =
       '<div class="pm-pt-root" data-pt-root>' +
-        '<div class="pm-pt-top">' +
-          '<div class="pm-pt-brand">' +
-            '<span class="pm-pt-brand__icon" aria-hidden="true">' + (opts.markSrc ? '<img src="' + Core.escapeHtml(opts.markSrc) + '" alt="" width="26" height="26">' : '📦') + '</span>' +
-            '<div class="pm-pt-brand__txt">' +
-              '<span class="pm-pt-brand__title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</span>' +
-              '<span class="pm-pt-brand__sub">Lao pakid ritta • ⚡ Ekspress = 2× • C/Shift = Hoia</span>' +
-            '</div>' +
-          '</div>' +
+        '<div class="gu-head">' +
+          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</h3>' +
+          '<span class="gu-stat"><span><strong data-pt-score>0</strong> pt<em class="pm-pt-combo" data-pt-combo hidden>×2</em></span><span><span data-pt-lines>0</span> rida</span><span>tase <span data-pt-level>1</span></span></span>' +
         '</div>' +
         '<div class="pm-pt-hud">' +
-          '<button type="button" class="pm-pt-hold-wrap" data-pt-hold-btn title="Hoia pakki (C / Shift)">' +
-            '<span class="pm-pt-next-lbl">HOIA</span>' +
-            '<canvas class="pm-pt-next-cv" data-pt-hold width="54" height="34"></canvas>' +
+          '<button type="button" class="pm-pt-hold-wrap" data-pt-hold-btn title="Pane pakk kõrvale (C)">' +
+            '<span class="pm-pt-next-lbl">Hoia</span>' +
+            '<canvas class="pm-pt-next-cv" data-pt-hold width="108" height="68"></canvas>' +
           '</button>' +
-          '<span class="pm-pt-pill">Skoor: <strong data-pt-score>0</strong><em class="pm-pt-combo" data-pt-combo hidden>×2</em></span>' +
-          '<span class="pm-pt-pill">Ridu: <strong data-pt-lines>0</strong></span>' +
-          '<span class="pm-pt-pill pm-pt-pill--time">⚡ Tase <strong data-pt-level>1</strong></span>' +
-          '<button type="button" class="pm-pt-sound-btn" data-pt-sound aria-label="Lülita heli sisse või välja" title="Heli sisse/välja">🔊</button>' +
-          '<div class="pm-pt-next-wrap" title="Järgmine pakk">' +
-            '<span class="pm-pt-next-lbl">JÄRGM.</span>' +
-            '<canvas class="pm-pt-next-cv" data-pt-next width="54" height="34"></canvas>' +
+          '<button type="button" class="gu-btn pm-pt-sound-btn" data-pt-sound aria-label="Heli sisse või välja" title="Heli"></button>' +
+          '<div class="pm-pt-next-wrap">' +
+            '<span class="pm-pt-next-lbl">Järgmine</span>' +
+            '<canvas class="pm-pt-next-cv" data-pt-next width="108" height="68"></canvas>' +
           '</div>' +
         '</div>' +
         '<div class="pm-pt-stage" data-pt-stage>' +
           '<canvas class="pm-pt-canvas" data-pt-canvas></canvas>' +
           '<div class="pm-pt-win" data-pt-win hidden>' +
             '<div class="pm-pt-win__card">' +
-              '<span class="pm-pt-win__badge" data-pt-win-badge>📦 Pakiautomaat täidetud!</span>' +
+              '<span class="pm-pt-win__badge" data-pt-win-badge>Mäng läbi</span>' +
               '<h3 class="pm-pt-win__title" data-pt-win-title>Suurepärane pakkimine!</h3>' +
               '<p class="pm-pt-win__meta" data-pt-win-meta></p>' +
               '<div class="pm-pt-win__lb" data-pt-win-lb></div>' +
               '<div class="pm-pt-win__actions">' +
-                '<button type="button" class="pm-pt-primary" data-pt-continue>Jätka →</button>' +
+                '<button type="button" class="pm-pt-primary" data-pt-continue>Jätka</button>' +
                 '<button type="button" class="pm-pt-secondary" data-pt-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="pm-pt-controls" data-pt-controls>' +
-          '<button type="button" class="pm-pt-ctrl" data-pt-act="left" aria-label="Vasakule">◀</button>' +
-          '<button type="button" class="pm-pt-ctrl" data-pt-act="rotate" aria-label="Pööra (↑ / X)">↻ Pööra</button>' +
-          '<button type="button" class="pm-pt-ctrl" data-pt-act="right" aria-label="Paremale">▶</button>' +
-          '<button type="button" class="pm-pt-ctrl pm-pt-ctrl--down" data-pt-act="down" aria-label="Kiiremini alla (↓)">↓ Alla</button>' +
-          '<button type="button" class="pm-pt-ctrl pm-pt-ctrl--hold" data-pt-act="hold" aria-label="Hoia pakki (C / Shift)">⇄ Hoia</button>' +
-          '<button type="button" class="pm-pt-ctrl pm-pt-ctrl--drop" data-pt-act="drop" aria-label="Kukuta kohe (Space)">⬇ Kukuta</button>' +
+          '<button type="button" class="gu-btn" data-pt-act="left" aria-label="Vasakule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+          '<button type="button" class="gu-btn" data-pt-act="right" aria-label="Paremale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
+          '<button type="button" class="gu-btn" data-pt-act="rotate" aria-label="Pööra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg></button>' +
+          '<button type="button" class="gu-btn" data-pt-act="down" aria-label="Kiiremini alla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>' +
+          '<button type="button" class="gu-btn gu-btn--main" data-pt-act="drop" aria-label="Kukuta kohe">Kukuta</button>' +
         '</div>' +
-        '<div class="pm-pt-keyhint" aria-label="Juhtklahvid">' +
-          '<span><kbd>←</kbd><kbd>→</kbd> Liiguta</span>' +
-          '<span><kbd>↑</kbd>/<kbd>X</kbd> Pööra</span>' +
-          '<span><kbd>↓</kbd> Kiiremini alla</span>' +
-          '<span><kbd>Space</kbd> Kukuta</span>' +
-          '<span><kbd>C</kbd>/<kbd>Shift</kbd> Hoia</span>' +
+        '<div class="pm-pt-keyhint" aria-label="Klahvid">' +
+          '<span><kbd>←</kbd> <kbd>→</kbd> liiguta</span><span><kbd>↑</kbd> pööra</span><span><kbd>↓</kbd> kiiremini</span><span><kbd>Tühik</kbd> kukuta</span><span><kbd>C</kbd> hoia</span>' +
         '</div>' +
       '</div>';
 
@@ -291,6 +278,12 @@
     const winMetaEl = container.querySelector('[data-pt-win-meta]');
     const winLbEl = container.querySelector('[data-pt-win-lb]');
     const soundBtnEl = container.querySelector('[data-pt-sound]');
+
+    function drawSoundBtn() {
+      if (!soundBtnEl) return;
+      soundBtnEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (soundOn ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>';
+    }
+    drawSoundBtn();
 
     let cw = 240;
     let ch = 360;
@@ -484,7 +477,7 @@
         const res = buildResultPayload();
         const isForceWin = reason === 'force-win';
         if (winBadgeEl) {
-          winBadgeEl.textContent = isForceWin ? '🏆 Võidutest läbitud!' : '📦 Mäng läbi • Kaotus';
+          winBadgeEl.textContent = isForceWin ? 'Võit' : 'Mäng läbi';
         }
         if (winTitleEl) {
           winTitleEl.textContent = isForceWin ? 'Meisterpakendaja!' : 'Pakiladu sai täis!';
@@ -521,7 +514,7 @@
       const sh = piece.spec ? piece.spec.shape : piece.shape;
       const pw = sh[0].length;
       const ph = sh.length;
-      const sz = Math.min(Math.floor((w - 6) / pw), Math.floor((h - 4) / ph), 13);
+      const sz = Math.min(Math.floor((w - 6) / pw), Math.floor((h - 4) / ph), 26);
       const ox = Math.floor((w - pw * sz) * 0.5);
       const oy = Math.floor((h - ph * sz) * 0.5);
       for (let r = 0; r < ph; r += 1) {
@@ -1252,7 +1245,7 @@
       if (destroyed) return;
       if (ev.target.closest('[data-pt-sound]')) {
         soundOn = !soundOn;
-        if (soundBtnEl) soundBtnEl.textContent = soundOn ? '🔊' : '🔇';
+        drawSoundBtn();
         return;
       }
       if (ev.target.closest('[data-pt-restart]')) { reset(); return; }

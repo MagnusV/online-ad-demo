@@ -23,10 +23,10 @@
 
   const CAPACITY = 4;
   const FLAVORS = Object.freeze([
-    { id: 'mango', label: 'Mango', hex: '#f59e0b' },
-    { id: 'berry', label: 'Mustikas', hex: '#1d4ed8' },
-    { id: 'mint', label: 'Laim-münt', hex: '#16a34a' },
-    { id: 'cherry', label: 'Kirss', hex: '#dc2626' }
+    { id: 'mango', label: 'Mango', hex: '#ffa51f' },
+    { id: 'berry', label: 'Mustikas', hex: '#5a48c8' },
+    { id: 'mint', label: 'Laim-münt', hex: '#7cc43f' },
+    { id: 'cherry', label: 'Kirss', hex: '#e8325d' }
   ]);
 
   const LB_KEY = 'ad_drinksort_lb_v1';
@@ -409,7 +409,7 @@
         }).join('');
 
         return (
-          '<button type="button" class="' + cls + '" data-ds-bottle="' + idx + '" aria-label="Pudel ' + (idx + 1) + '">' +
+          '<button type="button" class="' + cls + '" data-ds-bottle="' + idx + '" aria-label="Tops ' + (idx + 1) + '">' +
             (complete ? '<span class="pm-ds-complete-badge" aria-hidden="true">✓</span>' : '') +
             '<span class="pm-ds-neck" aria-hidden="true"></span>' +
             '<span class="pm-ds-glass">' + layersHtml + '</span>' +
@@ -599,7 +599,7 @@
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-ds-cta" data-ds-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-ds-cta" data-ds-to-board>Edetabel</button>' +
               '<button type="button" class="pm-ds-reset" data-ds-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -638,16 +638,16 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-ds-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-ds-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-ds-reset" data-ds-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-ds-cta" data-ds-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-ds-cta" data-ds-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -688,25 +688,26 @@
 
       containerEl.innerHTML =
         '<div class="pm-ds-root">' +
-          '<div class="pm-ds-hero">' +
-            '<h3 class="pm-ds-title">Joogi sorteerimine</h3>' +
-            '<span class="pm-ds-sub">Vala sama maitsega kihid ühte pudelisse</span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + (opts.title || 'Sorteeri smuutid') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-ds-score-wrap><strong data-ds-score>0 pt</strong></span><span data-ds-time>00:00</span></span>' +
           '</div>' +
-          '<div class="pm-ds-bar">' +
-            '<button type="button" class="pm-ds-mode-btn' + (flavorCount === 3 ? ' is-active' : '') + '" data-ds-flavors="3">3 maitset</button>' +
-            '<button type="button" class="pm-ds-mode-btn' + (flavorCount === 4 ? ' is-active' : '') + '" data-ds-flavors="4">4 maitset</button>' +
-            '<button type="button" class="pm-ds-undo-btn" data-ds-undo disabled title="Võta viimane valamine tagasi">↶</button>' +
-            '<span class="pm-ds-score">Skoor: <span class="pm-kohuke-score-wrap" data-ds-score-wrap><strong data-ds-score>0 pt</strong></span></span>' +
-            '<span class="pm-ds-time">⏱ <span data-ds-time>00:00</span></span>' +
-          '</div>' +
+          '<p class="gu-hint">Vala nii, et igas topsis oleks üks maitse</p>' +
           '<div class="pm-ds-stage" data-ds-stage>' +
             '<div class="pm-ds-bottles" data-ds-bottles></div>' +
             '<div class="pm-ds-legend">' + legendHtml + '</div>' +
           '</div>' +
           '<div class="pm-memo-end-stage" data-ds-end-stage hidden></div>' +
-          '<div class="pm-ds-footer" data-ds-footer>' +
-            '<button type="button" class="pm-ds-cta" data-ds-continue>Jätka →</button>' +
-            '<button type="button" class="pm-ds-reset" data-ds-restart>Mängi uuesti</button>' +
+          '<div class="pm-ds-foot" data-ds-footer>' +
+            '<div class="gu-bar">' +
+              '<div class="gu-seg" role="group" aria-label="Raskus">' +
+                '<button type="button" class="' + (flavorCount === 3 ? 'is-active' : '') + '" data-ds-flavors="3">3 maitset</button>' +
+                '<button type="button" class="' + (flavorCount === 4 ? 'is-active' : '') + '" data-ds-flavors="4">4 maitset</button>' +
+              '</div>' +
+              '<button type="button" class="gu-btn" data-ds-undo disabled>Tagasi</button>' +
+              '<button type="button" class="gu-btn" data-ds-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg></button>' +
+            '</div>' +
+            '<div class="gu-foot"><button type="button" class="gu-link" data-ds-continue>Vaata vormi</button></div>' +
           '</div>' +
         '</div>';
 

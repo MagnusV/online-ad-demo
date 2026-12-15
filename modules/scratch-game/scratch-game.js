@@ -88,7 +88,7 @@
     if (!container) return null;
 
     const opts = options || {};
-    const brushRadius = Math.max(12, Number(opts.brushRadius) || 26);
+    let brushRadius = Math.max(12, Number(opts.brushRadius) || 26);
     const revealThreshold = Core.clamp(Number(opts.revealThreshold) || 0.55, 0.15, 0.95);
     const prizes = Array.isArray(opts.prizes) && opts.prizes.length ? opts.prizes : DEFAULT_PRIZES;
     const coverTitle = opts.coverTitle || 'KRAABI SIIT';
@@ -194,6 +194,7 @@
       if (!canvasEl || !ctx) return;
       canvasCssW = Math.max(180, canvasEl.clientWidth || 280);
       canvasCssH = Math.max(110, canvasEl.clientHeight || 138);
+      brushRadius = Math.max(20, canvasCssW * 0.095);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvasEl.width = Math.round(canvasCssW * dpr);
@@ -248,14 +249,13 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.font = '800 13px "Instrument Sans", "GT Eesti", system-ui, sans-serif';
-      ctx.fillText('★  ' + coverTitle + '  ★', canvasCssW / 2, canvasCssH / 2 - 9);
+      ctx.font = '700 ' + Math.round(Math.max(18, canvasCssW * 0.085)) + 'px Gabarito, "Instrument Sans", "GT Eesti", system-ui, sans-serif';
+      ctx.fillText(coverTitle, canvasCssW / 2, canvasCssH / 2 + 1);
       ctx.fillStyle = '#27272a';
-      ctx.fillText('★  ' + coverTitle + '  ★', canvasCssW / 2, canvasCssH / 2 - 10);
+      ctx.fillText(coverTitle, canvasCssW / 2, canvasCssH / 2);
 
       ctx.fillStyle = '#3f3f46';
       ctx.font = '500 11px "Instrument Sans", "GT Eesti", system-ui, sans-serif';
-      ctx.fillText(coverPrompt, canvasCssW / 2, canvasCssH / 2 + 12);
     }
 
     function isUntouchedFoilAt(x, y) {
@@ -544,8 +544,8 @@
       if (unlocked || fullyCleared) {
         const res = buildResult();
         footerEl.innerHTML =
-          '<button type="button" class="ad-scratch-btn ad-scratch-btn--primary" data-scratch-continue>' + Core.escapeHtml(ctaText) + '</button>' +
-          '<button type="button" class="ad-scratch-btn ad-scratch-btn--secondary" data-scratch-reset>Uus pilet</button>';
+          '<button type="button" class="gu-primary" data-scratch-continue>' + Core.escapeHtml(ctaText) + '</button>' +
+          '<button type="button" class="gu-link" data-scratch-reset>Uus pilet</button>';
         const contBtn = footerEl.querySelector('[data-scratch-continue]');
         const resetBtn = footerEl.querySelector('[data-scratch-reset]');
         if (contBtn) {
@@ -556,8 +556,8 @@
         if (resetBtn) resetBtn.addEventListener('click', reset);
       } else {
         footerEl.innerHTML =
-          '<button type="button" class="ad-scratch-btn ad-scratch-btn--secondary" data-scratch-reveal style="flex:1 1 auto;">Ava kohe</button>' +
-          '<button type="button" class="ad-scratch-btn ad-scratch-btn--secondary" data-scratch-skip>Vormile →</button>';
+          '<button type="button" class="gu-link" data-scratch-reveal>Ava kohe</button>' +
+          '<button type="button" class="gu-link" data-scratch-skip>Vaata vormi</button>';
         const revBtn = footerEl.querySelector('[data-scratch-reveal]');
         const skipBtn = footerEl.querySelector('[data-scratch-skip]');
         if (revBtn) revBtn.addEventListener('click', reveal);
@@ -575,10 +575,11 @@
       unlocked = true;
       if (windowEl) windowEl.classList.add('is-revealed');
       if (hintEl && !fullyCleared) {
-        hintEl.textContent = (showFooterActions ? 'Auhind avatud! Kraabi soovi korral lõpuni (100%) või lunasta alt.' : 'Auhind avatud!');
+        hintEl.textContent = 'Palju õnne!';
       }
       spawnRevealBurst();
       renderFooter();
+      setTimeout(clearRemainingFoil, 350);   // ülejäänud kile kaob ise, et kood oleks loetav
 
       const res = buildResult();
       Core.emit(container, 'complete', res, opts.onComplete);
@@ -598,7 +599,7 @@
         canvasEl.classList.add('is-revealed');
       }
       if (windowEl) windowEl.classList.add('is-revealed');
-      if (hintEl) hintEl.textContent = 'Pilet täielikult puhtaks kraabitud! Lunasta oma auhind alt.';
+      if (hintEl) hintEl.textContent = 'Palju õnne!';
 
       // Võidu-hüpe 3D piletile täielikul puhastamisel
       spring.trx = 2;
@@ -748,15 +749,9 @@
     }
 
     function renderDom() {
-      const tagText = currentPrize.isGrandPrize ? 'PEAAUHIND!' : 'VÕIDUPILET!';
+      const tagText = currentPrize.isGrandPrize ? 'Peaauhind!' : 'Sinu võit';
       rootEl.innerHTML =
-        '<div class="ad-scratch-meta">' +
-          '<span>Kraabitud pind (avaneb ' + Math.round(revealThreshold * 100) + '% juures)</span>' +
-          '<span class="ad-scratch-pct" data-scratch-pct>0%</span>' +
-        '</div>' +
-        '<div class="ad-scratch-progress" aria-hidden="true">' +
-          '<div class="ad-scratch-progress__fill" data-scratch-fill></div>' +
-        '</div>' +
+        '<div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Kraabi ja ava') + '</h3></div>' +
         '<div class="ad-scratch-stage" data-scratch-stage>' +
           '<canvas class="ad-scratch-fx-canvas" data-scratch-fx aria-hidden="true"></canvas>' +
           '<div class="ad-scratch-ticket-3d" data-scratch-ticket-3d>' +
@@ -765,20 +760,20 @@
             '<div class="ad-scratch-ticket" data-scratch-ticket>' +
               '<div class="ad-scratch-ticket__sheen" aria-hidden="true"></div>' +
               '<div class="ad-scratch-stub" aria-hidden="true">' +
-                '<span class="ad-scratch-stub__tag">KIIRLOOS</span>' +
+                '<span class="ad-scratch-stub__tag">ÕNNEPILET</span>' +
                 '<div class="ad-scratch-stub__barcode"></div>' +
                 '<span class="ad-scratch-stub__serial">' + Core.escapeHtml(ticketSerial) + '</span>' +
               '</div>' +
               '<div class="ad-scratch-main">' +
                 '<div class="ad-scratch-ticket__head">' +
-                  '<span class="ad-scratch-ticket__brand"><span class="ad-scratch-ticket__star">★</span>' + Core.escapeHtml(opts.ticketTitle || 'ÕNNEPILET 2026') + '</span>' +
-                  '<span class="ad-scratch-ticket__edition">100% VÕIT</span>' +
+                  '<span class="ad-scratch-ticket__brand"><span class="ad-scratch-ticket__star">' + (opts.mark ? '<svg viewBox="0 0 84 84">' + opts.mark + '</svg>' : '★') + '</span>' + Core.escapeHtml(opts.ticketTitle || 'ÕNNEPILET 2026') + '</span>' +
+                  '<span class="ad-scratch-ticket__edition">Iga pilet võidab</span>' +
                 '</div>' +
                 '<div class="ad-scratch-window" data-scratch-window>' +
                   '<div class="ad-scratch-prize">' +
                     '<span class="ad-scratch-prize__tag">' + tagText + '</span>' +
                     '<h4 class="ad-scratch-prize__title">' + Core.escapeHtml(currentPrize.prize) + '</h4>' +
-                    '<span class="ad-scratch-prize__code">KOOD: ' + Core.escapeHtml(currentPrize.code) + '</span>' +
+                    '<span class="ad-scratch-prize__code">' + Core.escapeHtml(currentPrize.code) + '</span>' +
                     '<p class="ad-scratch-prize__note">' + Core.escapeHtml(currentPrize.note || '') + '</p>' +
                   '</div>' +
                   '<canvas class="ad-scratch-canvas" data-scratch-canvas aria-label="Kraabitav 3D loteriipilet"></canvas>' +

@@ -604,7 +604,7 @@
     let quietMoveStreak = 0;
     let isAnimatingMove = false;
     let sessionSeq = 0;
-    let statusText = 'Sinu käik — vali või lohista jogurtitopsi';
+    let statusText = 'Sinu kord';
     let aiTimer = null;
     let animTimer = null;
     let introTimer = null;
@@ -894,7 +894,7 @@
       roundStartTs = 0;
       elapsedSec = 0;
       isIntroPending = !Core.prefersReducedMotion();
-      statusText = 'Sinu käik — vali või lohista jogurtitopsi';
+      statusText = 'Sinu kord';
     }
 
     function checkGameEnd() {
@@ -923,17 +923,17 @@
           const winBonus = 500 + countSide('coffee') * 40;
           score += winBonus;
           statusText = endReason === 'stalemate'
-            ? ('🏆 Ummikseis — vastasel pole käike! Võitsid (+' + winBonus + ' pt)')
-            : ('🏆 Suhkruvabad jogurtitopsid võitsid! (+' + winBonus + ' pt)');
+            ? ('Suhkruvaba võitis! Suhkrul pole enam käike')
+            : ('Suhkruvaba võitis!');
           launchWinConfetti(sessionSeq);
         } else if (winner === 'draw') {
           score += 200;
-          statusText = '🤝 Viik — 30 käiku ilma võtmiseta (+200 pt)';
+          statusText = 'Viik';
         } else {
           score = Math.max(score, 120);
           statusText = endReason === 'stalemate'
-            ? 'Ummikseis — lubatud käigud lõppesid!'
-            : (opponent === 'ai' ? 'Suhkrutükid võitsid selle partii!' : '🏆 Suhkrutükid võitsid!');
+            ? 'Käigud said otsa'
+            : (opponent === 'ai' ? 'Suhkur võitis' : 'Suhkur võitis');
           if (opponent === '2p') {
             launchWinConfetti(sessionSeq);
           }
@@ -1051,12 +1051,12 @@
         selectedId = piece.id;
         if (moverSide === 'coffee') {
           statusText = justCrowned
-            ? '👑 Tamm! Jätka ahelvõttu või vali teine tops'
-            : '⚡ Ahelvõtt! Jätka hüpet või vali teine tops';
+            ? 'Tamm! Võta edasi'
+            : 'Võta edasi';
         } else {
           statusText = opponent === 'ai'
-            ? (justCrowned ? 'Suhkrutükk sai tammeks ja jätkab võtmist…' : 'Suhkrutükid teevad jätkuhüppe…')
-            : (justCrowned ? '👑 Tamm! Jätka ahelvõttu tammena' : '⚡ Ahelvõtt! Jätka sama suhkrutükiga');
+            ? (justCrowned ? 'Suhkur sai tammi ja võtab edasi' : 'Suhkur võtab edasi')
+            : (justCrowned ? 'Tamm! Võta edasi' : 'Võta edasi');
         }
       } else {
         chainedPieceId = null;
@@ -1065,11 +1065,11 @@
         turn = moverSide === 'coffee' ? 'candy' : 'coffee';
         if (!checkGameEnd()) {
           if (turn === 'coffee') {
-            statusText = justCrowned ? '👑 Tamm! Sinu käik' : 'Sinu käik — vali või lohista jogurtitopsi';
+            statusText = justCrowned ? 'Tamm! Sinu kord' : 'Sinu kord';
           } else {
             statusText = opponent === 'ai'
-              ? 'Suhkrutükid (AI) mõtlevad…'
-              : (justCrowned ? '👑 Tamm! 2. mängija käik' : '2. mängija käik — suhkrutükid');
+              ? 'Suhkur mõtleb'
+              : (justCrowned ? 'Tamm! Teise mängija kord' : 'Teise mängija kord');
           }
         }
       }
@@ -1183,15 +1183,16 @@
 
       // Uuenda HUD
       const scoreEl = rootEl.querySelector('[data-chk-score]');
-      const countsEl = rootEl.querySelector('[data-chk-counts]');
+      const mineEl = rootEl.querySelector('[data-chk-mine]');
+      const theirsEl = rootEl.querySelector('[data-chk-theirs]');
+      rootEl.classList.toggle('is-over', Boolean(winner));
       const statusEl = rootEl.querySelector('[data-chk-status]');
       if (scoreEl) {
         if (typeof Core.setRollText === 'function') Core.setRollText(scoreEl, score + ' pt', { fast: true });
         else scoreEl.textContent = score + ' pt';
       }
-      if (countsEl) {
-        countsEl.textContent = '🥛 ' + coffeeLeft + '  vs  🧊 ' + candyLeft;
-      }
+      if (mineEl) mineEl.textContent = String(coffeeLeft);
+      if (theirsEl) theirsEl.textContent = String(candyLeft);
       if (statusEl) {
         statusEl.textContent = statusText;
         statusEl.className = 'ad-chk__status' +
@@ -1293,8 +1294,8 @@
         if (winner) {
           const res = buildResult();
           const titlePrefix = winner === 'coffee'
-            ? '🏆 Võit! '
-            : (winner === 'draw' ? '🤝 Viik • ' : 'Partii lõppes • ');
+            ? 'Suhkruvaba võitis! '
+            : (winner === 'draw' ? 'Viik, ' : 'Suhkur võitis. ');
           endSlot.innerHTML =
             '<div class="ad-chk__banner ' + (winner === 'coffee' ? 'is-win' : (winner === 'draw' ? 'is-draw' : 'is-loss')) + '">' +
               '<strong>' + titlePrefix + '<span data-roll-number>' + res.score + ' pt</span></strong>' +
@@ -1386,7 +1387,7 @@
             isDragging = true;
             draggingId = pieceId;
             selectedId = pieceId;
-            statusText = 'Lohista rohelisele või oranžile sihtruudule';
+            statusText = 'Lohista märgitud ruudule';
             renderBoardState();
           }
           if (isDragging && !dragRaf && typeof window.requestAnimationFrame === 'function') {
@@ -1429,7 +1430,7 @@
             selectedId = null;
             chainedPieceId = null;
             chainBlocked = null;
-            statusText = turn === 'coffee' ? 'Sinu käik — vali või lohista jogurtitopsi' : '2. mängija käik — suhkrutükid';
+            statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
             renderBoardState();
             return;
           }
@@ -1471,7 +1472,7 @@
       const hasMoves = legal.some(function (m) { return m.pieceId === pieceId; });
       if (!hasMoves) {
         selectedId = null;
-        statusText = 'Sellel nupul pole hetkel vaba käiku — vali teine nupp';
+        statusText = 'See nupp ei saa käia';
         renderBoardState();
         return;
       }
@@ -1480,10 +1481,10 @@
       if (selectedId) {
         const selCaps = legal.some(function (m) { return m.pieceId === selectedId && m.captureId; });
         statusText = selCaps
-          ? 'Puuduta oranži sihtruutu, et suhkrutükk võtta (või vali teine käik)'
-          : 'Puuduta rohelist käiguruutu või lohista nupp sinna';
+          ? 'Võta suhkrutükk ära'
+          : 'Vali ruut, kuhu käia';
       } else {
-        statusText = turn === 'coffee' ? 'Sinu käik — vali või lohista jogurtitopsi' : '2. mängija käik — suhkrutükid';
+        statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
       }
       renderBoardState();
     }
@@ -1517,7 +1518,7 @@
         selectedId = null;
         chainedPieceId = null;
         chainBlocked = null;
-        statusText = turn === 'coffee' ? 'Sinu käik — vali või lohista jogurtitopsi' : '2. mängija käik — suhkrutükid';
+        statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
         renderBoardState();
       }
     }
@@ -1526,7 +1527,7 @@
       if (destroyed) return;
       const sizeBtns = ALLOWED_SIZES.map(function (sz) {
         const active = sz === boardSize;
-        return '<button type="button" class="ad-chk__pill-btn' + (active ? ' is-active' : '') + '" data-chk-size="' + sz + '">' + sz + '×' + sz + '</button>';
+        return '<button type="button" class="' + (active ? 'is-active' : '') + '" data-chk-size="' + sz + '">' + sz + '×' + sz + '</button>';
       }).join('');
 
       let cellsHtml = '';
@@ -1548,21 +1549,14 @@
 
       rootEl.innerHTML =
         defsHtml +
-        '<div class="ad-chk__top">' +
-          '<div class="ad-chk__controls">' +
-            '<div class="ad-chk__group" aria-label="Laua suurus">' + sizeBtns + '</div>' +
-            '<div class="ad-chk__group" aria-label="Vastane">' +
-              '<button type="button" class="ad-chk__pill-btn' + (opponent === 'ai' ? ' is-active' : '') + '" data-chk-opp="ai">vs AI</button>' +
-              '<button type="button" class="ad-chk__pill-btn' + (opponent === '2p' ? ' is-active' : '') + '" data-chk-opp="2p">2 mängijat</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="ad-chk__hud">' +
-            '<span class="ad-chk__hud-counts" data-chk-counts>🥛 0 vs 🧊 0</span>' +
-            '<span class="ad-chk__hud-right">' +
-              '<span class="ad-chk__hud-score" data-chk-score data-roll-number="fast">0 pt</span>' +
-              '<span class="ad-chk__hud-time">⏱ <span data-chk-time>00:00</span></span>' +
-            '</span>' +
-          '</div>' +
+        '<div class="gu-head">' +
+          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Kabe') + '</h3>' +
+          '<span class="gu-stat"><strong data-chk-score data-roll-number="fast">0 pt</strong><span data-chk-time>00:00</span></span>' +
+        '</div>' +
+        '<div class="ad-chk__turn">' +
+          '<span class="ad-chk__count" data-chk-mine>0</span>' +
+          '<div class="ad-chk__status" data-chk-status aria-live="polite">' + Core.escapeHtml(statusText) + '</div>' +
+          '<span class="ad-chk__count" data-chk-theirs>0</span>' +
         '</div>' +
         '<div class="ad-chk__stage">' +
           '<div class="ad-chk__board-3d">' +
@@ -1573,11 +1567,18 @@
           '</div>' +
           '<div class="ad-chk__confetti" data-chk-confetti aria-hidden="true"></div>' +
         '</div>' +
-        '<div class="ad-chk__status" data-chk-status aria-live="polite">' + Core.escapeHtml(statusText) + '</div>' +
         '<div data-chk-end></div>' +
         '<div class="ad-chk__footer">' +
-          '<button type="button" class="ad-chk__primary" data-chk-continue>Jätka →</button>' +
-          '<button type="button" class="ad-chk__secondary" data-chk-restart>Uus partii</button>' +
+          '<button type="button" class="gu-primary" data-chk-continue>Jätka</button>' +
+          '<button type="button" class="gu-btn" data-chk-again>Uus mäng</button>' +
+        '</div>' +
+        '<div class="gu-bar">' +
+          '<div class="gu-seg" role="group" aria-label="Laua suurus">' + sizeBtns + '</div>' +
+          '<div class="gu-seg" role="group" aria-label="Vastane">' +
+            '<button type="button" class="' + (opponent === 'ai' ? 'is-active' : '') + '" data-chk-opp="ai">Arvuti</button>' +
+            '<button type="button" class="' + (opponent === '2p' ? 'is-active' : '') + '" data-chk-opp="2p">Kahekesi</button>' +
+          '</div>' +
+          '<button type="button" class="gu-btn" data-chk-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
         '</div>';
 
       // Käitusaja turvakontroll: kui 3D laud kukkus vanemas brauseris 0px kõrguseks, lülitu kohe 2D varulahendusele
@@ -1625,10 +1626,9 @@
         });
       }
 
-      const restBtn = rootEl.querySelector('[data-chk-restart]');
-      if (restBtn) {
-        restBtn.addEventListener('click', reset);
-      }
+      rootEl.querySelectorAll('[data-chk-restart], [data-chk-again]').forEach(function (btn) {
+        btn.addEventListener('click', reset);
+      });
 
       renderBoardState();
     }

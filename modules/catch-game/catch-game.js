@@ -796,7 +796,7 @@
       if (phase === 'finished') {
         const res = buildSummaryResult();
         footerEl.innerHTML =
-          '<button type="button" class="ad-catch-btn ad-catch-btn--primary" data-catch-continue>Jätka →</button>' +
+          '<button type="button" class="ad-catch-btn ad-catch-btn--primary" data-catch-continue>Jätka</button>' +
           '<button type="button" class="ad-catch-btn ad-catch-btn--secondary" data-catch-restart>Mängi uuesti</button>';
         const contBtn = footerEl.querySelector('[data-catch-continue]');
         const restBtn = footerEl.querySelector('[data-catch-restart]');

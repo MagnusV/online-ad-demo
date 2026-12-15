@@ -59,7 +59,16 @@
     return c;
   }
 
+  /* Kiirete mängude taust peab kandma valget kirja. Kui põhivärv on selleks liiga hele (nt kollane), vahetavad värvid kohad. */
+  function stage() {
+    const ok = function (c) { return contrast(c, '#ffffff') >= 3.4; };
+    const swap = !ok(state.c1) && ok(state.c2);
+    const bg = readable(swap ? state.c2 : state.c1, '#ffffff', 4.5), other = swap ? state.c1 : state.c2;
+    return { bg: bg, accent: contrast(other, bg) >= 1.7 ? other : '#ffffff' };
+  }
+
   function vars() {
+    const st = stage();
     const bg1 = mix(state.c1, '#000000', 0.62);
     const bg2 = mix(state.c1, '#000000', 0.8);
     const soft = readable(mix(state.c2, '#ffffff', 0.35), bg1, 7);
@@ -84,6 +93,8 @@
       '--l-pri': pri, '--l-pri-rgb': rgb(pri).join(','), '--l-dark': dark, '--l-dark-rgb': rgb(dark).join(','),
       '--l-bg1': l1, '--l-bg1-rgb': rgb(l1).join(','), '--l-bg2': l2, '--l-hero1': '#ffffff', '--l-hero2': '#ffffff', '--l-bar': '#ffffff',
       '--l-cta': lcta, '--l-cta-ink': inkOn(lcta),
+      '--qg-bg': st.bg, '--qg-dark': mix(st.bg, '#000000', 0.45), '--qg-l1': mix(st.bg, '#ffffff', 0.88), '--qg-l2': mix(st.bg, '#ffffff', 0.76),
+      '--qg-accent': st.accent, '--qg-accent-ink': inkOn(st.accent),
       '--s-bg1': mix(state.c1, '#000000', 0.35), '--s-bg2': mix(state.c1, '#000000', 0.5), '--s-bg3': bg1
     };
   }
@@ -110,8 +121,8 @@
   }
   function uri(svg) { return 'data:image/svg+xml,' + encodeURIComponent(svg); }
   function cardBack() {
-    const dots = '<rect width="240" height="336" rx="20" fill="' + state.c1 + '"/><rect x="12" y="12" width="216" height="312" rx="12" fill="none" stroke="' + state.c2 + '" stroke-width="5"/>';
-    return uri(markSvg(240, 336, dots));
+    // Ainult märk: kaardi põhi on CSS-is kliendi värviga, nii sobib sama pilt iga kujuga kaardile.
+    return uri(markSvg(240, 240));
   }
 
   function set(next) {
@@ -148,7 +159,7 @@
     initials: initials, vars: vars,
     get: function () { return state; }, set: set, onChange: function (fn) { listeners.push(fn); },
     isCustom: function () { return state.name !== def.name; },
-    mix: mix, inkOn: inkOn, readable: readable, esc: esc, markSvg: markSvg, uri: uri, cardBack: cardBack, readLogo: readLogo
+    mix: mix, inkOn: inkOn, readable: readable, esc: esc, markSvg: markSvg, uri: uri, cardBack: cardBack, stage: stage, readLogo: readLogo
   };
   paint();
 

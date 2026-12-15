@@ -1,6 +1,6 @@
 /**
  * AdModules.DrinkBarGame — iseseisev "Joogibaar (Klientide tellimused)" minimäng
- * Blenderi brändist inspireeritud smuutimenüü (6 smuutit, 18 koostisosa), skoor, ajakiht ja üldtabel.
+ * Blenderi brändist inspireeritud smuutimenüü (6 smuutit, 18 koostisosa), skoor, ajakiht ja edetabel.
  */
 (function (window) {
   'use strict';
@@ -418,6 +418,13 @@
       }).join('');
     }
 
+    // Korraga on valikus 12 koostisosa: retsept ja sinna juurde eksitajad.
+    function choicesFor(order) {
+      const rest = INGREDIENTS.map(function (x) { return x.id; }).filter(function (id) { return order.ingredients.indexOf(id) === -1; });
+      const from = (order.id * 5) % rest.length;
+      return order.ingredients.concat(rest.slice(from).concat(rest.slice(0, from)).slice(0, 12 - order.ingredients.length));
+    }
+
     function syncOrderAndCupDom() {
       const current = orders[orderIdx] || orders[0];
       const cupEl = containerEl.querySelector('[data-db-cup]');
@@ -429,7 +436,7 @@
       const orderName = containerEl.querySelector('[data-db-order-name]');
       const reqList = containerEl.querySelector('[data-db-req-list]');
 
-      if (orderPill) orderPill.textContent = 'Tellimus #' + current.id + '/' + orders.length;
+      if (orderPill) orderPill.textContent = 'Tellimus ' + (orderIdx + 1) + '/' + orders.length;
       if (orderName) orderName.textContent = current.name;
       if (orderCardEl && current.accent) {
         orderCardEl.style.borderColor = current.accent;
@@ -454,14 +461,19 @@
           return (
             '<span class="pm-db-req-pill' + (matched ? ' is-matched' : '') + '">' +
               renderIconHtml(ing) +
-              (matched ? '✓ ' : '') + escHtml(ing ? ing.label : id) +
+              escHtml(ing ? ing.label : id) +
             '</span>'
           );
         }).join('');
       }
 
+      const choices = choicesFor(current);
+      const serveEl = containerEl.querySelector('[data-db-serve]');
+      if (serveEl) serveEl.classList.toggle('is-ready', current.ingredients.every(function (id) { return cupItems.indexOf(id) !== -1; }) && cupItems.length === current.ingredients.length);
       containerEl.querySelectorAll('[data-db-ing]').forEach(function (btn) {
         const id = btn.getAttribute('data-db-ing');
+        btn.hidden = choices.indexOf(id) === -1;
+        btn.setAttribute('aria-pressed', String(cupItems.indexOf(id) !== -1));
         btn.classList.toggle('is-picked', cupItems.indexOf(id) !== -1);
       });
     }
@@ -660,7 +672,7 @@
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-db-cta" data-db-to-board>Edasi üldtabelisse →</button>' +
+              '<button type="button" class="pm-db-cta" data-db-to-board>Edetabel</button>' +
               '<button type="button" class="pm-db-reset" data-db-end-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';
@@ -699,16 +711,16 @@
           (!addedToBoard
             ? '<form class="pm-memo-lb-form" data-db-lb-form>' +
                 '<input type="text" class="pm-memo-lb-input" data-db-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa üldtabelisse</button>' +
+                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
               '</form>'
             : '') +
-          '<table class="pm-memo-lb-table" aria-label="Üldtabel">' +
+          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
             '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-db-reset" data-db-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-db-cta" data-db-end-continue>Jätka →</button>' +
+            '<button type="button" class="pm-db-cta" data-db-end-continue>Jätka</button>' +
           '</div>' +
         '</div>';
 
@@ -749,54 +761,34 @@
 
       containerEl.innerHTML =
         '<div class="pm-db-root">' +
-          '<div class="pm-db-hero">' +
-            '<div class="pm-db-brand-ref">' +
-              (opts.logoUrl === null ? '' : '<img class="pm-db-brand-logo" data-db-brand-logo src="' + escHtml(opts.logoUrl || BLENDER_LOGO_URL) + '" alt="" decoding="async" />') +
-              '<h3 class="pm-db-title">Joogibaar • Smuutid</h3>' +
-            '</div>' +
-            '<span class="pm-db-sub">Vali retsepti koostisosad topsi ja kinnita tellimus ✓</span>' +
-          '</div>' +
-          '<div class="pm-db-bar">' +
-            '<span class="pm-db-order-pill" data-db-order-pill>Tellimus #1/' + orders.length + '</span>' +
-            '<span class="pm-db-score">Skoor: <span class="pm-kohuke-score-wrap" data-db-score-wrap><strong data-db-score>0 pt</strong></span></span>' +
-            '<span class="pm-db-time">⏱ <span data-db-time>00:00</span></span>' +
+          '<div class="gu-head">' +
+            '<h3 class="gu-title">' + escHtml(opts.title || 'Joogibaar') + '</h3>' +
+            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-db-score-wrap><strong data-db-score>0 pt</strong></span><span data-db-time>00:00</span></span>' +
           '</div>' +
           '<div class="pm-db-stage" data-db-stage>' +
-            '<div class="pm-db-counter">' +
-              '<div class="pm-db-station">' +
-                '<span class="pm-db-nozzle" aria-hidden="true"></span>' +
-                '<span class="pm-db-stream" data-db-stream aria-hidden="true"></span>' +
-                '<div class="pm-db-cup-row">' +
-                  '<div class="pm-db-action-col">' +
-                    '<button type="button" class="pm-db-action-btn pm-db-action-btn--undo" data-db-undo title="Tühista viimane" aria-label="Tühista viimane">↶</button>' +
-                    '<button type="button" class="pm-db-action-btn pm-db-action-btn--clear" data-db-clear title="Tühjenda tops" aria-label="Tühjenda tops">↺</button>' +
-                  '</div>' +
-                  '<div class="pm-db-cup" data-db-cup aria-label="Sinu smuutitops"></div>' +
-                  '<button type="button" class="pm-db-action-btn pm-db-action-btn--serve" data-db-serve title="Kinnita tellimus" aria-label="Kinnita tellimus">✓</button>' +
-                '</div>' +
+            '<div class="pm-db-order-card" data-db-order-card>' +
+              '<div class="pm-db-order-head">' +
+                '<span class="pm-db-order-pill" data-db-order-pill></span>' +
+                '<strong class="pm-db-order-name" data-db-order-name>' + escHtml(orders[0].name) + '</strong>' +
               '</div>' +
-              '<div class="pm-db-order-card" data-db-order-card>' +
-                '<div class="pm-db-order-head">' +
-                  '<span class="pm-db-order-name" data-db-order-name>' + escHtml(orders[0].name) + '</span>' +
-                  '<span class="pm-db-order-tag">Sega see</span>' +
-                '</div>' +
-                '<div class="pm-db-order-body">' +
-                  '<div class="pm-db-target-visual" data-db-target-wrap>' +
-                    '<img class="pm-db-target-img" data-db-target-img src="" alt="" decoding="async" />' +
-                    '<div class="pm-db-cup pm-db-cup--target" data-db-target-cup aria-label="Tellimuse visuaalne näidis"></div>' +
-                  '</div>' +
-                  '<div class="pm-db-req-list" data-db-req-list></div>' +
-                '</div>' +
+              '<div class="pm-db-target-visual" data-db-target-wrap>' +
+                '<img class="pm-db-target-img" data-db-target-img src="" alt="" decoding="async" />' +
+                '<div class="pm-db-cup pm-db-cup--target" data-db-target-cup aria-label="Tellimuse näidis"></div>' +
+              '</div>' +
+              '<div class="pm-db-req-list" data-db-req-list></div>' +
+              '<div class="pm-db-station">' +
+                '<span class="pm-db-stream" data-db-stream aria-hidden="true"></span>' +
+                '<div class="pm-db-cup" data-db-cup aria-label="Sinu tops"></div>' +
               '</div>' +
             '</div>' +
-            '<div class="pm-db-status" data-db-status>Klõpsa koostisosi lisamiseks või eemaldamiseks</div>' +
-            '<div class="pm-db-console">' + ingHtml + '</div>' +
+            '<div class="pm-db-work">' +
+              '<div class="pm-db-status" data-db-status role="status">Vali topsi õiged koostisosad</div>' +
+              '<div class="pm-db-console">' + ingHtml + '</div>' +
+              '<button type="button" class="gu-primary pm-db-serve" data-db-serve>Valmis</button>' +
+            '</div>' +
           '</div>' +
           '<div class="pm-memo-end-stage" data-db-end-stage hidden></div>' +
-          '<div class="pm-db-footer" data-db-footer>' +
-            '<button type="button" class="pm-db-cta" data-db-continue>Jätka →</button>' +
-            '<button type="button" class="pm-db-reset" data-db-restart>Mängi uuesti</button>' +
-          '</div>' +
+          '<div class="gu-foot" data-db-footer><button type="button" class="gu-link" data-db-continue>Vaata vormi</button></div>' +
         '</div>';
 
       const brandLogo = containerEl.querySelector('[data-db-brand-logo]');

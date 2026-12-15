@@ -885,6 +885,11 @@
     let ambientNode = null;
     let ambientGain = null;
 
+    function soundIcon(off) {
+      return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>' +
+        (off ? '<path d="M16 9.500l5 5M21 9.500l-5 5"/>' : '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11"/>') + '</svg>';
+    }
+
     const bookmarksHtml = CHAPTER_BOOKMARKS.map(function (bm) {
       return '<button type="button" class="pm-b3d-bm" data-b3d-bm="' + bm.spread + '">' + Core.escapeHtml(bm.label) + '</button>';
     }).join('');
@@ -899,14 +904,14 @@
               '<span class="pm-b3d-brand__sub" data-b3d-riddle>24-leheküljeline 3D peitepildiraamat</span>' +
             '</div>' +
           '</div>' +
+          '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad esemed"></div>' +
         '</div>' +
         '<div class="pm-b3d-hud">' +
-          '<div class="pm-b3d-sym-badges" data-b3d-badges aria-label="Otsitavad esemed"></div>' +
           '<span class="pm-b3d-pill">Skoor: <strong data-b3d-score>0</strong></span>' +
-          '<button type="button" class="pm-b3d-tool-btn" data-b3d-zoom aria-pressed="false" title="Suumi lehele sisse (või tee topeltklõps lehel)">🔎 Uuri</button>' +
-          '<button type="button" class="pm-b3d-tool-btn" data-b3d-loupe aria-pressed="false" title="Lülita messingluup sisse/välja">🔍 Luup</button>' +
-          '<button type="button" class="pm-b3d-tool-btn" data-b3d-hint title="Näita vihjet">💡 Vihje</button>' +
-          '<button type="button" class="pm-b3d-tool-btn" data-b3d-mute aria-pressed="false" title="Lülita heli ja koldetule pragin sisse/välja">🔊</button>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-zoom aria-pressed="false" title="Suumi lehele sisse (või tee topeltklõps lehel)">Suurenda</button>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-loupe aria-pressed="false" title="Lülita messingluup sisse/välja">Luup</button>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-hint title="Näita vihjet">Vihje</button>' +
+          '<button type="button" class="pm-b3d-tool-btn" data-b3d-mute aria-pressed="false" title="Lülita heli ja koldetule pragin sisse/välja"></button>' +
           '<span class="pm-b3d-pill pm-b3d-pill--time" data-b3d-time-pill>🌿 <strong data-b3d-time>00:00</strong></span>' +
         '</div>' +
         '<div class="pm-b3d-timebar" data-b3d-timebar hidden aria-hidden="true"><div class="pm-b3d-timebar__fill" data-b3d-timebar-fill></div></div>' +
@@ -917,7 +922,7 @@
         '<div class="pm-b3d-stage" data-b3d-stage>' +
           '<div class="pm-b3d-viewport" data-b3d-viewport></div>' +
           '<canvas class="pm-b3d-loupe" data-b3d-loupe-canvas width="144" height="144" hidden></canvas>' +
-          '<div class="pm-b3d-onboard is-hidden" data-b3d-onboard>👆 Haara nurgast, kasuta nooli või topeltklõpsa suumimiseks</div>' +
+          '<div class="pm-b3d-onboard is-hidden" data-b3d-onboard>Pööra lehte nurgast. Topeltklõps suurendab.</div>' +
           '<div class="pm-b3d-hero-card" data-b3d-hero-card hidden>' +
             '<span class="pm-b3d-hero-card__title" data-b3d-hc-title></span>' +
             '<span class="pm-b3d-hero-card__desc" data-b3d-hc-desc></span>' +
@@ -925,10 +930,10 @@
           '</div>' +
           '<div class="pm-b3d-toast" data-b3d-toast hidden></div>' +
           '<div class="pm-b3d-start-bar" data-b3d-start>' +
-            '<span class="pm-b3d-start-bar__hint">👆 Lohista kaant või klõpsa raamatul, et avada</span>' +
+            '<span class="pm-b3d-start-bar__hint">Ava raamat ja leia 6 peidetud eset</span>' +
             '<div class="pm-b3d-mode-toggle" role="group" aria-label="Mängurežiim">' +
-              '<button type="button" class="pm-b3d-mode-btn is-active" data-b3d-mode="calm" aria-pressed="true">🌿 Rahulik avastamine</button>' +
-              '<button type="button" class="pm-b3d-mode-btn" data-b3d-mode="timed" aria-pressed="false">⏱ Ajapeale jaht</button>' +
+              '<button type="button" class="pm-b3d-mode-btn is-active" data-b3d-mode="calm" aria-pressed="true">Avasta rahulikult</button>' +
+              '<button type="button" class="pm-b3d-mode-btn" data-b3d-mode="timed" aria-pressed="false">Mängi aja peale</button>' +
             '</div>' +
           '</div>' +
           '<div class="pm-b3d-win" data-b3d-win hidden>' +
@@ -939,7 +944,7 @@
               '<div class="pm-b3d-missed" data-b3d-missed hidden></div>' +
               '<div class="pm-b3d-recs" data-b3d-recs></div>' +
               '<div class="pm-b3d-win__actions">' +
-                '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka →</button>' +
+                '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka</button>' +
                 '<button type="button" class="pm-b3d-secondary" data-b3d-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
@@ -1352,7 +1357,7 @@
       }
       if (zoomBtn) {
         const isZoomed = zoomState.target !== 'none';
-        zoomBtn.textContent = isZoomed ? '← Raamatuvaade' : '🔎 Uuri';
+        zoomBtn.textContent = isZoomed ? 'Tagasi' : 'Suurenda';
         zoomBtn.classList.toggle('is-active', isZoomed);
         zoomBtn.setAttribute('aria-pressed', isZoomed ? 'true' : 'false');
       }
@@ -1361,7 +1366,8 @@
         loupeBtn.setAttribute('aria-pressed', loupeActive ? 'true' : 'false');
       }
       if (muteBtn) {
-        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+        muteBtn.innerHTML = soundIcon(isMuted);
+        muteBtn.setAttribute('aria-label', isMuted ? 'Lülita heli sisse' : 'Lülita heli välja');
         muteBtn.classList.toggle('is-muted', isMuted);
         muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
       }

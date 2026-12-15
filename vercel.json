@@ -15,6 +15,11 @@
       "source": "/uusarendus",
       "destination": "/naidised?n=banner-pystine",
       "permanent": false
+    },
+    {
+      "source": "/mangud/luku-laburint",
+      "destination": "/mangud/ava-lukk",
+      "permanent": false
     }
   ],
   "headers": [
