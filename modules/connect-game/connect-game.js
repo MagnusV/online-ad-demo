@@ -21,73 +21,59 @@
     }
   };
 
+  /* Ikoonid: assets/mangud/kino-a.webp ja kino-b.webp (sama ruudustik, valgus vasakult / paremalt), 8 veergu. Järjekord on siin. */
+  const ICONS = 'film-frames film-projector popcorn cup-with-straw admission-tickets seat glasses clapper-board three-oclock megaphone musical-score violin man-mage ring ship ice t-rex dna high-voltage castle lion crown sunglasses pill rocket crossed-swords balance-scale house-with-garden bat joker cyclone vurr robot speech-balloon desert worm milky-way hole bomb atom-symbol racing-car fire shark water-wave candle scroll house trophy'.split(' ');
+
   const ROUNDS = Object.freeze([
-    {
-      title: '1/5 • Väga lihtne',
-      sub: 'Tõmba joon asjade vahele, mis kokku käivad',
-      pairs: [
-        { id: 'cinema', leftIcon: '🎬', leftLabel: 'Kino', rightIcon: '🎞️', rightLabel: 'Filmilint' },
-        { id: 'snack', leftIcon: '🍿', leftLabel: 'Popkorn', rightIcon: '🥤', rightLabel: 'Jook' },
-        { id: 'ticket', leftIcon: '🎟️', leftLabel: 'Pilet', rightIcon: '💺', rightLabel: 'Kinotool' }
-      ]
-    },
-    {
-      title: '2/5 • Lihtne',
-      sub: 'Nüüd on paare rohkem',
-      pairs: [
-        { id: 'glasses', leftIcon: '🕶️', leftLabel: '3D-prillid', rightIcon: '🔊', rightLabel: 'Kinosaal' },
-        { id: 'combo', leftIcon: '🍿', leftLabel: 'Popkorn', rightIcon: '🥤', rightLabel: 'Kõrrejook' },
-        { id: 'pass', leftIcon: '🎟️', leftLabel: 'Kinopilet', rightIcon: '🕒', rightLabel: 'Seansiaeg' },
-        { id: 'director', leftIcon: '🎬', leftLabel: 'Režissöör', rightIcon: '🎥', rightLabel: 'Kaamera' }
-      ]
-    },
-    {
-      title: '3/5 • Keskmine',
-      sub: 'Ühenda film ja selle sümbol',
-      pairs: [
-        { id: 'lotr', leftIcon: '🧙', leftLabel: 'Sõrmuste isand', rightIcon: '💍', rightLabel: 'Üks Sõrmus' },
-        { id: 'titanic', leftIcon: '🚢', leftLabel: 'Titanic (1997)', rightIcon: '🧊', rightLabel: 'Jäämägi' },
-        { id: 'jurassic', leftIcon: '🦖', leftLabel: 'Jurassic Park', rightIcon: '🧬', rightLabel: 'Dinosaurused' },
-        { id: 'potter', leftIcon: '⚡', leftLabel: 'Harry Potter', rightIcon: '🏰', rightLabel: 'Sigatüügas' },
-        { id: 'lion', leftIcon: '🦁', leftLabel: 'Lõvikuningas', rightIcon: '👑', rightLabel: 'Simba' }
-      ]
-    },
-    {
-      title: '4/5 • Keeruline',
-      sub: 'Filmiküsimused ja kuulsad tsitaadid',
-      dense: true,
-      pairs: [
-        { id: 'matrix', leftIcon: '🕶️', leftLabel: 'The Matrix', rightIcon: '💊', rightLabel: 'Punane pill' },
-        { id: 'starwars', leftIcon: '🚀', leftLabel: 'Tähesõjad', rightIcon: '⚔️', rightLabel: 'Valgusmõõk' },
-        { id: 'tode', leftIcon: '🇪🇪', leftLabel: 'Tõde ja õigus', rightIcon: '🏡', rightLabel: 'Vargamäe' },
-        { id: 'batman', leftIcon: '🦇', leftLabel: 'Pimeduse rüütel', rightIcon: '🃏', rightLabel: 'Jokker' },
-        { id: 'inception', leftIcon: '🌀', leftLabel: 'Inception', rightIcon: '🪀', rightLabel: 'Vurr' },
-        { id: 'terminator', leftIcon: '🤖', leftLabel: 'Terminaator', rightIcon: '💬', rightLabel: "I'll be back" }
-      ]
-    },
-    {
-      title: '5/5 • Väga keerukas',
-      sub: 'Suur filmiviktoriin: seitse paari',
-      dense: true,
-      pairs: [
-        { id: 'dune', leftIcon: '🏜️', leftLabel: 'Düün', rightIcon: '🪱', rightLabel: 'Liivauss' },
-        { id: 'interstellar', leftIcon: '🌌', leftLabel: 'Interstellar', rightIcon: '🕳️', rightLabel: 'Must auk' },
-        { id: 'oppenheimer', leftIcon: '💣', leftLabel: 'Oppenheimer', rightIcon: '⚛️', rightLabel: 'Manhattan' },
-        { id: 'madmax', leftIcon: '🏎️', leftLabel: 'Mad Max', rightIcon: '🔥', rightLabel: 'Raevutee' },
-        { id: 'jaws', leftIcon: '🦈', leftLabel: 'Lõuad (Jaws)', rightIcon: '🌊', rightLabel: 'Amity saar' },
-        { id: 'schindler', leftIcon: '🎻', leftLabel: 'Schindler', rightIcon: '📜', rightLabel: 'Nimekiri' },
-        { id: 'parasite', leftIcon: '🏆', leftLabel: 'Parasiit', rightIcon: '🇰🇷', rightLabel: 'Bong Joon-ho' }
-      ]
-    }
+    { sub: 'Tõmba joon asjade vahele, mis kokku käivad', pairs: [
+      { id: 'snack', leftIcon: 'popcorn', leftLabel: 'Popkorn', rightIcon: 'cup-with-straw', rightLabel: 'Jook' },
+      { id: 'ticket', leftIcon: 'admission-tickets', leftLabel: 'Kinopilet', rightIcon: 'seat', rightLabel: 'Kinotool' },
+      { id: 'reel', leftIcon: 'film-frames', leftLabel: 'Filmilint', rightIcon: 'film-projector', rightLabel: 'Projektor' }
+    ] },
+    { sub: 'Nüüd on paare rohkem', pairs: [
+      { id: 'glasses', leftIcon: 'glasses', leftLabel: '3D-prillid', rightIcon: 'film-frames', rightLabel: '3D-film' },
+      { id: 'pass', leftIcon: 'admission-tickets', leftLabel: 'Kinopilet', rightIcon: 'three-oclock', rightLabel: 'Seansiaeg' },
+      { id: 'director', leftIcon: 'megaphone', leftLabel: 'Režissöör', rightIcon: 'clapper-board', rightLabel: 'Võtteklapp' },
+      { id: 'score', leftIcon: 'musical-score', leftLabel: 'Filmimuusika', rightIcon: 'violin', rightLabel: 'Viiul' }
+    ] },
+    { sub: 'Leia igale filmile tema sümbol', pairs: [
+      { id: 'lotr', leftIcon: 'man-mage', leftLabel: 'Sõrmuste isand', rightIcon: 'ring', rightLabel: 'Üks Sõrmus' },
+      { id: 'titanic', leftIcon: 'ship', leftLabel: 'Titanic', rightIcon: 'ice', rightLabel: 'Jäämägi' },
+      { id: 'jurassic', leftIcon: 't-rex', leftLabel: 'Jurassic Park', rightIcon: 'dna', rightLabel: 'Dinosauruse DNA' },
+      { id: 'potter', leftIcon: 'high-voltage', leftLabel: 'Harry Potter', rightIcon: 'castle', rightLabel: 'Sigatüügas' },
+      { id: 'lion', leftIcon: 'lion', leftLabel: 'Lõvikuningas', rightIcon: 'crown', rightLabel: 'Simba kroon' }
+    ] },
+    { sub: 'Kuulsad asjad ja laused filmidest', pairs: [
+      { id: 'matrix', leftIcon: 'sunglasses', leftLabel: 'Matrix', rightIcon: 'pill', rightLabel: 'Punane pill' },
+      { id: 'starwars', leftIcon: 'rocket', leftLabel: 'Tähesõjad', rightIcon: 'crossed-swords', rightLabel: 'Valgusmõõk' },
+      { id: 'tode', leftIcon: 'balance-scale', leftLabel: 'Tõde ja õigus', rightIcon: 'house-with-garden', rightLabel: 'Vargamäe' },
+      { id: 'batman', leftIcon: 'bat', leftLabel: 'Pimeduse rüütel', rightIcon: 'joker', rightLabel: 'Jokker' },
+      { id: 'inception', leftIcon: 'cyclone', leftLabel: 'Algus', rightIcon: 'vurr', rightLabel: 'Vurr' },
+      { id: 'terminator', leftIcon: 'robot', leftLabel: 'Terminaator', rightIcon: 'speech-balloon', rightLabel: '„I’ll be back“' }
+    ] },
+    { sub: 'Viimane voor filmisõbrale', pairs: [
+      { id: 'dune', leftIcon: 'desert', leftLabel: 'Düün', rightIcon: 'worm', rightLabel: 'Liivauss' },
+      { id: 'interstellar', leftIcon: 'milky-way', leftLabel: 'Interstellar', rightIcon: 'hole', rightLabel: 'Must auk' },
+      { id: 'oppenheimer', leftIcon: 'bomb', leftLabel: 'Oppenheimer', rightIcon: 'atom-symbol', rightLabel: 'Manhattani projekt' },
+      { id: 'madmax', leftIcon: 'racing-car', leftLabel: 'Mad Max', rightIcon: 'fire', rightLabel: 'Raevu tee' },
+      { id: 'jaws', leftIcon: 'shark', leftLabel: 'Lõuad', rightIcon: 'water-wave', rightLabel: 'Amity saar' },
+      { id: 'schindler', leftIcon: 'candle', leftLabel: 'Schindler', rightIcon: 'scroll', rightLabel: 'Nimekiri' },
+      { id: 'parasite', leftIcon: 'house', leftLabel: 'Parasiit', rightIcon: 'trophy', rightLabel: 'Bong Joon-ho' }
+    ] }
   ]);
 
-  const LB_KEY = 'ad_connect_lb_v1';
+  function icon(name) {
+    const n = Math.max(0, ICONS.indexOf(name));
+    return '<span class="pm-cn-ico" style="--p:' + ((n % 8) / 7 * 100).toFixed(3) + '% ' + (Math.floor(n / 8) / 5 * 100).toFixed(3) + '%" aria-hidden="true"><i></i><i></i></span>';
+  }
+
+  const LB_KEY = 'ad_connect_lb_v2';
   const DEFAULT_LB = Object.freeze([
-    { name: 'Kärt V.', score: 1580, timeSec: 16 },
-    { name: 'Romet K.', score: 1440, timeSec: 21 },
-    { name: 'Sandra L.', score: 1310, timeSec: 27 },
-    { name: 'Mihkel A.', score: 1180, timeSec: 34 },
-    { name: 'Oskar T.', score: 1020, timeSec: 42 }
+    { name: 'Kärt V.', score: 4810, timeSec: 41 },
+    { name: 'Romet K.', score: 4640, timeSec: 52 },
+    { name: 'Sandra L.', score: 4420, timeSec: 66 },
+    { name: 'Mihkel A.', score: 4150, timeSec: 78 },
+    { name: 'Oskar T.', score: 3820, timeSec: 95 }
   ]);
 
   function escHtml(v) {
@@ -231,6 +217,9 @@
     let selectedNode = null; // { side: 'left'|'right', id: string }
     let dragLine = null; // { x1, y1, x2, y2 }
     let wrongLine = null; // { leftId, rightId }
+    let freshId = null; // viimati ühendatud paar: selle kiir joonistatakse animeeritult
+    let freshTimer = null;
+    let hintTimer = null;
     let score = 0;
     let displayedScore = 0;
     let streak = 0;
@@ -383,7 +372,7 @@
 
     function buildResult() {
       const prefix = opts.codePrefix || 'APOLLO';
-      const code = prefix + (score >= 1450 ? '25' : (score >= 1000 ? '15' : '10'));
+      const code = prefix + (score >= 4200 ? '25' : (score >= 2600 ? '15' : '10'));
       return {
         module: 'connect-game',
         score: score,
@@ -410,6 +399,11 @@
       };
     }
 
+    // Valguskiir: lai kuma, kuldne kiir ja hele südamik. Ilma filtriteta, et telefonis oleks kerge.
+    function beam(d, kind) {
+      return '<g class="pm-cn-beam pm-cn-beam--' + kind + '"><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/></g>';
+    }
+
     function redrawSvg() {
       const svg = containerEl.querySelector('[data-cn-svg]');
       if (!svg) return;
@@ -419,7 +413,7 @@
         const p1 = getDotCenter('left', pairId);
         const p2 = getDotCenter('right', pairId);
         if (p1 && p2) {
-          paths += '<path class="pm-cn-line pm-cn-line--ok" d="' + buildCurvePath(p1.x, p1.y, p2.x, p2.y) + '" />';
+          paths += beam(buildCurvePath(p1.x, p1.y, p2.x, p2.y), 'ok' + (pairId === freshId ? ' is-fresh' : ''));
         }
       });
 
@@ -432,7 +426,7 @@
       }
 
       if (dragLine) {
-        paths += '<path class="pm-cn-line pm-cn-line--drag" d="' + buildCurvePath(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2) + '" />';
+        paths += beam(buildCurvePath(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2), 'drag') + '<circle class="pm-cn-tip" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="13"/><circle class="pm-cn-tip pm-cn-tip--in" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="5"/>';
       }
 
       svg.innerHTML = paths;
@@ -457,8 +451,25 @@
         if (boardEl) boardEl.classList.remove('is-exiting-to-end');
         if (footEl) footEl.classList.remove('is-exiting-to-end');
         endPhase = 'win-score';
+        hint('');
         renderEndOverlay();
       }, 250);
+    }
+
+    function hint(text, isBad) {
+      const el = containerEl.querySelector('[data-cn-sub]');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('is-bad', Boolean(isBad));
+      clearTimeout(hintTimer);
+      if (isBad) hintTimer = setTimeout(function () { if (!destroyed && endPhase === 'play') hint(ROUNDS[roundIdx].sub); }, 1600);
+    }
+
+    function tapNode(side, id) {
+      if (destroyed || endPhase !== 'play' || matchedMap[id]) return;
+      if (selectedNode && selectedNode.side !== side) { attemptConnect(selectedNode.side, selectedNode.id, side, id); return; }
+      selectedNode = selectedNode && selectedNode.id === id ? null : { side: side, id: id };
+      syncNodeClasses();
     }
 
     function syncNodeClasses() {
@@ -482,6 +493,9 @@
 
       if (idA === idB) {
         matchedMap[idA] = true;
+        freshId = idA;
+        clearTimeout(freshTimer);
+        freshTimer = setTimeout(function () { freshId = null; }, 600);
         totalMatches += 1;
         streak += 1;
         const delta = 100 + Math.min(80, (streak - 1) * 20);
@@ -502,7 +516,7 @@
               if (destroyed || sid !== sessionSeq) return;
               prepareRound(roundIdx + 1);
               renderBoard();
-            }, 320);
+            }, 950);
           } else {
             stopClock();
             if (roundStartTs > 0) {
@@ -523,6 +537,7 @@
       }
 
       // Vale paar
+      hint('Need ei käi kokku. Proovi teist.', true);
       mistakes += 1;
       streak = 0;
       const penalty = -Math.min(15, score);
@@ -551,10 +566,11 @@
         if (n1) n1.classList.remove('is-wrong');
         if (n2) n2.classList.remove('is-wrong');
         syncNodeClasses();
-      }, 240);
+      }, 420);
     }
 
     function bindNodePointer(btn, side, id) {
+      btn.addEventListener('click', function (ev) { if (ev.detail === 0) tapNode(side, id); }); // klaviatuur
       btn.addEventListener('pointerdown', function (ev) {
         if (destroyed || endPhase !== 'play') return;
         if (ev.button !== undefined && ev.button !== 0) return;
@@ -640,19 +656,7 @@
             return;
           }
 
-          // Klõpsuga valimine / ühendamine
-          if (!selectedNode) {
-            selectedNode = { side: side, id: id };
-            syncNodeClasses();
-          } else if (selectedNode.side === side && selectedNode.id === id) {
-            selectedNode = null;
-            syncNodeClasses();
-          } else if (selectedNode.side === side) {
-            selectedNode = { side: side, id: id };
-            syncNodeClasses();
-          } else {
-            attemptConnect(selectedNode.side, selectedNode.id, side, id);
-          }
+          tapNode(side, id);
         }
 
         function onCancel() {
@@ -671,23 +675,23 @@
 
     function renderBoard() {
       const boardEl = containerEl.querySelector('[data-cn-board]');
-      const roundBadge = containerEl.querySelector('[data-cn-round]');
       const subEl = containerEl.querySelector('[data-cn-sub]');
       const spec = ROUNDS[roundIdx] || ROUNDS[0];
-      if (roundBadge) roundBadge.textContent = spec.title;
-      if (subEl && spec.sub) subEl.textContent = spec.sub;
+      if (subEl) hint(spec.sub);
       containerEl.querySelectorAll('[data-cn-lvl]').forEach(function (btn) {
         const idx = Number(btn.getAttribute('data-cn-lvl'));
         btn.classList.toggle('is-active', idx === roundIdx);
         btn.classList.toggle('is-done', Boolean(completedRounds[idx]) && idx !== roundIdx);
       });
       if (!boardEl) return;
-      boardEl.classList.toggle('is-dense', Boolean(spec.dense));
+      boardEl.dataset.n = spec.pairs.length;
+      boardEl.classList.toggle('is-dense', spec.pairs.length > 5);
+      boardEl.classList.remove('is-entering'); void boardEl.offsetWidth; boardEl.classList.add('is-entering');
 
       const leftHtml = leftItems.map(function (item) {
         return (
           '<button type="button" class="pm-cn-node pm-cn-node--left" data-cn-node="left:' + item.id + '">' +
-            '<span class="pm-cn-ico" aria-hidden="true">' + item.leftIcon + '</span>' +
+            icon(item.leftIcon) +
             '<span class="pm-cn-lbl">' + escHtml(item.leftLabel) + '</span>' +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
           '</button>'
@@ -699,7 +703,7 @@
           '<button type="button" class="pm-cn-node pm-cn-node--right" data-cn-node="right:' + item.id + '">' +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
             '<span class="pm-cn-lbl">' + escHtml(item.rightLabel) + '</span>' +
-            '<span class="pm-cn-ico" aria-hidden="true">' + item.rightIcon + '</span>' +
+            icon(item.rightIcon) +
           '</button>'
         );
       }).join('');
@@ -751,11 +755,11 @@
 
       if (endPhase === 'win-score') {
         endStage.innerHTML =
-          '<div class="pm-memo-end-card">' +
+          '<div class="pm-memo-end-card">' + icon('trophy') +
             '<h4 class="pm-memo-end-title">Kõik paarid ühendatud!</h4>' +
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">' + ROUNDS.length + '/' + ROUNDS.length + ' vooru</span>' +
+              '<span class="pm-memo-end-pill">' + ROUNDS.length + ' vooru</span>' +
               '<span class="pm-memo-end-pill">Paarid: ' + res.matches + '</span>' +
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
@@ -853,7 +857,7 @@
           '<div class="pm-memo-end-stage" data-cn-end-stage hidden></div>' +
           '<div class="pm-cn-foot" data-cn-footer>' +
             '<div class="gu-bar">' +
-              '<div class="gu-seg" role="group" aria-label="Voor">' + lvlBtnsHtml + '</div>' +
+              '<div class="gu-seg pm-cn-strip" role="group" aria-label="Voor">' + lvlBtnsHtml + '</div>' +
               '<button type="button" class="gu-btn" data-cn-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
             '</div>' +
             '<div class="gu-foot"><button type="button" class="gu-link" data-cn-continue>Vaata vormi</button></div>' +
@@ -935,6 +939,9 @@
       destroyed = true;
       sessionSeq += 1;
       clearTimers();
+      clearTimeout(freshTimer);
+      clearTimeout(hintTimer);
+      window.removeEventListener('pointermove', onGlint);
       if (resizeHandler) {
         window.removeEventListener('resize', resizeHandler);
         resizeHandler = null;
@@ -947,6 +954,15 @@
       if (!destroyed && endPhase === 'play') redrawSvg();
     };
     window.addEventListener('resize', resizeHandler);
+
+    // Kuld läigib kursori järgi: kaks eri valgusega pilti, muutub ainult ülemise läbipaistvus.
+    let glintRaf = 0, glintX = 0.5;
+    const onGlint = function (ev) {
+      if (ev.pointerType === 'touch') return;
+      glintX = ev.clientX / Math.max(1, window.innerWidth);
+      if (!glintRaf) glintRaf = requestAnimationFrame(function () { glintRaf = 0; containerEl.style.setProperty('--gx', glintX.toFixed(3)); });
+    };
+    window.addEventListener('pointermove', onGlint, { passive: true });
 
     prepareRound(0);
     renderShell();

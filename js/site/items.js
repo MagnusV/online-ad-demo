@@ -92,7 +92,7 @@ window.ITEMS = [
   "k": "mang",
   "s": "uhenda-paarid",
   "n": "Ühenda paarid",
-  "t": "Tõmba joon kahe kokku kuuluva asja vahele. Teemaks on kino.",
+  "t": "Tõmba valguskiir kahe kokku kuuluva asja vahele. Filmid, popkorn ja kuld.",
   "w": 0,
   "time": "2–3 minutit",
   "fit": "kino, üritused",

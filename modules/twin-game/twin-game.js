@@ -36,140 +36,58 @@
     }
   };
 
-  const GLAZES = Object.freeze([
-    { id: 'strawberry', main: '#fb7185', mid: '#f43f5e', light: '#fce7f3', dark: '#9f1239', altDrizzle: '#fff1f2', label: 'Maasikaroosa' },
-    { id: 'chocolate', main: '#78350f', mid: '#5c280b', light: '#d99a5b', dark: '#2d1205', altDrizzle: '#fef3c7', label: 'Šokolaad' },
-    { id: 'vanilla', main: '#fff8e1', mid: '#fde68a', light: '#ffffff', dark: '#c29555', altDrizzle: '#f43f5e', label: 'Vanillikreem' },
-    { id: 'pistachio', main: '#4ade80', mid: '#22c55e', light: '#dcfce7', dark: '#166534', altDrizzle: '#ffffff', label: 'Pistaatsia' },
-    { id: 'caramel', main: '#f59e0b', mid: '#d97706', light: '#fef3c7', dark: '#92400e', altDrizzle: '#fffbeb', label: 'Soolakaramell' },
-    { id: 'berry', main: '#c084fc', mid: '#9333ea', light: '#f3e8ff', dark: '#581c87', altDrizzle: '#fbcfe8', label: 'Marjane' }
+  /* Sõõrikud on valmis renderdatud: assets/mangud/soorikud/<id>.webp, 4 varianti × 2 valgust.
+     Variant 0 on põhi. vars[n] ütleb, mille poolest variant n põhjast erineb; hard = need, mida on raske märgata. */
+  const DONUTS = Object.freeze([
+    { id: 'kreem', vars: ['', 'kirss', 'vaarikas kirsi asemel', 'roosa kreem'], hard: [1, 2] },
+    { id: 'maasikas', vars: ['', 'suhkrusüda', 'puiste värv', 'tumedam tainas'], hard: [1, 3] },
+    { id: 'marmor', vars: ['', 'lainete kuju', 'karamellitriibud', 'kuldpärlid'], hard: [1, 3] },
+    { id: 'pistaatsia', vars: ['', 'vaarikate arv', 'valged triibud', 'mustikas vaarikate seas'], hard: [1, 3] },
+    { id: 'galaktika', vars: ['', 'hõbedased tähed', 'tähtede arv', 'rohekas glasuur'], hard: [1, 2] },
+    { id: 'vanill', vars: ['', 'roosad triibud', 'pähklid', 'ristuvad triibud'], hard: [2, 3] },
+    { id: 'muhu', vars: ['', 'alumise lille värv', 'lillede värvid', 'lehtede arv'], hard: [1, 3] },
+    { id: 'karamell', vars: ['', 'valged triibud', 'pekanid', 'pekanite arv'], hard: [1, 3] },
+    { id: 'leopard', vars: ['', 'roosa muster', 'tumedam tainas', 'kuldpärlid'], hard: [2, 3] },
+    { id: 'suda', vars: ['', 'kuldpärlid', 'glasuuri muster', 'tumedam tainas'], hard: [1, 3] },
+    { id: 'tapid', vars: ['', 'roosa glasuur', 'täppide arv', 'mustikate arv'], hard: [2, 3] },
+    { id: 'kupsis', vars: ['', 'küpsiste arv', 'triibud', 'triipude värv'], hard: [1, 3] }
   ]);
+  const DIR = 'assets/mangud/soorikud/';
+  const loaded = [0];
 
-  const TOPPINGS = Object.freeze(['rainbow', 'drizzle', 'pearls', 'choco', 'stars']);
-  const GARNISHES = Object.freeze(['none', 'cherry', 'leaf', 'heart']);
-  let donutSvgUid = 0;
+  function loadDonuts() {
+    if (loadDonuts.done) return;
+    loadDonuts.done = true;
+    // Üksteise järel, et mäng avaneks kohe ja telefon ei jääks kinni.
+    (function next(i) {
+      if (i >= DONUTS.length) return;
+      const img = new Image();
+      img.onload = function () { if (loaded.indexOf(i) < 0) loaded.push(i); next(i + 1); };
+      img.onerror = function () { next(i + 1); };
+      img.src = DIR + DONUTS[i].id + '.webp';
+    })(0);
+  }
 
-  function buildDonutSvg(spec) {
-    donutSvgUid += 1;
-    const uid = 'dn' + donutSvgUid;
-    const glaze = GLAZES[(spec.glazeIdx || 0) % GLAZES.length];
-    const topping = spec.topping || 'rainbow';
-    const isCocoa = spec.dough === 'cocoa';
-    const dough = isCocoa
-      ? { hi: '#8c5530', base: '#5e3318', deep: '#3b1d0c', rim: '#291206', band: '#a16b45' }
-      : { hi: '#f6cb8e', base: '#e29e52', deep: '#b86c25', rim: '#8f4f15', band: '#fde2b8' };
-    const hole = spec.hole === 'filled' ? 'filled' : 'ring';
-    const garnish = spec.garnish || 'none';
-    const alt = Boolean(spec.altTopping);
+  // Taldriku serva muster kliendi värvides. Iga tase toob uue mustri.
+  function rimSvg(level) {
+    const n = [0, 28, 20, 24][level], ring = function (d, cls) { let o = ''; for (let i = 0; i < n; i += 1) o += '<g transform="rotate(' + (i * 360 / n).toFixed(2) + ')"><path class="' + (cls || 'm') + '" d="' + d + '"/></g>'; return o; };
+    const dots = function (r, s, cls, off) { let o = ''; for (let i = 0; i < n; i += 1) { const a = (i + (off || 0)) / n * Math.PI * 2; o += '<circle class="' + cls + '" cx="' + (Math.sin(a) * r).toFixed(1) + '" cy="' + (-Math.cos(a) * r).toFixed(1) + '" r="' + s + '"/>'; } return o; };
+    const art = level === 1 ? '<circle class="l" r="219"/>' + ring('M-27-272Q0-212 27-272', 'l') + dots(255, 6, 'a', 0) + dots(268, 4, 'm', 0.5)
+      : level === 2 ? '<circle class="l" r="217"/>' + ring('M0-232C-15-240-17-257 0-268C17-257 15-240 0-232ZM-21-246C-30-250-34-258-31-266C-22-263-18-254-21-246ZM21-246C30-250 34-258 31-266C22-263 18-254 21-246Z') + dots(228, 4, 'a', 0.5)
+      : '<circle class="l" r="218"/>' + ring('M0-236C-5-246-18-246-18-257C-18-266-5-268 0-259C5-268 18-266 18-257C18-246 5-246 0-236Z', 'a') + ring('M-36-264L-29-250L-22-264', 'l') + dots(230, 4, 'm', 0.5);
+    return '<svg class="tw-rim" viewBox="0 0 640 640" aria-hidden="true"><g transform="translate(320 314) scale(1 .866)"><circle class="l" r="277"/>' + art + '</g></svg>';
+  }
 
-    const defs =
-      '<defs>' +
-        '<radialGradient id="' + uid + '-d" cx="38%" cy="32%" r="68%">' +
-          '<stop offset="0%" stop-color="' + dough.hi + '"/>' +
-          '<stop offset="58%" stop-color="' + dough.base + '"/>' +
-          '<stop offset="100%" stop-color="' + dough.deep + '"/>' +
-        '</radialGradient>' +
-        '<radialGradient id="' + uid + '-g" cx="34%" cy="28%" r="72%">' +
-          '<stop offset="0%" stop-color="' + glaze.light + '" stop-opacity="0.95"/>' +
-          '<stop offset="28%" stop-color="' + glaze.main + '"/>' +
-          '<stop offset="82%" stop-color="' + glaze.mid + '"/>' +
-          '<stop offset="100%" stop-color="' + glaze.dark + '"/>' +
-        '</radialGradient>' +
-      '</defs>';
-
-    // Kihiline kuldpruun/kakao sõõrikutainas (kohev rõngas + pehme vari taldrikul)
-    const baseRing =
-      '<ellipse cx="60" cy="67" rx="45" ry="42" fill="rgba(69, 26, 3, 0.18)"/>' +
-      '<circle cx="60" cy="60" r="45" fill="url(#' + uid + '-d)" stroke="' + dough.rim + '" stroke-width="2.4"/>' +
-      '<circle cx="60" cy="60" r="41" fill="none" stroke="' + dough.band + '" stroke-width="2.4" opacity="0.55"/>' +
-      '<path d="M22 52 A39 39 0 0 1 95 46" stroke="' + dough.hi + '" stroke-width="3.6" stroke-linecap="round" opacity="0.62"/>';
-
-    // Paks, lainetav ja läikiv glasuurikate koos pehme valgusläikega
-    const glazeShape =
-      '<path d="M60 18 C72 18 83 22 91 30 C98 37 103 47 101 58 C100 66 95 70 93 77 C90 85 83 94 74 97 C67 99 62 94 55 97 C46 99 35 95 28 87 C21 79 18 68 19 56 C20 44 26 33 34 26 C42 20 50 18 60 18 Z" ' +
-        'fill="url(#' + uid + '-g)" stroke="' + glaze.dark + '" stroke-width="2"/>' +
-      '<path d="M33 41 C40 28 55 23 72 26" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.52"/>' +
-      '<path d="M28 55 C28 51 29 48 31 45" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.46"/>' +
-      '<circle cx="81" cy="31" r="3" fill="#ffffff" opacity="0.72"/>';
-
-    // Keskosa: sügav sõõrikuauk taldriku tooniga või kreemitäidisega spiraal
-    let centerPart = '';
-    if (hole === 'filled') {
-      centerPart =
-        '<circle cx="60" cy="60" r="16.5" fill="#fffdf7" stroke="' + glaze.dark + '" stroke-width="2"/>' +
-        '<path d="M60 49 C67 49 69.5 57.5 64.5 63 C59.5 68 51 64.5 53.5 57.5 C55.5 53 60.5 53.5 61.2 58" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-        '<circle cx="56" cy="54" r="2.2" fill="#ffffff" opacity="0.9"/>';
-    } else {
-      centerPart =
-        '<circle cx="60" cy="60" r="15.5" fill="#f7ebd8" stroke="' + dough.rim + '" stroke-width="2.6"/>' +
-        '<path d="M47 56 A13.5 13.5 0 0 1 73 56" stroke="rgba(69, 26, 3, 0.24)" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
-    }
-
-    // Selged ja detailsemad puisted / glasuuritriibud
-    let topHtml = '';
-    if (topping === 'rainbow') {
-      const cols = alt
-        ? ['#0f172a', '#ffffff', '#0f172a', '#ffffff', '#0f172a', '#ffffff', '#0f172a', '#ffffff', '#0f172a']
-        : ['#facc15', '#38bdf8', '#ffffff', '#f43f5e', '#4ade80', '#c084fc', '#fb923c', '#ffffff', '#facc15'];
-      const pts = [
-        [41, 33, -28], [61, 28, 18], [80, 36, 42], [89, 55, -15],
-        [83, 79, 30], [61, 89, -12], [38, 82, 48], [29, 59, -38], [48, 86, 22]
-      ];
-      topHtml = pts.map(function (p, i) {
-        return '<rect x="' + (p[0] - 5.4) + '" y="' + (p[1] - 2.2) + '" width="10.8" height="4.4" rx="2.2" fill="' + cols[i % cols.length] + '" stroke="rgba(0,0,0,0.16)" stroke-width="0.6" transform="rotate(' + p[2] + ' ' + p[0] + ' ' + p[1] + ')"/>';
-      }).join('');
-    } else if (topping === 'drizzle') {
-      const dCol = alt ? '#1e1b4b' : glaze.altDrizzle;
-      topHtml =
-        '<path d="M27 47 Q37 37 47 47 T68 45 T91 49" stroke="rgba(0,0,0,0.16)" stroke-width="4.8" stroke-linecap="round" fill="none" transform="translate(0 1.8)"/>' +
-        '<path d="M27 47 Q37 37 47 47 T68 45 T91 49" stroke="' + dCol + '" stroke-width="4.2" stroke-linecap="round" fill="none"/>' +
-        '<path d="M24 67 Q36 57 46 68 T70 68 T93 65" stroke="rgba(0,0,0,0.16)" stroke-width="4.8" stroke-linecap="round" fill="none" transform="translate(0 1.8)"/>' +
-        '<path d="M24 67 Q36 57 46 68 T70 68 T93 65" stroke="' + dCol + '" stroke-width="4.2" stroke-linecap="round" fill="none"/>' +
-        '<path d="M35 84 Q48 77 60 85 T85 81" stroke="' + dCol + '" stroke-width="3.8" stroke-linecap="round" fill="none"/>';
-    } else if (topping === 'pearls') {
-      const pCol = alt ? '#f43f5e' : '#ffffff';
-      const pStroke = alt ? '#881337' : '#cbd5e1';
-      const pts = [[43, 31], [65, 27], [84, 38], [91, 61], [80, 82], [59, 90], [36, 80], [28, 56]];
-      topHtml = pts.map(function (p) {
-        return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.4" fill="' + pCol + '" stroke="' + pStroke + '" stroke-width="1.1"/><circle cx="' + (p[0] - 1.3) + '" cy="' + (p[1] - 1.3) + '" r="1.4" fill="#ffffff" opacity="0.85"/>';
-      }).join('');
-    } else if (topping === 'choco') {
-      const cCol = alt ? '#fef3c7' : '#3b1f0d';
-      const pts = [[42, 33, 14], [67, 29, -22], [87, 47, 35], [82, 78, -14], [56, 89, 20], [32, 71, -30], [31, 48, 10]];
-      topHtml = pts.map(function (p) {
-        return '<rect x="' + (p[0] - 4.6) + '" y="' + (p[1] - 3.8) + '" width="9.2" height="7.6" rx="2" fill="' + cCol + '" stroke="rgba(0,0,0,0.22)" stroke-width="0.7" transform="rotate(' + p[2] + ' ' + p[0] + ' ' + p[1] + ')"/>';
-      }).join('');
-    } else if (topping === 'stars') {
-      const sCol = alt ? '#38bdf8' : '#fef08a';
-      const sStroke = alt ? '#0369a1' : '#b45309';
-      const pts = [[44, 31], [79, 34], [90, 65], [65, 89], [33, 75], [31, 47]];
-      topHtml = pts.map(function (p) {
-        return '<path d="M' + p[0] + ' ' + (p[1] - 5.8) + ' L' + (p[0] + 2) + ' ' + (p[1] - 1.8) + ' L' + (p[0] + 6.2) + ' ' + (p[1] - 1.3) + ' L' + (p[0] + 2.8) + ' ' + (p[1] + 1.8) + ' L' + (p[0] + 3.8) + ' ' + (p[1] + 6) + ' L' + p[0] + ' ' + (p[1] + 3.6) + ' L' + (p[0] - 3.8) + ' ' + (p[1] + 6) + ' L' + (p[0] - 2.8) + ' ' + (p[1] + 1.8) + ' L' + (p[0] - 6.2) + ' ' + (p[1] - 1.3) + ' L' + (p[0] - 2) + ' ' + (p[1] - 1.8) + ' Z" fill="' + sCol + '" stroke="' + sStroke + '" stroke-width="1"/>';
-      }).join('');
-    }
-
-    // Lisand paremal ülanurgas (läikiv kirss, värske mündileht või suhkrusüda — near-miss detail!)
-    let garnishHtml = '';
-    if (garnish === 'cherry') {
-      garnishHtml =
-        '<path d="M86 24 C89 15 96 13 102 15" stroke="#16a34a" stroke-width="2.8" stroke-linecap="round" fill="none"/>' +
-        '<circle cx="85" cy="29" r="9" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.8"/>' +
-        '<circle cx="82" cy="25.8" r="2.6" fill="#fecaca"/>';
-    } else if (garnish === 'leaf') {
-      garnishHtml =
-        '<path d="M79 33 C80 20 93 14 104 20 C101 31 90 36 79 33 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.8"/>' +
-        '<path d="M82 31 L97 22" stroke="#bbf7d0" stroke-width="1.8" stroke-linecap="round"/>';
-    } else if (garnish === 'heart') {
-      garnishHtml =
-        '<path d="M87 35 C87 35 77 28.5 77 22.8 C77 19.2 79.8 17 82.8 17 C84.9 17 86.3 18.2 87 19.8 C87.7 18.2 89.1 17 91.2 17 C94.2 17 97 19.2 97 22.8 C97 28.5 87 35 87 35 Z" fill="#ec4899" stroke="#831843" stroke-width="1.6"/>' +
-        '<circle cx="83" cy="21.5" r="1.8" fill="#fbcfe8"/>';
-    }
-
-    return (
-      '<svg class="ad-twin__svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        defs + baseRing + glazeShape + topHtml + centerPart + garnishHtml +
-      '</svg>'
-    );
+  function plateHtml(level) { return '<i class="tw-plate"></i><i class="tw-plate tw-plate--b"></i>' + rimSvg(level) + '<span class="tw-donut"></span>'; }
+  function donutHtml(spec) {
+    const st = 'background-image:url(' + DIR + spec.id + '.webp);background-position:' + (spec.v / 3 * 100).toFixed(2) + '% ';
+    return '<i style="' + st + '0"></i><i style="' + st + '100%"></i>';
+  }
+  function diffText(pair) {
+    if (pair.isMatch) return 'Need olid samad';
+    if (pair.left.id !== pair.right.id) return 'Need olid erinevad';
+    const d = DONUTS.find(function (x) { return x.id === pair.left.id; });
+    return 'Erinevus: ' + [pair.left.v, pair.right.v].filter(Boolean).map(function (v) { return d.vars[v]; }).join(' ja ');
   }
 
   function randomInt(max) {
@@ -196,77 +114,33 @@
   }
 
   function getTierForScore(score) {
-    if (score >= 2800) return { title: 'Sõõrikumeister', code: 'DONUT25' };
-    if (score >= 1600) return { title: 'Terav glasuuri-pilk', code: 'DONUT15' };
-    if (score >= 800) return { title: 'Kiire võrdleja', code: 'DONUT10' };
+    if (score >= 3600) return { title: 'Sõõrikumeister', code: 'DONUT25' };
+    if (score >= 2200) return { title: 'Terav glasuuri-pilk', code: 'DONUT15' };
+    if (score >= 1000) return { title: 'Kiire võrdleja', code: 'DONUT10' };
     return { title: 'Magus algus!', code: 'DONUT5' };
   }
 
+  let lastDonut = -1;
   function generatePair(level, forceMatch) {
     const isMatch = typeof forceMatch === 'boolean' ? forceMatch : (Math.random() < 0.5);
-    const glazeIdx = randomInt(GLAZES.length);
-    const toppingIdx = randomInt(TOPPINGS.length);
-    const garnishIdx = level >= 2 && Math.random() < 0.45 ? (1 + randomInt(GARNISHES.length - 1)) : 0;
+    const pool = loaded.length > 1 ? loaded.filter(function (i) { return i !== lastDonut; }) : loaded;
+    const idx = pool[randomInt(pool.length)], d = DONUTS[idx];
+    lastDonut = idx;
+    const base = { id: d.id, v: level === 1 ? 0 : randomInt(4) };
+    if (isMatch) return { left: base, right: Object.assign({}, base), isMatch: true, isNearMiss: false, level: level };
 
-    const base = {
-      glazeIdx: glazeIdx,
-      topping: TOPPINGS[toppingIdx],
-      dough: (level >= 2 && Math.random() < 0.35) ? 'cocoa' : 'golden',
-      hole: (level >= 2 && Math.random() < 0.3) ? 'filled' : 'ring',
-      garnish: GARNISHES[garnishIdx],
-      altTopping: false
-    };
-
-    if (isMatch) {
-      return {
-        left: Object.assign({}, base),
-        right: Object.assign({}, base),
-        isMatch: true,
-        isNearMiss: false,
-        level: level
-      };
+    // Tase 1: teine sõõrik või suur erinevus. Tase 2: sama sõõrik, üks erinevus. Tase 3: ainult raskesti märgatavad.
+    const others = pool.filter(function (i) { return i !== idx; });
+    let right;
+    if (level === 1 && others.length && Math.random() < 0.6) right = { id: DONUTS[others[randomInt(others.length)]].id, v: 0 };
+    else {
+      const easy = [1, 2, 3].filter(function (v) { return d.hard.indexOf(v) < 0; });
+      const set = level === 1 ? (easy.length ? easy : [2]) : level === 2 ? [1, 2, 3] : d.hard;
+      base.v = 0;
+      right = { id: d.id, v: set[randomInt(set.length)] };
     }
-
-    const right = Object.assign({}, base);
-    let isNearMiss = false;
-
-    if (level === 1) {
-      // Tase 1: selgelt erinev glasuuri toon ja tihti ka erinev puiste
-      right.glazeIdx = pickDifferent(glazeIdx, GLAZES.length);
-      if (Math.random() < 0.7) {
-        right.topping = TOPPINGS[pickDifferent(toppingIdx, TOPPINGS.length)];
-      }
-    } else if (level === 2) {
-      // Tase 2: sama glasuur, aga teine puiste või lisand (near-miss)
-      if (Math.random() < 0.55) {
-        right.topping = TOPPINGS[pickDifferent(toppingIdx, TOPPINGS.length)];
-        isNearMiss = true;
-      } else {
-        right.garnish = GARNISHES[pickDifferent(garnishIdx, GARNISHES.length)];
-        isNearMiss = true;
-      }
-    } else {
-      // Tase 3+: kõrgema tempo "near-miss" paarid — sama glasuur ja sama puiste, peen detailierinevus
-      isNearMiss = true;
-      const trick = randomInt(4);
-      if (trick === 0) {
-        right.garnish = GARNISHES[pickDifferent(garnishIdx, GARNISHES.length)];
-      } else if (trick === 1) {
-        right.hole = base.hole === 'ring' ? 'filled' : 'ring';
-      } else if (trick === 2) {
-        right.altTopping = !base.altTopping;
-      } else {
-        right.dough = base.dough === 'golden' ? 'cocoa' : 'golden';
-      }
-    }
-
-    return {
-      left: base,
-      right: right,
-      isMatch: false,
-      isNearMiss: isNearMiss,
-      level: level
-    };
+    const flip = Math.random() < 0.5;
+    return { left: flip ? right : base, right: flip ? base : right, isMatch: false, isNearMiss: right.id === d.id && level > 1, level: level };
   }
 
   function mount(target, options) {
@@ -380,7 +254,7 @@
       if (feedbackTimer) clearTimeout(feedbackTimer);
       feedbackTimer = setTimeout(function () {
         feedbackTimer = null;
-        if (deckEl) deckEl.classList.remove('is-hit', 'is-miss');
+        if (deckEl && isOk) deckEl.classList.remove('is-hit', 'is-miss');
       }, 280);
     }
 
@@ -432,8 +306,11 @@
       const leftSlot = rootEl.querySelector('[data-tw-left]');
       const rightSlot = rootEl.querySelector('[data-tw-right]');
       const badgeEl = rootEl.querySelector('[data-tw-pair-tag]');
-      if (leftSlot) leftSlot.innerHTML = buildDonutSvg(currentPair.left);
-      if (rightSlot) rightSlot.innerHTML = buildDonutSvg(currentPair.right);
+      [[leftSlot, currentPair.left], [rightSlot, currentPair.right]].forEach(function (x) {
+        if (!x[0]) return;
+        if (x[0].dataset.level !== String(currentPair.level)) { x[0].innerHTML = plateHtml(currentPair.level); x[0].dataset.level = currentPair.level; }
+        x[0].querySelector('.tw-donut').outerHTML = '<span class="tw-donut is-new">' + donutHtml(x[1]) + '</span>';
+      });
       if (badgeEl) {
         badgeEl.textContent = currentPair.level >= 3 ? '⚡ Väga sarnased' : ('Tase ' + currentPair.level);
         badgeEl.classList.toggle('is-nearmiss', currentPair.level >= 3);
@@ -476,7 +353,7 @@
         score += delta;
 
         let timeMsg = '';
-        if (streak >= 3 && reactionMs < 950) {
+        if (streak >= 3 && reactionMs < 950 && timeBonusCount < 8) { // kokku kõige rohkem 5 sekundit juurde
           const bonusMs = 600;
           endTimestamp = Math.min(now + durationMs, endTimestamp + bonusMs);
           remainingMs = Math.max(0, endTimestamp - now);
@@ -492,8 +369,9 @@
         streak = 0;
         delta = -Math.min(score, 40);
         score = Math.max(0, score - 40);
+        endTimestamp += 1000; // vaatamise aeg ei kulu mängu ajast
         if (Core.Sound) Core.Sound.play('miss');
-        flashFeedback(false, currentPair.isMatch ? 'Need olid samad' : 'Need olid erinevad');
+        flashFeedback(false, diffText(currentPair));
       }
 
       Core.emit(container, 'scorechange', {
@@ -520,7 +398,7 @@
         const deck = rootEl.querySelector('[data-tw-deck]'), fb = rootEl.querySelector('[data-tw-fb]');
         if (deck) deck.classList.remove('is-hit', 'is-miss');
         if (fb) { fb.classList.remove('is-hit', 'is-miss'); fb.textContent = 'Kas need on samad?'; }
-      }, isCorrect ? 260 : 850);
+      }, isCorrect ? 260 : 1500);
     }
 
     function start() {
@@ -575,10 +453,10 @@
             '<div class="gu-head"><h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Leia samad') + '</h3></div>' +
             '<h4 class="ad-twin__brand-title">Kas sõõrikud on samad?</h4>' +
             '<div class="ad-twin__deck" aria-hidden="true">' +
-              '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'cherry' }) + '</div>' +
-              '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'none' }) + '</div>' +
+              '<div class="ad-twin__slot">' + plateHtml(1).replace('</span>', donutHtml({ id: 'kreem', v: 0 }) + '</span>') + '</div>' +
+              '<div class="ad-twin__slot">' + plateHtml(1).replace('</span>', donutHtml({ id: 'kreem', v: 1 }) + '</span>') + '</div>' +
             '</div>' +
-            '<p class="ad-twin__intro-text">Siin on erinevus kirsis. Vasta ' + durationSec + ' sekundi jooksul nii paljudele, kui jõuad.</p>' +
+            '<p class="ad-twin__intro-text">Siin on erinevus kirsis. Aega on ' + durationSec + ' sekundit, kiire seeria annab juurde.</p>' +
             '<button type="button" class="gu-primary" data-tw-start>Alusta</button>' +
           '</div>';
 
@@ -591,7 +469,7 @@
         const res = getSummaryResult();
         rootEl.innerHTML =
           '<div class="ad-twin__card ad-twin__card--summary">' +
-            '<div class="qg-card"><p>' + Core.escapeHtml(res.tierTitle) + '</p><strong>' + res.score + ' pt</strong>' +
+            '<div class="qg-card"><div class="tw-award">' + plateHtml(3).replace('</span>', donutHtml({ id: DONUTS[loaded[randomInt(loaded.length)]].id, v: 0 }) + '</span>') + '</div><p>' + Core.escapeHtml(res.tierTitle) + '</p><strong>' + res.score + ' pt</strong>' +
             '<p class="qg-card__text">' + res.accuracyPct + '% õigeid. Pikim seeria ' + res.bestStreak + '.</p>' +
             '<div class="qg-code"><span>Sinu kood</span><b>' + Core.escapeHtml(res.rewardCode) + '</b></div>' +
             '<button type="button" class="gu-primary" data-tw-continue>Võta kood</button><button type="button" class="gu-link" data-tw-restart>Mängi uuesti</button></div>' +
@@ -623,12 +501,11 @@
           '<div class="ad-twin__fb" data-tw-fb aria-live="polite">Kas need on samad?</div>' +
           '<div class="ad-twin__actions">' +
             '<button type="button" class="ad-twin__btn ad-twin__btn--same" data-tw-same>' +
-              '<kbd class="ad-twin__key" aria-hidden="true">A</kbd>' +
+              '<span class="tw-sign" aria-hidden="true"><i></i><i></i></span>' +
               '<span class="ad-twin__btn-label">Samad</span>' +
             '</button>' +
-            '<button type="button" class="ad-twin__btn ad-twin__btn--diff" data-tw-diff>' +
+            '<button type="button" class="ad-twin__btn ad-twin__btn--diff" data-tw-diff><span class="tw-sign tw-sign--no" aria-hidden="true"><i></i><i></i><i></i></span>' +
               '<span class="ad-twin__btn-label">Erinevad</span>' +
-              '<kbd class="ad-twin__key" aria-hidden="true">D</kbd>' +
             '</button>' +
           '</div>' +
         '</div>';
@@ -652,12 +529,14 @@
           ev.preventDefault();
           handleAnswer(true);
         });
+        sameBtn.addEventListener('click', function (ev) { if (ev.detail === 0) handleAnswer(true); });
       }
       if (diffBtn) {
         diffBtn.addEventListener('pointerdown', function (ev) {
           ev.preventDefault();
           handleAnswer(false);
         });
+        diffBtn.addEventListener('click', function (ev) { if (ev.detail === 0) handleAnswer(false); });
       }
     }
 
@@ -674,13 +553,22 @@
           ev.preventDefault();
           handleAnswer(false);
         }
-      } else if ((phase === 'ready' || phase === 'summary') && (ev.code === 'Space' || ev.key === ' ')) {
+      } else if ((phase === 'ready' || phase === 'summary') && ((ev.code === 'Space' || ev.key === ' ') && tag !== 'button')) {
         ev.preventDefault();
         start();
       }
     }
 
     window.addEventListener('keydown', onKeyDown);
+    // Pehme valgus liigub kursoriga: kaks renderit, muutub ainult ülemise läbipaistvus.
+    let lightRaf = 0, lightX = 0.5;
+    function onLight(ev) {
+      if (ev.pointerType === 'touch') return;
+      lightX = ev.clientX / Math.max(1, window.innerWidth);
+      if (!lightRaf) lightRaf = requestAnimationFrame(function () { lightRaf = 0; rootEl.style.setProperty('--gx', lightX.toFixed(3)); });
+    }
+    window.addEventListener('pointermove', onLight, { passive: true });
+    loadDonuts();
 
     function reset() {
       stopTimers();
@@ -705,6 +593,8 @@
       destroyed = true;
       stopTimers();
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointermove', onLight);
+      clearTimeout(nextPairTimer);
       if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
       Core.emit(container, 'close', { module: 'twin-game' }, opts.onClose);
     }
@@ -720,7 +610,7 @@
 
     function forceWin() {
       if (destroyed) return;
-      score = Math.max(score, 2900);
+      score = Math.max(score, 3700);
       correct = Math.max(correct, 16);
       bestStreak = Math.max(bestStreak, 7);
       finishGame();
