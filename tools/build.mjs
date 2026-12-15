@@ -80,7 +80,7 @@ const toShell = slug => `<script>if(!/[?&]ainult=mang/.test(location.search)&&to
 for (const g of GAMES) out(`mangud/${g.slug}.html`, page({
   title: `${g.name} | ${NAME}`, desc: g.short, sub: true, first: toShell(g.slug),
   // Mälumängu stiilifailis on ka teiste mängude ühine võidukaart (pm-memo-end-*).
-  styles: [css('modules/core/core.css'), ...(g.endCard ? [modCss('memory-game')] : []), ...(g.card ? [modCss('quick-games')] : []), ...(g.mod ? [modCss(g.mod)] : []), css('modules/game/game-theme.css'), css('modules/game/game.css'), css('css/site.css'), css('css/game-ui.css')],
+  styles: [css('modules/core/core.css'), ...(g.endCard ? [modCss('memory-game')] : []), ...(g.card ? [modCss('quick-games')] : []), ...(g.mod ? [modCss(g.mod)] : []), css('modules/game/game-theme.css'), css('modules/game/game.css'), css('css/site.css'), css('css/game-ui.css'), ...(g.extraCss ? [css(g.extraCss)] : [])],
   scripts: [js('modules/core/core.js'), ...(g.three ? [js('js/vendor/three-r128.min.js')] : []), ...(g.extra ? [js(g.extra)] : []), ...(g.mod ? [modJs(g.mod)] : []), js('modules/game/game.js'), js('js/site/game-options.js'), js('js/site/game-page.js')],
   body: `<div class="game game--${g.id}" data-game="${g.id}"></div>`
 }));

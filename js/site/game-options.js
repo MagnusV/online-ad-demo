@@ -114,7 +114,7 @@
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
-      sudokuOptions: { title: 'Sudoku',
+      sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
           ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
           : { coat: Brand.stage().accent, mark: '<text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (Brand.initials().length > 1 ? 38 : 50) + '" fill="' + Brand.inkOn(Brand.stage().accent) + '">' + Brand.esc(Brand.initials()) + '</text>' } },

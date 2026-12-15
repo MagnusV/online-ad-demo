@@ -554,6 +554,11 @@
     // Ruumilised kommid, kui brauser oskab WebGL2. Muidu jäävad joonistatud kommid.
     let candy3d = opts.candy3d && AdModules.Candy3D ? AdModules.Candy3D.create(Object.assign({ root: containerEl, onFail: function () { candy3d.destroy(); candy3d = null; if (!destroyed) renderShell(); } }, opts.candy3d)) : null;
 
+    const box = opts.box || null;   // kommikarbi teema: { title, mark, name }
+    const EMPTY = 6;                 // tühi paberalus
+
+    function emptyCell() { return candy3d ? candy3d.html(EMPTY) : ''; }
+
     function symbolSvg(id) {
       if (candy3d) return candy3d.html(id);
       return opts.brandSymbol && Number(id) === 3 ? opts.brandSymbol.icon : renderSymbolSvg(id);
@@ -779,13 +784,22 @@
       return true;
     }
 
+    function lidHtml() {
+      return '<i class="sdk-lid__r"></i><i class="sdk-lid__r sdk-lid__r--v"></i><svg class="sdk-lid__bow" viewBox="0 0 200 120"><path d="M100 62C70 8 16 2 12 36c-3 30 46 42 88 30z"/><path d="M100 62c30-54 84-60 88-26 3 30-46 42-88 30z"/><path d="M96 68 62 116l20-6 8 10 18-48zM104 68l34 48-20-6-8 10-18-48z"/><rect x="84" y="46" width="32" height="34" rx="10"/></svg>' +
+        '<span class="sdk-lid__mark"><svg viewBox="0 0 84 84">' + box.mark + '</svg></span>';
+    }
+
+    function say(text) { const el = containerEl.querySelector('[data-sdk-rule]'); if (el) el.textContent = text; }
+
     function transitionToEnd() {
       if (destroyed) return;
       stopClock();
       const gridEl = containerEl.querySelector('[data-sdk-grid]');
       const palEl = containerEl.querySelector('[data-sdk-palette]');
       const footEl = containerEl.querySelector('[data-sdk-footer]');
-      if (gridEl) gridEl.classList.add('is-exiting-to-end');
+      const root = containerEl.querySelector('.pm-sdk-root');
+      if (box && root) root.classList.add('is-closing');   // kaas peale
+      else if (gridEl) gridEl.classList.add('is-exiting-to-end');
       if (palEl) palEl.classList.add('is-exiting-to-end');
       if (footEl) footEl.classList.add('is-exiting-to-end');
 
@@ -801,8 +815,9 @@
         if (palEl) palEl.classList.remove('is-exiting-to-end');
         if (footEl) footEl.classList.remove('is-exiting-to-end');
         endPhase = 'win-score';
+        if (root) root.classList.remove('is-closing');
         renderEndOverlay();
-      }, 240);
+      }, box ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2600) : 240);
     }
 
     function isBoardFull() {
@@ -841,7 +856,7 @@
         const nextSym = v !== null ? String(v) : '';
         if (curSym !== nextSym) {
           btn.setAttribute('data-sdk-val', nextSym);
-          btn.innerHTML = v !== null ? symbolSvg(v) : '';
+          btn.innerHTML = v !== null ? symbolSvg(v) : emptyCell();
         }
         btn.classList.toggle('is-selected', isSel);
         // Ära reeda asetamisel kohe punase veaindikaatoriga vale ruutu
@@ -874,18 +889,13 @@
           spawnFloat(-penalty);
         }
         if (Core.Sound) Core.Sound.play('miss');
-        const subEl = containerEl.querySelector('.pm-sdk-sub');
-        if (subEl) {
-          subEl.textContent = 'Mõni sümbol kordub reas, veerus või plokis (-' + penalty + ' pt) — paranda või võta tagasi!';
-        }
+        say((bad === 1 ? 'Üks komm kordub' : bad + ' kommi korduvad') + ' reas, veerus või karbi osas. −' + penalty + ' pt');
       } else if (isSolved()) {
         finishWin();
       } else {
         if (Core.Sound) Core.Sound.play('match', 1);
-        const subEl = containerEl.querySelector('.pm-sdk-sub');
-        if (subEl) {
-          subEl.textContent = 'Seni on kõik korras — täida ülejäänud ruudud!';
-        }
+        const left = puzzle.grid.reduce(function (a, row) { return a + row.filter(function (v) { return v === null; }).length; }, 0);
+        say('Seni on kõik õige. Veel ' + left + (left === 1 ? ' komm.' : ' kommi.'));
       }
     }
 
@@ -1008,7 +1018,8 @@
       if (endPhase === 'win-score') {
         endStage.innerHTML =
           '<div class="pm-memo-end-card">' +
-            '<h4 class="pm-memo-end-title">Sudoku lahendatud!</h4>' +
+            (box ? '<div class="sdk-gift sdk-lid">' + lidHtml() + '</div>' : '') +
+            '<h4 class="pm-memo-end-title">' + (box ? 'Sinu kommikarp on valmis!' : 'Sudoku lahendatud!') + '</h4>' +
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-meta">' +
               '<span class="pm-memo-end-pill">Käigud: ' + res.moves + '</span>' +
@@ -1107,10 +1118,10 @@
           const isGiven = puzzle.given[r][c];
           const v = puzzle.grid[r][c];
           cellsHtml +=
-            '<button type="button" class="pm-sdk-cell' + (isGiven ? ' is-given' : '') + '" ' +
+            '<button type="button" class="pm-sdk-cell' + (isGiven ? ' is-given' : '') + (c && c % bC === 0 ? ' is-wall-l' : '') + (r && r % bR === 0 ? ' is-wall-t' : '') + '" ' +
               'data-sdk-cell="' + r + ':' + c + '" data-block="' + blk + '" data-block-alt="' + blkAlt + '" data-sdk-val="' + (v !== null ? v : '') + '" ' +
               'aria-label="Ruut ' + (r + 1) + '-' + (c + 1) + '">' +
-              (v !== null ? symbolSvg(v) : '') +
+              (v !== null ? symbolSvg(v) : emptyCell()) +
             '</button>';
         }
       }
@@ -1125,14 +1136,14 @@
       }).join('');
 
       containerEl.innerHTML =
-        '<div class="pm-sdk-root" data-size="' + n + '">' +
+        '<div class="pm-sdk-root' + (box ? ' pm-sdk-root--box' : '') + '" data-size="' + n + '">' +
           '<div class="gu-head">' +
-            '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Sudoku') + '</h3>' +
+            '<h3 class="gu-title">' + Core.escapeHtml((box && box.title) || opts.title || 'Sudoku') + '</h3>' +
             '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-sdk-score-wrap><strong data-sdk-score>0 pt</strong></span><span data-sdk-time>00:00</span></span>' +
           '</div>' +
-          '<div class="pm-sdk-grid" data-sdk-grid data-size="' + n + '">' + cellsHtml + '</div>' +
+          '<div class="pm-sdk-grid" data-sdk-grid data-size="' + n + '">' + cellsHtml + (box ? '<div class="sdk-lid" aria-hidden="true">' + lidHtml() + '</div>' : '') + '</div>' +
           '<div class="pm-sdk-side">' +
-            '<p class="pm-sdk-rule">Iga komm on reas, veerus ja plokis üks kord</p>' +
+            '<p class="pm-sdk-rule" data-sdk-rule aria-live="polite">' + (box ? 'Igas reas, veerus ja karbi osas on iga komm üks kord' : 'Iga komm on reas, veerus ja plokis üks kord') + '</p>' +
             '<div class="pm-sdk-palette" data-sdk-palette data-size="' + n + '">' + paletteHtml + '</div>' +
             '<div class="pm-sdk-tools">' +
               '<button type="button" class="gu-btn" data-sdk-undo disabled>Tagasi</button>' +

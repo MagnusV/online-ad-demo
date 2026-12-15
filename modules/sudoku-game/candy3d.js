@@ -1,6 +1,6 @@
 /**
  * AdModules.Candy3D — ruumilised kommid, mida valgustab kursor.
- * Pildifailis on iga kommi kohta 6 ruutu: värv; pinna suund ja karedus; varjudega valgustus 8 küljelt ja ülalt; kuju, hämarus, metall.
+ * Pildifailis on iga kommi kohta (rida 6 = tühi paberalus) 6 ruutu: värv; pinna suund ja karedus; varjudega valgustus 8 küljelt ja ülalt; kuju, hämarus, metall.
  * Siin liidetakse need kursori suuna järgi kokku ja lisatakse läige. Üks varjatud WebGL-lõuend joonistab, kommid lehel on tavalised <canvas>-id.
  *
  *   const c = Candy3D.create({ root, atlas, brand: { coat: '#FFD34E', ink: '#123', mark: '<circle …>', print: false } });
@@ -9,11 +9,11 @@
 (function (window) {
   'use strict';
   const AdModules = (window.AdModules = window.AdModules || {});
-  const ROWS = 6, COLS = 8, TILT = 0.5;
+  const COLS = 8, TILT = 0.5;
   const VS = '#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0,1);}';
   const FS = `#version 300 es
 precision highp float;in vec2 uv;out vec4 o;uniform sampler2D A,B;uniform float row,power,print;uniform vec3 wa,wb,wc,L;uniform vec3 coat,ink;uniform int brand;
-vec3 T(float c){vec2 q=clamp(vec2(uv.x,1.-uv.y),.006,.994);vec2 s=vec2(c+q.x,row+q.y)/6.;vec2 d=vec2(dFdx(uv.x),dFdy(uv.y))/6.;return textureGrad(A,s,vec2(d.x,0),vec2(0,-d.y)).rgb;}
+vec3 T(float c){vec2 q=clamp(vec2(uv.x,1.-uv.y),.006,.994);vec2 k=vec2(6.,7.);vec2 s=vec2(c+q.x,row+q.y)/k;vec2 d=vec2(dFdx(uv.x),dFdy(uv.y))/k;return textureGrad(A,s,vec2(d.x,0),vec2(0,-d.y)).rgb;}
 float D(float nh,float r){float a=r*r;a=a*a;float k=nh*nh*(a-1.)+1.;return a/(3.14159*k*k);}
 // stuudio: suur aken üleval, kitsas riba vasakul, soe põrand
 float soft(float x,float a,float b,float s){return smoothstep(a-s,a+s,x)*(1.-smoothstep(b-s,b+s,x));}
@@ -123,7 +123,10 @@ void main(){
       const mx = (light.tx - light.x) * e, my = (light.ty - light.y) * e; light.x += mx; light.y += my;
       const moving = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.4;
       if ((dirty || moving || (idle && !calm)) && r.width) {
-        const l = collect(now); if (l.length) { dirty = false; draw(l); root.style.setProperty('--lx', (light.x - r.left).toFixed(0) + 'px'); root.style.setProperty('--ly', (light.y - r.top).toFixed(0) + 'px'); }
+        const l = collect(now); if (l.length) { dirty = false; draw(l); 
+          // karbi seinte varjud: -1…1 valgusest eemale
+          const cx = l.reduce(function (a, n) { return a + n.x; }, 0) / l.length, cy = l.reduce(function (a, n) { return a + n.y; }, 0) / l.length, dx = (cx - light.x) / 260, dy = (cy - light.y) / 260, m = Math.max(1, Math.hypot(dx, dy));
+          root.style.setProperty('--sx', (dx / m).toFixed(2)); root.style.setProperty('--sy', (dy / m).toFixed(2)); }
       }
       if (!document.hidden && (moving || dirty || !calm)) { if (idle && !dirty) setTimeout(wake, 24); else wake(); }
     }

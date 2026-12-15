@@ -157,8 +157,8 @@ window.ITEMS = [
  {
   "k": "mang",
   "s": "sudoku",
-  "n": "Sudoku",
-  "t": "Numbrite asemel šokolaadikommid. Liiguta kursorit ja vaata, kuidas läige kaasa tuleb.",
+  "n": "Koosta kommikarp",
+  "t": "Sudoku šokolaadikommidega. Kui kõik on õiges pesas, läheb karbile kaas peale.",
   "w": 0,
   "time": "3–8 minutit",
   "fit": "kommitootja, meediamaja, uudiskiri",
