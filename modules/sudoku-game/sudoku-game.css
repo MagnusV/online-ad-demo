@@ -1,16 +1,16 @@
 /* =========================================================
    AdModules.SudokuGame — "Brändi-sudoku" (4×4 & 6×6 käsitöökommid)
-   Sügav bordoopunane gradient (#7c192c -> #58101e -> #3b0812) + kuld & elevandiluu kontrast
+   Sügav bordoopunane gradient (var(--s-bg1, #7c192c) -> var(--s-bg2, #58101e) -> var(--s-bg3, #3b0812)) + kuld & elevandiluu kontrast
    ========================================================= */
 .ad-mod-gm-panel.pm-gm-panel--sudoku {
-  background-color: #58101e;
+  background-color: var(--s-bg2, #58101e);
   background-image:
     radial-gradient(circle at 50% 28%, rgba(255, 228, 230, 0.14) 0%, transparent 56%),
-    linear-gradient(155deg, #7c192c 0%, #58101e 55%, #3b0812 100%);
+    linear-gradient(155deg, var(--s-bg1, #7c192c) 0%, var(--s-bg2, #58101e) 55%, var(--s-bg3, #3b0812) 100%);
   color: #fffdf8;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  border-left: 2px solid rgba(245, 208, 138, 0.24);
+  border-left: 2px solid rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.24);
   padding: 0 16px 14px;
   gap: 8px;
   overflow: hidden;
@@ -110,8 +110,8 @@
   margin: 0 -16px 2px;
   padding: 11px 86px 12px;
   border-radius: 0 0 22px 22px;
-  background: linear-gradient(180deg, #2b070f 0%, #1c050a 100%);
-  border-bottom: 2.5px solid rgba(245, 208, 138, 0.72);
+  background: linear-gradient(180deg, var(--ad-gm-bg2, #2b070f) 0%, var(--ad-gm-bg2, #1c050a) 100%);
+  border-bottom: 2.5px solid rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.72);
   box-shadow: 0 8px 20px rgba(17, 4, 8, 0.42);
   text-align: center;
 }
@@ -128,7 +128,7 @@
   display: block;
   margin-top: 2px;
   font-size: 10.5px;
-  color: #f5d08a;
+  color: var(--ad-gm-soft, #f5d08a);
 }
 
 .pm-sdk-hud {
@@ -139,8 +139,8 @@
   gap: 8px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(28, 5, 10, 0.86);
-  border: 1.5px solid rgba(245, 208, 138, 0.65);
+  background: rgba(var(--ad-gm-bg2-rgb, 28, 5, 10), 0.86);
+  border: 1.5px solid rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.65);
   box-shadow: 0 4px 12px rgba(17, 4, 8, 0.32);
   font-size: 12.5px;
   color: #fffdf8;
@@ -161,7 +161,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #f5d08a;
+  color: var(--ad-gm-soft, #f5d08a);
   font-family: inherit;
   font-size: 11px;
   font-weight: 900;
@@ -171,20 +171,20 @@
 }
 
 .pm-sdk-size-btn.is-active {
-  background: #f5d08a;
-  color: #2b070f;
+  background: var(--ad-gm-soft, #f5d08a);
+  color: var(--ad-gm-bg2, #2b070f);
 }
 
 .pm-sdk-hud strong {
-  color: #f5d08a;
+  color: var(--ad-gm-soft, #f5d08a);
 }
 
 .pm-sdk-time {
   padding: 2px 10px;
   border-radius: 999px;
   background: #fffdf8;
-  border: 1.5px solid #2b070f;
-  color: #2b070f;
+  border: 1.5px solid var(--ad-gm-bg2, #2b070f);
+  color: var(--ad-gm-bg2, #2b070f);
   font-weight: 900;
 }
 
@@ -198,8 +198,8 @@
   min-height: 0;
   padding: 8px;
   border-radius: 18px;
-  background: #23060c;
-  border: 2.5px solid rgba(245, 208, 138, 0.78);
+  background: var(--ad-gm-bg2, #23060c);
+  border: 2.5px solid rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.78);
   box-shadow: 0 5px 0 rgba(17, 4, 8, 0.5), 0 12px 24px rgba(17, 4, 8, 0.36);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
@@ -322,7 +322,7 @@
   position: relative;
   padding: 0;
   background: transparent;
-  border-color: rgba(245, 208, 138, 0.52);
+  border-color: rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.52);
   box-shadow: 0 3px 0 rgba(17, 4, 8, 0.55);
   overflow: visible;
 }
@@ -330,7 +330,7 @@
 .pm-sdk-sym-btn.pm-sdk-sym-btn--candy:hover {
   transform: none;
   box-shadow: 0 3px 0 rgba(17, 4, 8, 0.55);
-  border-color: #f5d08a;
+  border-color: var(--ad-gm-soft, #f5d08a);
 }
 
 .pm-sdk-sym-tray {
@@ -477,8 +477,8 @@
   gap: 6px;
   padding: 6px 10px;
   border-radius: 16px;
-  background: rgba(28, 5, 10, 0.88);
-  border: 1.5px solid rgba(245, 208, 138, 0.65);
+  background: rgba(var(--ad-gm-bg2-rgb, 28, 5, 10), 0.88);
+  border: 1.5px solid rgba(var(--ad-gm-soft-rgb, 245, 208, 138), 0.65);
   box-shadow: 0 6px 14px rgba(17, 4, 8, 0.34);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
@@ -544,8 +544,8 @@
   padding: 9px 14px;
   border: 2px solid #ffffff;
   border-radius: 999px;
-  background: #111827;
-  color: #ffffff;
+  background: var(--ad-gm-cta1, #111827);
+  color: var(--g-cta-ink, #ffffff);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 900;

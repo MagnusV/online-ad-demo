@@ -218,9 +218,9 @@
       '<div class="pm-pt-root" data-pt-root>' +
         '<div class="pm-pt-top">' +
           '<div class="pm-pt-brand">' +
-            '<span class="pm-pt-brand__icon" aria-hidden="true">📦</span>' +
+            '<span class="pm-pt-brand__icon" aria-hidden="true">' + (opts.markSrc ? '<img src="' + Core.escapeHtml(opts.markSrc) + '" alt="" width="26" height="26">' : '📦') + '</span>' +
             '<div class="pm-pt-brand__txt">' +
-              '<span class="pm-pt-brand__title">Pakiladu</span>' +
+              '<span class="pm-pt-brand__title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</span>' +
               '<span class="pm-pt-brand__sub">Lao pakid ritta • ⚡ Ekspress = 2× • C/Shift = Hoia</span>' +
             '</div>' +
           '</div>' +
@@ -347,7 +347,7 @@
         x: Math.floor((COLS - shape[0].length) / 2),
         y: 0,
         isExpress: Boolean(isExpress),
-        style: isExpress ? EXPRESS_STYLE : spec
+        style: isExpress ? EXPRESS_STYLE : ((opts.pieceStyles && opts.pieceStyles[spec.id]) || spec)
       };
     }
 
@@ -781,6 +781,12 @@
           targetCtx.textAlign = 'center';
           targetCtx.textBaseline = 'middle';
           targetCtx.fillText('⚡', bx + bw * 0.5, by + bh * 0.52);
+        } else if (style.mark && bw >= 20) {
+          targetCtx.fillStyle = style.ink;
+          targetCtx.font = '900 ' + Math.round(bw * 0.4) + 'px Nunito, sans-serif';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(style.mark, bx + bw * 0.5, by + bh * 0.54);
         } else {
           targetCtx.fillStyle = 'rgba(15, 23, 42, 0.45)';
           const barY = by + bh - Math.max(4, Math.round(bh * 0.24));
@@ -868,7 +874,7 @@
         ctx.beginPath();
         ctx.roundRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.44)';
+        ctx.strokeStyle = opts.frameColor || 'rgba(245, 158, 11, 0.44)';
         ctx.lineWidth = 1.6;
         ctx.stroke();
       } else {

@@ -5,14 +5,14 @@
    ========================================================= */
 
 .ad-mod-gm-panel.pm-gm-panel--parceltetris {
-  background-color: #141c2b;
+  background-color: var(--ad-gm-bg1, #141c2b);
   background:
-    radial-gradient(circle at 20% 10%, rgba(245, 158, 11, 0.2), transparent 40%),
-    radial-gradient(circle at 84% 90%, rgba(56, 189, 248, 0.16), transparent 44%),
-    linear-gradient(165deg, #1b2434 0%, #0e1420 100%);
+    radial-gradient(circle at 20% 10%, rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.2), transparent 40%),
+    radial-gradient(circle at 84% 90%, rgba(var(--ad-gm-rgb, 56, 189, 248), 0.16), transparent 44%),
+    linear-gradient(165deg, var(--ad-gm-bg1, #1b2434) 0%, var(--ad-gm-bg2, #0e1420) 100%);
   color: #f8fafc;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
-  border-left: 2px solid rgba(245, 158, 11, 0.5);
+  border-left: 2px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.5);
   padding: 8px 12px 10px;
   gap: 5px;
   overflow: hidden;
@@ -23,7 +23,7 @@
 /* Overlay 50/50: täpselt 50% taustaläbipaistvus video peal */
 .ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--parceltetris {
   background:
-    radial-gradient(circle at 20% 10%, rgba(245, 158, 11, 0.14), transparent 40%),
+    radial-gradient(circle at 20% 10%, rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.14), transparent 40%),
     linear-gradient(165deg, rgba(27, 36, 52, 0.5) 0%, rgba(14, 20, 32, 0.5) 100%);
 }
 
@@ -51,9 +51,9 @@
 .ad-mod-gm-panel.pm-gm-panel--parceltetris .ad-mod-gm__win-test,
 .ad-mod-gm-panel.pm-gm-panel--parceltetris .ad-mod-gm__16x9-btn {
   pointer-events: auto;
-  background: rgba(15, 23, 42, 0.86);
-  color: #fde68a;
-  border-color: rgba(245, 158, 11, 0.52);
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.86);
+  color: var(--ad-gm-soft, #fde68a);
+  border-color: rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.52);
 }
 
 .ad-mod-gm-panel.pm-gm-panel--parceltetris .ad-mod-gm__body,
@@ -113,7 +113,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  background: linear-gradient(180deg, var(--ad-gm-cta1, #f59e0b) 0%, var(--ad-gm-cta2, #b45309) 100%);
   font-size: 14px;
   flex: 0 0 auto;
 }
@@ -128,7 +128,7 @@
   font-size: clamp(12.5px, 1.8vw, 15px);
   font-weight: 900;
   line-height: 1.1;
-  color: #fffbeb;
+  color: var(--g-title, #fffbeb);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -158,8 +158,8 @@
   gap: 4px;
   padding: 3px 7px;
   border-radius: 7px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.6);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.28);
   font-size: 10.5px;
   font-weight: 700;
   color: #e2e8f0;
@@ -167,7 +167,7 @@
 }
 
 .pm-pt-pill strong {
-  color: #fde68a;
+  color: var(--ad-gm-soft, #fde68a);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -176,18 +176,18 @@
   font-style: normal;
   font-size: 9px;
   font-weight: 900;
-  color: #1f0e06;
-  background: #fbbf24;
+  color: var(--g-cta-ink, #1f0e06);
+  background: var(--ad-gm-cta1, #fbbf24);
   border-radius: 4px;
   padding: 0 4px;
 }
 
 .pm-pt-sound-btn {
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.32);
   border-radius: 7px;
   padding: 3px 6px;
-  background: rgba(15, 23, 42, 0.65);
-  color: #fde68a;
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.65);
+  color: var(--ad-gm-soft, #fde68a);
   font-size: 11px;
   line-height: 1;
   cursor: pointer;
@@ -201,8 +201,8 @@
   gap: 4px;
   padding: 2px 5px;
   border-radius: 7px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.72);
+  border: 1px solid rgba(var(--ad-gm-rgb, 56, 189, 248), 0.34);
   flex: 0 0 auto;
   color: inherit;
   font-family: inherit;
@@ -211,7 +211,7 @@
 .pm-pt-hold-wrap {
   position: relative;
   cursor: pointer;
-  border-color: rgba(251, 191, 36, 0.52);
+  border-color: rgba(var(--ad-gm-soft-rgb, 251, 191, 36), 0.52);
   transition: opacity 140ms ease, transform 120ms ease, border-color 140ms ease;
 }
 
@@ -249,11 +249,11 @@
   font-size: 8px;
   font-weight: 900;
   letter-spacing: 0.05em;
-  color: #93c5fd;
+  color: var(--ad-gm-soft, #93c5fd);
 }
 
 .pm-pt-hold-wrap .pm-pt-next-lbl {
-  color: #fde68a;
+  color: var(--ad-gm-soft, #fde68a);
 }
 
 .pm-pt-next-cv {
@@ -293,10 +293,10 @@
 }
 
 .pm-pt-ctrl {
-  border: 1px solid rgba(245, 158, 11, 0.36);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.36);
   border-radius: 7px;
   padding: 5px 4px;
-  background: rgba(30, 41, 59, 0.86);
+  background: rgba(var(--ad-gm-bg1-rgb, 30, 41, 59), 0.86);
   color: #f8fafc;
   font-family: inherit;
   font-size: 10.5px;
@@ -315,8 +315,8 @@
 }
 
 .pm-pt-ctrl--hold {
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #bae6fd;
+  border-color: rgba(var(--ad-gm-rgb, 56, 189, 248), 0.45);
+  color: var(--ad-gm-soft, #bae6fd);
 }
 
 .pm-pt-keyhint {
@@ -336,9 +336,9 @@
   display: inline-block;
   padding: 1px 4px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(245, 158, 11, 0.36);
-  color: #fde68a;
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.78);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.36);
+  color: var(--ad-gm-soft, #fde68a);
   font-family: inherit;
   font-size: 9px;
   font-weight: 900;
@@ -349,17 +349,17 @@
 }
 
 .pm-pt-ctrl:hover {
-  background: rgba(51, 65, 85, 0.95);
+  background: rgba(var(--ad-gm-rgb, 51, 65, 85), 0.95);
 }
 
 .pm-pt-ctrl--drop {
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  color: #1f0e06;
-  border-color: #fde68a;
+  background: linear-gradient(180deg, var(--ad-gm-cta1, #f59e0b) 0%, var(--ad-gm-cta2, #d97706) 100%);
+  color: var(--g-cta-ink, #1f0e06);
+  border-color: var(--ad-gm-soft, #fde68a);
 }
 
 .pm-pt-ctrl--drop:hover {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  background: linear-gradient(180deg, var(--ad-gm-cta1, #fbbf24) 0%, var(--ad-gm-cta2, #d97706) 100%);
 }
 
 /* Võiduvaade */
@@ -379,7 +379,7 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.78);
   backdrop-filter: blur(4px);
   animation: pmPtWinIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -393,8 +393,8 @@
   max-width: 310px;
   padding: 15px 16px;
   border-radius: 14px;
-  background: linear-gradient(165deg, #1e293b 0%, #0f172a 100%);
-  border: 1.5px solid rgba(245, 158, 11, 0.55);
+  background: linear-gradient(165deg, var(--ad-gm-bg1, #1e293b) 0%, var(--ad-gm-bg2, #0f172a) 100%);
+  border: 1.5px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.55);
   box-shadow: 0 18px 36px rgba(0, 0, 0, 0.52);
   text-align: center;
 }
@@ -405,9 +405,9 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.22);
-  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: var(--ad-gm-soft, #fde68a);
+  background: rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.22);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.42);
   border-radius: 999px;
   padding: 3px 10px;
 }
@@ -416,7 +416,7 @@
   margin: 8px 0 5px;
   font-size: 18px;
   font-weight: 900;
-  color: #fffbeb;
+  color: var(--g-title, #fffbeb);
 }
 
 .pm-pt-win__meta {
@@ -433,8 +433,8 @@
   margin-bottom: 10px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.56);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.56);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 245, 158, 11), 0.22);
 }
 
 .pm-pt-lb-row {
@@ -445,7 +445,7 @@
 }
 
 .pm-pt-lb-row.is-you {
-  color: #fde68a;
+  color: var(--ad-gm-soft, #fde68a);
   font-weight: 900;
 }
 
@@ -460,8 +460,8 @@
   border: 0;
   border-radius: 9px;
   padding: 9px 12px;
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  color: #1f0e06;
+  background: linear-gradient(180deg, var(--ad-gm-cta1, #fbbf24) 0%, var(--ad-gm-cta2, #d97706) 100%);
+  color: var(--g-cta-ink, #1f0e06);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 900;
@@ -511,7 +511,7 @@
   .pm-pt-win {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(var(--ad-gm-bg2-rgb, 15, 23, 42), 0.9);
   }
 }
 

@@ -1,22 +1,22 @@
 /* =========================================================
    AdModules.LockMazeGame — "Luku labürint (noolterada)" (5×5 / 6×6)
-   Nunito Black (900) + sinine (#1d4ed8 / #1e3a8a), 60 fps
+   Nunito Black (900) + sinine (var(--l-pri, #1d4ed8) / var(--l-dark, #1e3a8a)), 60 fps
    ========================================================= */
 .ad-mod-gm-panel.pm-gm-panel--lockmaze {
   background:
-    radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.24), transparent 34%),
-    radial-gradient(circle at 84% 82%, rgba(29, 78, 216, 0.2), transparent 36%),
-    linear-gradient(180deg, #e3f1fc 0%, #d4e8f9 100%);
-  color: #1e3a8a;
+    radial-gradient(circle at 18% 18%, rgba(var(--l-pri-rgb, 56, 189, 248), 0.24), transparent 34%),
+    radial-gradient(circle at 84% 82%, rgba(var(--l-pri-rgb, 29, 78, 216), 0.2), transparent 36%),
+    linear-gradient(180deg, var(--l-bg1, #e3f1fc) 0%, var(--l-bg2, #d4e8f9) 100%);
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  border-left: 1px solid rgba(30, 58, 138, 0.18);
+  border-left: 1px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   padding: 0 16px 14px;
   gap: 8px;
 }
 
 .ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--lockmaze {
-  background: linear-gradient(180deg, rgba(227, 241, 252, 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
+  background: linear-gradient(180deg, rgba(var(--l-bg1-rgb, 227, 241, 252), 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
 }
 
 .ad-mod-gm-panel.pm-gm-panel--lockmaze::before {
@@ -42,9 +42,9 @@
 .ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__close,
 .ad-mod-gm-panel.pm-gm-panel--lockmaze .ad-mod-gm__win-test {
   pointer-events: auto;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(30, 58, 138, 0.26);
+  border-color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.26);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
 }
@@ -70,7 +70,7 @@
   flex: 1 1 auto;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -83,9 +83,9 @@
   margin: 0 -16px 2px;
   padding: 10px 56px 14px;
   border-radius: 0 0 50% 50% / 0 0 85% 85%;
-  background: linear-gradient(180deg, #fffdf4 0%, #fff9e6 100%);
-  border-bottom: 2px solid rgba(29, 78, 216, 0.28);
-  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.12);
+  background: linear-gradient(180deg, var(--l-hero1, #fffdf4) 0%, var(--l-hero2, #fff9e6) 100%);
+  border-bottom: 2px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.28);
+  box-shadow: 0 8px 20px rgba(var(--l-dark-rgb, 30, 58, 138), 0.12);
   text-align: center;
 }
 
@@ -93,14 +93,14 @@
   margin: 0;
   font-size: 20px;
   line-height: 1.1;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-lmz-sub {
   display: block;
   margin-top: 2px;
   font-size: 10px;
-  color: rgba(30, 58, 138, 0.78);
+  color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.78);
 }
 
 .pm-lmz-bar {
@@ -111,8 +111,8 @@
   gap: 8px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: #fff2d6;
-  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.14);
+  background: var(--l-bar, #fff2d6);
+  box-shadow: 0 4px 12px rgba(var(--l-dark-rgb, 30, 58, 138), 0.14);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -121,9 +121,9 @@
   min-height: 30px;
   padding: 4px 9px;
   border-radius: 999px;
-  border: 1.5px solid rgba(30, 58, 138, 0.24);
+  border: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.24);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: inherit;
   font-size: 11px;
   font-weight: 900;
@@ -132,27 +132,27 @@
 }
 
 .pm-lmz-size-btn.is-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: var(--l-pri, #1d4ed8);
+  border-color: var(--l-pri, #1d4ed8);
   color: #ffffff;
 }
 
 .pm-lmz-score {
   padding-left: 8px;
-  border-left: 1.5px solid rgba(30, 58, 138, 0.2);
-  color: #1e3a8a;
+  border-left: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.2);
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-lmz-score strong {
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
 }
 
 .pm-lmz-time {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(29, 78, 216, 0.12);
-  border: 1px solid rgba(29, 78, 216, 0.28);
-  color: #1e3a8a;
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.12);
+  border: 1px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.28);
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-lmz-grid {
@@ -162,8 +162,8 @@
   padding: 8px;
   border-radius: 14px;
   background: rgba(255, 253, 244, 0.94);
-  border: 2.5px solid #1d4ed8;
-  box-shadow: 0 4px 0 rgba(30, 58, 138, 0.32), 0 10px 20px rgba(30, 58, 138, 0.18);
+  border: 2.5px solid var(--l-pri, #1d4ed8);
+  box-shadow: 0 4px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.32), 0 10px 20px rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
@@ -181,22 +181,22 @@
   min-height: 38px;
   padding: 0;
   border-radius: 9px;
-  border: 2px solid rgba(29, 78, 216, 0.24);
+  border: 2px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.24);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 2px 0 rgba(30, 58, 138, 0.22);
+  box-shadow: 0 2px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.22);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
 .pm-lmz-cell:not(.is-wall):not(.is-goal):hover {
   transform: translate3d(0, -3px, 0);
-  box-shadow: 0 7px 0 rgba(30, 58, 138, 0.34), 0 9px 4px rgba(30, 58, 138, 0.18);
-  border-color: #1d4ed8;
+  box-shadow: 0 7px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.34), 0 9px 4px rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
+  border-color: var(--l-pri, #1d4ed8);
 }
 
 .pm-lmz-cell.is-wall {
@@ -209,7 +209,7 @@
 
 .pm-lmz-cell.is-start {
   background: #dbeafe;
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
 }
 
 .pm-lmz-cell.is-goal {
@@ -228,14 +228,14 @@
 }
 
 .pm-lmz-cell.is-lit {
-  background: #1d4ed8;
-  border-color: #1e3a8a;
+  background: var(--l-pri, #1d4ed8);
+  border-color: var(--l-dark, #1e3a8a);
   color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 3px 0 rgba(30, 58, 138, 0.45);
+  box-shadow: 0 0 0 2px rgba(var(--l-pri-rgb, 56, 189, 248), 0.45), 0 3px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.45);
 }
 
 .pm-lmz-cell.is-start.is-lit {
-  background: #1e3a8a;
+  background: var(--l-dark, #1e3a8a);
   color: #fef08a;
 }
 
@@ -272,8 +272,8 @@
   padding: 9px 14px;
   border: 0;
   border-radius: 10px;
-  background: #e59a24;
-  color: #ffffff;
+  background: var(--l-cta, #e59a24);
+  color: var(--l-cta-ink, #ffffff);
   font-family: inherit;
   font-size: 12px;
   font-weight: 900;
@@ -293,7 +293,7 @@
   padding: 9px 12px;
   border: 0;
   border-radius: 10px;
-  background: #1e3a8a;
+  background: var(--l-dark, #1e3a8a);
   color: #ffffff;
   font-family: inherit;
   font-size: 11.5px;

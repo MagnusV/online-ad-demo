@@ -1,22 +1,22 @@
 /* =========================================================
    AdModules.DrinkSortGame — "Joogi sorteerimine / valamine"
-   Nunito Black (900) + sinine (#1d4ed8 / #1e3a8a), 60 fps
+   Nunito Black (900) + sinine (var(--l-pri, #1d4ed8) / var(--l-dark, #1e3a8a)), 60 fps
    ========================================================= */
 .ad-mod-gm-panel.pm-gm-panel--drinksort {
   background:
-    radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.24), transparent 34%),
-    radial-gradient(circle at 84% 82%, rgba(29, 78, 216, 0.2), transparent 36%),
-    linear-gradient(180deg, #e3f1fc 0%, #d4e8f9 100%);
-  color: #1e3a8a;
+    radial-gradient(circle at 18% 18%, rgba(var(--l-pri-rgb, 56, 189, 248), 0.24), transparent 34%),
+    radial-gradient(circle at 84% 82%, rgba(var(--l-pri-rgb, 29, 78, 216), 0.2), transparent 36%),
+    linear-gradient(180deg, var(--l-bg1, #e3f1fc) 0%, var(--l-bg2, #d4e8f9) 100%);
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  border-left: 1px solid rgba(30, 58, 138, 0.18);
+  border-left: 1px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   padding: 0 16px 14px;
   gap: 8px;
 }
 
 .ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--drinksort {
-  background: linear-gradient(180deg, rgba(227, 241, 252, 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
+  background: linear-gradient(180deg, rgba(var(--l-bg1-rgb, 227, 241, 252), 0.5) 0%, rgba(212, 232, 249, 0.5) 100%);
 }
 
 .ad-mod-gm-panel.pm-gm-panel--drinksort::before {
@@ -42,9 +42,9 @@
 .ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__close,
 .ad-mod-gm-panel.pm-gm-panel--drinksort .ad-mod-gm__win-test {
   pointer-events: auto;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(30, 58, 138, 0.26);
+  border-color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.26);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
 }
@@ -70,7 +70,7 @@
   flex: 1 1 auto;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -83,9 +83,9 @@
   margin: 0 -16px 2px;
   padding: 10px 56px 14px;
   border-radius: 0 0 50% 50% / 0 0 85% 85%;
-  background: linear-gradient(180deg, #fffdf4 0%, #fff9e6 100%);
-  border-bottom: 2px solid rgba(29, 78, 216, 0.28);
-  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.12);
+  background: linear-gradient(180deg, var(--l-hero1, #fffdf4) 0%, var(--l-hero2, #fff9e6) 100%);
+  border-bottom: 2px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.28);
+  box-shadow: 0 8px 20px rgba(var(--l-dark-rgb, 30, 58, 138), 0.12);
   text-align: center;
 }
 
@@ -93,14 +93,14 @@
   margin: 0;
   font-size: 20px;
   line-height: 1.1;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-ds-sub {
   display: block;
   margin-top: 2px;
   font-size: 10px;
-  color: rgba(30, 58, 138, 0.78);
+  color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.78);
 }
 
 .pm-ds-bar {
@@ -111,8 +111,8 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #fff2d6;
-  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.14);
+  background: var(--l-bar, #fff2d6);
+  box-shadow: 0 4px 12px rgba(var(--l-dark-rgb, 30, 58, 138), 0.14);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -122,9 +122,9 @@
   min-height: 28px;
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1.5px solid rgba(30, 58, 138, 0.24);
+  border: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.24);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: inherit;
   font-size: 11px;
   font-weight: 900;
@@ -134,8 +134,8 @@
 }
 
 .pm-ds-mode-btn.is-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: var(--l-pri, #1d4ed8);
+  border-color: var(--l-pri, #1d4ed8);
   color: #ffffff;
 }
 
@@ -146,20 +146,20 @@
 
 .pm-ds-score {
   padding-left: 7px;
-  border-left: 1.5px solid rgba(30, 58, 138, 0.2);
-  color: #1e3a8a;
+  border-left: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.2);
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-ds-score strong {
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
 }
 
 .pm-ds-time {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(29, 78, 216, 0.12);
-  border: 1px solid rgba(29, 78, 216, 0.28);
-  color: #1e3a8a;
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.12);
+  border: 1px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.28);
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-ds-stage {
@@ -167,8 +167,8 @@
   padding: 14px 10px 12px;
   border-radius: 16px;
   background: rgba(255, 253, 244, 0.94);
-  border: 2.5px solid #1d4ed8;
-  box-shadow: 0 4px 0 rgba(30, 58, 138, 0.32), 0 10px 20px rgba(30, 58, 138, 0.18);
+  border: 2.5px solid var(--l-pri, #1d4ed8);
+  box-shadow: 0 4px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.32), 0 10px 20px rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
@@ -243,7 +243,7 @@
 .pm-ds-neck {
   width: 24px;
   height: 10px;
-  border: 2.5px solid #1e3a8a;
+  border: 2.5px solid var(--l-dark, #1e3a8a);
   border-bottom: 0;
   border-radius: 5px 5px 0 0;
   background: rgba(255, 255, 255, 0.82);
@@ -259,7 +259,7 @@
   right: -4px;
   height: 4px;
   border-radius: 999px;
-  background: #1e3a8a;
+  background: var(--l-dark, #1e3a8a);
 }
 
 .pm-ds-glass {
@@ -267,13 +267,13 @@
   width: 44px;
   height: 118px;
   padding: 3px;
-  border: 2.5px solid #1e3a8a;
+  border: 2.5px solid var(--l-dark, #1e3a8a);
   border-radius: 10px 10px 18px 18px;
   background: rgba(255, 255, 255, 0.72);
   box-shadow:
     inset 4px 0 0 rgba(255, 255, 255, 0.6),
-    0 3px 0 rgba(30, 58, 138, 0.36),
-    0 5px 6px rgba(30, 58, 138, 0.18);
+    0 3px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.36),
+    0 5px 6px rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   display: flex;
   flex-direction: column-reverse;
   gap: 2px;
@@ -282,12 +282,12 @@
 }
 
 .pm-ds-bottle-btn.is-selected .pm-ds-glass {
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
   box-shadow:
     inset 4px 0 0 rgba(255, 255, 255, 0.75),
-    0 0 0 3px rgba(56, 189, 248, 0.55),
-    0 9px 0 rgba(30, 58, 138, 0.42),
-    0 12px 8px rgba(30, 58, 138, 0.24);
+    0 0 0 3px rgba(var(--l-pri-rgb, 56, 189, 248), 0.55),
+    0 9px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.42),
+    0 12px 8px rgba(var(--l-dark-rgb, 30, 58, 138), 0.24);
 }
 
 .pm-ds-bottle-btn.is-target-hint .pm-ds-glass {
@@ -295,14 +295,14 @@
   box-shadow:
     inset 4px 0 0 rgba(255, 255, 255, 0.75),
     0 0 0 2.5px rgba(249, 115, 22, 0.45),
-    0 4px 0 rgba(30, 58, 138, 0.36);
+    0 4px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.36);
 }
 
 .pm-ds-bottle-btn.is-complete .pm-ds-glass {
   border-color: #f97316;
   outline: 2.5px solid #f97316;
   outline-offset: -1px;
-  box-shadow: 0 0 14px rgba(249, 115, 22, 0.48), 0 3px 0 rgba(30, 58, 138, 0.35);
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.48), 0 3px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.35);
 }
 
 .pm-ds-complete-badge {
@@ -318,7 +318,7 @@
   font-size: 11px;
   line-height: 20px;
   text-align: center;
-  box-shadow: 0 2px 5px rgba(30, 58, 138, 0.32);
+  box-shadow: 0 2px 5px rgba(var(--l-dark-rgb, 30, 58, 138), 0.32);
 }
 
 .pm-ds-layer {
@@ -379,9 +379,9 @@
   gap: 4px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(29, 78, 216, 0.08);
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.08);
   font-size: 10px;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-ds-legend-dot {
@@ -405,8 +405,8 @@
   padding: 9px 14px;
   border: 0;
   border-radius: 10px;
-  background: #e59a24;
-  color: #ffffff;
+  background: var(--l-cta, #e59a24);
+  color: var(--l-cta-ink, #ffffff);
   font-family: inherit;
   font-size: 12px;
   font-weight: 900;
@@ -426,7 +426,7 @@
   padding: 9px 12px;
   border: 0;
   border-radius: 10px;
-  background: #1e3a8a;
+  background: var(--l-dark, #1e3a8a);
   color: #ffffff;
   font-family: inherit;
   font-size: 11.5px;

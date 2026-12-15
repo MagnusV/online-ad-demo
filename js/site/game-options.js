@@ -31,15 +31,32 @@
     { round: 4, level: 'Keerukam', timeLimit: 30, items: [say('d1', 'Üheksa korda mõõda, üks kord lõika', 'Kontrolli enne, kui tagasiteed pole.', '#4a2c2a'), say('d2', 'Kuidas küla koerale, nõnda koer külale', 'Sind koheldakse nii, nagu sina teisi.', '#27294d')] },
     { round: 5, level: 'Meistritase', timeLimit: 30, items: [say('e1', 'Kes teisele auku kaevab, see ise sisse kukub', 'Kurja plaan tuleb tagasi.', '#3b1c1a'), say('e2', 'Mida Juku ei õpi, seda Juhan ei tea', 'Noorelt õpitu jääb kogu eluks.', '#1c2541')] }
   ];
-  function drink(id, name, accent, img, ing) { return { id: id, name: name, accent: accent, image: 'assets/joogid/' + img + '.svg', refUrl: '', ingredients: ing }; }
-  const DRINKS = [
-    drink(1, 'Roosa hommik', '#ec4899', 'roosa-hommik', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']),
-    drink(2, 'Troopika', '#f59e0b', 'troopika', ['mango', 'ananass', 'banaan', 'kookospiim', 'oun']),
-    drink(3, 'Päikesepaiste', '#eab308', 'paikesepaiste', ['mango', 'ananass', 'banaan', 'sidrun', 'oun']),
-    drink(4, 'Roheline algus', '#16a34a', 'roheline-algus', ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']),
-    drink(5, 'Mustikaöö', '#4f46e5', 'mustikaoo', ['mustikas', 'kaerahelbed', 'kreeka_jogurt', 'banaan', 'kaerapiim']),
-    drink(6, 'Mündikallistus', '#be123c', 'mundikallistus', ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun'])
-  ];
+  /* Tops kliendi logoga: joogi värv tuleb retseptist, kleebis brändist. */
+  function cup(top, bottom) {
+    const mark = Brand.markSvg(76, 76).replace('<svg ', '<svg x="72" y="156" ');
+    return Brand.uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + top + '"/><stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs>' +
+      '<ellipse cx="110" cy="286" rx="62" ry="8" opacity=".14"/><path d="M118 8 106 96" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/><path d="M52 92a58 46 0 0 1 116 0z" fill="#fff" opacity=".6" stroke="#cbd5e1" stroke-width="3"/>' +
+      '<path d="M50 104h120l-14 168a12 12 0 0 1-12 11H76a12 12 0 0 1-12-11z" fill="#fff" opacity=".7"/><path d="M54 122h112l-13 148a9 9 0 0 1-9 8H76a9 9 0 0 1-9-8z" fill="url(#g)"/><path d="M66 134h12l9 130H78z" fill="#fff" opacity=".35"/><rect x="42" y="90" width="136" height="16" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>' + mark + '</svg>');
+  }
+  function drinks() {
+    return [
+      ['Roosa hommik', '#f472b6', '#db2777', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']],
+      ['Troopika', '#fbbf24', '#f97316', ['mango', 'ananass', 'banaan', 'kookospiim', 'oun']],
+      ['Päikesepaiste', '#fde047', '#eab308', ['mango', 'ananass', 'banaan', 'sidrun', 'oun']],
+      ['Roheline algus', '#86c95b', '#3f8f2f', ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']],
+      ['Mustikaöö', '#a78bfa', '#5b43b5', ['mustikas', 'kaerahelbed', 'kreeka_jogurt', 'banaan', 'kaerapiim']],
+      ['Mündikallistus', '#e0527a', '#8f1239', ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun']]
+    ].map(function (d, i) { return { id: i + 1, name: d[0], accent: d[2], image: cup(d[1], d[2]), refUrl: '', ingredients: d[3] }; });
+  }
+  /* Pakid: kaks papikarpi, ülejäänud kliendi värvides. Igal kujul jääb oma toon. */
+  function parcels(b) {
+    const set = { I: ['#d99b52'], O: ['#a8672c'], T: [b.c1], S: [b.c2], Z: [mix(b.c1, '#ffffff', 0.45)], J: [mix(b.c1, '#000000', 0.4)], L: [mix(b.c2, '#000000', 0.32)] }, out = {};
+    Object.keys(set).forEach(function (k) {
+      const f = set[k][0], branded = k !== 'I' && k !== 'O';
+      out[k] = { fill: f, dark: mix(f, '#000000', 0.28), light: mix(f, '#ffffff', 0.4), tape: branded ? f : '#fef3c7', mark: branded ? Brand.initials() : '', ink: Brand.inkOn(f) };
+    });
+    return out;
+  }
 
   window.scratchOptions = function (b) {
     return {
@@ -59,7 +76,9 @@
       memoryOptions: { codePrefix: 'PAAR', title: 'Leia paarid', hint: 'Pööra kaks kaarti ja leia samasugused', flavors: flavors(b), cardCoverSrc: Brand.cardBack() },
       twinOptions: { chipText: '🍩 ' + b.name },
       connectOptions: { title: 'Kinoõhtu: ühenda paarid', codePrefix: 'KINO' },
-      drinkbarOptions: { orders: DRINKS, logoUrl: null, codePrefix: 'SMUUTI' },
+      drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
+      parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
+      sudokuOptions: { title: 'Sudoku', brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
       bookquoteOptions: { title: 'Vanasõnapusle', roundBanks: SAYINGS },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };

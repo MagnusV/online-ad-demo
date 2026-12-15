@@ -550,6 +550,10 @@
 
     const opts = options || {};
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--sudoku') : null;
+    // Üks ruudustiku märkidest võib olla kliendi oma (logo või toode).
+    function symbolSvg(id) {
+      return opts.brandSymbol && Number(id) === 3 ? opts.brandSymbol.icon : renderSymbolSvg(id);
+    }
     let boardSize = Number(opts.boardSize) === 6 ? 6 : 4;
     let difficulty = opts.difficulty === 'hard' ? 'hard' : 'easy';
     let puzzle = generatePuzzle(boardSize, difficulty);
@@ -833,7 +837,7 @@
         const nextSym = v !== null ? String(v) : '';
         if (curSym !== nextSym) {
           btn.setAttribute('data-sdk-val', nextSym);
-          btn.innerHTML = v !== null ? renderSymbolSvg(v) : '';
+          btn.innerHTML = v !== null ? symbolSvg(v) : '';
         }
         btn.classList.toggle('is-selected', isSel);
         // Ära reeda asetamisel kohe punase veaindikaatoriga vale ruutu
@@ -1102,7 +1106,7 @@
             '<button type="button" class="pm-sdk-cell' + (isGiven ? ' is-given' : '') + '" ' +
               'data-sdk-cell="' + r + ':' + c + '" data-block="' + blk + '" data-block-alt="' + blkAlt + '" data-sdk-val="' + (v !== null ? v : '') + '" ' +
               'aria-label="Ruut ' + (r + 1) + '-' + (c + 1) + '">' +
-              (v !== null ? renderSymbolSvg(v) : '') +
+              (v !== null ? symbolSvg(v) : '') +
             '</button>';
         }
       }
@@ -1111,7 +1115,7 @@
         return (
           '<button type="button" class="pm-sdk-sym-btn pm-sdk-sym-btn--candy" data-sdk-sym="' + s.id + '" title="' + s.label + '" aria-label="' + s.label + '">' +
             '<span class="pm-sdk-sym-tray" aria-hidden="true"></span>' +
-            '<span class="pm-sdk-sym-candy" data-sdk-sheen>' + renderSymbolSvg(s.id) + '</span>' +
+            '<span class="pm-sdk-sym-candy" data-sdk-sheen>' + symbolSvg(s.id) + '</span>' +
           '</button>'
         );
       }).join('') +
@@ -1126,7 +1130,7 @@
       containerEl.innerHTML =
         '<div class="pm-sdk-root" data-size="' + n + '">' +
           '<div class="pm-sdk-hero">' +
-            '<h3 class="pm-sdk-title">Brändi-sudoku</h3>' +
+            '<h3 class="pm-sdk-title">' + Core.escapeHtml(opts.title || 'Brändi-sudoku') + '</h3>' +
             '<span class="pm-sdk-sub">' + subText + '</span>' +
           '</div>' +
           '<div class="pm-sdk-hud">' +
@@ -1291,7 +1295,7 @@
               btn.classList.add('is-dragging');
               ghostEl = document.createElement('div');
               ghostEl.className = 'pm-sdk-drag-ghost';
-              ghostEl.innerHTML = renderSymbolSvg(symId);
+              ghostEl.innerHTML = symbolSvg(symId);
               document.body.appendChild(ghostEl);
             }
             if (!isDragging) return;

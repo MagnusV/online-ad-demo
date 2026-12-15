@@ -64,6 +64,11 @@
     const bg2 = mix(state.c1, '#000000', 0.8);
     const soft = readable(mix(state.c2, '#ffffff', 0.35), bg1, 7);
     const glow = readable(state.c1, bg1, 3);
+    // Nupp peab taustast eristuma: kui lisavärv sulab kokku, astub asemele põhivärv.
+    const cta = contrast(state.c2, bg1) >= 2.4 ? state.c2 : glow;
+    const pri = readable(state.c1, '#ffffff', 4.5), dark = mix(pri, '#000000', 0.45);
+    const l1 = mix(state.c1, '#ffffff', 0.88), l2 = mix(state.c1, '#ffffff', 0.76);
+    const lcta = contrast(state.c2, l2) >= 1.6 ? state.c2 : pri;
     return {
       '--c1': state.c1, '--on-c1': inkOn(state.c1),
       '--c2': state.c2, '--on-c2': inkOn(state.c2),
@@ -75,7 +80,11 @@
       '--g-bg1': bg1, '--g-bg2': bg2, '--g-soft': soft, '--g-glow': glow,
       '--ad-gm-rgb': rgb(glow).join(','), '--ad-gm-soft': soft, '--ad-gm-soft-rgb': rgb(soft).join(','),
       '--ad-gm-bg1': bg1, '--ad-gm-bg2': bg2, '--ad-gm-bg1-rgb': rgb(bg1).join(','), '--ad-gm-bg2-rgb': rgb(bg2).join(','),
-      '--ad-gm-cta1': state.c2, '--ad-gm-cta2': state.c2
+      '--ad-gm-cta1': cta, '--ad-gm-cta2': cta, '--g-cta': cta, '--g-cta-ink': inkOn(cta), '--g-title': '#ffffff',
+      '--l-pri': pri, '--l-pri-rgb': rgb(pri).join(','), '--l-dark': dark, '--l-dark-rgb': rgb(dark).join(','),
+      '--l-bg1': l1, '--l-bg1-rgb': rgb(l1).join(','), '--l-bg2': l2, '--l-hero1': '#ffffff', '--l-hero2': '#ffffff', '--l-bar': '#ffffff',
+      '--l-cta': lcta, '--l-cta-ink': inkOn(lcta),
+      '--s-bg1': mix(state.c1, '#000000', 0.35), '--s-bg2': mix(state.c1, '#000000', 0.5), '--s-bg3': bg1
     };
   }
 
@@ -182,6 +191,7 @@
   }
 
   window.Brand = {
+    initials: initials, vars: vars,
     get: function () { return state; }, set: set, onChange: function (fn) { listeners.push(fn); },
     isCustom: function () { return state.name !== def.name; },
     mix: mix, inkOn: inkOn, readable: readable, esc: esc, markSvg: markSvg, uri: uri, cardBack: cardBack, shareUrl: shareUrl, mountForm: mountForm

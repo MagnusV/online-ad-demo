@@ -145,7 +145,7 @@ button, input { font: inherit; }
 .game .ad-mod-gm__badge { background: none; border: 0; padding: 0; text-transform: none; letter-spacing: 0; font: 700 18px/1.1 Gabarito, sans-serif; color: #fff; } .game .ad-mod-gm__dot { background: var(--c2); box-shadow: none; width: 12px; height: 12px; }
 .game .ad-mod-gm__score { font-size: 15px; }
 .game :is(.ad-mod-gm__primary, .ad-mod-gm__secondary, .ad-mod-gm__option) { font-size: 16px; min-height: 50px; }
-.game .ad-mod-gm__primary { color: var(--on-c2); background: var(--c2); box-shadow: none; }
+.game .ad-mod-gm__primary { color: var(--g-cta-ink); background: var(--g-cta); box-shadow: none; }
 .game .ad-mod-gm__question { font: 700 clamp(21px, 2.2vw, 30px)/1.15 Gabarito, sans-serif; }
 .game :is(.ad-mod-gm__input, .ad-mod-gm__field, .ad-mod-gm__consent, .ad-mod-gm__summary, .ad-mod-tm__hint, .ad-mod-gm-wheel-hint, .ad-mod-pmp__hint) { font-size: 16px; line-height: 1.4; }
 .game .ad-mod-gm__form { width: min(520px, 100%); margin-inline: auto; } .game .ad-mod-gm__options { width: min(620px, 100%); margin-inline: auto; gap: 10px; }
@@ -174,3 +174,5 @@ button, input { font: inherit; }
 .game .ad-mod-gm__body > :is(.ad-mod-gm__question, .ad-mod-gm__summary, .ad-mod-gm__ok) { width: min(520px, 100%); } .game .ad-mod-gm__ok { background: none; border: 0; padding: 0; font-size: 15px; }
 /* Lava koos nuppudega mahub ühele ekraanile */
 @media (min-width: 861px) { .fmt { max-width: max(620px, calc((100vh - 250px) * 16 / 9)); } }
+/* Pakilao ikoon on kliendi märk; sudoku märk täidab kogu lahtri */
+.game .pm-pt-brand__icon { background: none; } .game .pm-sdk-sym-svg--mark { transform: scale(1.35); filter: none; }

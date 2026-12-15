@@ -6,10 +6,10 @@
 .pm-gm-panel.pm-gm-panel--memo,
 .pm-gm-panel.pm-gm-panel--kohuke {
   background: #43bdee;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
-  border-left: 1px solid rgba(30, 58, 138, 0.18);
+  border-left: 1px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.18);
   padding: 0 0 12px;
   gap: 6px;
   overflow: hidden;
@@ -68,14 +68,14 @@
 .ad-mod-gm-panel.pm-gm-panel--memo .ad-mod-gm__close,
 .ad-mod-gm-panel.pm-gm-panel--memo .ad-mod-gm__win-test {
   pointer-events: auto;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   background: rgba(255, 255, 255, 0.86);
-  border-color: rgba(30, 58, 138, 0.26);
+  border-color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.26);
 }
 
 .ad-mod-gm-panel.pm-gm-panel--memo .ad-mod-gm__win-test:hover {
   background: #ffffff;
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
 }
 
 .ad-mod-gm-panel.pm-gm-panel--memo .ad-mod-gm__close:hover {
@@ -122,7 +122,7 @@
   width: 100%;
   height: 100%;
   background: #43bdee;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-weight: 900;
   padding-bottom: 12px;
 }
@@ -150,9 +150,9 @@
   height: 32px;
   padding: 0;
   border-radius: 999px;
-  border: 1.5px solid rgba(30, 58, 138, 0.28);
+  border: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.28);
   background: rgba(255, 255, 255, 0.9);
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 18px;
   font-weight: 900;
@@ -167,10 +167,10 @@
 .pm-memo-shell__close:hover {
   background: #ffffff;
   color: #0f1c38;
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
 }
 
-/* Täislaiuses äärest ääreni ulatuv ülemine kreemjas-valge päiseosa (#fff9e6) */
+/* Täislaiuses äärest ääreni ulatuv ülemine kreemjas-valge päiseosa (var(--l-hero2, #fff9e6)) */
 .pm-memo-hero {
   position: relative;
   z-index: 2;
@@ -179,7 +179,7 @@
   padding: 11px 96px 12px;
   border-radius: 0;
   box-sizing: border-box;
-  background: linear-gradient(180deg, #fffdf4 0%, #fff9e6 100%);
+  background: linear-gradient(180deg, var(--l-hero1, #fffdf4) 0%, var(--l-hero2, #fff9e6) 100%);
   border-bottom: 2px solid rgba(229, 154, 36, 0.34);
   box-shadow: 0 6px 18px rgba(22, 36, 71, 0.12);
   display: flex;
@@ -213,7 +213,7 @@
   min-height: 46px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #fff2d6;
+  background: var(--l-bar, #fff2d6);
   box-shadow: 0 6px 16px rgba(17, 24, 39, 0.14);
   box-sizing: border-box;
   overflow: visible;
@@ -260,7 +260,7 @@
   transform: none;
   z-index: 1;
   pointer-events: none;
-  filter: drop-shadow(0 4px 8px rgba(30, 58, 138, 0.24));
+  filter: drop-shadow(0 4px 8px rgba(var(--l-dark-rgb, 30, 58, 138), 0.24));
 }
 
 .pm-score-medal__content {
@@ -287,7 +287,7 @@
   font-size: 16px;
   font-weight: 900;
   line-height: 1.05;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
 }
@@ -295,7 +295,7 @@
 .pm-score-medal__unit {
   font-size: 8.5px;
   font-weight: 900;
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
   margin-top: 1px;
 }
 
@@ -329,17 +329,17 @@
   align-items: center;
   gap: 4px;
   padding-left: 10px;
-  border-left: 1.5px solid rgba(30, 58, 138, 0.2);
+  border-left: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.2);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 13px;
   font-weight: 900;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .pm-memo-bar__score strong {
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
   font-weight: 900;
 }
 
@@ -352,13 +352,13 @@
   gap: 5px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(29, 78, 216, 0.14);
-  border: 1.5px solid rgba(29, 78, 216, 0.34);
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.14);
+  border: 1.5px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.34);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 16px;
   font-weight: 900;
   line-height: 1.1;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -372,22 +372,22 @@
   height: 34px;
   padding: 0;
   border-radius: 999px;
-  border: 1.5px solid rgba(29, 78, 216, 0.36);
+  border: 1.5px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.36);
   background: #ffffff;
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
   font-size: 18px;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.16);
+  box-shadow: 0 2px 6px rgba(var(--l-dark-rgb, 30, 58, 138), 0.16);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .pm-memo-refresh-btn:hover {
-  background: #1d4ed8;
+  background: var(--l-pri, #1d4ed8);
   color: #ffffff;
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
   transform: translate3d(0, -1px, 0) rotate(-35deg);
 }
 
@@ -413,7 +413,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #1d4ed8;
+  background: var(--l-pri, #1d4ed8);
   color: #ffffff;
   font-size: 11px;
   font-weight: 900;
@@ -429,9 +429,9 @@
   height: 32px;
   padding: 0;
   border-radius: 999px;
-  border: 1.5px solid rgba(30, 58, 138, 0.24);
+  border: 1.5px solid rgba(var(--l-dark-rgb, 30, 58, 138), 0.24);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -440,7 +440,7 @@
 }
 
 .pm-memo-sound-btn:hover {
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
   transform: translate3d(0, -1px, 0);
 }
 
@@ -448,7 +448,7 @@
   width: min(100%, 260px);
   height: 6px;
   border-radius: 999px;
-  background: rgba(29, 78, 216, 0.15);
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.15);
   overflow: hidden;
   position: relative;
   z-index: 2;
@@ -459,7 +459,7 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 55%, #f97316 100%);
+  background: linear-gradient(90deg, var(--l-pri, #1d4ed8) 0%, #38bdf8 55%, #f97316 100%);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -469,10 +469,10 @@
 .pm-memo-end-offer {
   padding: 6px 10px;
   border-radius: 10px;
-  background: rgba(29, 78, 216, 0.1);
-  border: 1.5px dashed rgba(29, 78, 216, 0.42);
+  background: rgba(var(--l-pri-rgb, 29, 78, 216), 0.1);
+  border: 1.5px dashed rgba(var(--l-pri-rgb, 29, 78, 216), 0.42);
   font-size: 11.5px;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-kohuke-score-wrap {
@@ -568,7 +568,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -618,7 +618,7 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.1;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
 }
 
 .pm-memo-hint {
@@ -639,7 +639,7 @@
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 12px;
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
   box-shadow: 0 4px 12px rgba(17, 24, 39, 0.1);
 }
@@ -980,7 +980,7 @@
   box-shadow:
     0 0 0 3px rgba(249, 115, 22, 0.36),
     0 0 18px rgba(249, 115, 22, 0.62),
-    0 10px 20px rgba(30, 58, 138, 0.24);
+    0 10px 20px rgba(var(--l-dark-rgb, 30, 58, 138), 0.24);
 }
 
 .pm-memo-card__face {
@@ -1110,7 +1110,7 @@
   font-size: 10px;
   font-weight: 700;
   line-height: 1.12;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   letter-spacing: -0.01em;
 }
 
@@ -1146,8 +1146,8 @@
   border: 0;
   border-radius: 10px;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
-  background: #e59a24;
-  color: #ffffff;
+  background: var(--l-cta, #e59a24);
+  color: var(--l-cta-ink, #ffffff);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -1297,14 +1297,14 @@
   padding: 14px 16px;
   border-radius: 16px;
   background: rgba(255, 253, 244, 0.96);
-  border: 2px solid #1d4ed8;
-  box-shadow: 0 5px 0 rgba(30, 58, 138, 0.32), 0 12px 24px rgba(30, 58, 138, 0.2);
+  border: 2px solid var(--l-pri, #1d4ed8);
+  box-shadow: 0 5px 0 rgba(var(--l-dark-rgb, 30, 58, 138), 0.32), 0 12px 24px rgba(var(--l-dark-rgb, 30, 58, 138), 0.2);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   text-align: center;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-weight: 900;
 }
@@ -1313,13 +1313,13 @@
   margin: 0;
   font-size: 22px;
   line-height: 1.1;
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
 }
 
 .pm-memo-end-score {
   font-size: 32px;
   line-height: 1;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1329,16 +1329,16 @@
   justify-content: center;
   gap: 6px 10px;
   font-size: 11.5px;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-variant-numeric: tabular-nums;
 }
 
 .pm-memo-end-pill {
   padding: 3px 9px;
   border-radius: 999px;
-  background: #e3f1fc;
-  border: 1px solid rgba(29, 78, 216, 0.28);
-  color: #1d4ed8;
+  background: var(--l-bg1, #e3f1fc);
+  border: 1px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.28);
+  color: var(--l-pri, #1d4ed8);
 }
 
 .pm-memo-lb-form {
@@ -1353,9 +1353,9 @@
   min-height: 38px;
   padding: 6px 10px;
   border-radius: 9px;
-  border: 2px solid rgba(29, 78, 216, 0.35);
+  border: 2px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.35);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--l-dark, #1e3a8a);
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 900;
@@ -1363,7 +1363,7 @@
 }
 
 .pm-memo-lb-input:focus {
-  border-color: #1d4ed8;
+  border-color: var(--l-pri, #1d4ed8);
 }
 
 .pm-memo-lb-add {
@@ -1371,7 +1371,7 @@
   padding: 6px 11px;
   border: 0;
   border-radius: 9px;
-  background: #1d4ed8;
+  background: var(--l-pri, #1d4ed8);
   color: #ffffff;
   font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
   font-size: 11.5px;
@@ -1393,19 +1393,19 @@
   padding: 4px 6px;
   font-size: 10px;
   text-transform: uppercase;
-  color: rgba(30, 58, 138, 0.72);
-  border-bottom: 1.5px solid rgba(29, 78, 216, 0.2);
+  color: rgba(var(--l-dark-rgb, 30, 58, 138), 0.72);
+  border-bottom: 1.5px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.2);
 }
 
 .pm-memo-lb-table td {
   padding: 5px 6px;
-  color: #1e3a8a;
-  border-bottom: 1px solid rgba(29, 78, 216, 0.12);
+  color: var(--l-dark, #1e3a8a);
+  border-bottom: 1px solid rgba(var(--l-pri-rgb, 29, 78, 216), 0.12);
 }
 
 .pm-memo-lb-table tr.is-you td {
   background: rgba(249, 115, 22, 0.16);
-  color: #1d4ed8;
+  color: var(--l-pri, #1d4ed8);
 }
 
 .pm-memo-lb-table td:nth-child(3),
