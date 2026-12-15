@@ -1,6 +1,6 @@
 /**
  * AdModules.Book3DGame — iseseisvalt eksporditav 24-leheküljeline 3D-raamatumäng
- * Andrus Kivirähu „Rehepapp ehk November“ stiilis interaktiivne peitepildiraamat.
+ * Rahvajuttude ainetel interaktiivne peitepildiraamat.
  * Virtualiseeritud 4 CanvasTexture-iga 3D-raamat (paksenevad leheplokid, 1 sujuv pöörduv 3D-leht,
  * ACESFilmicToneMapping, matt paber, köitevari, Focus Zoom, 6 lamedat 3D-eset, Herbaarium Lk 23–24,
  * Rahulik avastamine / Ajapeale jaht, messingluup, Web Audio koldetule pragin + 2D canvas fallback).
@@ -220,12 +220,12 @@
 
   // Raamatu nimi ja autor on seadistatavad, et demo ei sõltuks ühest teosest.
   const DEFAULT_BOOK = Object.freeze({
-    title: 'Rehepapp ehk November', coverTitle: 'REHEPAPP', coverSub: 'ehk November', coverAuthor: 'ANDRUS KIVIRÄHK',
-    stamp: '★ A. KIVIRÄHK ★', genre: 'Andrus Kivirähk • Eesti klassika', codePrefix: 'REHEPAPP',
-    ctaText: 'Vaata lähemalt / Osta raamat', ctaUrl: 'https://rahvaraamat.ee'
+    title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS',
+    stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER',
+    ctaText: 'Siia tuleb sinu link', ctaUrl: '#'
   });
 
-  function drawRehepappEngravingScene(ctx, sceneType, bx, by, bw, bh) {
+  function drawEngravingScene(ctx, sceneType, bx, by, bw, bh) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(bx, by, bw, bh);
@@ -638,7 +638,7 @@
         }
         ctx.restore();
       }
-      // 1-realine Kivirähu-stiilis vihje järgmise leidmata eseme peatüki kohta
+      // 1-realine vihje järgmise leidmata eseme peatüki kohta
       const nextUnfound = allSymbols.find(function (s) { return !s.found; });
       ctx.fillStyle = '#7c3f14';
       ctx.font = 'italic bold 14px Georgia, serif';
@@ -652,7 +652,7 @@
         w - 84
       );
     } else if (info.type === 'story') {
-      // Atmosfäärne lugemis- ja vihjeleht (kaardimotiiv + Kivirähu-hõnguline tsitaat)
+      // Atmosfäärne lugemis- ja vihjeleht (kaardimotiiv + muhe tsitaat)
       ctx.strokeStyle = '#c89232';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(w * 0.28, 122); ctx.lineTo(w * 0.72, 122); ctx.stroke();
@@ -714,7 +714,7 @@
         ctx.strokeRect(44, 120, w - 88, 400);
         ctx.restore();
       } else {
-        drawRehepappEngravingScene(ctx, info.scene || 'crossroads', 44, 120, w - 88, 400);
+        drawEngravingScene(ctx, info.scene || 'crossroads', 44, 120, w - 88, 400);
       }
 
       // Joonista peidetud ese sellele lehele, kui määratud
@@ -2631,7 +2631,7 @@
           angle: 0, targetAngle: 0, hoverLift: 0, targetHoverLift: 0
         };
 
-        // Kinnine 3D esikaas stardis ("REHEPAPP ehk NOVEMBER — Andrus Kivirähk")
+        // Kinnine 3D esikaas stardis 
         const coverCanvas = document.createElement('canvas');
         coverCanvas.width = 512; coverCanvas.height = 680;
         const cCtx = coverCanvas.getContext('2d');
@@ -3044,7 +3044,7 @@
         }
       }
 
-      // Peitepildi kõrvaldetailil klõpsamine -> muhe Kivirähu-stiilis märkus (ilma karistuseta!)
+      // Peitepildi kõrvaldetailil klõpsamine -> muhe märkus (ilma karistuseta!)
       if (info.type === 'scene' && hitV >= 0.24 && hitV <= 0.80 && hitU >= 0.14 && hitU <= 0.86) {
         triggerFolkloreReaction(pageIdx, clientX, clientY);
       }

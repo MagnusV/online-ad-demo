@@ -114,11 +114,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "vanasonapusle",
   "n": "Vanasõnapusle",
-  "t": "Pane vanasõna kokku ja saa raamatusoovitus. Sobib ka pealkirjade ja tsitaatidega.",
-  "w": 0,
-  "time": "1–2 minutit",
+  "t": "Lao vanasõna kokku ja raamatust tõuseb püsti paberstseen. Sobib ka pealkirjade ja tsitaatidega.",
+  "w": 1,
+  "time": "2–3 minutit",
   "fit": "raamatupood, kirjastus",
-  "sees": "laused, aeg, soovitused iga vastuse järel",
+  "sees": "laused, stseenid, raamatud riiulil",
   "b": 0
  },
  {
@@ -146,12 +146,12 @@ window.ITEMS = [
  {
   "k": "mang",
   "s": "solitaire",
-  "n": "Solitaire",
-  "t": "Klassikaline kaardimäng kohviubade ja saiakestega.",
+  "n": "Kohvipasjanss",
+  "t": "Kohv käib saiakese peale. Neli masti, neli templit kliendikaardil.",
   "w": 1,
-  "time": "5–10 minutit",
-  "fit": "meediamaja, kohvik, täiskasvanud mängija",
-  "sees": "mastid, pildikaardid, laua taust",
+  "time": "3–10 minutit",
+  "fit": "kohvipood, kohvik, pagariäri",
+  "sees": "mastid, 12 toodet pildikaartidel, kaardi selg",
   "b": 0
  },
  {
@@ -168,12 +168,12 @@ window.ITEMS = [
  {
   "k": "mang",
   "s": "kabe",
-  "n": "3D-kabe",
-  "t": "Suhkruvabad jogurtitopsid suhkrutükkide vastu. Mängi arvuti või sõbraga.",
+  "n": "Suhkruvaba kabe",
+  "t": "Jogurtitopsid löövad suhkru laualt. Mängi arvuti või sõbraga.",
   "w": 1,
-  "time": "5–10 minutit",
+  "time": "3–10 minutit",
   "fit": "suhkruvaba jogurt, piimatooted, toode versus konkurent",
-  "sees": "nuppude kuju, laua suurus, vastane",
+  "sees": "toode nupuna, laud, vastase tugevus",
   "b": 0
  },
  {

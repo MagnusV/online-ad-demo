@@ -1,1725 +1,547 @@
 /**
- * AdModules.CheckersGame — iseseisev "3D Kabe: Kohvitopsid vs. Kommid" moodul.
- *
- * Omadused:
- * - Ruumiline 3D-laud (perspective + rotateX + 3D ääre-paksus), valitud/liikuv nupp tõuseb Z-teljel koos varjuga
- * - Dünaamiliselt skaleeritav laud options.boardSize põhjal (5×5, 6×6 vaikimisi, 8×8)
- * - Eristuvad 3D-ilmelised skaleeruvad SVG-nupud: Kohvitopsid vs. Kommid + kroonitud kuningad
- * - Nutikas AI-vastane (eelistab võtmisi, kroonimist ja ohutuid välju) + 2 mängija režiim
- * - Ühtne liides: mount(container, options), reset(), destroy(), getState(), setBoardSize(), setOpponent()
+ * AdModules.CheckersGame: kabe, kus suhkruvabad jogurtitopsid mängivad suhkrutükkide vastu.
+ * Ruumilisus on odav: laud ja nupud on ette renderdatud pildid, nende koha arvutab sama kaamera mis renderduses.
+ * Kaamera pöördub veidi (laud = üks matrix3d, nupud = translate + scale), WebGL-i ei ole. Joonistab ainult siis, kui midagi liigub.
+ * Reeglid ja arvuti: checkers-engine.js. Pildid: assets/mangud/kabe*.webp (d = arvuti, m = telefon).
+ * Liides: mount(container, options) -> { setBoardSize, setOpponent, setLevel, forceWin, reset, destroy, getState }.
  */
 (function (window) {
   'use strict';
-
   const AdModules = (window.AdModules = window.AdModules || {});
-  const Core = AdModules.Core || {
-    escapeHtml: function (v) {
-      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    },
-    clamp: function (v, min, max) { return Math.max(min, Math.min(max, v)); },
-    resolveContainer: function (t) {
-      if (!t) return null;
-      return typeof t === 'string' ? document.querySelector(t) : (t instanceof Element ? t : null);
-    },
-    emit: function (el, name, detail, cb) {
-      if (typeof cb === 'function') {
-        try { cb(detail); } catch (_) {}
-      }
-      if (el && el.dispatchEvent) {
-        el.dispatchEvent(new CustomEvent('ad-mod:' + name, { detail: detail, bubbles: true }));
-      }
-    },
-    prefersReducedMotion: function () {
-      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    }
+  const Core = AdModules.Core, E = AdModules.CheckersEngine;
+  const K = 2.4, FL = 1.66, THICK = 0.0525, RIM = 0.0575, LIFT = 0.34, CELL = 1.5;   // samad arvud mis renderduses
+  const ART = 'assets/mangud/';
+  const CAM = { d: { th: 40, h: 1120 / 1280 }, m: { th: 25, h: 1 } };
+  const svg = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  const ICON = {
+    undo: svg('M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2'),
+    hint: svg('M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z'),
+    sound: function (on) { return svg('M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5')); }
   };
-
-  const ALLOWED_SIZES = Object.freeze([5, 6, 8]);
-
-  function normalizeBoardSize(val) {
-    const n = Math.round(Number(val) || 6);
-    if (n === 5 || n === 6 || n === 8) return n;
-    return 6;
-  }
-
-  function getPieceRowsForSize(size) {
-    return size >= 8 ? 3 : 2;
-  }
-
-  function supports3dBoard() {
-    try {
-      if (typeof window.CSS === 'undefined' || typeof window.CSS.supports !== 'function') return false;
-      return window.CSS.supports('transform-style', 'preserve-3d') &&
-        window.CSS.supports('perspective', '800px') &&
-        window.CSS.supports('aspect-ratio', '1 / 1');
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function buildFallbackPieceSvg(side, isKing) {
-    // Iseseisev 2D SVG ilma väliste url(#...) viideteta (töötab ka vanemates brauserites)
-    if (side === 'coffee') {
-      const fill = isKing ? '#facc15' : '#ffffff';
-      const band = isKing ? '#b45309' : '#1d4ed8';
-      const stroke = isKing ? '#78350f' : '#1e3a8a';
-      return (
-        '<svg class="ad-chk__svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-          '<circle cx="32" cy="32" r="25" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5"/>' +
-          '<circle cx="32" cy="32" r="17" fill="' + band + '"/>' +
-          '<text x="32" y="36.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#ffffff">' + (isKing ? '👑' : '0%') + '</text>' +
-        '</svg>'
-      );
-    }
-    const cFill = isKing ? '#fde047' : '#e2e8f0';
-    const cStroke = isKing ? '#854d0e' : '#475569';
-    return (
-      '<svg class="ad-chk__svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        '<rect x="10" y="10" width="44" height="44" rx="9" fill="' + cFill + '" stroke="' + cStroke + '" stroke-width="3.5"/>' +
-        '<rect x="17" y="17" width="30" height="30" rx="5" fill="#ffffff" opacity="0.65"/>' +
-        (isKing
-          ? '<text x="32" y="37.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#78350f">👑</text>'
-          : '<circle cx="26" cy="28" r="2.2" fill="#64748b"/><circle cx="37" cy="27" r="2" fill="#64748b"/><circle cx="32" cy="36" r="2.4" fill="#64748b"/>') +
-      '</svg>'
-    );
-  }
-
-  let instanceSeq = 0;
-
-  function build3dDefsSvg(p) {
-    return (
-      '<svg class="ad-chk__defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;">' +
-        '<defs>' +
-          // 3D kohvitopsi silindriline stuudiovalgustus
-          '<linearGradient id="' + p + 'cupBody" x1="0%" y1="0%" x2="100%" y2="0%">' +
-            '<stop offset="0%" stop-color="#64748b"/>' +
-            '<stop offset="26%" stop-color="#ffffff"/>' +
-            '<stop offset="56%" stop-color="#e2e8f0"/>' +
-            '<stop offset="86%" stop-color="#475569"/>' +
-            '<stop offset="100%" stop-color="#cbd5e1"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="' + p + 'cupBodyKing" x1="0%" y1="0%" x2="100%" y2="0%">' +
-            '<stop offset="0%" stop-color="#92400e"/>' +
-            '<stop offset="26%" stop-color="#fef9c3"/>' +
-            '<stop offset="56%" stop-color="#facc15"/>' +
-            '<stop offset="86%" stop-color="#78350f"/>' +
-            '<stop offset="100%" stop-color="#fde047"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="' + p + 'cupSleeve" x1="0%" y1="0%" x2="100%" y2="0%">' +
-            '<stop offset="0%" stop-color="#041926"/>' +
-            '<stop offset="28%" stop-color="#0e7490"/>' +
-            '<stop offset="58%" stop-color="#083344"/>' +
-            '<stop offset="88%" stop-color="#020d14"/>' +
-            '<stop offset="100%" stop-color="#155e75"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="' + p + 'cupSleeveKing" x1="0%" y1="0%" x2="100%" y2="0%">' +
-            '<stop offset="0%" stop-color="#451a03"/>' +
-            '<stop offset="28%" stop-color="#d97706"/>' +
-            '<stop offset="58%" stop-color="#92400e"/>' +
-            '<stop offset="88%" stop-color="#290f02"/>' +
-            '<stop offset="100%" stop-color="#b45309"/>' +
-          '</linearGradient>' +
-          '<radialGradient id="' + p + 'lidTop" cx="35%" cy="30%" r="70%">' +
-            '<stop offset="0%" stop-color="#ffffff"/>' +
-            '<stop offset="65%" stop-color="#e2e8f0"/>' +
-            '<stop offset="100%" stop-color="#94a3b8"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + 'lidTopKing" cx="35%" cy="30%" r="70%">' +
-            '<stop offset="0%" stop-color="#fef9c3"/>' +
-            '<stop offset="62%" stop-color="#facc15"/>' +
-            '<stop offset="100%" stop-color="#a16207"/>' +
-          '</radialGradient>' +
-          // 3D läikiva sfäärilise kommi valgustus (specular + subsurface bounce)
-          '<radialGradient id="' + p + 'candySphere" cx="34%" cy="28%" r="68%">' +
-            '<stop offset="0%" stop-color="#fff1f2"/>' +
-            '<stop offset="18%" stop-color="#fb7185"/>' +
-            '<stop offset="54%" stop-color="#e11d48"/>' +
-            '<stop offset="86%" stop-color="#881337"/>' +
-            '<stop offset="100%" stop-color="#f43f5e"/>' +
-          '</radialGradient>' +
-          '<radialGradient id="' + p + 'candySphereKing" cx="34%" cy="28%" r="68%">' +
-            '<stop offset="0%" stop-color="#fdf4ff"/>' +
-            '<stop offset="18%" stop-color="#f472b6"/>' +
-            '<stop offset="52%" stop-color="#db2777"/>' +
-            '<stop offset="85%" stop-color="#701a75"/>' +
-            '<stop offset="100%" stop-color="#facc15"/>' +
-          '</radialGradient>' +
-          '<linearGradient id="' + p + 'wrapL" x1="0%" y1="0%" x2="100%" y2="100%">' +
-            '<stop offset="0%" stop-color="#fecdd3"/>' +
-            '<stop offset="48%" stop-color="#f43f5e"/>' +
-            '<stop offset="100%" stop-color="#881337"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="' + p + 'wrapKing" x1="0%" y1="0%" x2="100%" y2="100%">' +
-            '<stop offset="0%" stop-color="#fef9c3"/>' +
-            '<stop offset="48%" stop-color="#f59e0b"/>' +
-            '<stop offset="100%" stop-color="#78350f"/>' +
-          '</linearGradient>' +
-          // 3D kuldne kuningakroon
-          '<linearGradient id="' + p + 'crownGold" x1="0%" y1="0%" x2="100%" y2="0%">' +
-            '<stop offset="0%" stop-color="#b45309"/>' +
-            '<stop offset="28%" stop-color="#fef9c3"/>' +
-            '<stop offset="55%" stop-color="#facc15"/>' +
-            '<stop offset="88%" stop-color="#854d0e"/>' +
-            '<stop offset="100%" stop-color="#fde047"/>' +
-          '</linearGradient>' +
-        '</defs>' +
-      '</svg>'
-    );
-  }
-
-  function buildCrown3dSvg(p, offsetY) {
-    const dy = offsetY || 0;
-    return (
-      '<g transform="translate(0 ' + dy + ')">' +
-        '<ellipse cx="34" cy="17.5" rx="13.5" ry="3.2" fill="#713f12" opacity="0.85"/>' +
-        '<path d="M20.5 17L23.5 7.5L29.5 13L34 5.5L38.5 13L44.5 7.5L47.5 17C43 19.2 25 19.2 20.5 17Z" ' +
-          'fill="url(#' + p + 'crownGold)" stroke="#713f12" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<path d="M21 17.2C26 19.6 42 19.6 47 17.2V19.6C42 22 26 22 21 19.6Z" fill="url(#' + p + 'crownGold)" stroke="#713f12" stroke-width="1"/>' +
-        '<circle cx="34" cy="5.5" r="2" fill="#fef9c3" stroke="#92400e" stroke-width="0.8"/>' +
-        '<circle cx="23.5" cy="7.5" r="1.4" fill="#fef08a"/>' +
-        '<circle cx="44.5" cy="7.5" r="1.4" fill="#fef08a"/>' +
-        '<circle cx="34" cy="15.2" r="1.8" fill="#38bdf8"/>' +
-      '</g>'
-    );
-  }
-
-  function buildCoffeePieceSvg(isKing, p) {
-    // Mängija nupp: Suhkruvaba jogurtitops (valge-sinine tops, "0%" märgis, fooliumkaas)
-    const bodyGrad = isKing ? (p + 'cupBodyKing') : (p + 'cupBody');
-    const lidGrad = isKing ? (p + 'lidTopKing') : (p + 'lidTop');
-    const bandFill = isKing ? '#d97706' : '#1d4ed8';
-    const bandDark = isKing ? '#78350f' : '#1e3a8a';
-    const accent = isKing ? '#fef08a' : '#38bdf8';
-    return (
-      '<svg class="ad-chk__svg" viewBox="0 0 68 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        '<ellipse cx="34" cy="70" rx="16.5" ry="4.5" fill="rgba(0,0,0,0.42)"/>' +
-        // Jogurtitopsi kooniline valge korpus
-        '<path d="M15 24L53 24L47.5 66.5C46.5 70.5 21.5 70.5 20.5 66.5L15 24Z" fill="url(#' + bodyGrad + ')" stroke="' + bandDark + '" stroke-width="1.3"/>' +
-        // Sinine "0% suhkrut" etikett topsi keskel
-        '<path d="M17.2 35.5C24.5 39.2 43.5 39.2 50.8 35.5L48.7 56.5C42 60 26 60 19.3 56.5L17.2 35.5Z" fill="' + bandFill + '"/>' +
-        '<path d="M17.2 35.5C24.5 39.2 43.5 39.2 50.8 35.5" stroke="' + accent + '" stroke-width="1.4"/>' +
-        '<circle cx="34" cy="47.5" r="8.8" fill="#ffffff" stroke="' + accent + '" stroke-width="1.5"/>' +
-        '<text x="34" y="51" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="9.5" fill="' + bandDark + '">0%</text>' +
-        // Lai jogurtitopsi fooliumkaas + avamissakk
-        '<ellipse cx="34" cy="23.5" rx="21.5" ry="6.2" fill="url(#' + lidGrad + ')" stroke="' + bandFill + '" stroke-width="1.5"/>' +
-        '<ellipse cx="34" cy="23.5" rx="16" ry="3.8" fill="none" stroke="' + accent + '" stroke-width="1.1" opacity="0.7"/>' +
-        '<path d="M51.5 21.5L58.5 19.5L56 25.5Z" fill="' + accent + '" stroke="' + bandDark + '" stroke-width="0.9"/>' +
-        '<path d="M21 30L23.5 64" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-linecap="round"/>' +
-        (isKing ? buildCrown3dSvg(p, -2) : '') +
-      '</svg>'
-    );
-  }
-
-  function buildCandyPieceSvg(isKing, p) {
-    // Vastase nupp: 3D Suhkrutükk (isometriline kristalne kuubik)
-    const topFill = isKing ? '#fef9c3' : '#ffffff';
-    const leftFill = isKing ? '#fde047' : '#e2e8f0';
-    const rightFill = isKing ? '#ca8a04' : '#cbd5e1';
-    const strokeCol = isKing ? '#854d0e' : '#64748b';
-    return (
-      '<svg class="ad-chk__svg" viewBox="0 0 68 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-        '<ellipse cx="34" cy="68.5" rx="19" ry="5.5" fill="rgba(0,0,0,0.44)"/>' +
-        // Ülemine tahk
-        '<polygon points="34,20 55,31 34,42 13,31" fill="' + topFill + '" stroke="' + strokeCol + '" stroke-width="1.4" stroke-linejoin="round"/>' +
-        // Vasak tahk
-        '<polygon points="13,31 34,42 34,66 13,54" fill="' + leftFill + '" stroke="' + strokeCol + '" stroke-width="1.4" stroke-linejoin="round"/>' +
-        // Parem tahk
-        '<polygon points="55,31 34,42 34,66 55,54" fill="' + rightFill + '" stroke="' + strokeCol + '" stroke-width="1.4" stroke-linejoin="round"/>' +
-        // Suhkrukristallide sädelus ja tekstuur
-        '<circle cx="27" cy="29" r="1.4" fill="#94a3b8" opacity="0.55"/>' +
-        '<circle cx="38" cy="28" r="1.2" fill="#94a3b8" opacity="0.5"/>' +
-        '<circle cx="33" cy="34" r="1.5" fill="#94a3b8" opacity="0.45"/>' +
-        '<circle cx="22" cy="44" r="1.4" fill="#ffffff" opacity="0.8"/>' +
-        '<circle cx="28" cy="52" r="1.2" fill="#64748b" opacity="0.4"/>' +
-        '<circle cx="44" cy="45" r="1.4" fill="#ffffff" opacity="0.65"/>' +
-        '<circle cx="48" cy="51" r="1.2" fill="#475569" opacity="0.4"/>' +
-        '<path d="M16 32.5L34 41.5L52 32.5" stroke="#ffffff" stroke-width="1.4" opacity="0.8"/>' +
-        (isKing ? buildCrown3dSvg(p, 4) : '') +
-      '</svg>'
-    );
-  }
-
-  function createInitialBoard(size) {
-    const board = [];
-    const pieces = [];
-    let nextId = 1;
-    const rowsPerSide = getPieceRowsForSize(size);
-
-    for (let r = 0; r < size; r += 1) {
-      const row = new Array(size).fill(null);
-      board.push(row);
-    }
-
-    for (let r = 0; r < rowsPerSide; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        if ((r + c) % 2 === 1) {
-          const p = { id: nextId++, side: 'candy', king: false, r: r, c: c };
-          board[r][c] = p;
-          pieces.push(p);
-        }
-      }
-    }
-
-    for (let r = size - rowsPerSide; r < size; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        if ((r + c) % 2 === 1) {
-          const p = { id: nextId++, side: 'coffee', king: false, r: r, c: c };
-          board[r][c] = p;
-          pieces.push(p);
-        }
-      }
-    }
-
-    return { board: board, pieces: pieces };
-  }
-
-  const ALL_DIAG_DIRS = Object.freeze([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
-
-  function getForwardDirs(side) {
-    return side === 'coffee' ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
-  }
-
-  function getPieceCaptures(board, size, piece, skipChainFilter, blocked) {
-    const moves = [];
-
-    if (!piece.king) {
-      // Eesti kabe: lihtnupp võtab kõigis 4 diagonaalsuunas (sh tahapoole)
-      for (let i = 0; i < ALL_DIAG_DIRS.length; i += 1) {
-        const dr = ALL_DIAG_DIRS[i][0];
-        const dc = ALL_DIAG_DIRS[i][1];
-        const mr = piece.r + dr;
-        const mc = piece.c + dc;
-        const lr = piece.r + dr * 2;
-        const lc = piece.c + dc * 2;
-        if (lr < 0 || lr >= size || lc < 0 || lc >= size) continue;
-        if (blocked && (blocked[mr + ':' + mc] || blocked[lr + ':' + lc])) continue;
-        const mid = board[mr][mc];
-        if (mid && mid.side !== piece.side && !board[lr][lc]) {
-          moves.push({
-            pieceId: piece.id,
-            fromR: piece.r,
-            fromC: piece.c,
-            toR: lr,
-            toC: lc,
-            captureId: mid.id,
-            captureR: mr,
-            captureC: mc
-          });
-        }
-      }
-      return moves;
-    }
-
-    // Eesti kabe: lendav tamm võtab üle tühjade ruutude kõigis 4 diagonaalsuunas
-    // ja võib maanduda mistahes vabale ruudule võetud nupu taga samal diagonaalil
-    for (let i = 0; i < ALL_DIAG_DIRS.length; i += 1) {
-      const dr = ALL_DIAG_DIRS[i][0];
-      const dc = ALL_DIAG_DIRS[i][1];
-      let sr = piece.r + dr;
-      let sc = piece.c + dc;
-      let enemy = null;
-
-      while (sr >= 0 && sr < size && sc >= 0 && sc < size) {
-        if (blocked && blocked[sr + ':' + sc]) break;
-        const occ = board[sr][sc];
-        if (occ) {
-          if (occ.side !== piece.side) enemy = occ;
-          break;
-        }
-        sr += dr;
-        sc += dc;
-      }
-
-      if (!enemy) continue;
-
-      const rayLandings = [];
-      let lr = enemy.r + dr;
-      let lc = enemy.c + dc;
-      while (lr >= 0 && lr < size && lc >= 0 && lc < size && !board[lr][lc]) {
-        if (blocked && blocked[lr + ':' + lc]) break;
-        rayLandings.push({
-          pieceId: piece.id,
-          fromR: piece.r,
-          fromC: piece.c,
-          toR: lr,
-          toC: lc,
-          captureId: enemy.id,
-          captureR: enemy.r,
-          captureC: enemy.c
-        });
-        lr += dr;
-        lc += dc;
-      }
-
-      if (!rayLandings.length) continue;
-
-      // Kui mõnelt maandumisruudult saab tamm ahelvõttu jätkata, on lubatud ainult jätkuvõtuga ruudud
-      if (!skipChainFilter && rayLandings.length > 1) {
-        const continuing = [];
-        const origR = piece.r;
-        const origC = piece.c;
-        const nextBlocked = {};
-        if (blocked) {
-          const keys = Object.keys(blocked);
-          for (let b = 0; b < keys.length; b += 1) nextBlocked[keys[b]] = true;
-        }
-        nextBlocked[enemy.r + ':' + enemy.c] = true;
-
-        board[origR][origC] = null;
-        board[enemy.r][enemy.c] = null;
-
-        for (let j = 0; j < rayLandings.length; j += 1) {
-          const cand = rayLandings[j];
-          piece.r = cand.toR;
-          piece.c = cand.toC;
-          board[cand.toR][cand.toC] = piece;
-          if (getPieceCaptures(board, size, piece, true, nextBlocked).length > 0) {
-            continuing.push(cand);
-          }
-          board[cand.toR][cand.toC] = null;
-        }
-
-        piece.r = origR;
-        piece.c = origC;
-        board[origR][origC] = piece;
-        board[enemy.r][enemy.c] = enemy;
-
-        const chosen = continuing.length ? continuing : rayLandings;
-        for (let k = 0; k < chosen.length; k += 1) moves.push(chosen[k]);
-      } else {
-        for (let k = 0; k < rayLandings.length; k += 1) moves.push(rayLandings[k]);
-      }
-    }
-
-    return moves;
-  }
-
-  function getPieceQuietMoves(board, size, piece) {
-    const moves = [];
-    if (!piece.king) {
-      // Eesti kabe: lihtnupp liigub 1 ruut diagonaalselt edasi
-      const dirs = getForwardDirs(piece.side);
-      for (let i = 0; i < dirs.length; i += 1) {
-        const nr = piece.r + dirs[i][0];
-        const nc = piece.c + dirs[i][1];
-        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
-        if (!board[nr][nc]) {
-          moves.push({
-            pieceId: piece.id,
-            fromR: piece.r,
-            fromC: piece.c,
-            toR: nr,
-            toC: nc,
-            captureId: null
-          });
-        }
-      }
-      return moves;
-    }
-
-    // Eesti kabe: lendav tamm liigub vabalt mitu ruutu kõigis 4 diagonaalsuunas
-    for (let i = 0; i < ALL_DIAG_DIRS.length; i += 1) {
-      const dr = ALL_DIAG_DIRS[i][0];
-      const dc = ALL_DIAG_DIRS[i][1];
-      let nr = piece.r + dr;
-      let nc = piece.c + dc;
-      while (nr >= 0 && nr < size && nc >= 0 && nc < size && !board[nr][nc]) {
-        moves.push({
-          pieceId: piece.id,
-          fromR: piece.r,
-          fromC: piece.c,
-          toR: nr,
-          toC: nc,
-          captureId: null
-        });
-        nr += dr;
-        nc += dc;
-      }
-    }
-    return moves;
-  }
-
-  function getLegalMovesForSide(board, pieces, size, side, chainedPieceId, blocked) {
-    if (chainedPieceId) {
-      const p = pieces.find(function (x) { return x.id === chainedPieceId; });
-      return p ? getPieceCaptures(board, size, p, false, blocked) : [];
-    }
-    const allMoves = [];
-    for (let i = 0; i < pieces.length; i += 1) {
-      const p = pieces[i];
-      if (p.side !== side) continue;
-      const caps = getPieceCaptures(board, size, p, false, null);
-      for (let j = 0; j < caps.length; j += 1) allMoves.push(caps[j]);
-      const q = getPieceQuietMoves(board, size, p);
-      for (let k = 0; k < q.length; k += 1) allMoves.push(q[k]);
-    }
-    return allMoves;
-  }
-
-  function isSquareThreatened(board, size, r, c, defenderSide) {
-    const attacker = defenderSide === 'coffee' ? 'candy' : 'coffee';
-    for (let i = 0; i < ALL_DIAG_DIRS.length; i += 1) {
-      const dr = ALL_DIAG_DIRS[i][0];
-      const dc = ALL_DIAG_DIRS[i][1];
-      const lr = r - dr;
-      const lc = c - dc;
-      if (lr < 0 || lr >= size || lc < 0 || lc >= size) continue;
-      if (board[lr][lc]) continue;
-
-      let step = 1;
-      while (true) {
-        const ar = r + dr * step;
-        const ac = c + dc * step;
-        if (ar < 0 || ar >= size || ac < 0 || ac >= size) break;
-        const occ = board[ar][ac];
-        if (!occ) {
-          step += 1;
-          continue;
-        }
-        if (occ.side === attacker && (step === 1 || occ.king)) {
-          return true;
-        }
-        break;
-      }
-    }
-    return false;
-  }
-
-  function pickAiMove(board, pieces, size, chainedPieceId, blocked) {
-    const legal = getLegalMovesForSide(board, pieces, size, 'candy', chainedPieceId, blocked);
-    if (!legal.length) return null;
-
-    let bestMove = legal[0];
-    let bestScore = -Infinity;
-    const center = (size - 1) / 2;
-
-    for (let i = 0; i < legal.length; i += 1) {
-      const m = legal[i];
-      const p = board[m.fromR][m.fromC];
-      let val = (Math.random() - 0.5) * 6;
-
-      if (m.captureId) val += 140;
-      if (!p.king && m.toR === size - 1) val += 105;
-      val += (size - Math.abs(m.toC - center)) * 4;
-      if (!p.king) val += m.toR * 5;
-      else val += (size - Math.abs(m.toR - center)) * 3;
-
-      // Simulatsioon ohutuse ja jätkuvõtu kontrolliks (sh kroonimine ahelvõtu käigus)
-      board[m.fromR][m.fromC] = null;
-      const savedCap = m.captureId ? board[m.captureR][m.captureC] : null;
-      if (savedCap) board[m.captureR][m.captureC] = null;
-      const prevR = p.r;
-      const prevC = p.c;
-      const prevKing = p.king;
-      p.r = m.toR;
-      p.c = m.toC;
-      if (!p.king && m.toR === size - 1) p.king = true;
-      board[m.toR][m.toC] = p;
-
-      if (m.captureId) {
-        const simBlocked = {};
-        if (blocked) {
-          const bk = Object.keys(blocked);
-          for (let b = 0; b < bk.length; b += 1) simBlocked[bk[b]] = true;
-        }
-        simBlocked[m.captureR + ':' + m.captureC] = true;
-        const followUps = getPieceCaptures(board, size, p, true, simBlocked);
-        val += followUps.length * 70;
-      }
-      if (isSquareThreatened(board, size, m.toR, m.toC, 'candy')) {
-        val -= p.king ? 65 : 48;
-      }
-
-      // Taasta seis
-      board[m.toR][m.toC] = null;
-      p.r = prevR;
-      p.c = prevC;
-      p.king = prevKing;
-      board[m.fromR][m.fromC] = p;
-      if (savedCap) board[m.captureR][m.captureC] = savedCap;
-
-      if (val > bestScore) {
-        bestScore = val;
-        bestMove = m;
-      }
-    }
-    return bestMove;
-  }
-
-  function mount(target, options) {
-    const container = Core.resolveContainer(target);
-    if (!container) return null;
-
-    const opts = options || {};
-    const defPrefix = 'adchk' + (++instanceSeq) + '_';
-    let boardSize = normalizeBoardSize(opts.boardSize);
-    let opponent = opts.opponent === '2p' ? '2p' : 'ai';
-
-    const rootEl = document.createElement('div');
-    let use2dFallback = !supports3dBoard();
-    rootEl.className = 'ad-chk-root' + (use2dFallback ? ' is-2d-fallback' : '');
-
-    function activate2dFallback() {
-      if (use2dFallback) return;
-      use2dFallback = true;
-      rootEl.classList.add('is-2d-fallback');
-    }
-
-    function safePieceSvg(side, isKing) {
-      if (use2dFallback) return buildFallbackPieceSvg(side, isKing);
-      try {
-        return side === 'coffee'
-          ? buildCoffeePieceSvg(isKing, defPrefix)
-          : buildCandyPieceSvg(isKing, defPrefix);
-      } catch (_) {
-        activate2dFallback();
-        return buildFallbackPieceSvg(side, isKing);
-      }
-    }
-
-    let board = [];
-    let pieces = [];
-    let turn = 'coffee';          // 'coffee' | 'candy'
-    let selectedId = null;
-    let chainedPieceId = null;
-    let chainBlocked = null;
-    let movingPieceId = null;
-    let movingIsCapture = false;
-    let movingTiltDir = 0;
-    let crownedPieceId = null;
-    let lastMoveFrom = null;
-    let lastMoveTo = null;
-    let lastCapturedPiece = null;
-    let fallenPiece = null;       // kaotuse korral viimane võetud nupp, mis kukub külili
-    let fallenPieceId = null;     // ummikseisu kaotuse korral laual olev viimane nupp
-    let winner = null;            // null | 'coffee' | 'candy' | 'draw'
-    let endReason = '';           // '' | 'capture-all' | 'stalemate' | 'draw-30'
-    let score = 0;
-    let coffeeCaptures = 0;
-    let candyCaptures = 0;
-    let coffeeKings = 0;
-    let moveCount = 0;
-    let quietMoveStreak = 0;
-    let isAnimatingMove = false;
-    let sessionSeq = 0;
-    let statusText = 'Sinu kord';
-    let aiTimer = null;
-    let animTimer = null;
-    let introTimer = null;
-    let isIntroPending = false;
-    let confettiRafId = null;
-    let clockId = null;
-    let roundStartTs = 0;
-    let elapsedSec = 0;
-    let draggingId = null;
-    let cleanupDragFn = null;
-    let destroyed = false;
-
-    function formatClock(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-    }
-
-    function stopClock() {
-      if (clockId) {
-        clearInterval(clockId);
-        clockId = null;
-      }
-    }
-
-    function paintClock() {
-      const el = rootEl.querySelector('[data-chk-time]');
-      if (el) el.textContent = formatClock(elapsedSec);
-    }
-
-    function startClockIfNeeded() {
-      if (destroyed || winner || roundStartTs > 0) return;
-      roundStartTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      const sid = sessionSeq;
-      stopClock();
-      clockId = setInterval(function () {
-        if (destroyed || sid !== sessionSeq || winner) {
-          stopClock();
-          return;
-        }
-        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const nextSec = Math.floor((now - roundStartTs) / 1000);
-        if (nextSec !== elapsedSec) {
-          elapsedSec = nextSec;
-          paintClock();
-        }
-      }, 250);
-    }
-
-    function clearIntroClasses() {
-      if (introTimer) {
-        clearTimeout(introTimer);
-        introTimer = null;
-      }
-      isIntroPending = false;
-      const layer = rootEl.querySelector('[data-chk-pieces]');
-      if (layer) {
-        layer.querySelectorAll('.is-entering').forEach(function (node) {
-          node.classList.remove('is-entering');
-          if (node.style && node.style.removeProperty) {
-            node.style.removeProperty('--chk-enter-delay');
-          }
-        });
-      }
-    }
-
-    function clearConfetti() {
-      if (confettiRafId && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(confettiRafId);
-      }
-      confettiRafId = null;
-      const host = rootEl.querySelector('[data-chk-confetti]');
-      if (host) host.innerHTML = '';
-    }
-
-    function launchWinConfetti(expectedSession) {
-      clearConfetti();
-      if (destroyed || Core.prefersReducedMotion()) return;
-      if (typeof window.requestAnimationFrame !== 'function') return;
-      const host = rootEl.querySelector('[data-chk-confetti]');
-      if (!host) return;
-
-      const sid = typeof expectedSession === 'number' ? expectedSession : sessionSeq;
-      const rect = host.getBoundingClientRect ? host.getBoundingClientRect() : null;
-      const width = (rect && rect.width > 40) ? rect.width : 280;
-      const height = (rect && rect.height > 40) ? rect.height : 280;
-      const colors = ['#facc15', '#38bdf8', '#4ade80', '#fb7185', '#fde047', '#f97316', '#e2e8f0'];
-      const count = 30;
-      const particles = [];
-      const frag = document.createDocumentFragment ? document.createDocumentFragment() : null;
-
-      for (let i = 0; i < count; i += 1) {
-        const el = document.createElement('span');
-        el.className = 'ad-chk__confetti-piece';
-        const w = 5 + (i % 3) * 2;
-        const h = 8 + (i % 4) * 2;
-        el.style.width = w + 'px';
-        el.style.height = h + 'px';
-        el.style.background = colors[i % colors.length];
-
-        const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 1.45;
-        const speed = 150 + Math.random() * 190;
-        const p = {
-          el: el,
-          x: width * (0.28 + Math.random() * 0.44),
-          y: height * (0.36 + Math.random() * 0.14),
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 40,
-          rot: Math.random() * 360,
-          vrot: (Math.random() - 0.5) * 520,
-          wobblePhase: Math.random() * Math.PI * 2,
-          wobbleSpeed: 4 + Math.random() * 4,
-          life: 0,
-          maxLife: 1.55 + Math.random() * 0.65
-        };
-        el.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) rotate(' + p.rot.toFixed(0) + 'deg)';
-        el.style.opacity = '1';
-        particles.push(p);
-        if (frag) frag.appendChild(el);
-        else host.appendChild(el);
-      }
-      if (frag) host.appendChild(frag);
-
-      let lastTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-
-      function tick(now) {
-        if (destroyed || sid !== sessionSeq) {
-          clearConfetti();
-          return;
-        }
-        const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
-        lastTs = now;
-        let alive = 0;
-
-        for (let i = 0; i < particles.length; i += 1) {
-          const p = particles[i];
-          p.life += dt;
-          p.vy += 420 * dt;
-          p.vx *= (1 - 0.65 * dt);
-          p.x += (p.vx + Math.sin(p.wobblePhase + p.life * p.wobbleSpeed) * 28) * dt;
-          p.y += p.vy * dt;
-          p.rot += p.vrot * dt;
-
-          if (p.y <= height + 40 && p.life < 6) {
-            alive += 1;
-          }
-          p.el.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) rotate(' + p.rot.toFixed(0) + 'deg)';
-          p.el.style.opacity = '1';
-        }
-
-        if (alive > 0) {
-          confettiRafId = window.requestAnimationFrame(tick);
-        } else {
-          clearConfetti();
-        }
-      }
-
-      confettiRafId = window.requestAnimationFrame(tick);
-    }
-
-    function clearTimers() {
-      stopClock();
-      if (typeof cleanupDragFn === 'function') {
-        cleanupDragFn();
-        cleanupDragFn = null;
-      }
-      draggingId = null;
-      if (aiTimer) {
-        clearTimeout(aiTimer);
-        aiTimer = null;
-      }
-      if (animTimer) {
-        clearTimeout(animTimer);
-        animTimer = null;
-      }
-      clearConfetti();
-      clearIntroClasses();
-      const layer = rootEl.querySelector('[data-chk-pieces]');
-      if (layer) {
-        layer.querySelectorAll('[data-chk-ghost]').forEach(function (g) { g.remove(); });
-      }
-      movingPieceId = null;
-      movingIsCapture = false;
-      movingTiltDir = 0;
-      crownedPieceId = null;
-      isAnimatingMove = false;
-    }
-
-    function spawnCapturedGhost(capObj) {
-      if (!capObj || destroyed || Core.prefersReducedMotion()) return;
-      const layer = rootEl.querySelector('[data-chk-pieces]');
-      if (!layer) return;
-      const ghost = document.createElement('div');
-      ghost.className = 'ad-chk__piece ad-chk__piece--' + capObj.side + (capObj.king ? ' is-king' : '') + ' is-captured-ghost';
-      ghost.setAttribute('data-chk-ghost', '1');
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.style.width = (100 / boardSize) + '%';
-      ghost.style.height = (100 / boardSize) + '%';
-      ghost.style.transform = 'translate3d(' + (capObj.c * 100) + '%,' + (capObj.r * 100) + '%,0)';
-      const svg = capObj.side === 'coffee'
-        ? buildCoffeePieceSvg(capObj.king, defPrefix)
-        : buildCandyPieceSvg(capObj.king, defPrefix);
-      ghost.innerHTML =
-        '<span class="ad-chk__piece-shadow" aria-hidden="true"></span>' +
-        '<span class="ad-chk__piece-visual">' + svg + '</span>';
-      layer.appendChild(ghost);
-      const vis = ghost.querySelector('.ad-chk__piece-visual');
-      if (vis && typeof vis.addEventListener === 'function') {
-        vis.addEventListener('animationend', function () {
-          if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
-        }, { once: true });
-      }
-      setTimeout(function () {
-        if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
-      }, 520);
-    }
-
-    function countSide(side) {
-      let n = 0;
-      for (let i = 0; i < pieces.length; i += 1) {
-        if (pieces[i].side === side) n += 1;
-      }
-      return n;
-    }
-
-    function buildResult() {
-      const coffeeLeft = countSide('coffee');
-      const candyLeft = countSide('candy');
-      return {
-        module: 'checkers-game',
-        side: 'coffee',
-        winner: winner,
-        endReason: endReason,
-        score: score,
-        boardSize: boardSize,
-        opponent: opponent,
-        captures: coffeeCaptures,
-        opponentCaptures: candyCaptures,
-        kings: coffeeKings,
-        moves: moveCount,
-        coffeeLeft: coffeeLeft,
-        candyLeft: candyLeft,
-        rewardCode: winner === 'coffee' ? 'KABE25' : (winner === 'draw' ? 'KABE15' : 'KABE10')
-      };
-    }
-
-    function emitState() {
-      Core.emit(container, 'statechange', {
-        module: 'checkers-game',
-        boardSize: boardSize,
-        opponent: opponent,
-        turn: turn,
-        winner: winner,
-        endReason: endReason,
-        score: score,
-        coffeeLeft: countSide('coffee'),
-        candyLeft: countSide('candy')
-      }, opts.onStateChange);
-    }
-
-    function initGameState() {
-      sessionSeq += 1;
-      clearTimers();
-      const fresh = createInitialBoard(boardSize);
-      board = fresh.board;
-      pieces = fresh.pieces;
-      turn = 'coffee';
-      selectedId = null;
-      chainedPieceId = null;
-      chainBlocked = null;
-      movingPieceId = null;
-      crownedPieceId = null;
-      lastMoveFrom = null;
-      lastMoveTo = null;
-      lastCapturedPiece = null;
-      fallenPiece = null;
-      fallenPieceId = null;
-      winner = null;
-      endReason = '';
-      score = 0;
-      coffeeCaptures = 0;
-      candyCaptures = 0;
-      coffeeKings = 0;
-      moveCount = 0;
-      quietMoveStreak = 0;
-      roundStartTs = 0;
-      elapsedSec = 0;
-      isIntroPending = !Core.prefersReducedMotion();
-      statusText = 'Sinu kord';
-    }
-
-    function checkGameEnd() {
-      const coffeeCount = countSide('coffee');
-      const candyCount = countSide('candy');
-      if (candyCount === 0) {
-        winner = 'coffee';
-        endReason = 'capture-all';
-      } else if (coffeeCount === 0) {
-        winner = 'candy';
-        endReason = 'capture-all';
-      } else if (quietMoveStreak >= 30) {
-        winner = 'draw';
-        endReason = 'draw-30';
-      } else {
-        const nextLegal = getLegalMovesForSide(board, pieces, boardSize, turn, null);
-        if (!nextLegal.length) {
-          winner = turn === 'coffee' ? 'candy' : 'coffee';
-          endReason = 'stalemate';
-        }
-      }
-
-      if (winner) {
-        stopClock();
-        if (winner === 'coffee') {
-          const winBonus = 500 + countSide('coffee') * 40;
-          score += winBonus;
-          statusText = endReason === 'stalemate'
-            ? ('Suhkruvaba võitis! Suhkrul pole enam käike')
-            : ('Suhkruvaba võitis!');
-          launchWinConfetti(sessionSeq);
-        } else if (winner === 'draw') {
-          score += 200;
-          statusText = 'Viik';
-        } else {
-          score = Math.max(score, 120);
-          statusText = endReason === 'stalemate'
-            ? 'Käigud said otsa'
-            : (opponent === 'ai' ? 'Suhkur võitis' : 'Suhkur võitis');
-          if (opponent === '2p') {
-            launchWinConfetti(sessionSeq);
-          }
-          // Kaotuse lõpustseen: viimane kaotanud poole nupp kukub külili
-          if (endReason === 'capture-all' && lastCapturedPiece && lastCapturedPiece.side === 'coffee') {
-            fallenPiece = {
-              id: 'fallen-' + lastCapturedPiece.id,
-              side: lastCapturedPiece.side,
-              king: lastCapturedPiece.king,
-              r: lastCapturedPiece.r,
-              c: lastCapturedPiece.c
-            };
-          } else {
-            const lastLoser = pieces.find(function (x) { return x.side === 'coffee'; });
-            if (lastLoser) fallenPieceId = lastLoser.id;
-          }
-        }
-        Core.emit(container, 'scorechange', {
-          module: 'checkers-game',
-          score: score,
-          winner: winner
-        }, opts.onScoreChange);
-        const res = buildResult();
-        Core.emit(container, 'complete', res, opts.onComplete);
-        return true;
-      }
-      return false;
-    }
-
-    function executeMove(move) {
-      if (destroyed || winner || !move) return;
-      if (move.fromR < 0 || move.fromR >= boardSize || move.fromC < 0 || move.fromC >= boardSize) return;
-      if (move.toR < 0 || move.toR >= boardSize || move.toC < 0 || move.toC >= boardSize) return;
-      const piece = board[move.fromR][move.fromC];
-      if (!piece || piece.side !== turn) return;
-      if (board[move.toR][move.toC]) return;
-
-      const sid = sessionSeq;
-      const moverSide = piece.side;
-      board[move.fromR][move.fromC] = null;
-      piece.r = move.toR;
-      piece.c = move.toC;
-      board[move.toR][move.toC] = piece;
-      moveCount += 1;
-      movingPieceId = piece.id;
-      movingIsCapture = Boolean(move.captureId);
-      movingTiltDir = move.toC < move.fromC ? -1 : 1;
-      crownedPieceId = null;
-      lastMoveFrom = move.fromR + ':' + move.fromC;
-      lastMoveTo = move.toR + ':' + move.toC;
-      isAnimatingMove = true;
-
-      let deltaPts = 0;
-      if (move.captureId) {
-        const capObj = board[move.captureR][move.captureC];
-        if (capObj) {
-          lastCapturedPiece = {
-            id: capObj.id,
-            side: capObj.side,
-            king: capObj.king,
-            r: move.captureR,
-            c: move.captureC
-          };
-          spawnCapturedGhost(lastCapturedPiece);
-        }
-        board[move.captureR][move.captureC] = null;
-        pieces = pieces.filter(function (x) { return x.id !== move.captureId; });
-        if (!chainBlocked) chainBlocked = {};
-        chainBlocked[move.captureR + ':' + move.captureC] = true;
-        quietMoveStreak = 0;
-        if (moverSide === 'coffee') {
-          coffeeCaptures += 1;
-          deltaPts += 140;
-        } else {
-          candyCaptures += 1;
-        }
-      } else {
-        chainBlocked = null;
-        quietMoveStreak += 1;
-        if (moverSide === 'coffee') {
-          deltaPts += 15;
-        }
-      }
-
-      let justCrowned = false;
-      if (!piece.king && ((moverSide === 'coffee' && piece.r === 0) || (moverSide === 'candy' && piece.r === boardSize - 1))) {
-        piece.king = true;
-        justCrowned = true;
-        crownedPieceId = piece.id;
-        quietMoveStreak = 0;
-        if (moverSide === 'coffee') {
-          coffeeKings += 1;
-          deltaPts += 180;
-        }
-      }
-
-      if (deltaPts > 0) {
-        score += deltaPts;
-        Core.emit(container, 'scorechange', {
-          module: 'checkers-game',
-          score: score,
-          delta: deltaPts,
-          captures: coffeeCaptures,
-          kings: coffeeKings
-        }, opts.onScoreChange);
-      }
-
-      // Eesti kabe ahelvõtt: kui nupp saab võtmise järel edasi võtta (sh äsja tammeks saades), jätkab sama nupp
-      const chainCaps = move.captureId
-        ? getPieceCaptures(board, boardSize, piece, false, chainBlocked)
-        : [];
-
-      if (chainCaps.length > 0) {
-        chainedPieceId = piece.id;
-        selectedId = piece.id;
-        if (moverSide === 'coffee') {
-          statusText = justCrowned
-            ? 'Tamm! Võta edasi'
-            : 'Võta edasi';
-        } else {
-          statusText = opponent === 'ai'
-            ? (justCrowned ? 'Suhkur sai tammi ja võtab edasi' : 'Suhkur võtab edasi')
-            : (justCrowned ? 'Tamm! Võta edasi' : 'Võta edasi');
-        }
-      } else {
-        chainedPieceId = null;
-        chainBlocked = null;
-        selectedId = null;
-        turn = moverSide === 'coffee' ? 'candy' : 'coffee';
-        if (!checkGameEnd()) {
-          if (turn === 'coffee') {
-            statusText = justCrowned ? 'Tamm! Sinu kord' : 'Sinu kord';
-          } else {
-            statusText = opponent === 'ai'
-              ? 'Suhkur mõtleb'
-              : (justCrowned ? 'Tamm! Teise mängija kord' : 'Teise mängija kord');
-          }
-        }
-      }
-
-      renderBoardState();
-      emitState();
-
-      const moveAnimMs = Core.prefersReducedMotion() ? 60 : (move.captureId ? 680 : 580);
-      if (animTimer) clearTimeout(animTimer);
-      animTimer = setTimeout(function () {
-        if (destroyed || sid !== sessionSeq) return;
-        animTimer = null;
-        movingPieceId = null;
-        movingIsCapture = false;
-        movingTiltDir = 0;
-        crownedPieceId = null;
-        isAnimatingMove = false;
-        syncPiecesTransform();
-      }, moveAnimMs);
-
-      if (!winner && turn === 'candy' && opponent === 'ai') {
-        const aiThinkMs = Core.prefersReducedMotion() ? 120 : (chainedPieceId ? 480 : 420);
-        scheduleAiTurn(sid, moveAnimMs + aiThinkMs);
-      }
-    }
-
-    function scheduleAiTurn(expectedSession, delayMs) {
-      const sid = typeof expectedSession === 'number' ? expectedSession : sessionSeq;
-      const wait = typeof delayMs === 'number' ? delayMs : 300;
-      if (aiTimer) clearTimeout(aiTimer);
-      aiTimer = setTimeout(function () {
-        aiTimer = null;
-        if (destroyed || sid !== sessionSeq || winner || turn !== 'candy' || opponent !== 'ai') return;
-        const aiMove = pickAiMove(board, pieces, boardSize, chainedPieceId, chainBlocked);
-        if (aiMove) {
-          executeMove(aiMove);
-        } else {
-          checkGameEnd();
-          renderBoardState();
-          emitState();
-        }
-      }, wait);
-    }
-
-    function syncPiecesTransform() {
-      try {
-        const layer = rootEl.querySelector('[data-chk-pieces]');
-        if (!layer) return;
-        const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-        const movableIds = {};
-        const victimIds = {};
-        for (let i = 0; i < legal.length; i += 1) {
-          movableIds[legal[i].pieceId] = true;
-          if (selectedId && legal[i].pieceId === selectedId && legal[i].captureId) {
-            victimIds[legal[i].captureId] = true;
-          }
-        }
-
-        layer.querySelectorAll('[data-chk-piece]').forEach(function (el) {
-          const id = Number(el.getAttribute('data-chk-piece'));
-          const p = pieces.find(function (x) { return x.id === id; });
-          if (!p) return;
-          const isSel = selectedId === p.id;
-          const isMov = movingPieceId === p.id;
-          const isDrag = draggingId === p.id;
-          const isCapMov = Boolean(isMov && movingIsCapture);
-          const isOwnTurn = !winner && p.side === turn && !(turn === 'candy' && opponent === 'ai');
-          const canSelect = isOwnTurn && Boolean(movableIds[p.id]);
-          if (!isDrag) {
-            el.style.transform = use2dFallback
-              ? ('translate(' + (p.c * 100) + '%,' + (p.r * 100) + '%)')
-              : ('translate3d(' + (p.c * 100) + '%,' + (p.r * 100) + '%,0)');
-          }
-          if (el.style.setProperty) {
-            if (!use2dFallback && isMov && movingTiltDir) el.style.setProperty('--chk-tilt-dir', String(movingTiltDir));
-            else el.style.removeProperty('--chk-tilt-dir');
-          }
-          el.classList.toggle('is-selected', isSel);
-          el.classList.toggle('is-dragging', isDrag);
-          el.classList.toggle('is-moving', isMov);
-          el.classList.toggle('is-capturing', isCapMov);
-          el.classList.toggle('is-own-turn', isOwnTurn);
-          el.classList.toggle('is-selectable', Boolean(canSelect));
-          el.classList.toggle('is-capture-victim', Boolean(victimIds[p.id]));
-          el.classList.toggle('is-king', p.king);
-          el.classList.toggle('is-just-crowned', crownedPieceId === p.id);
-          el.classList.toggle('is-fallen', fallenPieceId === p.id);
-        });
-      } catch (_) {
-        activate2dFallback();
-      }
-    }
-
-    function renderBoardState() {
-      if (destroyed) return;
-      try {
-        const legal = winner ? [] : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-      const selectedMoves = selectedId
-        ? legal.filter(function (m) { return m.pieceId === selectedId; })
-        : [];
-      const targetMap = {};
-      for (let i = 0; i < selectedMoves.length; i += 1) {
-        const m = selectedMoves[i];
-        targetMap[m.toR + ':' + m.toC] = m;
-      }
-      const selPiece = selectedId ? pieces.find(function (x) { return x.id === selectedId; }) : null;
-      const originKey = selPiece ? (selPiece.r + ':' + selPiece.c) : null;
-
-      const coffeeLeft = countSide('coffee');
-      const candyLeft = countSide('candy');
-
-      // Uuenda HUD
-      const scoreEl = rootEl.querySelector('[data-chk-score]');
-      const mineEl = rootEl.querySelector('[data-chk-mine]');
-      const theirsEl = rootEl.querySelector('[data-chk-theirs]');
-      rootEl.classList.toggle('is-over', Boolean(winner));
-      const statusEl = rootEl.querySelector('[data-chk-status]');
-      if (scoreEl) {
-        if (typeof Core.setRollText === 'function') Core.setRollText(scoreEl, score + ' pt', { fast: true });
-        else scoreEl.textContent = score + ' pt';
-      }
-      if (mineEl) mineEl.textContent = String(coffeeLeft);
-      if (theirsEl) theirsEl.textContent = String(candyLeft);
-      if (statusEl) {
-        statusEl.textContent = statusText;
-        statusEl.className = 'ad-chk__status' +
-          (winner === 'coffee' ? ' is-win' : (winner === 'candy' ? ' is-loss' : (winner === 'draw' ? ' is-draw' : '')));
-      }
-
-      // Laiendatud käimisala ja sihtruutude märgistus (tavaline käik vs võtmiskäik + lähteruut)
-      rootEl.querySelectorAll('[data-chk-cell]').forEach(function (cell) {
-        const key = cell.getAttribute('data-chk-cell');
-        const move = targetMap[key];
-        cell.classList.toggle('is-origin', key === originKey);
-        cell.classList.toggle('is-last-from', key === lastMoveFrom && !move && key !== originKey);
-        cell.classList.toggle('is-last-to', key === lastMoveTo && !move && key !== originKey);
-        cell.classList.toggle('is-target', Boolean(move));
-        cell.classList.toggle('is-capture-target', Boolean(move && move.captureId));
-      });
-
-      // Sünkroniseeri nuppude DOM sujuva 60 fps translate3d liikumise säilitamiseks
-      const layer = rootEl.querySelector('[data-chk-pieces]');
-      if (layer) {
-        const aliveIds = {};
-        for (let i = 0; i < pieces.length; i += 1) aliveIds[pieces[i].id] = true;
-        layer.querySelectorAll('[data-chk-piece]').forEach(function (node) {
-          const id = Number(node.getAttribute('data-chk-piece'));
-          if (!aliveIds[id]) node.remove();
-        });
-
-        const runIntro = isIntroPending;
-        const stepMs = boardSize >= 8 ? 24 : 32;
-        for (let i = 0; i < pieces.length; i += 1) {
-          const p = pieces[i];
-          let node = layer.querySelector('[data-chk-piece="' + p.id + '"]');
-          const visualSvg = safePieceSvg(p.side, p.king);
-          if (!node) {
-            node = document.createElement('button');
-            node.type = 'button';
-            node.className = 'ad-chk__piece ad-chk__piece--' + p.side + (p.king ? ' is-king' : '') + (runIntro ? ' is-entering' : '');
-            node.setAttribute('data-chk-piece', String(p.id));
-            node.setAttribute('data-king-flag', p.king ? '1' : '0');
-            node.setAttribute('aria-label', (p.side === 'coffee' ? 'Suhkruvaba jogurtitops' : 'Suhkrutükk') + (p.king ? ' (tamm)' : ''));
-            node.style.width = (100 / boardSize) + '%';
-            node.style.height = (100 / boardSize) + '%';
-            if (runIntro && node.style.setProperty) {
-              node.style.setProperty('--chk-enter-delay', (i * stepMs) + 'ms');
-            }
-            node.innerHTML =
-              '<span class="ad-chk__piece-shadow" aria-hidden="true"></span>' +
-              '<span class="ad-chk__piece-visual" data-chk-vis>' + visualSvg + '</span>';
-            bindPiecePointer(node, p.id);
-            layer.appendChild(node);
-          } else if ((node.getAttribute('data-king-flag') === '1') !== p.king) {
-            node.setAttribute('data-king-flag', p.king ? '1' : '0');
-            node.setAttribute('aria-label', (p.side === 'coffee' ? 'Suhkruvaba jogurtitops' : 'Suhkrutükk') + (p.king ? ' (tamm)' : ''));
-            const vis = node.querySelector('[data-chk-vis]');
-            if (vis) vis.innerHTML = visualSvg;
-          }
-        }
-        if (runIntro) {
-          isIntroPending = false;
-          const sid = sessionSeq;
-          if (introTimer) clearTimeout(introTimer);
-          introTimer = setTimeout(function () {
-            if (destroyed || sid !== sessionSeq) return;
-            clearIntroClasses();
-          }, Math.max(1, pieces.length) * stepMs + 420);
-        }
-        syncPiecesTransform();
-
-        // Kaotuse korral viimase võetud nupu külili kukkumine laual
-        const existingFallen = layer.querySelector('[data-chk-fallen]');
-        if (fallenPiece) {
-          if (!existingFallen) {
-            const fp = fallenPiece;
-            const fallenNode = document.createElement('div');
-            fallenNode.className = 'ad-chk__piece ad-chk__piece--' + fp.side + (fp.king ? ' is-king' : '') + ' is-fallen';
-            fallenNode.setAttribute('data-chk-fallen', String(fp.id));
-            fallenNode.setAttribute('aria-hidden', 'true');
-            fallenNode.style.width = (100 / boardSize) + '%';
-            fallenNode.style.height = (100 / boardSize) + '%';
-            fallenNode.style.transform = 'translate3d(' + (fp.c * 100) + '%,' + (fp.r * 100) + '%,0)';
-            const fSvg = safePieceSvg(fp.side, fp.king);
-            fallenNode.innerHTML =
-              '<span class="ad-chk__piece-shadow" aria-hidden="true"></span>' +
-              '<span class="ad-chk__piece-visual">' + fSvg + '</span>';
-            layer.appendChild(fallenNode);
-          }
-        } else if (existingFallen) {
-          existingFallen.remove();
-        }
-      }
-
-      // Lõpukaart (võit, kaotus või viik/ummikseis) + sujuv suunamine edetabeli ja andmekogumise nupule
-      const endSlot = rootEl.querySelector('[data-chk-end]');
-      const contBtn = rootEl.querySelector('[data-chk-continue]');
-      if (contBtn) {
-        contBtn.classList.toggle('is-ready', Boolean(winner));
-      }
-      if (endSlot) {
-        if (winner) {
-          const res = buildResult();
-          const titlePrefix = winner === 'coffee'
-            ? 'Suhkruvaba võitis! '
-            : (winner === 'draw' ? 'Viik, ' : 'Suhkur võitis. ');
-          endSlot.innerHTML =
-            '<div class="ad-chk__banner ' + (winner === 'coffee' ? 'is-win' : (winner === 'draw' ? 'is-draw' : 'is-loss')) + '">' +
-              '<strong>' + titlePrefix + '<span data-roll-number>' + res.score + ' pt</span></strong>' +
-              '<span>Võtmised: ' + res.captures + ' • Tammed: ' + res.kings + ' • Kood: ' + res.rewardCode + '</span>' +
-            '</div>';
-          if (typeof Core.animateNumbers === 'function') Core.animateNumbers(endSlot);
-        } else {
-          endSlot.innerHTML = '';
-        }
-      }
-      } catch (_) {
-        activate2dFallback();
-      }
-    }
-
-    function bindPiecePointer(node, pieceId) {
-      node.addEventListener('pointerdown', function (ev) {
-        if (destroyed || winner || isAnimatingMove) return;
-        if (ev.button !== undefined && ev.button !== 0) return;
-        if (turn === 'candy' && opponent === 'ai') return;
-        const p = pieces.find(function (x) { return x.id === pieceId; });
-        if (!p || p.side !== turn) return;
-
-        ev.preventDefault();
-        if (introTimer) clearIntroClasses();
-        startClockIfNeeded();
-
-        // Kui mängija otsustab valida teise oma nupu, vabasta varasem ahel-lukk
-        if (chainedPieceId && chainedPieceId !== pieceId) {
-          chainedPieceId = null;
-          chainBlocked = null;
-        }
-
-        const layer = rootEl.querySelector('[data-chk-pieces]');
-        const startX = ev.clientX;
-        const startY = ev.clientY;
-        let isDragging = false;
-        let dragRaf = 0;
-        let pendingX = startX;
-        let pendingY = startY;
-        let hoveredCell = null;
-
-        function clearHoverCell() {
-          if (hoveredCell) {
-            hoveredCell.classList.remove('is-drop-hover');
-            hoveredCell = null;
-          }
-        }
-
-        function findTargetCell(clientX, clientY) {
-          const el = document.elementFromPoint(clientX, clientY);
-          const cell = el && el.closest ? el.closest('[data-chk-cell]') : null;
-          if (!cell || !rootEl.contains(cell)) return null;
-          const parts = cell.getAttribute('data-chk-cell').split(':');
-          return { el: cell, r: Number(parts[0]), c: Number(parts[1]) };
-        }
-
-        function paintDragFrame() {
-          dragRaf = 0;
-          if (!isDragging || destroyed || !layer) return;
-          const rect = layer.getBoundingClientRect();
-          const cellW = Math.max(1, rect.width / boardSize);
-          const cellH = Math.max(1, rect.height / boardSize);
-          const dxPct = ((pendingX - startX) / cellW) * 100;
-          const dyPct = ((pendingY - startY) / cellH) * 100;
-          node.style.transform = 'translate3d(' + (p.c * 100 + dxPct).toFixed(1) + '%,' + (p.r * 100 + dyPct).toFixed(1) + '%,0)';
-
-          const hit = findTargetCell(pendingX, pendingY);
-          const nextEl = hit && hit.el.classList.contains('is-target') ? hit.el : null;
-          if (hoveredCell !== nextEl) {
-            clearHoverCell();
-            if (nextEl) {
-              hoveredCell = nextEl;
-              hoveredCell.classList.add('is-drop-hover');
-            }
-          }
-        }
-
-        function onMove(moveEv) {
-          if (destroyed) return;
-          pendingX = moveEv.clientX;
-          pendingY = moveEv.clientY;
-          const dx = pendingX - startX;
-          const dy = pendingY - startY;
-          if (!isDragging && (dx * dx + dy * dy) >= 36) {
-            const legal = getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-            const hasMoves = legal.some(function (m) { return m.pieceId === pieceId; });
-            if (!hasMoves) return;
-            isDragging = true;
-            draggingId = pieceId;
-            selectedId = pieceId;
-            statusText = 'Lohista märgitud ruudule';
-            renderBoardState();
-          }
-          if (isDragging && !dragRaf && typeof window.requestAnimationFrame === 'function') {
-            dragRaf = window.requestAnimationFrame(paintDragFrame);
-          }
-        }
-
-        function cleanup() {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          window.removeEventListener('pointercancel', onCancel);
-          if (dragRaf && typeof window.cancelAnimationFrame === 'function') {
-            window.cancelAnimationFrame(dragRaf);
-            dragRaf = 0;
-          }
-          clearHoverCell();
-          draggingId = null;
-          node.classList.remove('is-dragging');
-          cleanupDragFn = null;
-        }
-
-        function onUp(upEv) {
-          const wasDragging = isDragging;
-          const hit = wasDragging ? findTargetCell(upEv.clientX, upEv.clientY) : null;
-          cleanup();
-          if (destroyed || winner) return;
-
-          if (wasDragging) {
-            if (hit) {
-              const legal = getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-              const chosen = legal.find(function (m) {
-                return m.pieceId === pieceId && m.toR === hit.r && m.toC === hit.c;
-              });
-              if (chosen) {
-                executeMove(chosen);
-                return;
-              }
-            }
-            // Katkestatud või vale lohistamine -> tagasi ruudule ilma lukustumata
-            selectedId = null;
-            chainedPieceId = null;
-            chainBlocked = null;
-            statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
-            renderBoardState();
-            return;
-          }
-
-          handlePieceTap(pieceId);
-        }
-
-        function onCancel() {
-          cleanup();
-          selectedId = null;
-          chainedPieceId = null;
-          chainBlocked = null;
-          renderBoardState();
-        }
-
-        if (typeof cleanupDragFn === 'function') cleanupDragFn();
-        cleanupDragFn = cleanup;
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onCancel);
-      });
-    }
-
-    function handlePieceTap(pieceId) {
-      if (destroyed || winner || isAnimatingMove) return;
-      if (turn === 'candy' && opponent === 'ai') return;
-      if (introTimer) clearIntroClasses();
-      startClockIfNeeded();
-      const p = pieces.find(function (x) { return x.id === pieceId; });
-      if (!p || p.side !== turn) return;
-
-      // Vabasta ahel-lukk, kui mängija valib teise oma nupu
-      if (chainedPieceId && chainedPieceId !== pieceId) {
-        chainedPieceId = null;
-        chainBlocked = null;
-      }
-
-      const legal = getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-      const hasMoves = legal.some(function (m) { return m.pieceId === pieceId; });
-      if (!hasMoves) {
-        selectedId = null;
-        statusText = 'See nupp ei saa käia';
-        renderBoardState();
-        return;
-      }
-
-      selectedId = selectedId === pieceId ? null : pieceId;
-      if (selectedId) {
-        const selCaps = legal.some(function (m) { return m.pieceId === selectedId && m.captureId; });
-        statusText = selCaps
-          ? 'Võta suhkrutükk ära'
-          : 'Vali ruut, kuhu käia';
-      } else {
-        statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
-      }
-      renderBoardState();
-    }
-
-    function handleCellTap(r, c) {
-      if (destroyed || winner || isAnimatingMove) return;
-      if (turn === 'candy' && opponent === 'ai') return;
-      if (r < 0 || r >= boardSize || c < 0 || c >= boardSize) return;
-
-      // 1. Kui valitud nupul on lubatud käik sellele ruudule -> soorita käik
-      if (selectedId) {
-        const legal = getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked);
-        const chosen = legal.find(function (m) {
-          return m.pieceId === selectedId && m.toR === r && m.toC === c;
-        });
-        if (chosen) {
-          executeMove(chosen);
-          return;
-        }
-      }
-
-      // 2. Kui ruudul seisab oma nupp -> vali see (mugav 3D-kalde all puudutamiseks!)
-      const occupant = board[r][c];
-      if (occupant && occupant.side === turn) {
-        handlePieceTap(occupant.id);
-        return;
-      }
-
-      // 3. Tühi / vale ruut -> tühista valik ja ahel-lukk
-      if (selectedId || chainedPieceId) {
-        selectedId = null;
-        chainedPieceId = null;
-        chainBlocked = null;
-        statusText = turn === 'coffee' ? 'Sinu kord' : 'Teise mängija kord';
-        renderBoardState();
-      }
-    }
-
-    function renderShell() {
-      if (destroyed) return;
-      const sizeBtns = ALLOWED_SIZES.map(function (sz) {
-        const active = sz === boardSize;
-        return '<button type="button" class="' + (active ? 'is-active' : '') + '" data-chk-size="' + sz + '">' + sz + '×' + sz + '</button>';
-      }).join('');
-
-      let cellsHtml = '';
-      for (let r = 0; r < boardSize; r += 1) {
-        for (let c = 0; c < boardSize; c += 1) {
-          const isDark = (r + c) % 2 === 1;
-          cellsHtml +=
-            '<button type="button" class="ad-chk__cell ' + (isDark ? 'ad-chk__cell--dark' : 'ad-chk__cell--light') + '" ' +
-              'data-chk-cell="' + r + ':' + c + '" ' +
-              (isDark ? '' : 'tabindex="-1" ') +
-              'aria-label="Ruut ' + (r + 1) + '-' + (c + 1) + '"></button>';
-        }
-      }
-
-      let defsHtml = '';
-      if (!use2dFallback) {
-        try { defsHtml = build3dDefsSvg(defPrefix); } catch (_) { activate2dFallback(); }
-      }
-
-      rootEl.innerHTML =
-        defsHtml +
-        '<div class="gu-head">' +
-          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Kabe') + '</h3>' +
-          '<span class="gu-stat"><strong data-chk-score data-roll-number="fast">0 pt</strong><span data-chk-time>00:00</span></span>' +
-        '</div>' +
-        '<div class="ad-chk__turn">' +
-          '<span class="ad-chk__count" data-chk-mine>0</span>' +
-          '<div class="ad-chk__status" data-chk-status aria-live="polite">' + Core.escapeHtml(statusText) + '</div>' +
-          '<span class="ad-chk__count" data-chk-theirs>0</span>' +
-        '</div>' +
-        '<div class="ad-chk__stage">' +
-          '<div class="ad-chk__board-3d">' +
-            '<div class="ad-chk__grid" style="grid-template-columns:repeat(' + boardSize + ',1fr);grid-template-rows:repeat(' + boardSize + ',1fr);">' +
-              cellsHtml +
-            '</div>' +
-            '<div class="ad-chk__pieces-layer" data-chk-pieces></div>' +
-          '</div>' +
-          '<div class="ad-chk__confetti" data-chk-confetti aria-hidden="true"></div>' +
-        '</div>' +
-        '<div data-chk-end></div>' +
-        '<div class="ad-chk__footer">' +
-          '<button type="button" class="gu-primary" data-chk-continue>Jätka</button>' +
-          '<button type="button" class="gu-btn" data-chk-again>Uus mäng</button>' +
-        '</div>' +
-        '<div class="gu-bar">' +
-          '<div class="gu-seg" role="group" aria-label="Laua suurus">' + sizeBtns + '</div>' +
-          '<div class="gu-seg" role="group" aria-label="Vastane">' +
-            '<button type="button" class="' + (opponent === 'ai' ? 'is-active' : '') + '" data-chk-opp="ai">Arvuti</button>' +
-            '<button type="button" class="' + (opponent === '2p' ? 'is-active' : '') + '" data-chk-opp="2p">Kahekesi</button>' +
-          '</div>' +
-          '<button type="button" class="gu-btn" data-chk-restart title="Uus mäng" aria-label="Uus mäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
-        '</div>';
-
-      // Käitusaja turvakontroll: kui 3D laud kukkus vanemas brauseris 0px kõrguseks, lülitu kohe 2D varulahendusele
-      if (!use2dFallback) {
-        try {
-          const b3d = rootEl.querySelector('.ad-chk__board-3d');
-          if (b3d && b3d.getBoundingClientRect) {
-            const br = b3d.getBoundingClientRect();
-            if (br.width > 40 && br.height < 40) {
-              activate2dFallback();
-            }
-          }
-        } catch (_) {
-          activate2dFallback();
-        }
-      }
-
-      rootEl.querySelectorAll('[data-chk-size]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          setBoardSize(Number(btn.getAttribute('data-chk-size')));
-        });
-      });
-
-      rootEl.querySelectorAll('[data-chk-opp]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          setOpponent(btn.getAttribute('data-chk-opp'));
-        });
-      });
-
-      rootEl.querySelectorAll('[data-chk-cell]').forEach(function (cell) {
-        cell.addEventListener('pointerdown', function (ev) {
-          ev.preventDefault();
-          const parts = cell.getAttribute('data-chk-cell').split(':');
-          handleCellTap(Number(parts[0]), Number(parts[1]));
-        });
-      });
-
-      const contBtn = rootEl.querySelector('[data-chk-continue]');
-      if (contBtn) {
-        contBtn.addEventListener('click', function () {
-          clearConfetti();
-          const res = buildResult();
-          if (typeof opts.onContinue === 'function') opts.onContinue(res);
-          Core.emit(container, 'continue', { module: 'checkers-game', result: res });
-        });
-      }
-
-      rootEl.querySelectorAll('[data-chk-restart], [data-chk-again]').forEach(function (btn) {
-        btn.addEventListener('click', reset);
-      });
-
-      renderBoardState();
-    }
-
-    function setBoardSize(nextSize) {
-      const valid = normalizeBoardSize(nextSize);
-      if (valid === boardSize && pieces.length) return;
-      boardSize = valid;
-      initGameState();
-      renderShell();
-      emitState();
-    }
-
-    function setOpponent(nextOpp) {
-      const valid = nextOpp === '2p' ? '2p' : 'ai';
-      if (valid === opponent) return;
-      opponent = valid;
-      initGameState();
-      renderShell();
-      emitState();
-    }
-
-    function reset() {
-      if (destroyed) return;
-      initGameState();
-      renderShell();
-      emitState();
-    }
-
-    function destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      sessionSeq += 1;
-      fallenPiece = null;
-      fallenPieceId = null;
-      lastCapturedPiece = null;
-      clearTimers();
-      if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
-      Core.emit(container, 'close', { module: 'checkers-game' }, opts.onClose);
-    }
-
-    function forceWin() {
-      if (destroyed || winner) return;
-      clearTimers();
-      pieces = pieces.filter(function (p) { return p.side === 'coffee'; });
-      for (let r = 0; r < boardSize; r += 1) {
-        for (let c = 0; c < boardSize; c += 1) {
-          if (board[r][c] && board[r][c].side !== 'coffee') board[r][c] = null;
-        }
-      }
-      coffeeCaptures = Math.max(coffeeCaptures, 4);
-      score = Math.max(score, 640);
-      checkGameEnd();
-      renderBoardState();
-      emitState();
-    }
-
-    container.innerHTML = '';
-    container.appendChild(rootEl);
-    initGameState();
-    renderShell();
-    emitState();
-
+  const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']];
+  const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  const ease = function (u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(2 - 2 * u, 2) / 2; };
+  const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
+
+  // ---- kaamera: tasandi z punkt (x, y) -> pilt. Ühik on laua laius, pildiühik on lauapildi laius. ----
+  function camera(thDeg, yaw, pitch) {
+    const t = thDeg * Math.PI / 180 + pitch, s = Math.sin(t), c = Math.cos(t), sy = Math.sin(yaw), cy = Math.cos(yaw);
     return {
-      setBoardSize: setBoardSize,
-      setOpponent: setOpponent,
-      forceWin: forceWin,
-      reset: reset,
-      destroy: destroy,
-      getState: function () {
-        return {
-          boardSize: boardSize,
-          opponent: opponent,
-          turn: turn,
-          winner: winner,
-          score: score,
-          coffeeLeft: countSide('coffee'),
-          candyLeft: countSide('candy'),
-          legalMoveCount: winner ? 0 : getLegalMovesForSide(board, pieces, boardSize, turn, chainedPieceId, chainBlocked).length
-        };
+      at: function (x, y, z) {
+        const X = x * cy - y * sy, Y = x * sy + y * cy, d = K + Y * s - z * c;
+        return { x: FL * X / d, y: -FL * (Y * c + z * s) / d, k: FL / d, d: d };
+      },
+      plane: function (z) { // 3x3 maatriks: [x y 1] -> homogeenne pildipunkt
+        return [FL * cy, -FL * sy, 0, -FL * sy * c, -FL * cy * c, -FL * z * s, sy * s, cy * s, K - z * c];
       }
     };
   }
+  function inv(m) {
+    const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], i = m[8];
+    const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = a * A + b * B + c * C;
+    return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map(function (v) { return v / D; });
+  }
+  function mul(p, q) {
+    const o = [];
+    for (let r = 0; r < 3; r += 1) for (let c = 0; c < 3; c += 1) o.push(p[r * 3] * q[c] + p[r * 3 + 1] * q[c + 3] + p[r * 3 + 2] * q[c + 6]);
+    return o;
+  }
+  // Tasandi uus vaade vanast pildist (w = pildi laius pikslites, nullpunkt pildi keskel).
+  function warp(base, cam, z, w) {
+    const h = mul(cam.plane(z), inv(base.plane(z))), n = h[8], m = h.map(function (v) { return v / n; });
+    return 'matrix3d(' + [m[0], m[3], 0, m[6] / w, m[1], m[4], 0, m[7] / w, 0, 0, 1, 0, m[2] * w, m[5] * w, 0, 1].map(function (v) { return v.toFixed(7); }).join(',') + ')';
+  }
 
-  AdModules.CheckersGame = Object.freeze({
-    ALLOWED_SIZES: ALLOWED_SIZES,
-    mount: mount,
-    _engine: {
-      createInitialBoard: createInitialBoard,
-      getLegalMovesForSide: getLegalMovesForSide,
-      pickAiMove: pickAiMove
+  // ---- nupupildid: topsi vööt ja kaas saavad kliendi värvi ----
+  function tintPieces(kind, color, done) {
+    const im = new Image();
+    im.onload = function () {
+      const s = im.naturalHeight, cv = document.createElement('canvas'), t = document.createElement('canvas');
+      cv.width = s * 4; cv.height = s; t.width = t.height = s;
+      const g = cv.getContext('2d'), q = t.getContext('2d');
+      g.drawImage(im, 0, 0);
+      for (let i = 0; i < 2; i += 1) {
+        q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, s, s);
+        q.drawImage(im, (4 + i) * s, 0, s, s, 0, 0, s, s);
+        q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, s, s);
+        g.save(); g.beginPath(); g.rect(i * s, 0, s, s); g.clip();
+        g.globalCompositeOperation = 'multiply'; g.drawImage(t, i * s, 0); g.restore();
+      }
+      cv.toBlob(function (b) { done(b ? URL.createObjectURL(b) : im.src); });
+    };
+    im.onerror = function () { done(''); };
+    im.src = ART + 'kabenupud-' + kind + '.webp';
+  }
+
+  function mount(target, options) {
+    const host = Core.resolveContainer(target);
+    if (!host) return null;
+    const opts = options || {}, calm = Core.prefersReducedMotion(), code = opts.codePrefix || 'KABE';
+    const small = window.innerWidth < 620;
+    let n = opts.boardSize === 6 || opts.boardSize === 8 ? opts.boardSize : 8;
+    if (small && !opts.keepSize) n = 6;
+    let mode = opts.opponent === '2p' ? '2p' : 'ai', level = opts.level || 'kerge';
+    let b, turn, legal, sel, step, chosen, winner, reason, score, caps, lost, kings, count, quiet, past, sec, hint, last, busy, must;
+    let pieces = [], nextId = 1, kind = 'd', W = 0, dead = false, run = 0, raf = 0, urls = {}, drag = null, ready = false;
+    let cam = camera(40, 0, 0), base = cam, yaw = 0, pitch = 0, toYaw = 0, toPitch = 0, tweens = [], bits = [], timers = [], clock = 0, skipTap = false;
+
+    host.innerHTML =
+      '<div class="kb-root">' +
+        '<header class="kb-head"><h3 class="kb-title">' + Core.escapeHtml(opts.title || 'Suhkruvaba kabe') + '</h3><div class="kb-stat"><span><strong data-kb-score>0</strong> pt</span><span data-kb-time>0:00</span></div></header>' +
+        '<div class="kb-vs"><span class="kb-team" data-kb-a><i class="kb-pic"></i><b></b></span><p class="kb-say" data-kb-say aria-live="polite"></p><span class="kb-team kb-team--b" data-kb-b><b></b><i class="kb-pic"></i></span></div>' +
+        '<div class="kb-stage" data-kb-stage><div class="kb-world" data-kb-world>' +
+          '<i class="kb-cloth"></i><i class="kb-prop kb-prop--a"></i><i class="kb-prop kb-prop--b"></i><i class="kb-board"></i>' +
+          '<svg class="kb-marks" data-kb-marks aria-hidden="true"></svg><div class="kb-shadows" data-kb-shadows></div><div class="kb-pieces" data-kb-pieces></div>' +
+        '</div></div>' +
+        '<div class="kb-bar"><button type="button" class="kb-main" data-kb-menu>Uus mäng</button><span class="kb-tools">' +
+          '<button type="button" class="kb-btn" data-kb-undo aria-label="Võta käik tagasi" title="Võta käik tagasi">' + ICON.undo + '</button>' +
+          '<button type="button" class="kb-btn" data-kb-hint aria-label="Näita käiku" title="Näita käiku">' + ICON.hint + '</button>' +
+          '<button type="button" class="kb-btn" data-kb-sound aria-label="Heli" title="Heli">' + ICON.sound(!Core.Sound || Core.Sound.isEnabled()) + '</button></span></div>' +
+        '<div class="kb-over" data-kb-over hidden></div>' +
+      '</div>';
+    const root = host.firstElementChild, q = function (s) { return root.querySelector(s); };
+    const stage = q('[data-kb-stage]'), world = q('[data-kb-world]'), marks = q('[data-kb-marks]'), layer = q('[data-kb-pieces]'), shades = q('[data-kb-shadows]'), over = q('[data-kb-over]');
+    const cloth = q('.kb-cloth'), boardEl = q('.kb-board'), propA = q('.kb-prop--a'), propB = q('.kb-prop--b');
+
+    // ---- ruut <-> ruum ----
+    const X = function (i) { return (i % n + 0.5) / n - 0.5; }, Y = function (i) { return 0.5 - (Math.floor(i / n) + 0.5) / n; };
+    const px = function (p) { return { x: p.x * W, y: p.y * W }; };
+
+    function layout() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      const next = w < h * 0.98 ? 'm' : 'd', t = CAM[next].th * Math.PI / 180, e = 0.5 + RIM, s = Math.sin(t), c = Math.cos(t);
+      const half = FL * e / (K - e * s), low = FL * (e * c + THICK * 1.1) / (K - e * s), top = FL * e * c / (K + e * s) + 0.045;
+      W = Math.min(w / (2 * half + 0.01), h / (low + top + 0.02), 1180);
+      kind = next;
+      base = camera(CAM[kind].th, 0, 0);
+      world.style.transform = 'translate(' + (w / 2).toFixed(1) + 'px,' + (h / 2 + (top - low) * W / 2).toFixed(1) + 'px)';
+      const put = function (el, pw, ph) { el.style.width = pw + 'px'; el.style.height = ph + 'px'; el.style.left = -pw / 2 + 'px'; el.style.top = -ph / 2 + 'px'; };
+      put(boardEl, W, W * CAM[kind].h); put(cloth, W * 3, W * 3 * 1500 / 1680);
+      boardEl.style.backgroundImage = 'url(' + ART + 'kabelaud' + n + '-' + kind + '.webp)';
+      const mask = 'url(' + ART + 'kabelina-' + kind + '.webp)'; cloth.style.webkitMaskImage = mask; cloth.style.maskImage = mask;
+      const tall = h > W * 1.08;
+      propA.hidden = tall ? h < W * 1.4 : w < W * 1.12; propB.hidden = propA.hidden;
+      propA.at = tall ? [-0.30, -0.93] : [-0.94, -0.16]; propB.at = tall ? [0.36, 0.98] : [0.93, 0.28];
+      root.classList.toggle('is-tall', tall);
+      paintArt(); draw();
     }
-  });
+    function paintArt() {
+      const k = kind;
+      const use = function (u) { if (dead) return; root.style.setProperty('--kb-art', 'url("' + u + '")'); if (!ready) { ready = true; enter(); } };
+      if (urls[k]) { use(urls[k]); return; }
+      const color = opts.color || getComputedStyle(root).getPropertyValue('--qg-bg').trim() || '#1d46ad';
+      tintPieces(k, color, function (u) { if (dead) { URL.revokeObjectURL(u); return; } urls[k] = u; if (k === kind) use(u); });
+    }
+
+    function draw() {
+      if (!W) return;
+      cam = camera(CAM[kind].th, yaw, pitch);
+      boardEl.style.transform = warp(base, cam, 0, W);
+      cloth.style.transform = warp(base, cam, -THICK, W);
+      [propA, propB].forEach(function (el) {
+        if (el.hidden) return;
+        const p = cam.at(el.at[0], el.at[1], -THICK + 0.03), s = p.k * W * 0.60;
+        el.style.width = el.style.height = s + 'px';
+        el.style.transform = 'translate(' + (p.x * W - s / 2).toFixed(1) + 'px,' + (p.y * W - s / 2).toFixed(1) + 'px)';
+      });
+      for (let i = 0; i < pieces.length; i += 1) place(pieces[i]);
+      drawMarks();
+    }
+    function place(o) {
+      const u = 1 / n, p = cam.at(o.x, o.y, (o.z + LIFT) * u), s = p.k * W * u * CELL / 100, g = cam.at(o.x + 0.10 * u + o.z * 0.10 * u, o.y - 0.02 * u, 0), gs = g.k * W * u / 100, f = 1 - Math.min(0.75, o.z * 0.30);
+      o.el.style.transform = 'translate(' + (p.x * W).toFixed(2) + 'px,' + (p.y * W).toFixed(2) + 'px) scale(' + (s * (o.sx || 1)).toFixed(4) + ',' + (s * (o.sy || 1)).toFixed(4) + ')' + (o.rot ? ' rotate(' + o.rot.toFixed(1) + 'deg)' : '');
+      o.el.style.opacity = o.a;
+      const zi = 400 - Math.round(p.d * 120) + (o.z > 0.4 ? 200 : 0);
+      if (o.zi !== zi) { o.zi = zi; o.el.style.zIndex = zi; }
+      o.sh.style.transform = 'translate(' + (g.x * W).toFixed(2) + 'px,' + (g.y * W).toFixed(2) + 'px) scale(' + (gs * (1 + o.z * 0.18)).toFixed(4) + ')';
+      o.sh.style.opacity = (f * o.a).toFixed(2);
+    }
+
+    // ---- märgid laual: hulknurgad sama kaameraga ----
+    function quad(i, m) {
+      const u = 0.5 / n * m, x = X(i), y = Y(i);
+      return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(function (d) { const p = px(cam.at(x + d[0] * u, y + d[1] * u, 0)); return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+    }
+    function disc(i, r) {
+      const o = [], x = X(i), y = Y(i);
+      for (let a = 0; a < 20; a += 1) { const p = px(cam.at(x + Math.cos(a * 0.314159) * r / n, y + Math.sin(a * 0.314159) * r / n, 0)); o.push(p.x.toFixed(1) + ',' + p.y.toFixed(1)); }
+      return o.join(' ');
+    }
+    function drawMarks() {
+      const h = [], poly = function (c, p) { h.push('<polygon class="' + c + '" points="' + p + '"/>'); };
+      if (last) last.forEach(function (i) { poly('kb-m-last', quad(i, 0.96)); });
+      if (human() && !busy && !winner) {
+        if (sel == null) movable().forEach(function (i) { poly(must ? 'kb-m-must' : 'kb-m-can', quad(i, 0.90)); });
+        else { poly('kb-m-sel', quad(sel, 0.94)); goals().forEach(function (i) { poly('kb-m-goal', disc(i, 0.20)); poly('kb-m-ring', disc(i, 0.36)); }); }
+        if (hint) { poly('kb-m-hint', quad(hint.path[0], 0.94)); poly('kb-m-hint', quad(hint.path[1], 0.94)); }
+      }
+      marks.innerHTML = h.join('');
+    }
+
+    // ---- liikumine: üks silmus, mis jookseb ainult vajadusel ----
+    function kick() { if (!raf && !dead) raf = requestAnimationFrame(tick); }
+    function tween(ms, fn, done, wait) {
+      if (calm) ms = Math.min(ms, 1);
+      const t = { at: performance.now() + (calm ? 0 : wait || 0), ms: ms, fn: fn, done: done };
+      tweens.push(t); kick(); return t;
+    }
+    function tick(now) {
+      raf = 0;
+      if (dead) return;
+      const list = tweens; tweens = [];
+      const ended = [];
+      list.forEach(function (t) {
+        const u = clamp((now - t.at) / t.ms, 0, 1);
+        if (now >= t.at) t.fn(u);
+        if (u < 1) tweens.push(t); else if (t.done) ended.push(t.done);
+      });
+      const dy = toYaw - yaw, dp = toPitch - pitch, moving = Math.abs(dy) + Math.abs(dp) > 0.0006;
+      if (moving) { yaw += dy * 0.09; pitch += dp * 0.09; }
+      if (moving) draw(); else pieces.forEach(function (o) { if (o.live) place(o); });
+      bits = bits.filter(function (s) {
+        s.vz -= 0.011; s.x += s.vx; s.y += s.vy; s.z += s.vz; s.life -= 1;
+        if (s.z < 0) { s.z = 0; s.vz *= -0.35; s.vx *= 0.6; s.vy *= 0.6; }
+        if (s.life <= 0) { s.el.remove(); return false; }
+        const p = cam.at(s.x, s.y, s.z / n);
+        s.el.style.transform = 'translate(' + (p.x * W).toFixed(1) + 'px,' + (p.y * W).toFixed(1) + 'px) scale(' + (p.k * W / n * s.r / 10).toFixed(3) + ')'; s.el.style.opacity = Math.min(1, s.life / 12);
+        return true;
+      });
+      ended.forEach(function (f) { f(); });
+      if (tweens.length || bits.length || moving) kick();
+    }
+    function later(fn, ms) { const r = run; timers.push(setTimeout(function () { if (!dead && r === run) fn(); }, ms)); }
+
+    // ---- nupud ----
+    function make(i) {
+      const v = b[i], el = document.createElement('button'), sh = document.createElement('i');
+      el.type = 'button'; el.innerHTML = '<i></i>'; el.tabIndex = -1; sh.className = 'kb-shade';
+      const o = { id: nextId, i: i, v: v, x: X(i), y: Y(i), z: 0, a: 1, rot: 0, el: el, sh: sh }; nextId += 1;
+      el.addEventListener('click', function (ev) { if (ev.detail === 0) tap(o.i); });
+      dress(o); layer.appendChild(el); shades.appendChild(sh); pieces.push(o);
+      return o;
+    }
+    function dress(o) {
+      o.el.className = 'kb-piece is-' + (o.v > 0 ? 'cup' : 'cube') + (Math.abs(o.v) === 2 ? ' is-king' : '');
+      o.el.setAttribute('aria-label', (o.v > 0 ? 'Jogurtitops' : 'Suhkrutükk') + (Math.abs(o.v) === 2 ? ', tamm' : '') + ', ' + 'abcdefgh'[o.i % n] + (n - Math.floor(o.i / n)));
+    }
+    const find = function (i) { return pieces.find(function (o) { return o.i === i; }); };
+    function drop(o) { o.el.remove(); o.sh.remove(); pieces = pieces.filter(function (x) { return x !== o; }); }
+    function rebuild() { pieces.slice().forEach(drop); b.forEach(function (v, i) { if (v) make(i); }); draw(); }
+
+    function enter() {
+      if (calm) { draw(); return; }
+      const r = run; busy = true;
+      yaw = -0.42; pitch = 0.16; toYaw = toPitch = 0;
+      pieces.forEach(function (o) {
+        const row = Math.floor(o.i / n), order = (o.v > 0 ? n - 1 - row : row) * 2 + (o.i % n) / n * 2;
+        o.z = 2.6; o.a = 0; o.live = true;
+        tween(430, function (u) { const f = u < 0.72 ? 1 - Math.pow(u / 0.72, 2) : Math.sin((u - 0.72) / 0.28 * Math.PI) * 0.07; o.z = 2.6 * f; o.a = Math.min(1, u * 4); o.sy = u > 0.70 && u < 0.86 ? 0.93 : 1; }, function () { o.live = false; o.sy = 1; place(o); }, 160 + order * 62);
+      });
+      draw(); later(function () { if (r === run) { busy = false; draw(); } }, 1150);
+    }
+
+    // ---- mängu kulg ----
+    const human = function () { return mode === '2p' || turn > 0; };
+    const movable = function () { return Array.from(new Set(legal.map(function (m) { return m.path[0]; }))); };
+    const goals = function () { return Array.from(new Set(chosen.map(function (m) { return m.path[step + 1]; }))); };
+    function left(side) { return b.filter(function (v) { return v * side > 0; }).length; }
+    function say(t, k) { const e = q('[data-kb-say]'); e.textContent = t; e.className = 'kb-say' + (k ? ' is-' + k : ''); }
+    function hud() {
+      q('[data-kb-score]').textContent = score;
+      [['a', 1], ['b', -1]].forEach(function (x) {
+        const e = q('[data-kb-' + x[0] + ']'), c = String(left(x[1])), t = e.querySelector('b');
+        if (t.textContent !== c) { t.textContent = c; if (t.animate && !calm) t.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 260); }
+        e.classList.toggle('is-turn', !winner && turn === x[1]);
+      });
+      q('[data-kb-undo]').disabled = !past.length || busy || Boolean(winner);
+      q('[data-kb-hint]').disabled = busy || Boolean(winner) || !human();
+      const on = human() && !busy && !winner ? movable() : [];
+      pieces.forEach(function (o) { const c = on.indexOf(o.i) >= 0; o.el.classList.toggle('can', c); o.el.tabIndex = c ? 0 : -1; o.el.classList.toggle('is-up', o.i === sel); });
+    }
+    function prompt() {
+      if (mode === '2p') say((turn > 0 ? 'Jogurti kord' : 'Suhkru kord') + (must ? ', pead võtma' : ''), must ? 'must' : '');
+      else if (turn > 0) say(must ? 'Pead võtma' : 'Sinu kord', must ? 'must' : '');
+      else say('Suhkur mõtleb');
+    }
+    function emitScore(d) { Core.emit(host, 'scorechange', { module: 'checkers-game', score: score, delta: d || 0, captures: caps, kings: kings }, opts.onScoreChange); }
+    function result() {
+      const left1 = left(1);
+      return { module: 'checkers-game', side: 'coffee', winner: winner, endReason: reason, score: score, boardSize: n, opponent: mode, level: level, captures: caps, opponentCaptures: lost, kings: kings, moves: count, coffeeLeft: left1, candyLeft: left(-1), elapsedSec: sec, rewardCode: code + (winner === 'coffee' ? '25' : winner === 'draw' ? '15' : '10') };
+    }
+    function snap() { return { b: b.slice(), score: score, caps: caps, lost: lost, kings: kings, quiet: quiet, last: last, turn: turn, count: count }; }
+
+    function start(quietStart) {
+      run += 1; timers.forEach(clearTimeout); timers = []; tweens = []; bits.forEach(function (s) { s.el.remove(); }); bits = [];
+      clearInterval(clock);
+      b = E.initial(n); turn = 1; sel = null; hint = null; last = null; winner = null; reason = ''; score = caps = lost = kings = count = quiet = sec = 0; past = []; busy = false; chosen = []; step = 0; drag = null;
+      legal = E.moves(b, n, turn); must = false;
+      over.hidden = true; root.classList.remove('is-over');
+      q('[data-kb-time]').textContent = '0:00';
+      clock = setInterval(function () { if (winner || document.hidden || !count) return; sec += 1; q('[data-kb-time]').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }, 1000);
+      layout(); rebuild(); hud(); prompt();
+      if (ready && !quietStart) enter();
+      emitScore(0);
+    }
+
+    function pick(i) {
+      const mine = legal.filter(function (m) { return m.path[0] === i; });
+      if (!mine.length) return false;
+      const old = sel != null && find(sel);
+      if (old && sel !== i) rise(old, 0);
+      sel = i; chosen = mine; step = 0; hint = null;
+      rise(find(i), 0.30); sound('flip'); hud(); draw();
+      return true;
+    }
+    function rise(o, z) { const a = o.z; o.live = true; tween(130, function (u) { o.z = a + (z - a) * ease(u); }, function () { o.live = false; place(o); }); }
+    function unpick() { if (sel == null || step) return; const o = find(sel); sel = null; chosen = []; if (o) rise(o, 0); hud(); draw(); }
+
+    function tap(i) {
+      if (busy || winner || !human()) return;
+      if (sel != null && goals().indexOf(i) >= 0) { advance(i); return; }
+      if (step) { say('Võta edasi', 'must'); return; }
+      if (i === sel) { unpick(); return; }
+      if (b[i] * turn > 0) {
+        if (pick(i)) return;
+        const o = find(i); sound('miss');
+        say(must ? 'Pead võtma. Vaata märgitud nuppe' : 'See nupp ei saa praegu käia', 'must');
+        o.live = true; tween(260, function (u) { o.rot = Math.sin(u * 18) * 6 * (1 - u); }, function () { o.rot = 0; o.live = false; place(o); });
+        return;
+      }
+      unpick();
+    }
+
+    // Mängija käib sammu kaupa, arvuti kogu käigu.
+    function advance(to, free) {
+      const full = chosen.filter(function (m) { return m.path[step + 1] === to; });
+      if (!step) past.push(snap());
+      chosen = full;
+      const m = full[0];
+      busy = true; hud(); drawMarks();
+      hop(m, step, function () {
+        step += 1;
+        const on = full.filter(function (x) { return x.path.length > step + 1; });
+        if (on.length) { chosen = on; sel = to; busy = false; find(to).z = 0.30; say('Võta edasi', 'must'); hud(); draw(); }
+        else finish(m);
+      }, free);
+    }
+    function playWhole(m) {
+      busy = true; let k = 0;
+      (function next() { hop(m, k, function () { k += 1; if (k < m.path.length - 1) later(next, 90); else finish(m); }); })();
+    }
+
+    function hop(m, k, done, free) {
+      const from = m.path[k], to = m.path[k + 1], o = find(from), x0 = o.x, y0 = o.y, z0 = o.z, x1 = X(to), y1 = Y(to);
+      const victim = m.caps.length ? between(from, to, m.caps) : null, far = Math.hypot(x1 - x0, y1 - y0) * n;
+      const high = free ? 0 : victim != null ? 1.25 : 0.34, ms = free ? 120 : victim != null ? 300 + far * 45 : 190 + far * 42;
+      let hit = false;
+      o.i = to; o.live = true;
+      tween(ms, function (u) {
+        const e = victim != null ? u : ease(u);
+        o.x = x0 + (x1 - x0) * e; o.y = y0 + (y1 - y0) * e; o.z = z0 * (1 - u) + high * 4 * u * (1 - u);
+        o.rot = victim != null && !free ? Math.sin(u * Math.PI) * (x1 > x0 ? 9 : -9) : 0;
+        if (victim != null && !hit && u > 0.5) { hit = true; take(victim, o.v > 0); }
+      }, function () {
+        o.x = x1; o.y = y1; o.z = 0; o.rot = 0;
+        if (victim != null && !hit) take(victim, o.v > 0);
+        b[to] = b[from]; b[from] = 0;
+        sound('flip');
+        const row = Math.floor(to / n), up = Math.abs(o.v) === 1 && row === (o.v > 0 ? 0 : n - 1);
+        if (up) crown(o, to);
+        tween(150, function (u) { const s = Math.sin(u * Math.PI); o.sy = 1 - 0.10 * s; o.sx = 1 + 0.05 * s; }, function () { o.sx = o.sy = 1; o.live = false; place(o); done(); });
+      });
+    }
+    function between(from, to, list) {
+      const r0 = Math.floor(from / n), c0 = from % n, r1 = Math.floor(to / n), c1 = to % n, dr = Math.sign(r1 - r0), dc = Math.sign(c1 - c0);
+      for (let r = r0 + dr, c = c0 + dc; r !== r1; r += dr, c += dc) if (list.indexOf(r * n + c) >= 0) return r * n + c;
+      return null;
+    }
+    function crown(o, i) {
+      b[i] = o.v > 0 ? 2 : -2; o.v = b[i]; dress(o);
+      if (o.v > 0) { kings += 1; add(180, o); }
+      sound('match', 3); burst(o, o.v > 0 ? 'berry' : 'sugar', 14);
+      const z = 0.8; tween(340, function (u) { o.z = z * Math.sin(u * Math.PI); }, null);
+    }
+    // Suhkur pudeneb teradeks, tops lendab laualt ära. Ruut jääb käigu lõpuni kinni, nagu reegel ütleb.
+    function take(i, byCup) {
+      const o = find(i);
+      if (!o) return;
+      o.i = -1; o.live = true; o.el.disabled = true;
+      if (byCup) { caps += 1; add(140, o); } else lost += 1;
+      sound('match', byCup ? 2 : 1);
+      if (o.v < 0) {
+        burst(o, 'sugar', calm ? 0 : 22);
+        tween(230, function (u) { o.sy = 1 - 0.85 * u; o.sx = 1 + 0.25 * u; o.a = 1 - u * u; }, function () { drop(o); });
+      } else {
+        const s = o.x >= 0 ? 1 : -1, x = o.x, y = o.y;
+        tween(560, function (u) { o.x = x + s * 0.55 * u; o.y = y - 0.10 * u; o.z = 3.2 * u * (1.35 - u); o.rot = s * 260 * u; o.a = 1 - Math.pow(u, 4); }, function () { drop(o); });
+      }
+      hud();
+    }
+    function burst(o, type, num) {
+      if (calm) return;
+      for (let k = 0; k < num; k += 1) {
+        const e = document.createElement('i'), a = Math.random() * 6.283, v = (0.012 + Math.random() * 0.035) / n;
+        e.className = 'kb-bit is-' + type + (k % 3); layer.appendChild(e);
+        bits.push({ el: e, x: o.x, y: o.y, z: 0.35 + Math.random() * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.05 + Math.random() * 0.10, r: 0.07 + Math.random() * 0.09, life: 34 + Math.random() * 22 });
+      }
+      kick();
+    }
+    function add(d, o) {
+      score += d; emitScore(d); q('[data-kb-score]').textContent = score;
+      if (!o || calm) return;
+      const p = px(cam.at(o.x, o.y, 0.9 / n)), e = document.createElement('span');
+      e.className = 'kb-pts'; e.textContent = '+' + d; e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; world.appendChild(e); setTimeout(function () { e.remove(); }, 900);
+    }
+
+    function finish(m) {
+      m.caps.forEach(function (i) { b[i] = 0; });
+      count += 1; quiet = m.caps.length || m.crown ? 0 : quiet + 1;
+      if (turn > 0 && !m.caps.length) add(5);
+      last = [m.path[0], m.path[m.path.length - 1]];
+      pieces.forEach(function (o) { if (o.i >= 0) dress(o); });
+      sel = null; chosen = []; step = 0; hint = null; turn = -turn;
+      legal = E.moves(b, n, turn); must = Boolean(legal.length && legal[0].caps.length);
+      if (!legal.length) { end(turn > 0 ? 'candy' : 'coffee', left(turn) ? 'stalemate' : 'capture-all'); return; }
+      if (quiet >= 40) { end('draw', 'draw-40'); return; }
+      busy = !human();
+      hud(); prompt(); draw();
+      Core.emit(host, 'statechange', state(), opts.onStateChange);
+      if (busy) later(function () { const x = E.think(b, n, turn, level); if (x) playWhole(x); }, calm ? 80 : 420);
+    }
+    function end(who, why) {
+      winner = who; reason = why; busy = false;
+      if (who === 'coffee') score += 500 + left(1) * 40; else if (who === 'draw') score += 200;
+      hud(); draw(); emitScore(0);
+      say(who === 'coffee' ? 'Suhkur on laualt läinud!' : who === 'draw' ? 'Viik' : 'Seekord jäi suhkur peale');
+      sound(who === 'candy' && mode === 'ai' ? 'miss' : 'win');
+      if (!calm && who === 'coffee') { toYaw = 0.22; pieces.forEach(function (o, k) { o.live = true; tween(520, function (u) { o.z = 0.9 * Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u * 0.5); }, function () { o.z = 0; o.live = false; place(o); }, k * 70); }); }
+      Core.emit(host, 'complete', result(), opts.onComplete);
+      later(endCard, calm ? 60 : 1150);
+    }
+
+    // ---- aknad ----
+    function endCard() {
+      const r = result(), m = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      const t = winner === 'coffee' ? ['Suhkruvaba võitis!', why(r.captures)] : winner === 'draw' ? ['Viik', 'Kumbki ei andnud järele'] : mode === '2p' ? ['Suhkur võitis', 'Revanš?'] : ['Suhkur jäi peale', 'Proovi uuesti, kaotus ei loe'];
+      root.classList.add('is-over'); over.hidden = false;
+      over.innerHTML = '<div class="kb-card" role="dialog" aria-label="Tulemus"><div class="kb-card__pic ' + (winner === 'candy' ? 'is-sugar' : '') + '"><i></i><i></i><i></i></div><h3>' + t[0] + '</h3><p class="kb-card__sub">' + t[1] + '</p><p class="kb-card__score">' + r.score + ' pt</p><p class="kb-card__sub">' + m + ', ' + r.moves + ' käiku</p><p class="kb-card__code">Sinu kood <strong>' + Core.escapeHtml(r.rewardCode) + '</strong></p><div class="kb-card__row"><button type="button" class="kb-main" data-kb-continue>Edetabel</button><button type="button" class="kb-alt" data-kb-again>Mängi uuesti</button></div></div>';
+    }
+    function why(c) { return 'Laualt kadus ' + c + (c === 1 ? ' suhkrutükk' : ' suhkrutükki'); }
+    function menu() {
+      const seg = function (key, name, list, now) { return '<div class="kb-row"><span>' + name + '</span><div class="kb-seg" role="group" aria-label="' + name + '">' + list.map(function (x) { return '<button type="button" data-set="' + key + '" data-val="' + x[0] + '" aria-pressed="' + (String(x[0]) === String(now)) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
+      const set = { mode: mode, level: level, n: n };
+      const paint = function () {
+        over.innerHTML = '<div class="kb-card kb-card--menu" role="dialog" aria-label="Uus mäng"><h3>Uus mäng</h3>' + seg('mode', 'Vastane', [['ai', 'Arvuti'], ['2p', 'Sõber']], set.mode) + (set.mode === 'ai' ? seg('level', 'Raskus', LEVELS, set.level) : '') + seg('n', 'Laud', [[6, '6 × 6'], [8, '8 × 8']], set.n) +
+          '<div class="kb-card__row"><button type="button" class="kb-main" data-kb-go>Alusta</button><button type="button" class="kb-alt" data-kb-close>Tagasi</button></div></div>';
+      };
+      paint(); over.hidden = false;
+      over.onclick = function (ev) {
+        const s = ev.target.closest('[data-set]');
+        if (s) { set[s.dataset.set] = s.dataset.set === 'n' ? Number(s.dataset.val) : s.dataset.val; paint(); return; }
+        if (ev.target.closest('[data-kb-go]')) { over.onclick = null; mode = set.mode; level = set.level; n = set.n; start(); } else if (ev.target.closest('[data-kb-close]') || ev.target === over) { over.onclick = null; over.hidden = true; }
+      };
+    }
+
+    function undo() {
+      if (busy || winner || !past.length) return;
+      const s = past.pop();
+      run += 1; b = s.b; score = Math.max(0, s.score - 20); caps = s.caps; lost = s.lost; kings = s.kings; quiet = s.quiet; last = s.last; turn = s.turn; count = s.count;
+      sel = null; chosen = []; step = 0; hint = null; tweens = []; legal = E.moves(b, n, turn); must = Boolean(legal[0] && legal[0].caps.length);
+      rebuild(); hud(); prompt(); emitScore(0);
+    }
+    function showHint() {
+      if (busy || winner || !human()) return;
+      if (sel != null && !step) unpick();
+      if (step) { say('Võta edasi', 'must'); return; }
+      hint = E.think(b, n, turn, 'tavaline');
+      say('Proovi seda käiku'); drawMarks();
+    }
+
+    // ---- puudutus ja lohistamine ----
+    function where(ev) { const r = world.getBoundingClientRect(); return { x: (ev.clientX - r.left) / W, y: (ev.clientY - r.top) / W }; }
+    function near(p, list, z, lim) {
+      let best = null, d0 = lim;
+      list.forEach(function (i) { const c = cam.at(X(i), Y(i), z / n), d = Math.hypot(c.x - p.x, c.y - p.y) / (c.k / n); if (d < d0) { d0 = d; best = i; } });
+      return best;
+    }
+    function down(ev) {
+      if (busy || winner || !human() || ev.button > 0) return;
+      const p = where(ev); let i = null;
+      if (sel != null) i = near(p, goals(), 0.05, 0.62);
+      if (i == null) i = near(p, movable(), 0.36, 0.56);
+      if (i == null) i = near(p, pieces.map(function (o) { return o.i; }).filter(function (k) { return k >= 0; }), 0.36, 0.5);
+      if (i == null) { if (sel != null) unpick(); return; }
+      ev.preventDefault();
+      if (b[i] * turn > 0 && movable().indexOf(i) >= 0 && !step) {
+        const again = sel === i;
+        if (!again) pick(i);
+        drag = { id: ev.pointerId, i: i, x: ev.clientX, y: ev.clientY, on: false, again: again };
+      } else if (step && i === sel) drag = { id: ev.pointerId, i: i, x: ev.clientX, y: ev.clientY, on: false };
+      else tap(i);
+    }
+    function ground(p, z) { const m = inv(cam.plane(z)), w = m[6] * p.x + m[7] * p.y + m[8]; return { x: (m[0] * p.x + m[1] * p.y + m[2]) / w, y: (m[3] * p.x + m[4] * p.y + m[5]) / w }; }
+    function move(ev) {
+      if (drag && ev.pointerId === drag.id) {
+        if (!drag.on && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 7) drag.on = true;
+        const o = drag.on && find(drag.i);
+        if (o) { const g = ground(where(ev), 0.75 / n); o.x = clamp(g.x, -0.6, 0.6); o.y = clamp(g.y, -0.6, 0.6); o.z = 0.45; place(o); }
+        return;
+      }
+      if (ev.pointerType !== 'mouse' || calm) return;
+      const r = stage.getBoundingClientRect();
+      toYaw = -clamp((ev.clientX - r.left) / r.width - 0.5, -0.5, 0.5) * 0.15; toPitch = -clamp((ev.clientY - r.top) / r.height - 0.5, -0.5, 0.5) * 0.07; kick();
+    }
+    function up(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      if (!d.on) { if (d.again) unpick(); return; }
+      const o = find(d.i), g = ground(where(ev), 0.4 / n);
+      let best = null, d0 = 0.75 / n;
+      goals().forEach(function (i) { const k = Math.hypot(X(i) - g.x, Y(i) - g.y); if (k < d0) { d0 = k; best = i; } });
+      if (best != null && ev.type !== 'pointercancel') { advance(best, true); return; }
+      const x = o.x, y = o.y, z = o.z; o.live = true;
+      tween(180, function (u) { const e = ease(u); o.x = x + (X(d.i) - x) * e; o.y = y + (Y(d.i) - y) * e; o.z = z + (0.30 - z) * e; }, function () { o.live = false; place(o); });
+    }
+    function click(ev) {
+      if (ev.target.closest('[data-kb-menu]')) menu();
+      else if (ev.target.closest('[data-kb-undo]')) undo();
+      else if (ev.target.closest('[data-kb-hint]')) showHint();
+      else if (ev.target.closest('[data-kb-sound]')) { if (Core.Sound) q('[data-kb-sound]').innerHTML = ICON.sound(Core.Sound.toggle()); }
+      else if (ev.target.closest('[data-kb-again]')) { toYaw = 0; start(); }
+      else if (ev.target.closest('[data-kb-continue]')) { const r = result(); if (typeof opts.onContinue === 'function') opts.onContinue(r); Core.emit(host, 'continue', { module: 'checkers-game', result: r }); }
+    }
+    function key(ev) { // nooled ja Enter: sihtruudu valik klaviatuurilt
+      if (sel == null || busy || !human()) return;
+      const g = goals(), o = 'abcdefgh';
+      if (ev.key === 'Escape') { unpick(); return; }
+      const k = Number(ev.key);
+      if (k >= 1 && k <= g.length) { advance(g[k - 1]); return; }
+      if (ev.type === 'keydown' && ev.key === 'Tab') say('Sihtruudud: ' + g.map(function (i, x) { return (x + 1) + ' = ' + o[i % n] + (n - Math.floor(i / n)); }).join(', '));
+    }
+    root.addEventListener('click', click); root.addEventListener('keydown', key);
+    stage.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    const ro = window.ResizeObserver ? new ResizeObserver(function () { if (!dead) layout(); }) : null;
+    if (ro) ro.observe(stage);
+
+    function state() { return { module: 'checkers-game', boardSize: n, opponent: mode, level: level, turn: turn > 0 ? 'coffee' : 'candy', winner: winner, score: score, coffeeLeft: left(1), candyLeft: left(-1), legalMoveCount: winner ? 0 : legal.length }; }
+    start(true);
+    return {
+      setBoardSize: function (v) { if (v === 6 || v === 8) { n = v; start(); } },
+      setOpponent: function (v) { mode = v === '2p' ? '2p' : 'ai'; start(); },
+      setLevel: function (v) { level = v; start(); },
+      forceWin: function () { if (winner || dead) return; run += 1; tweens = []; pieces.slice().forEach(function (o) { if (o.v < 0) drop(o); }); b = b.map(function (v) { return v > 0 ? v : 0; }); caps = Math.max(caps, 6); score = Math.max(score, 840); end('coffee', 'capture-all'); },
+      reset: function () { start(); },
+      destroy: function () {
+        if (dead) return;
+        dead = true; timers.forEach(clearTimeout); clearInterval(clock); cancelAnimationFrame(raf); if (ro) ro.disconnect();
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        Object.keys(urls).forEach(function (k) { if (/^blob:/.test(urls[k])) URL.revokeObjectURL(urls[k]); });
+        host.innerHTML = ''; Core.emit(host, 'close', { module: 'checkers-game' }, opts.onClose);
+      },
+      getState: state
+    };
+  }
+
+  AdModules.CheckersGame = Object.freeze({ mount: mount, ALLOWED_SIZES: [6, 8] });
 })(window);

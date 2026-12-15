@@ -17,7 +17,7 @@
     { id: 'catch', label: 'Püüa brändimärk' },
     { id: 'scratch', label: 'Kraabi ja ava' },
     { id: 'twin', label: 'Kaksikmärk' },
-    { id: 'checkers', label: '3D Kabe' },
+    { id: 'checkers', label: 'Suhkruvaba kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },
     { id: 'sudoku', label: 'Brändi-sudoku' },
     { id: 'lockmaze', label: 'Ava lukk' },
@@ -25,7 +25,7 @@
     { id: 'connect', label: 'Ühendamismäng' },
     { id: 'drinkbar', label: 'Joogibaar' },
     { id: 'solitaire', label: 'Solitaire' },
-    { id: 'bookquote', label: 'Pealkiri & tsitaat' },
+    { id: 'bookquote', label: 'Vanasõnapusle' },
     { id: 'parceltetris', label: 'Pakiladu' },
     { id: 'book-3d', label: '3D Raamatumäng' }
   ]);
@@ -182,11 +182,11 @@
       { name: 'Robin T.', score: 880 }
     ],
     checkers: [
-      { name: 'Mihkel A.', score: 1760 },
-      { name: 'Birgit S.', score: 1480 },
-      { name: 'Kaspar N.', score: 1190 },
-      { name: 'Hanna-Liis P.', score: 940 },
-      { name: 'Eerik K.', score: 620 }
+      { name: 'Mihkel A.', score: 2540 },
+      { name: 'Birgit S.', score: 2210 },
+      { name: 'Kaspar N.', score: 1860 },
+      { name: 'Hanna-Liis P.', score: 1430 },
+      { name: 'Eerik K.', score: 980 }
     ],
     memory: [
       { name: 'Sandra L.', score: 1520 },
@@ -231,22 +231,22 @@
       { name: 'Oskar T.', score: 840 }
     ],
     solitaire: [
-      { name: 'Kärt V.', score: 1280 },
-      { name: 'Sandra L.', score: 1140 },
-      { name: 'Romet K.', score: 1020 },
-      { name: 'Mihkel A.', score: 890 },
-      { name: 'Oskar T.', score: 760 }
+      { name: 'Kärt V.', score: 4860 },
+      { name: 'Sandra L.', score: 4390 },
+      { name: 'Romet K.', score: 3740 },
+      { name: 'Mihkel A.', score: 3120 },
+      { name: 'Oskar T.', score: 2480 }
     ],
     bookquote: [
-      { name: 'Kärt V.', score: 1640 },
-      { name: 'Sandra L.', score: 1480 },
-      { name: 'Romet K.', score: 1320 },
-      { name: 'Mihkel A.', score: 1150 },
-      { name: 'Oskar T.', score: 960 }
+      { name: 'Kärt V.', score: 2060 },
+      { name: 'Sandra L.', score: 1870 },
+      { name: 'Romet K.', score: 1640 },
+      { name: 'Mihkel A.', score: 1390 },
+      { name: 'Oskar T.', score: 1080 }
     ],
     parceltetris: [
       { name: 'Romet K.', score: 1920 },
-      { name: 'Kärt V.', score: 1640 },
+      { name: 'Kärt V.', score: 2060 },
       { name: 'Sandra L.', score: 1380 },
       { name: 'Mihkel A.', score: 1120 },
       { name: 'Oskar T.', score: 890 }
@@ -1333,7 +1333,7 @@
         badgeLabel = 'KAKSIKMÄRK';
         rightStat = 'Skoor: ' + (state.twinResult ? state.twinResult.score : 0) + ' pt';
       } else if (isCheckers) {
-        badgeLabel = '3D KABE • JOGURTITOPSID VS SUHKRUTÜKID';
+        badgeLabel = 'SUHKRUVABA KABE';
         rightStat = 'Skoor: ' + (state.checkersResult ? state.checkersResult.score : 0) + ' pt';
       } else if (isMemory) {
         badgeLabel = 'MÄLU • BRÄNDIKAARDID';
@@ -1354,10 +1354,10 @@
         badgeLabel = 'JOOGIBAAR';
         rightStat = 'Skoor: ' + (state.drinkbarResult ? state.drinkbarResult.score : 0) + ' pt';
       } else if (isSolitaire) {
-        badgeLabel = 'SOLITAIRE';
+        badgeLabel = 'KOHVIPASJANSS';
         rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
       } else if (isBookQuote) {
-        badgeLabel = 'PEALKIRI & TSITAAT';
+        badgeLabel = 'VANASÕNAPUSLE';
         rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
       } else if (isParcelTetris) {
         badgeLabel = 'PAKILADU';
@@ -1798,8 +1798,8 @@
         } else if (isCheckers) {
           const chk = state.checkersResult;
           captureHeading = chk
-            ? ('3D Kabe: ' + chk.score + ' pt (' + (chk.winner === 'coffee' ? 'Jogurtitopsid võitsid' : 'partii lõppes') + ', kood ' + Core.escapeHtml(chk.rewardCode) + ') — jäta kontakt')
-            : '3D Kabe: Suhkruvaba jogurtitops vs. Suhkrutükk — jäta kontakt';
+            ? ('Suhkruvaba kabe: ' + chk.score + ' pt (' + (chk.winner === 'coffee' ? 'Jogurtitopsid võitsid' : 'partii lõppes') + ', kood ' + Core.escapeHtml(chk.rewardCode) + ') — jäta kontakt')
+            : 'Suhkruvaba kabe: jäta kontakt';
         } else if (isMemory) {
           const mem = state.memoryResult;
           captureHeading = mem
@@ -1833,13 +1833,13 @@
         } else if (isSolitaire) {
           const sol = state.solitaireResult;
           captureHeading = sol
-            ? ('Solitaire: ' + sol.score + ' pt (kood ' + Core.escapeHtml(sol.rewardCode) + ') — jäta kontakt')
-            : 'Solitaire — jäta kontakt';
+            ? ('Kohvipasjanss: ' + sol.score + ' pt (kood ' + Core.escapeHtml(sol.rewardCode) + ') — jäta kontakt')
+            : 'Kohvipasjanss: jäta kontakt';
         } else if (isBookQuote) {
           const bq = state.bookquoteResult;
           captureHeading = bq
-            ? ('Pealkiri & tsitaat: ' + bq.score + ' pt (kood ' + Core.escapeHtml(bq.rewardCode) + ') — jäta kontakt')
-            : 'Pealkiri & tsitaat — jäta kontakt';
+            ? ('Vanasõnapusle: ' + bq.score + ' pt (kood ' + Core.escapeHtml(bq.rewardCode) + ') — jäta kontakt')
+            : 'Vanasõnapusle: jäta kontakt';
         } else if (isParcelTetris) {
           const pt = state.parceltetrisResult;
           captureHeading = pt
@@ -1865,15 +1865,15 @@
         else if (isCatch) backLabel = '← Püüa brändimärk';
         else if (isScratch) backLabel = '← Kraapimiskaardile';
         else if (isTwin) backLabel = '← Kaksikmärk';
-        else if (isCheckers) backLabel = '← 3D Kabe';
+        else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
         else if (isLockMaze) backLabel = '← Ava lukk';
         else if (isDrinkSort) backLabel = '← Joogi sorteerimine';
         else if (isConnect) backLabel = '← Ühendamismäng';
         else if (isDrinkBar) backLabel = '← Joogibaar';
-        else if (isSolitaire) backLabel = '← Solitaire';
-        else if (isBookQuote) backLabel = '← Pealkiri & tsitaat';
+        else if (isSolitaire) backLabel = '← Kohvipasjanss';
+        else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isParcelTetris) backLabel = '← Pakiladu';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
@@ -1954,7 +1954,7 @@
       } else if (isCheckers) {
         const chk = state.checkersResult || { score: 0, boardSize: 6, captures: 0, kings: 0, winner: null, rewardCode: 'KABE10' };
         doneSummary =
-          'Sinu 3D Kabe tulemus <strong>' + chk.score + ' punkti</strong> (laud <strong>' + chk.boardSize + '×' + chk.boardSize + '</strong>, võtmisi <strong>' + chk.captures + '</strong>, kuningaid <strong>' + chk.kings + '</strong>) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> ' +
+          'Sinu kabe tulemus <strong>' + chk.score + ' punkti</strong> (laualt kadus <strong>' + chk.captures + '</strong> suhkrutükki) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isMemory) {
         const mem = state.memoryResult || { score: 0, matchedPairs: 0, pairCount: 4, moves: 0, elapsedSec: 0, rewardCode: 'MALU10' };
@@ -1989,12 +1989,12 @@
       } else if (isSolitaire) {
         const sol = state.solitaireResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'KOHV10' };
         doneSummary =
-          'Sinu Röstikoja Solitaire’i tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> ' +
+          'Sinu kohvipasjansi tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBookQuote) {
         const bq = state.bookquoteResult || { score: 0, roundsCompleted: 5, totalRounds: 5, rewardCode: 'RAAMAT10' };
         doneSummary =
-          'Sinu „Pealkirja &amp; tsitaadi“ tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vooru</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> ' +
+          'Sinu vanasõnapusle tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vanasõna</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isParcelTetris) {
         const pt = state.parceltetrisResult || { score: 0, lines: 0, rewardCode: 'PAKK10' };

@@ -56,18 +56,9 @@
 .game .pm-b3d-start-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(94%, 400px); padding: 18px; gap: 14px; border: 0; border-radius: 20px; background: rgba(20, 10, 5, .9); } .game .pm-b3d-start-bar__hint { font: 600 17px/1.3 var(--gu-font); color: #fff7e6; } .game .pm-b3d-mode-toggle { gap: 8px; width: 100%; padding: 0; border: 0; background: none; display: grid; grid-template-columns: 1fr 1fr; } .game .pm-b3d-mode-btn { min-height: 48px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #fff7e6; font: 600 15px/1.15 var(--gu-font); } .game .pm-b3d-mode-btn.is-active { background: #f2c14e; color: #2a1608; }
 .game .pm-b3d-onboard { left: 50%; right: auto; transform: translateX(-50%); bottom: 12px; padding: 10px 16px; border: 0; font: 500 15px/1.3 var(--gu-font); white-space: nowrap; } .game :is(.pm-b3d-toast, .pm-b3d-hero-card__desc, .pm-b3d-win__meta) { font: 500 15px/1.4 var(--gu-font); } .game :is(.pm-b3d-primary, .pm-b3d-secondary) { min-height: 48px; font: 700 16px/1 var(--gu-font); }
 
-/* ---------- Solitaire ---------- */
-.game .pm-gm-panel--solitaire { padding: 8px 14px 12px; }
-.game .pm-sol-root { gap: 8px; font-family: var(--gu-font); } .game .pm-sol-root .gu-title { color: #fff7e6; } .game .pm-sol-root .gu-stat { color: rgba(255, 247, 230, .8); } .game .pm-sol-root .gu-stat strong { color: #fff7e6; } .game .pm-sol-pill--score { align-items: baseline; }
-.game .pm-sol-stage { border: 0; background: none; }
-.game .pm-sol-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; width: min(100%, 640px); margin: 0 auto; }
-.game .pm-sol-modes { padding: 3px; border: 0; border-radius: 13px; background: rgba(0, 0, 0, .28); } .game .pm-sol-mode-btn { min-height: 40px; padding: 0 11px; border-radius: 10px; font: 600 14px/1 var(--gu-font); } .game .pm-sol-mode-btn.is-active { background: #fff7e6; color: #2a1608; }
-.game .pm-sol-actions { display: flex; gap: 6px; } .game .pm-sol-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 46px; height: 46px; padding: 0 11px; border: 0; border-radius: 13px; background: rgba(255, 255, 255, .1); color: #fff7e6; font: 600 15px/1 var(--gu-font); } .game .pm-sol-btn:hover { background: rgba(255, 255, 255, .18); } .game .pm-sol-btn:disabled { opacity: .35; } .game .pm-sol-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 620px) { .game .pm-sol-btn span { display: none; } .game .pm-sol-bar { position: relative; } .game .pm-sol-btn--shuffle { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); background: #fff7e6; color: #2a1608; } }
-.game .pm-sol-win__meta { font: 500 15px/1.4 var(--gu-font); } .game :is(.pm-sol-win__primary, .pm-sol-win__secondary, .pm-sol-autocomplete) { min-height: 48px; font: 700 16px/1 var(--gu-font); }
-@media (min-width: 621px) { .game .pm-sol-bar { width: min(100%, 900px); } .game .pm-b3d-start-bar { left: auto; right: 0; top: 50%; bottom: auto; transform: translateY(-50%); width: 250px; padding: 24px; } .game .pm-b3d-start-bar__hint { font-size: 20px; } .game .pm-b3d-start-bar .pm-b3d-mode-toggle { grid-template-columns: 1fr; } }
+@media (min-width: 621px) { .game .pm-b3d-start-bar { left: auto; right: 0; top: 50%; bottom: auto; transform: translateY(-50%); width: 250px; padding: 24px; } .game .pm-b3d-start-bar__hint { font-size: 20px; } .game .pm-b3d-start-bar .pm-b3d-mode-toggle { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .game .pm-b3d-toast { width: max-content; max-width: 96%; white-space: normal; text-align: center; padding: 10px 16px; border-radius: 14px; } }
-@media (max-width: 385px) { .game .pm-sol-mode-btn { padding: 0 8px; } .game .pm-sol-btn { min-width: 42px; padding: 0 9px; } .game .pm-sol-bar, .game .pm-sol-actions { gap: 5px; } .game .pm-b3d-start-bar { padding: 14px 12px; } .game .pm-b3d-start-bar .pm-b3d-mode-btn { padding: 0 4px; font-size: 14px; } }
+@media (max-width: 385px) { .game .pm-b3d-start-bar { padding: 14px 12px; } .game .pm-b3d-start-bar .pm-b3d-mode-btn { padding: 0 4px; font-size: 14px; } }
 
 
 /* ---------- Ühised nupud ---------- */
@@ -78,20 +69,6 @@
 .gu-seg { display: flex; padding: 3px; border-radius: 13px; background: rgba(0, 0, 0, .3); } .gu-seg button { min-height: 40px; padding: 0 11px; border: 0; border-radius: 10px; background: none; color: inherit; font: 600 14px/1 var(--gu-font); cursor: pointer; white-space: nowrap; } .gu-seg button.is-active { background: #fff; color: #16191d; }
 @media (max-width: 385px) { .gu-bar { gap: 5px; } .gu-seg button { padding: 0 8px; } .gu-bar .gu-btn { min-width: 42px; padding: 0 9px; } }
 @media (max-width: 620px) { .gu-bar .gu-btn span { display: none; } }
-
-/* ---------- Kabe: suhkruvaba jogurt suhkru vastu. Teema on alati jogurtisinine, kliendi värve ei järgi. ---------- */
-.game .ad-mod-gm-panel:has(.ad-chk-root) { background: radial-gradient(circle at 50% 0, #2f62d9, transparent 62%), linear-gradient(180deg, #1d46ad, #0d235f); } .game .ad-chk-root .gu-primary { background: #fff !important; color: #1d46ad !important; }
-.game .ad-mod-gm-panel:has(.ad-chk-root) { padding: 8px 16px 12px; }
-.game .ad-mod-gm-panel:has(.ad-chk-root) :is(.ad-mod-gm__badge, .ad-mod-gm__score, [data-gm-subgame-lb]) { display: none !important; }
-.game .ad-mod-gm-panel:has(.ad-chk-root) .ad-mod-gm__head { position: absolute; top: 8px; right: 8px; width: auto; z-index: 8; }
-.game .ad-mod-gm-panel:has(.ad-chk-root) .ad-mod-gm__body { margin: 0; flex: 1; min-height: 0; }
-.game .ad-chk-root { max-width: 900px; height: 100%; margin: 0 auto; gap: 10px; justify-content: space-between; font-family: var(--gu-font); color: #fff; }
-.game .ad-chk__turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
-.game .ad-chk__status { flex: 1; padding: 0; border: 0; background: none; font: 600 17px/1.2 var(--gu-font); color: #fff; text-align: center; }
-.game .ad-chk__count { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 64px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .1); font: 700 16px/1 var(--gu-font); font-variant-numeric: tabular-nums; } .game .ad-chk__count::before { content: ""; width: 14px; height: 17px; background: #fff; border-top: 4px solid #7fb0ff; clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%); } .game .ad-chk__count[data-chk-theirs]::before { width: 14px; height: 14px; border: 0; border-radius: 3px; clip-path: none; box-shadow: inset -4px -4px 0 #c5d3ec; }
-.game .ad-chk__board-3d { width: min(95%, 66vh, 620px); } .game .ad-chk__stage { padding: 0 4px 12px; }
-.game .ad-chk__banner { padding: 0; border: 0; background: none; box-shadow: none; font: 500 15px/1.4 var(--gu-font); text-align: center; } .game .ad-chk__banner strong { display: block; font: 700 24px/1.2 Gabarito, sans-serif; }
-.game .ad-chk__footer { display: none; } .game .is-over .ad-chk__footer { display: flex; gap: 8px; } .game .is-over .ad-chk__footer .gu-btn { height: 52px; } .game .is-over :is(.ad-chk__turn, .gu-bar) { display: none; } .game .ad-chk-root .gu-primary { background: var(--ad-gm-cta1); color: var(--g-cta-ink); }
 
 /* ---------- Pakiladu ---------- */
 .game .pm-gm-panel--parceltetris { padding: 8px 16px 12px; } .game .pm-pt-root { gap: 8px; font-family: var(--gu-font); } .game .pm-pt-root .gu-stat { gap: 12px; }
@@ -106,17 +83,6 @@
   .game .pm-pt-controls { grid-area: c; grid-template-columns: 1fr 1fr; } .game .pm-pt-controls .gu-btn--main { grid-column: 1 / -1; }
 }
 
-/* ---------- Vanasõnapusle ---------- */
-.game .pm-gm-panel--bookquote { padding: 8px 16px 12px; } .game .pm-bq-root { gap: 10px; font-family: var(--gu-font); } .game .pm-bq-root .gu-title { color: #fffbeb; }
-.game .pm-bq-progress { display: flex; align-items: center; gap: 14px; font: 500 15px/1 var(--gu-font); white-space: nowrap; } .game .pm-bq-dots { display: flex; flex: 1; gap: 5px; } .game .pm-bq-dot { flex: 1; width: auto; height: 6px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .15); transform: none; } .game .pm-bq-dot.is-done { background: #fbbf24; } .game .pm-bq-dot.is-current { background: rgba(251, 191, 36, .5); }
-.game .pm-bq-timer-track { display: none; } .game .pm-bq-stage { padding: 0; border: 0; background: none; }
-.game .pm-bq-play { gap: 18px; justify-content: center; } .game .pm-bq-prompt { font: 600 18px/1.3 var(--gu-font); color: #fff7e6; }
-.game .pm-bq-slots { gap: 8px; padding: 18px 12px; min-height: 92px; border: 0; border-radius: 18px; background: rgba(0, 0, 0, .25); } .game .pm-bq-slot { min-width: 70px; min-height: 50px; border-radius: 12px; } .game .pm-bq-slot__num { display: none; }
-.game .pm-bq-feedback { min-height: 22px; font: 600 16px/1.3 var(--gu-font); } .game .pm-bq-bank { flex: 0 1 auto; gap: 10px; min-height: 130px; } .game .pm-bq-word { min-height: 50px; padding: 8px 17px; border: 0; border-radius: 12px; font-size: 20px; box-shadow: 0 2px 0 rgba(0, 0, 0, .3); } .game .pm-bq-word.is-right { background: #bbf7d0; } .game .pm-bq-word.is-wrong { background: #fecaca; }
-.game .pm-bq-controls { gap: 8px; } .game .pm-bq-controls .gu-btn { color: #fff7e6; }
-.game :is(.pm-bq-book-card, .pm-bq-win-card) { max-width: 480px; padding: 20px; border: 0; border-radius: 20px; } .game .pm-bq-rec-badge { padding: 7px 12px; border: 0; font: 600 14px/1 var(--gu-font); text-transform: none; letter-spacing: 0; } .game .pm-bq-rec-gain span { padding: 6px 10px; font: 600 14px/1 var(--gu-font); } .game .pm-bq-quote { margin: 18px 0; font-size: 23px; line-height: 1.25; } .game .pm-bq-book-row { border: 0; padding: 14px; gap: 14px; } .game .pm-bq-book-info .pm-bq-rec-text { border: 0; background: none; padding: 5px 0 0; } .game :is(.pm-bq-origin, .pm-bq-rec-text, .pm-bq-win-meta) { font: 500 15px/1.4 var(--gu-font); } .game .pm-bq-win-title { font-size: 25px; } .game .pm-bq-win-card > .pm-bq-rec-badge { display: none; }
-.game :is(.pm-bq-primary, .pm-bq-secondary) { min-height: 50px; border: 0; border-radius: 13px; font: 700 16px/1 var(--gu-font); } .game .pm-bq-primary { background: #fbbf24; }
-@media (min-width: 760px) { .game .pm-bq-word { min-height: 60px; padding: 10px 24px; font-size: 25px; } .game .pm-bq-slot { min-width: 100px; min-height: 60px; } .game .pm-bq-prompt { font-size: 22px; } .game .pm-bq-play { gap: 24px; } }
 
 /* ---------- Sudoku ---------- */
 .game .pm-gm-panel--sudoku { padding: 8px 16px 12px; } .game .pm-gm-panel--sudoku .pm-sdk-root { max-width: 480px; margin: 0 auto; gap: 12px; justify-content: center; font-family: var(--gu-font); font-weight: 500; color: #fff; }
@@ -127,9 +93,7 @@
 .game .pm-sdk-tools { display: grid; grid-template-columns: 1fr 1fr 1.300fr; gap: 8px; } .game .pm-sdk-tools .gu-btn { height: 50px; }
 @media (min-width: 760px) { .game .pm-gm-panel--sudoku .pm-sdk-root { display: grid; max-width: 940px !important; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 40px; } .game .pm-sdk-root > :is(.gu-head, .gu-foot, .pm-memo-end-stage) { grid-column: 1 / -1; } .game .pm-sdk-grid, .game .pm-sdk-grid[data-size="6"] { width: min(500px, 100vh - 170px); } .game .pm-sdk-side { align-self: center; gap: 22px; } .game .pm-sdk-rule { font-size: 20px; text-align: left; } .game .pm-sdk-palette .pm-sdk-sym-btn { height: 84px; } }
 @media (max-height: 700px) and (max-width: 759px) { .game .pm-sdk-root .gu-foot { display: none; } .game .pm-sdk-root { gap: 8px; } .game .pm-sdk-palette .pm-sdk-sym-btn { height: 52px !important; } }
-.game .ad-chk__banner { display: block; } .game .is-over .ad-chk__footer .gu-btn { padding: 0 18px; }
-.game :is(.pm-bq-combo, .pm-pt-combo, .pm-sol-combo) { margin-left: 6px; padding: 3px 6px; border-radius: 6px; font: 700 14px/1 var(--gu-font); }
-.game .pm-bq-rec-badge:not(.pm-bq-rec-badge--timeout) { background: #bbf7d0; color: #14532d; }
+.game .pm-pt-combo { margin-left: 6px; padding: 3px 6px; border-radius: 6px; font: 700 14px/1 var(--gu-font); }
 
 /* ---------- Heleda taustaga mängud: nupud tumedas toonis ---------- */
 .game :is(.pm-lmz-root, .pm-ds-root) .gu-btn { background: rgba(var(--l-dark-rgb), .1); color: inherit; } .game :is(.pm-lmz-root, .pm-ds-root) .gu-btn:hover { background: rgba(var(--l-dark-rgb), .17); } .game :is(.pm-lmz-root, .pm-ds-root) .gu-seg { background: rgba(var(--l-dark-rgb), .1); }

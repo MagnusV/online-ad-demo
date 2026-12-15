@@ -1,890 +1,112 @@
-/* =========================================================
-   AdModules.Solitaire — Kohvikustiilis Klondike Solitaire
-   Röstikoja soe palett • Tumedad (uba/tilk) vs Heledad (latte/saiake)
-   Squeeze 50/50, Overlay 50/50 (50% läbipaistvus), 100% Overlay & bänneriformaadid
-   ========================================================= */
+/* Kohvipasjanss: kaardid kohviku marmorlaual. Kliendi värv (--qg-*) on kaardi seljal, nuppudel ja templitel. */
+.pm-gm-panel--solitaire.ad-mod-gm-panel { --sol-paper: #fffaf0; --sol-ink: #2b1710; --sol-warm: #bf3f1b; --sol-brass: #d9b36a; --sol-on: #fdf4e1;
+  padding: 0 !important; gap: 0; overflow: hidden; border: 0; color: var(--sol-ink); background: #143f34 url(../../assets/mangud/kohvilaud.webp) center / cover; }
+.pm-gm-panel--solitaire.ad-mod-gm-panel::before { content: none; }
+.pm-gm-panel--solitaire .ad-mod-gm__head { display: none; }
+.pm-gm-panel--solitaire :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
 
-.ad-mod-gm-panel.pm-gm-panel--solitaire {
-  background-color: #24140d;
-  background:
-    radial-gradient(circle at 20% 14%, rgba(217, 119, 6, 0.2), transparent 40%),
-    radial-gradient(circle at 82% 88%, rgba(146, 64, 14, 0.24), transparent 44%),
-    linear-gradient(165deg, #2e1a11 0%, #1b0f0a 100%);
-  color: #fef3c7;
-  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
-  border-left: 2px solid rgba(217, 119, 6, 0.52);
-  padding: 8px 10px 10px;
-  gap: 6px;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-}
+.pm-sol-root, .pm-sol-root * { box-sizing: border-box; }
+.pm-sol-root { position: relative; display: flex; flex-direction: column; gap: 10px; width: 100%; height: 100%; min-height: 0; padding: 14px 24px 16px; overflow: hidden; isolation: isolate; --sol-r: calc(var(--sol-card-w) * .07); font-family: var(--gu-font, system-ui, sans-serif); user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.pm-sol-root button { font-family: inherit; cursor: pointer; }
+.pm-sol-root :is(button, [tabindex]):focus-visible { outline: 3px solid var(--sol-brass); outline-offset: 3px; }
+.pm-sol-suit { display: block; width: 100%; height: 100%; fill: currentColor; }
 
-/* Overlay 50/50: täpselt 50% läbipaistev kohvikutaust video peal */
-.ad-mod-gm-panel.ad-mod-gm-panel--overlay.pm-gm-panel--solitaire {
-  background:
-    radial-gradient(circle at 20% 14%, rgba(217, 119, 6, 0.16), transparent 40%),
-    linear-gradient(165deg, rgba(46, 26, 17, 0.5) 0%, rgba(27, 15, 10, 0.5) 100%);
-}
+/* Lauaesemed */
+.pm-sol-prop { position: absolute; z-index: -1; background: center / contain no-repeat; pointer-events: none; }
+.pm-sol-prop--cup { left: -118px; bottom: 64px; width: 280px; height: 280px; background-image: url(../../assets/mangud/kohvitass.webp); transform: rotate(-24deg); }
+.pm-sol-prop--bun { right: -150px; top: 96px; width: 300px; height: 300px; background-image: url(../../assets/mangud/kohvisai.webp); }
+.pm-sol-prop--beans { right: -78px; bottom: 40px; width: 220px; height: 220px; background-image: url(../../assets/mangud/kohvioad.webp); }
 
-.ad-mod-gm-panel.pm-gm-panel--solitaire::before {
-  content: none;
-}
+/* Päis: nimi ja kassatšekk */
+.pm-sol-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 44px; }
+.pm-sol-title { margin: 0; font: 700 34px/1 "Oleo Script", Georgia, serif; color: var(--sol-on); text-shadow: 0 2px 0 rgba(4, 22, 17, .55); white-space: nowrap; }
+.pm-sol-bill { position: relative; display: flex; align-items: baseline; gap: 16px; padding: 11px 16px 13px; background: var(--sol-paper); color: var(--sol-ink); font: 500 15px/1 var(--gu-font); font-variant-numeric: tabular-nums; white-space: nowrap; filter: drop-shadow(0 3px 4px rgba(2, 16, 12, .4)); -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, radial-gradient(circle at 50% 0, #000 3.500px, transparent 4px) 0 100% / 9px 5px repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, radial-gradient(circle at 50% 0, #000 3.500px, transparent 4px) 0 100% / 9px 5px repeat-x; }
+.pm-sol-bill strong { font: 700 20px/1 Gabarito, sans-serif; }
+.pm-sol-combo { margin-left: 7px; padding: 2px 6px; border-radius: 5px; background: var(--sol-warm); color: #fff; font: 700 14px/1 var(--gu-font); }
 
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__head {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  z-index: 8;
-  width: auto;
-  justify-content: flex-end;
-  pointer-events: none;
-}
+/* Teade ja kliendikaart */
+.pm-sol-club { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: none; width: min(100%, 930px); min-height: 46px; margin: 0 auto; }
+.pm-sol-say { margin: 0; font: 600 16px/1.3 var(--gu-font); color: var(--sol-on); text-shadow: 0 1px 2px rgba(4, 22, 17, .8); text-wrap: balance; }
+.pm-sol-say.is-good { color: #ffd98a; }
+.pm-sol-stamps { display: flex; gap: 7px; flex: none; padding: 6px 9px; border-radius: 9px; background: var(--sol-paper); box-shadow: 0 3px 7px rgba(2, 16, 12, .4), inset 0 0 0 1px #fff; }
+.pm-sol-stamp { position: relative; width: 34px; height: 34px; padding: 8px; border-radius: 50%; color: rgba(43, 23, 16, .42); background: conic-gradient(var(--sol-brass) calc(var(--p) * 1turn), #eadfc9 0); }
+.pm-sol-stamp::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--sol-paper); } .pm-sol-stamp .pm-sol-suit { position: relative; }
+.pm-sol-stamp.is-full { color: #fff; background: var(--qg-bg, #1f5a48); transform: rotate(-9deg); } .pm-sol-stamp.is-full::before { background: none; border: 1.500px dashed rgba(255, 255, 255, .65); }
 
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__badge,
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__score,
-.ad-mod-gm-panel.pm-gm-panel--solitaire [data-gm-subgame-lb] {
-  display: none !important;
-}
+/* Mängulaud */
+.pm-sol-stage { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
+.pm-sol-board { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; height: 100%; min-height: 0; }
+.pm-sol-upper, .pm-sol-tableau { display: flex; align-items: flex-start; gap: var(--sol-gap); width: calc(var(--sol-cols) * var(--sol-card-w) + (var(--sol-cols) - 1) * var(--sol-gap)); }
+.pm-sol-upper { justify-content: space-between; flex: none; width: calc(var(--sol-across) * var(--sol-card-w) + (var(--sol-across) - 1) * var(--sol-gap)); } .pm-sol-tableau { flex: 1 1 auto; min-height: 0; }
+.pm-sol-stock-group, .pm-sol-foundations { display: flex; gap: var(--sol-gap); }
+.pm-sol-col { position: relative; flex: none; width: var(--sol-card-w); height: 100%; min-height: var(--sol-card-h); }
+.pm-sol-col-item, .pm-sol-waste-item { position: absolute; left: 0; top: 0; width: var(--sol-card-w); height: var(--sol-card-h); }
 
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__close,
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__win-test,
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__16x9-btn {
-  pointer-events: auto;
-  background: rgba(44, 24, 15, 0.86);
-  color: #fde68a;
-  border-color: rgba(245, 158, 11, 0.52);
-}
-
-.ad-mod-gm-panel.pm-gm-panel--solitaire .ad-mod-gm__body {
-  margin: 0;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.ad-mod-gm-panel.pm-gm-panel--solitaire [data-gm-subgame-slot] {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  overflow: hidden;
-}
-
-.pm-sol-root,
-.pm-sol-root *,
-.pm-sol-root *::before,
-.pm-sol-root *::after {
-  box-sizing: border-box;
-}
-
-.pm-sol-root {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  gap: 5px;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
-  color: #fef3c7;
-  font-family: "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
-}
-
-/* Ülariba: pealkiri + režiimivalik (ruumi jäetud paremal Võida / × nuppudele) */
-.pm-sol-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-right: 138px;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.pm-sol-brand {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pm-sol-brand__title {
-  font-size: clamp(12px, 1.8vw, 15px);
-  font-weight: 900;
-  line-height: 1.1;
-  color: #fffbeb;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pm-sol-brand__sub {
-  font-size: 9.5px;
-  font-weight: 700;
-  color: rgba(253, 230, 138, 0.78);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pm-sol-modes {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px;
-  border-radius: 8px;
-  background: rgba(15, 8, 5, 0.48);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  flex: 0 0 auto;
-}
-
-.pm-sol-mode-btn {
-  border: 0;
-  border-radius: 6px;
-  padding: 3px 7px;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  color: rgba(254, 243, 199, 0.78);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.pm-sol-mode-btn.is-active {
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  color: #1f0e06;
-}
-
-/* HUD: statistika + Tagasi / Vihje / Uus */
-.pm-sol-hud {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  flex-wrap: nowrap;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.pm-sol-stats {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.pm-sol-pill {
-  font-size: 10px;
-  font-weight: 700;
-  color: rgba(254, 243, 199, 0.85);
-  background: rgba(15, 8, 5, 0.42);
-  border: 1px solid rgba(245, 158, 11, 0.2);
-  border-radius: 6px;
-  padding: 2px 6px;
-  white-space: nowrap;
-}
-
-.pm-sol-pill strong {
-  color: #fde68a;
-  font-weight: 900;
-}
-
-.pm-sol-pill--score {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.pm-sol-combo {
-  font-style: normal;
-  font-size: 9px;
-  font-weight: 900;
-  color: #1f0e06;
-  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
-  border-radius: 4px;
-  padding: 0 4px;
-  line-height: 1.35;
-  animation: pmSolComboPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes pmSolComboPop {
-  0% { transform: scale(0.7); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-.pm-sol-btn--shuffle {
-  border-color: rgba(251, 191, 36, 0.52);
-  background: rgba(120, 53, 15, 0.72);
-}
-
-/* Üles lendavad + / - punktiindikaatorid */
-.pm-sol-fx-layer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 18;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.pm-sol-float-pts {
-  position: absolute;
-  transform: translate3d(-50%, 0, 0);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-shadow: 0 2px 6px rgba(10, 5, 2, 0.85);
-  will-change: transform, opacity;
-  animation: pmSolFloatUp 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.pm-sol-float-pts.is-pos {
-  color: #fde047;
-}
-
-.pm-sol-float-pts.is-pos.is-combo {
-  color: #fbbf24;
-  font-size: 14.5px;
-}
-
-.pm-sol-float-pts.is-neg {
-  color: #fca5a5;
-}
-
-@keyframes pmSolFloatUp {
-  0% { transform: translate3d(-50%, 4px, 0) scale(0.86); opacity: 0; }
-  18% { transform: translate3d(-50%, -6px, 0) scale(1.06); opacity: 1; }
-  100% { transform: translate3d(-50%, -34px, 0) scale(0.96); opacity: 0; }
-}
-
-.pm-sol-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-}
-
-.pm-sol-btn {
-  border: 1px solid rgba(245, 158, 11, 0.34);
-  border-radius: 6px;
-  padding: 3px 7px;
-  background: rgba(66, 35, 20, 0.78);
-  color: #fef3c7;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 130ms ease, background-color 130ms ease, opacity 130ms ease;
-}
-
-.pm-sol-btn:hover:not(:disabled) {
-  background: rgba(180, 83, 9, 0.56);
-  transform: translate3d(0, -1px, 0);
-}
-
-.pm-sol-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-
-/* Mängulaud (ei tekita kunagi kerimisriba) */
-.pm-sol-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 10px;
-  background:
-    radial-gradient(ellipse at 50% 28%, rgba(120, 53, 15, 0.28), transparent 68%),
-    rgba(22, 12, 8, 0.44);
-  border: 1px solid rgba(245, 158, 11, 0.2);
-  padding: 6px 4px 4px;
-  --sol-cols: 5;
-  --sol-gap: 6px;
-  --sol-card-w: 58px;
-  --sol-card-h: 80px;
-  --sol-step-up: 18px;
-  --sol-step-down: 8px;
-}
-
-.pm-sol-board {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.pm-sol-upper {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  width: calc(var(--sol-cols) * var(--sol-card-w) + (var(--sol-cols) - 1) * var(--sol-gap));
-  max-width: 100%;
-  gap: var(--sol-gap);
-  flex: 0 0 auto;
-}
-
-.pm-sol-stock-group,
-.pm-sol-foundations {
-  display: flex;
-  align-items: center;
-  gap: var(--sol-gap);
-}
-
-.pm-sol-tableau {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--sol-gap);
-  width: calc(var(--sol-cols) * var(--sol-card-w) + (var(--sol-cols) - 1) * var(--sol-gap));
-  max-width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.pm-sol-col {
-  position: relative;
-  width: var(--sol-card-w);
-  height: 100%;
-  min-height: var(--sol-card-h);
-  flex: 0 0 var(--sol-card-w);
-}
-
-.pm-sol-col-item {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--sol-card-w);
-  height: var(--sol-card-h);
-  will-change: transform;
-}
-
-/* Pesad (Stock, Waste, Foundation, tühi veerg) */
-.pm-sol-slot {
-  position: relative;
-  width: var(--sol-card-w);
-  height: var(--sol-card-h);
-  border-radius: 7px;
-  border: 1.5px dashed rgba(253, 230, 138, 0.28);
-  background: rgba(15, 8, 5, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 var(--sol-card-w);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.pm-sol-slot--stock {
-  cursor: pointer;
-}
-
-.pm-sol-slot--waste {
-  overflow: visible;
-}
-
-.pm-sol-waste-item {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--sol-card-w);
-  height: var(--sol-card-h);
-  will-change: transform;
-}
-
-.pm-sol-waste-card.is-waste-under {
-  pointer-events: none;
-  filter: brightness(0.95);
-}
-
-.pm-sol-recycle {
-  font-size: 20px;
-  font-weight: 900;
-  color: rgba(253, 230, 138, 0.72);
-}
-
-.pm-sol-slot-mark {
-  font-size: 16px;
-  color: rgba(253, 230, 138, 0.22);
-}
-
-.pm-sol-slot--col-empty span {
-  font-size: 15px;
-  font-weight: 900;
-  color: rgba(253, 230, 138, 0.24);
-}
-
-.pm-sol-fnd-ghost {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  opacity: 0.45;
-}
-
-.pm-sol-fnd-svg {
-  width: calc(var(--sol-card-w) * 0.42);
-  height: calc(var(--sol-card-w) * 0.42);
-}
-
-.pm-sol-fnd-ghost small {
-  font-size: 9px;
-  font-weight: 900;
-  color: #fde68a;
-}
+/* Pesad on marmorisse lõigatud, messingist servaga */
+.pm-sol-slot { position: relative; display: grid; place-items: center; flex: none; width: var(--sol-card-w); height: var(--sol-card-h); border-radius: var(--sol-r); background: rgba(3, 24, 18, .36); box-shadow: inset 0 0 0 1.500px rgba(217, 179, 106, .62), inset 0 3px 7px rgba(0, 0, 0, .38); color: rgba(240, 212, 150, .82); }
+.pm-sol-slot--foundation > .pm-sol-suit { width: 50%; height: auto; }
+.pm-sol-slot--stock { cursor: pointer; } .pm-sol-recycle svg { width: calc(var(--sol-card-w) * .42); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pm-sol-slot--col-empty span { font: 700 calc(var(--sol-card-w) * .36)/1 Gabarito, sans-serif; opacity: .7; }
+.pm-sol-stock-count { position: absolute; z-index: 3; right: -5px; bottom: -5px; min-width: 26px; padding: 5px 6px; border-radius: 13px; background: var(--sol-paper); color: var(--sol-ink); font: 700 14px/1.1 var(--gu-font); text-align: center; box-shadow: 0 2px 5px rgba(2, 16, 12, .5); }
 
 /* Kaart */
-.pm-sol-card {
-  position: relative;
-  width: var(--sol-card-w);
-  height: var(--sol-card-h);
-  border-radius: 7px;
-  overflow: hidden;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+.pm-sol-card { position: relative; width: 100%; height: 100%; border-radius: var(--sol-r); box-shadow: 0 1px 0 #cdbf9f, 0 2px 3px rgba(2, 14, 10, .45), 0 5px 10px rgba(2, 14, 10, .20); }
+.pm-sol-card.is-face-up { cursor: grab; }
+.pm-sol-card.is-thick { box-shadow: 0 1px 0 #cdbf9f, 0 2px 0 #fff6e2, 0 3px 0 #cdbf9f, 0 4px 0 #fff6e2, 0 5px 0 #cdbf9f, 0 8px 9px rgba(2, 14, 10, .5); transform: translateY(-4px); }
+.pm-sol-face, .pm-sol-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.pm-sol-face { background: #fffaf0 url(../../assets/mangud/kohvikaardid.webp) 0 0 / 1300% 400%; }
+.is-small .pm-sol-face { background-image: url(../../assets/mangud/kohvikaardid-m.webp); }
+.pm-sol-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(92, 58, 26, .22), inset 0 1.500px 0 #fff; }
+.pm-sol-back { background: var(--sol-mark, none) center / 82% no-repeat, radial-gradient(circle, var(--qg-bg, #1f5a48) 0 34%, transparent 35%) center / 100% 70% no-repeat, url(../../assets/mangud/kohvimuster.webp) center / calc(var(--sol-card-w) * .42), var(--qg-bg, #1f5a48); }
+.pm-sol-back::after { content: ""; position: absolute; inset: 0; border: calc(var(--sol-card-w) * .05) solid var(--sol-paper); border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(43, 23, 16, .3), inset 0 6px 14px rgba(255, 255, 255, .14); }
+.pm-sol-waste-card.is-waste-under { pointer-events: none; }
+@media (hover: hover) {
+  .pm-sol-card.is-face-up { transition: transform .16s ease-out, box-shadow .16s; }
+  .pm-sol-board .pm-sol-card.is-face-up:not(.is-waste-under):hover { transform: translateY(-4px) rotate(var(--hr, 1deg)); box-shadow: 0 1px 0 #cdbf9f, 0 8px 14px rgba(2, 14, 10, .45); }
 }
+.pm-sol-card.is-just-flipped .pm-sol-face { animation: sol-flip .3s ease-out; } @keyframes sol-flip { from { transform: scaleX(.04); filter: brightness(.6); } }
+.pm-sol-card.is-invalid { animation: sol-no .3s; } @keyframes sol-no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.pm-sol-card.is-hint::after, .pm-sol-slot.is-hint::after, .pm-sol-col.is-hint .pm-sol-slot::after { content: ""; position: absolute; z-index: 4; inset: -3px; border: 3px solid #ffcf5c; border-radius: calc(var(--sol-r) + 3px); box-shadow: 0 0 14px rgba(255, 207, 92, .9); pointer-events: none; animation: sol-hint .5s ease-in-out infinite alternate; } .pm-sol-card.is-hint-to::after, .pm-sol-slot.is-hint-to::after { border-style: dashed; box-shadow: none; } @keyframes sol-hint { from { opacity: .45; } }
 
-.pm-sol-card.is-face-up {
-  background-color: #fffaf0;
-  background: linear-gradient(170deg, #fffdf7 0%, #f8ebd6 100%);
-  border: 1.5px solid rgba(74, 40, 20, 0.38);
-  box-shadow: 0 3px 8px rgba(10, 5, 2, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  cursor: grab;
-}
+/* Lohistamine ja punktid */
+.pm-sol-drag-layer, .pm-sol-fx-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.pm-sol-drag-ghost { position: absolute; left: 0; top: 0; will-change: transform; } .pm-sol-drag-ghost.is-snapping-back { transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
+.pm-sol-card.is-dragging { box-shadow: 0 1px 0 #cdbf9f, 0 14px 22px rgba(2, 14, 10, .5); }
+.pm-sol-float-pts { position: absolute; font: 700 20px/1 Gabarito, sans-serif; color: #ffe08f; text-shadow: 0 1px 0 #3b1c0a, 0 0 5px #241006, 0 0 9px #241006; white-space: nowrap; animation: sol-pts .78s ease-out forwards; } .pm-sol-float-pts.is-combo { font-size: 25px; } .pm-sol-float-pts.is-neg { color: #ffc2b0; }
+@keyframes sol-pts { from { transform: translate(-50%, 4px) scale(.8); opacity: 0; } 20% { transform: translate(-50%, -8px) scale(1.08); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -42px); opacity: 0; } }
 
-.pm-sol-card.is-face-up.is-dark {
-  color: #241209;
-}
+/* Alariba */
+.pm-sol-bar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; width: min(100%, 930px); margin: 0 auto; }
+.pm-sol-modes { display: flex; padding: 4px; border-radius: 14px; background: rgba(3, 24, 18, .62); box-shadow: inset 0 0 0 1px rgba(217, 179, 106, .4); }
+.pm-sol-mode-btn { min-height: 40px; padding: 0 15px; border: 0; border-radius: 10px; background: none; color: var(--sol-on); font: 600 15px/1 var(--gu-font); } .pm-sol-mode-btn.is-active { background: var(--sol-paper); color: var(--sol-ink); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
+.pm-sol-actions { display: flex; gap: 8px; }
+.pm-sol-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #f4ead6); color: var(--sol-ink); box-shadow: 0 3px 6px rgba(2, 16, 12, .45), inset 0 0 0 2px var(--sol-paper), inset 0 0 0 3.500px var(--qg-bg, #1f5a48); transition: transform .12s; }
+.pm-sol-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pm-sol-btn:active { transform: scale(.93); } .pm-sol-btn:disabled { cursor: default; } .pm-sol-btn:disabled svg { opacity: .32; }
+.pm-sol-call { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: linear-gradient(#ffd879, #efb545); color: #351a08; font: 700 16px/1 var(--gu-font); box-shadow: 0 4px 0 #a86f1c, 0 8px 14px rgba(2, 16, 12, .4); }
 
-.pm-sol-card.is-face-up.is-light {
-  color: #c25107;
-}
+/* Tulemus: täis kliendikaart */
+.pm-sol-win { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(4, 24, 18, .55); }
+.pm-sol-win-cascade { position: absolute; inset: 0; overflow: hidden; } .pm-sol-cascade-item { position: absolute; left: 0; top: 0; width: var(--sol-card-w, 90px); height: var(--sol-card-h, 128px); will-change: transform; }
+.pm-sol-win__card { position: relative; width: min(100%, 440px); padding: 26px 26px 24px; border-radius: 20px; background: var(--sol-paper); text-align: center; box-shadow: 0 2px 0 #cdbf9f, 0 24px 50px rgba(2, 14, 10, .6); animation: sol-in .45s cubic-bezier(.2, 1.300, .4, 1); } @keyframes sol-in { from { transform: translateY(30px) scale(.94); opacity: 0; } }
+.pm-sol-win__card p { margin: 0; } .pm-sol-win__title { margin: 0; font: 700 32px/1.1 "Oleo Script", Georgia, serif; color: var(--qg-bg, #1f5a48); }
+.pm-sol-win__stamps { display: flex; justify-content: center; gap: 12px; margin: 20px 0 16px; }
+.pm-sol-win__stamp { display: block; width: 66px; height: 66px; padding: 15px; border-radius: 50%; color: #fff; background: var(--qg-bg, #1f5a48); box-shadow: inset 0 0 0 4px var(--qg-bg, #1f5a48), inset 0 0 0 5.500px rgba(255, 255, 255, .75); transform: rotate(calc(var(--i) * 7deg - 12deg)); animation: sol-stamp .3s cubic-bezier(.3, 0, .5, 1) calc(.35s + var(--i) * .2s) backwards; } @keyframes sol-stamp { from { transform: scale(2.200) rotate(20deg); opacity: 0; } }
+.pm-sol-win__score { font: 800 46px/1 Gabarito, sans-serif; font-variant-numeric: tabular-nums; } .pm-sol-win .pm-sol-win__facts { margin-top: 6px; font: 500 16px/1.3 var(--gu-font); color: #6b5140; }
+.pm-sol-win .pm-sol-win__code { margin: 16px 0; padding: 13px; border: 1.500px dashed #c9ae7c; border-radius: 12px; font: 500 16px/1 var(--gu-font); } .pm-sol-win__code strong { margin-left: 4px; font-weight: 700; letter-spacing: .03em; }
+.pm-sol-win__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pm-sol-win__actions button { min-height: 52px; border: 0; border-radius: 14px; font: 700 16px/1 var(--gu-font); }
+.pm-sol-win__primary { background: var(--qg-bg, #1f5a48); color: #fff; } .pm-sol-win__secondary { background: #efe3cc; color: var(--sol-ink); }
 
-.pm-sol-card.is-face-down {
-  background-color: #3d1e0e;
-  background: linear-gradient(145deg, #522813 0%, #2c1409 100%);
-  border: 1.5px solid rgba(245, 158, 11, 0.42);
-  box-shadow: 0 3px 7px rgba(10, 5, 2, 0.42);
+@media (max-width: 1010px) { .pm-sol-prop--bun, .pm-sol-prop--beans { display: none; } }
+@media (max-width: 620px) {
+  .pm-sol-root { gap: 8px; padding: 10px 8px 12px; } .pm-sol-head, .pm-sol-club, .pm-sol-bar { padding: 0 6px; }
+  .pm-sol-title { font-size: 25px; } .pm-sol-bill { gap: 11px; padding: 9px 11px 12px; } .pm-sol-bill__moves { display: none; } .pm-sol-bill strong { font-size: 18px; }
+  .pm-sol-say { font-size: 15px; } .pm-sol-stamps { gap: 5px; padding: 5px 7px; } .pm-sol-stamp { width: 30px; height: 30px; padding: 7px; }
+  .pm-sol-board { gap: 12px; }
+  .pm-sol-prop--cup { left: -46px; bottom: 56px; width: 210px; height: 210px; } .pm-sol-prop--bun { display: block; right: -64px; top: auto; bottom: 84px; width: 216px; height: 216px; }
+  .pm-sol-modes { padding: 3px; } .pm-sol-mode-btn { min-height: 42px; padding: 0 8px; font-size: 14px; } .pm-sol-actions { gap: 4px; } .pm-sol-btn { width: 42px; height: 44px; border-radius: 21px; } .pm-sol-bar { gap: 6px; }
+  .pm-sol-call { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; }
+  .pm-sol-win__card { padding: 22px 18px 18px; } .pm-sol-win__stamp { width: 58px; height: 58px; padding: 13px; }
 }
-
-.pm-sol-card__back-pattern {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-image: radial-gradient(rgba(253, 230, 138, 0.14) 1px, transparent 1px);
-  background-size: 7px 7px;
-}
-
-.pm-sol-card__back-emblem {
-  width: 62%;
-  height: 62%;
-  border-radius: 999px;
-  border: 1px solid rgba(253, 230, 138, 0.34);
-  background: rgba(253, 230, 138, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pm-sol-back-svg {
-  width: 68%;
-  height: 68%;
-}
-
-.pm-sol-stock-count {
-  position: absolute;
-  bottom: 3px;
-  right: 4px;
-  font-size: 9px;
-  font-weight: 900;
-  color: #fde68a;
-  background: rgba(20, 10, 5, 0.72);
-  border-radius: 4px;
-  padding: 0 3px;
-  line-height: 1.3;
-}
-
-.pm-sol-card__corner {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
-  z-index: 2;
-}
-
-.pm-sol-card__corner--tl {
-  top: 3px;
-  left: 4px;
-}
-
-.pm-sol-card__corner--br {
-  bottom: 3px;
-  right: 4px;
-  transform: rotate(180deg);
-  opacity: 0.75;
-}
-
-.pm-sol-card__rank {
-  font-size: clamp(9.5px, calc(var(--sol-card-w) * 0.21), 13.5px);
-  font-weight: 900;
-  letter-spacing: -0.02em;
-}
-
-.pm-sol-mini-svg {
-  width: clamp(9px, calc(var(--sol-card-w) * 0.2), 13px);
-  height: clamp(9px, calc(var(--sol-card-w) * 0.2), 13px);
-  flex: 0 0 auto;
-}
-
-.pm-sol-card__center {
-  position: absolute;
-  top: 14px;
-  right: 3px;
-  bottom: 12px;
-  left: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.pm-sol-card__pip {
-  width: 62%;
-  height: 62%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pm-sol-pip-svg {
-  width: 100%;
-  height: 100%;
-}
-
-.pm-sol-art-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* Elavad Q (Barista) ja K (Pagar) animatsioonid (60 fps transform/opacity) */
-.pm-sol-pour-arm {
-  transform-origin: 29px 37px;
-  animation: pmSolPourTilt 2.6s ease-in-out infinite;
-}
-
-.pm-sol-pour-stream {
-  animation: pmSolStreamPulse 2.6s ease-in-out infinite;
-}
-
-.pm-sol-tray-arm {
-  transform-origin: 34px 46px;
-  animation: pmSolTrayBob 2.4s ease-in-out infinite;
-}
-
-.pm-sol-steam {
-  animation: pmSolSteamRise 2.1s ease-in-out infinite;
-}
-
-.pm-sol-steam--2 {
-  animation-delay: 0.85s;
-}
-
-@keyframes pmSolPourTilt {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(9deg); }
-  70% { transform: rotate(4deg); }
-}
-
-@keyframes pmSolStreamPulse {
-  0%, 15%, 100% { opacity: 0.35; }
-  45%, 68% { opacity: 0.98; }
-}
-
-@keyframes pmSolTrayBob {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -1.8px, 0) rotate(-3.5deg); }
-}
-
-@keyframes pmSolSteamRise {
-  0% { transform: translate3d(0, 2px, 0); opacity: 0; }
-  45% { opacity: 0.88; }
-  100% { transform: translate3d(0, -4.5px, 0); opacity: 0; }
-}
-
-/* Valitud, vihje, jagamise, pööramise, maandumise, kehtetu käigu ja lohistamise animatsioonid (ainult transform + opacity) */
-.pm-sol-card.is-dealing {
-  animation: pmSolDealIn 240ms cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
-}
-
-.pm-sol-card.is-just-flipped {
-  animation: pmSolFlipIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.pm-sol-card.is-just-landed {
-  animation: pmSolLandPop 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.pm-sol-card.is-invalid {
-  animation: pmSolInvalidShake 280ms ease-in-out both;
-  border-color: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.75);
-}
-
-@keyframes pmSolDealIn {
-  0% { transform: translate3d(-18px, -22px, 0) scale(0.9); opacity: 0; }
-  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-}
-
-@keyframes pmSolFlipIn {
-  0% { transform: scaleX(0.18) translate3d(0, -3px, 0); opacity: 0.45; }
-  100% { transform: scaleX(1) translate3d(0, 0, 0); opacity: 1; }
-}
-
-@keyframes pmSolLandPop {
-  0% { transform: translate3d(0, -4px, 0) scale(1.04); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-
-@keyframes pmSolInvalidShake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  22% { transform: translate3d(-5px, 0, 0); }
-  50% { transform: translate3d(5px, 0, 0); }
-  78% { transform: translate3d(-3px, 0, 0); }
-}
-
-.pm-sol-card.is-selected {
-  transform: translate3d(0, -4px, 0);
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 2px #f59e0b, 0 8px 16px rgba(0, 0, 0, 0.45);
-}
-
-.pm-sol-card.is-hint,
-.pm-sol-slot.is-hint,
-.pm-sol-col.is-hint .pm-sol-slot--col-empty {
-  box-shadow: 0 0 0 2.5px #fbbf24, 0 0 14px rgba(251, 191, 36, 0.72);
-  border-color: #fbbf24;
-  animation: pmSolHintPulse 750ms ease-in-out infinite;
-}
-
-@keyframes pmSolHintPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.74; }
-}
-
-.pm-sol-drag-layer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 25;
-  overflow: hidden;
-}
-
-.pm-sol-drag-ghost {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform;
-}
-
-.pm-sol-drag-ghost.is-snapping-back {
-  transition: transform 175ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pm-sol-card.is-dragging {
-  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.58);
-  border-color: #f59e0b;
-}
-
-/* Võidukaartide kaskaad */
-.pm-sol-win-cascade {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.pm-sol-cascade-item {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform, opacity;
-}
-
-.pm-sol-win__card {
-  position: relative;
-  z-index: 2;
-}
-
-/* Automaatse lõpetamise nupp */
-.pm-sol-autocomplete {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translate3d(-50%, 0, 0);
-  z-index: 16;
-  border: 1.5px solid #fde68a;
-  border-radius: 999px;
-  padding: 6px 14px;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-  color: #1f0e06;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
-}
-
-/* Võiduvaade -> 2. Andmekogumine */
-.pm-sol-win {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  background: rgba(20, 11, 6, 0.76);
-  backdrop-filter: blur(4px);
-}
-
-.pm-sol-win[hidden] {
-  display: none;
-}
-
-.pm-sol-win__card {
-  width: 100%;
-  max-width: 310px;
-  padding: 16px 16px 14px;
-  border-radius: 14px;
-  background: linear-gradient(165deg, #3c2215 0%, #22120a 100%);
-  border: 1.5px solid rgba(245, 158, 11, 0.55);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
-  text-align: center;
-}
-
-.pm-sol-win__badge {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #fde68a;
-  background: rgba(217, 119, 6, 0.24);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.pm-sol-win__title {
-  margin: 8px 0 5px;
-  font-size: 18px;
-  font-weight: 900;
-  color: #fffbeb;
-}
-
-.pm-sol-win__meta {
-  margin: 0 0 12px;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: rgba(254, 243, 199, 0.88);
-}
-
-.pm-sol-win__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pm-sol-win__primary {
-  width: 100%;
-  border: 0;
-  border-radius: 9px;
-  padding: 9px 12px;
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  color: #1f0e06;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.pm-sol-win__secondary {
-  width: 100%;
-  border: 1px solid rgba(253, 230, 138, 0.34);
-  border-radius: 9px;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fef3c7;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-/* Kitsad bänneriformaadid (1:1, 3:4, Portrait, Squeeze 50/50) */
-@media (max-width: 720px) {
-  .pm-sol-brand__sub {
-    display: none;
-  }
-  .pm-sol-pill {
-    font-size: 9.5px;
-    padding: 2px 5px;
-  }
-  .pm-sol-btn {
-    font-size: 9.5px;
-    padding: 3px 5px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pm-sol-pour-arm,
-  .pm-sol-pour-stream,
-  .pm-sol-tray-arm,
-  .pm-sol-steam,
-  .pm-sol-card.is-hint,
-  .pm-sol-slot.is-hint,
-  .pm-sol-card.is-dealing,
-  .pm-sol-card.is-just-flipped,
-  .pm-sol-card.is-just-landed,
-  .pm-sol-card.is-invalid {
-    animation: none !important;
-  }
-}
+@media (max-width: 385px) { .pm-sol-mode-btn { padding: 0 6px; } .pm-sol-actions { gap: 3px; } .pm-sol-btn { width: 37px; height: 44px; border-radius: 19px; } .pm-sol-btn svg { width: 20px; } .pm-sol-title { font-size: 22px; } .pm-sol-stamp { width: 26px; height: 26px; padding: 6px; } .pm-sol-say { font-size: 14px; } }
+@media (max-height: 560px) { .pm-sol-prop { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pm-sol-root *, .pm-sol-root *::after { animation: none !important; transition: none !important; } }

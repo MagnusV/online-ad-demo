@@ -48,13 +48,24 @@
     return b.logo ? '<rect width="84" height="84" rx="18" fill="#fff"/><image href="' + b.logo + '" x="9" y="9" width="66" height="66"/>'
       : '<circle cx="42" cy="42" r="40" fill="' + c + '"/><text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Gabarito,Arial,sans-serif" font-weight="800" font-size="' + (Brand.initials().length > 1 ? 34 : 44) + '" fill="' + Brand.inkOn(c) + '">' + Brand.esc(Brand.initials()) + '</text>';
   }
-  function say(id, text, rec, bg) { return { id: id, words: text.split(' '), bookTitle: 'Eesti vanasõna', author: 'rahvaluule', rec: rec, price: '', coverBg: bg, coverAccent: '#f5d08a', url: '' }; }
+  /* Vanasõnad: igast voorust loositakse üks. extra = liigsed sõnad, sky = taeva toonid, book = väljamõeldud raamatusoovitus. */
   const SAYINGS = [
-    { round: 1, level: 'Väga lihtne', timeLimit: 24, items: [say('a1', 'Aeg parandab haavad', 'Mure läheb ajaga kergemaks.', '#6b2323'), say('a2', 'Harjutamine teeb meistriks', 'Oskus tuleb kordamisega.', '#264653')] },
-    { round: 2, level: 'Lihtne', timeLimit: 26, items: [say('b1', 'Enne mõtle, siis ütle', 'Läbi mõeldud sõna ei tule tagasi võtta.', '#1e3a2f'), say('b2', 'Hommik on õhtust targem', 'Suur otsus võib öö oodata.', '#2c4a52')] },
-    { round: 3, level: 'Keskmine', timeLimit: 28, items: [say('c1', 'Käbi ei kuku kännust kaugele', 'Lapsed on vanemate nägu.', '#5c2c16'), say('c2', 'Tühi kott ei seisa püsti', 'Tühja kõhuga tööd ei tee.', '#1b3b6f')] },
-    { round: 4, level: 'Keerukam', timeLimit: 30, items: [say('d1', 'Üheksa korda mõõda, üks kord lõika', 'Kontrolli enne, kui tagasiteed pole.', '#4a2c2a'), say('d2', 'Kuidas küla koerale, nõnda koer külale', 'Sind koheldakse nii, nagu sina teisi.', '#27294d')] },
-    { round: 5, level: 'Meistritase', timeLimit: 30, items: [say('e1', 'Kes teisele auku kaevab, see ise sisse kukub', 'Kurja plaan tuleb tagasi.', '#3b1c1a'), say('e2', 'Mida Juku ei õpi, seda Juhan ei tea', 'Noorelt õpitu jääb kogu eluks.', '#1c2541')] }
+    [
+      { id: 'soua', text: 'Tasa sõuad, kaugele jõuad', means: 'Kes ei kiirusta, peab kauem vastu.', sky: ['#7fbfd0', '#cfe8e6'], book: { title: 'Aerud vees', genre: 'Reisikiri' } },
+      { id: 'vaga', text: 'Vaga vesi, sügav põhi', means: 'Vaikses inimeses võib palju peidus olla.', sky: ['#8cc7d6', '#d9eee8'], book: { title: 'Põhjata järv', genre: 'Põnevik' } }
+    ], [
+      { id: 'hirm', text: 'Hirmul on suured silmad', extra: ['kõrvad'], means: 'Kartes paistab kõik hullem, kui on.', sky: ['#1b2a52', '#4c6a94'], book: { title: 'Öökulli tund', genre: 'Õudusjutt' } },
+      { id: 'hommik', text: 'Hommik on õhtust targem', extra: ['laisem'], means: 'Suur otsus võib öö oodata.', sky: ['#3f5f95', '#f4b99b'], book: { title: 'Enne koitu', genre: 'Romaan' } }
+    ], [
+      { id: 'oinas', text: 'Igal oinal oma mihklipäev', extra: ['lambal'], means: 'Igaühe tund tuleb kord kätte.', sky: ['#e39a5b', '#f8dfae'], book: { title: 'Mihklikuu', genre: 'Külalood' } },
+      { id: 'kabi', text: 'Käbi ei kuku kännust kaugele', extra: ['pähe'], means: 'Lapsed on oma vanemate nägu.', sky: ['#86c0cf', '#dcecd0'], book: { title: 'Kolm põlve', genre: 'Perelugu' } }
+    ], [
+      { id: 'mooda', text: 'Üheksa korda mõõda, üks kord lõika', extra: ['arva', 'kümme'], means: 'Kontrolli enne, kui tagasiteed enam pole.', sky: ['#2f6f7d', '#8fc3bd'], book: { title: 'Rätsepa käsi', genre: 'Käsitöö' } },
+      { id: 'kula', text: 'Kuidas küla koerale, nõnda koer külale', extra: ['kass', 'kassile'], means: 'Sind koheldakse nii, nagu sina teisi.', sky: ['#7db9d2', '#e3eed6'], book: { title: 'Küla koer', genre: 'Lasteraamat' } }
+    ], [
+      { id: 'auk', text: 'Kes teisele auku kaevab, see ise sisse kukub', extra: ['hüppab'], means: 'Kuri plaan tuleb ringiga tagasi.', sky: ['#84b9cc', '#e6ecd2'], book: { title: 'Värske muld', genre: 'Krimilugu' } },
+      { id: 'juku', text: 'Mida Juku ei õpi, seda Juhan ei tea', extra: ['tahab'], means: 'Mis noorelt õppimata jääb, seda vanana ei oska.', sky: ['#d98f5c', '#f6dcae'], book: { title: 'Tagumine pink', genre: 'Kooliromaan' } }
+    ]
   ];
   /* Tops kliendi logoga: joogi värv tuleb retseptist, kleebis brändist. */
   function cup(top, bottom) {
@@ -103,6 +114,8 @@
       wheelSegments: wheel(b), scratchOptions: window.scratchOptions(b),
       memoryOptions: { codePrefix: 'KOHUKE', title: 'Leia paarid', colors: packColors() },
       twinOptions: { chipText: '🍩 ' + b.name },
+      solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
+      checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
@@ -111,7 +124,7 @@
           ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
           : { coat: Brand.stage().accent, mark: '<text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (Brand.initials().length > 1 ? 38 : 50) + '" fill="' + Brand.inkOn(Brand.stage().accent) + '">' + Brand.esc(Brand.initials()) + '</text>' } },
         brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
-      bookquoteOptions: { title: 'Vanasõnapusle', roundBanks: SAYINGS, storeName: b.name === SITE.defaultBrand.name ? '' : b.name },
+      bookquoteOptions: { title: 'Vanasõnapusle', codePrefix: 'RAAMAT', rounds: SAYINGS, mark: Brand.cardBack() },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
   };

@@ -1,8 +1,9 @@
 /**
- * AdModules.Solitaire — iseseisev kohvikustiilis Klondike Solitaire minimäng.
+ * AdModules.Solitaire: kohvipasjanss (Klondike) nelja kohvikumastiga.
+ * Kohv (uba, tops) käib saiakese (sarvesai, kaneelirull) peale ja vastupidi. Iga täis mast on tempel kliendikaardil.
  * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
- * Režiimid: "Kiire" (28 kaarti, ~30–45 s), "52 • D1" (täispikk 52 kaarti, Draw 1) ja "52 • D3" (täispikk 52 kaarti, Draw 3).
- * Sisaldab: ühe klõpsu Smart Tap, sujuv pointer-lohistamine, Auto-Complete, ×2/×3 seeriaboonus, ujuvad +/- punktid, keriv skoor, 1× Sega pääste, Undo, Hint ja Võida.
+ * Iga jagamine on lahenduv: enne jagamist mängib arvuti laua sama vihjeloogikaga läbi.
+ * Kaardipildid: assets/mangud/kohvikaardid.webp (suur) ja kohvikaardid-m.webp (telefon), 13 veergu x 4 masti.
  */
 (function (window) {
   'use strict';
@@ -34,19 +35,21 @@
     }
   };
 
-  // 4 kohvikumasti: 2 tumedat (kohviuba, espressotilk) vs 2 heledat (lattekeerdsus, kuldne saiake)
   const SUITS = Object.freeze([
-    { id: 'bean', name: 'Kohviuba', color: 'dark' },
-    { id: 'drop', name: 'Espressotilk', color: 'dark' },
-    { id: 'latte', name: 'Lattekeerdsus', color: 'light' },
-    { id: 'croissant', name: 'Kuldne saiake', color: 'light' }
+    { id: 'bean', name: 'Kohviuba', full: 'Kohvioad', color: 'dark' },
+    { id: 'croissant', name: 'Sarvesai', full: 'Sarvesaiad', color: 'light' },
+    { id: 'cup', name: 'Topsikohv', full: 'Topsikohvid', color: 'dark' },
+    { id: 'roll', name: 'Kaneelirull', full: 'Kaneelirullid', color: 'light' }
   ]);
-
-  const SUIT_MAP = Object.freeze({
-    bean: SUITS[0],
-    drop: SUITS[1],
-    latte: SUITS[2],
-    croissant: SUITS[3]
+  const SUIT_MAP = Object.freeze(SUITS.reduce(function (m, x) { m[x.id] = x; return m; }, {}));
+  // Rida ja veerg kaardipildil.
+  const ROW = Object.freeze({ bean: 0, cup: 1, croissant: 2, roll: 3 });
+  const COL = Object.freeze(['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']);
+  const SUIT_PATH = Object.freeze({
+    bean: 'M12.1 28.6L12.0 28.8L11.9 29.0L12.0 29.2L12.2 29.4L13.3 29.5L14.7 29.4L16.0 29.1L17.1 28.8L18.2 28.3L19.2 27.7L20.0 27.2L21.0 26.4L21.7 25.8L22.6 24.8L23.4 23.8L24.2 22.6L24.7 21.8L25.4 20.5L25.9 19.3L26.2 18.3L26.6 17.0L26.8 16.0L27.0 14.7L27.1 13.7L27.1 12.4L27.0 11.2L26.7 10.0L26.5 9.1L26.1 8.0L25.8 7.2L25.2 6.3L24.7 5.6L24.0 4.8L23.3 4.2L23.2 4.2L23.0 4.3L20.9 5.7L19.6 6.7L18.9 7.4L18.3 8.0L17.6 9.1L17.3 9.9L17.1 10.7L16.9 12.1L17.0 13.6L17.5 17.6L17.6 19.4L17.5 21.2L17.2 22.4L16.9 23.4L16.6 24.0L16.1 25.0L15.7 25.5L14.9 26.4L14.0 27.2ZM8.5 27.7L8.8 27.8L9.0 27.7L11.1 26.3L12.4 25.3L13.1 24.6L13.7 23.9L14.2 23.3L14.6 22.5L14.9 21.3L15.1 19.9L15.0 18.4L14.5 14.4L14.4 12.6L14.5 10.8L14.8 9.6L14.9 9.0L15.3 8.0L16.0 6.9L16.7 6.0L17.6 5.2L18.5 4.4L20.0 3.3L20.1 3.1L20.1 2.9L20.0 2.8L19.8 2.7L19.0 2.5L17.9 2.5L17.1 2.6L16.0 2.9L15.2 3.1L14.1 3.5L13.3 4.0L12.3 4.6L11.5 5.2L10.5 6.0L9.8 6.7L9.0 7.7L8.4 8.5L7.6 9.6L7.1 10.5L6.5 11.8L6.1 12.7L5.7 14.0L5.4 15.0L5.1 16.3L5.0 17.3L4.9 18.6L4.9 19.6L5.0 20.8L5.2 21.8L5.5 22.9L5.8 23.8L6.2 24.8L6.6 25.5L7.3 26.4L7.8 27.0Z',
+    cup: 'M5.1 5.0L4.8 5.2L4.6 5.5L4.6 7.6L4.6 7.8L4.7 8.0L4.9 8.1L5.1 8.2L26.8 8.2L27.0 8.2L27.2 8.1L27.3 7.9L27.4 7.7L27.4 5.6L27.3 5.3L27.1 5.1L26.9 5.0L25.2 5.0L24.9 4.8L24.7 4.6L23.9 2.2L23.7 1.9L23.4 1.8L8.5 1.8L8.3 1.9L8.1 2.2L7.3 4.6L7.1 4.8L6.8 5.0ZM7.3 9.4L7.0 9.6L6.8 9.8L6.7 10.2L7.1 14.2L24.9 14.2L25.3 10.2L25.2 9.8L25.0 9.5L24.7 9.4L24.5 9.4L7.5 9.4ZM24.7 15.6L7.3 15.6L8.1 23.0L23.9 23.0ZM8.8 29.4L8.9 29.6L9.1 29.9L9.3 30.0L9.5 30.0L22.7 30.0L23.0 29.8L23.3 29.4L23.8 24.4L8.2 24.4Z',
+    croissant: 'M22.7 10.2L22.2 11.2L22.2 11.4L22.3 11.5L22.5 11.6L30.1 12.8L30.4 12.7L30.5 12.5L30.4 11.4L30.1 10.0L29.7 8.8L29.1 7.6L28.4 6.6L27.9 6.1L27.0 5.3L26.3 4.9L25.5 4.9L25.3 4.9L24.4 5.4L24.0 6.0L23.8 6.6L23.0 9.3ZM20.3 13.3L20.1 13.6L20.2 13.9L27.7 20.5L27.9 20.6L28.2 20.5L29.1 18.9L29.9 17.0L30.1 16.2L30.4 14.9L30.4 14.5L30.3 14.3L30.1 14.2L21.0 12.8L20.8 12.9ZM18.1 14.4L17.9 14.5L17.9 14.8L21.1 25.7L21.2 25.9L21.5 25.9L23.4 24.9L24.7 24.1L26.5 22.6L26.9 22.1L26.9 21.8L26.8 21.7L18.7 14.4L18.4 14.3ZM12.9 26.7L14.4 27.0L16.1 27.1L18.4 26.8L19.5 26.6L19.7 26.4L19.7 26.2L16.4 14.7L16.3 14.6L16.1 14.5L15.8 14.5L15.6 14.7L12.3 26.2L12.3 26.3L12.4 26.5ZM5.2 21.7L5.1 21.9L5.2 22.2L6.1 23.1L7.3 24.1L8.6 24.9L9.9 25.6L10.5 25.9L10.8 25.8L10.9 25.7L14.1 14.8L14.1 14.6L14.1 14.5L13.6 14.3L13.3 14.4ZM1.6 14.8L1.9 16.3L2.6 18.3L3.3 19.6L3.7 20.3L3.9 20.5L4.1 20.6L4.3 20.5L11.8 13.9L11.9 13.7L11.9 13.5L11.8 13.3L11.2 12.9L11.0 12.8L1.8 14.2L1.6 14.4ZM1.5 12.4L1.6 12.7L1.9 12.8L9.5 11.6L9.8 11.5L9.8 11.3L9.8 11.1L9.3 10.2L9.0 9.3L8.1 6.1L7.6 5.4L6.6 4.9L5.7 5.0L5.1 5.3L4.5 5.6L3.6 6.5L2.9 7.6L2.6 8.2L2.1 9.4L1.7 10.7Z',
+    roll: 'M16.2 17.0L16.3 16.7L16.1 16.3L16.1 15.9L16.1 15.7L16.3 15.4L16.6 15.2L16.9 15.1L17.3 15.1L17.6 15.3L17.9 15.7L18.1 16.2L18.2 16.9L18.1 17.4L17.8 18.0L17.4 18.5L17.0 18.8L16.4 19.1L15.4 19.3L14.7 19.3L14.1 19.2L13.7 19.0L13.0 18.6L12.5 18.1L12.2 17.7L11.7 16.9L11.5 16.3L11.4 15.3L11.4 14.7L11.6 14.0L12.0 13.0L12.3 12.4L12.8 11.8L13.3 11.4L13.8 11.0L14.9 10.5L15.7 10.3L17.0 10.2L17.9 10.3L19.2 10.7L20.0 11.1L20.6 11.5L21.1 12.0L21.7 12.6L22.1 13.3L22.5 13.9L22.8 14.7L23.0 15.6L23.1 16.5L23.1 17.3L23.0 18.1L22.7 19.1L22.4 19.9L22.0 20.7L21.5 21.4L20.9 22.1L20.1 22.7L19.3 23.3L18.4 23.7L17.5 24.0L16.6 24.2L15.6 24.4L14.6 24.3L13.4 24.2L12.5 23.9L11.6 23.6L10.5 23.0L9.7 22.4L9.0 21.7L8.2 20.8L7.6 19.8L7.1 18.9L6.8 17.9L6.5 16.8L6.4 15.5L6.4 14.3L6.6 13.2L6.9 12.1L7.3 11.0L7.9 9.9L8.6 8.9L9.4 8.0L10.5 7.2L11.5 6.5L12.6 6.0L13.9 5.5L15.1 5.2L16.3 5.1L17.8 5.1L19.1 5.3L20.4 5.7L21.5 6.2L22.8 6.9L23.9 7.7L24.9 8.5L25.8 9.7L26.6 10.9L27.2 12.2L27.7 13.4L28.0 14.8L28.2 16.4L28.1 17.9L27.9 19.3L27.6 20.7L27.0 22.1L26.2 23.5L25.4 24.7L24.6 25.6L24.6 25.9L24.9 26.2L25.2 26.2L25.4 26.1L26.2 25.3L27.1 24.2L28.0 22.8L28.9 21.0L29.4 19.3L29.7 17.4L29.8 15.7L29.6 14.0L29.4 12.6L29.0 11.3L28.5 10.1L27.8 8.9L27.1 7.8L26.2 6.7L25.3 5.8L24.2 4.9L23.1 4.2L21.9 3.5L20.6 3.0L19.3 2.6L18.0 2.3L16.7 2.2L15.3 2.2L14.0 2.4L13.0 2.5L11.8 2.8L11.2 3.1L9.7 3.9L8.4 4.7L7.2 5.8L6.0 7.0L5.2 8.3L4.4 9.7L3.8 11.2L3.4 12.7L3.2 14.2L3.2 15.7L3.4 17.3L3.7 18.8L4.2 20.2L4.9 21.5L5.7 22.8L6.6 23.9L7.7 24.9L9.0 25.8L10.2 26.4L11.5 26.9L12.9 27.3L14.2 27.5L15.6 27.5L17.0 27.4L18.4 27.1L19.7 26.6L20.8 26.1L21.9 25.3L23.0 24.5L23.9 23.4L24.7 22.4L25.2 21.3L25.7 20.2L26.1 18.9L26.2 17.6L26.3 16.4L26.2 15.2L25.9 14.0L25.5 12.9L24.9 11.8L24.3 10.8L23.6 9.9L22.7 9.2L21.7 8.4L20.8 7.9L19.8 7.5L18.6 7.2L17.5 7.0L16.4 7.0L15.4 7.1L14.4 7.3L13.3 7.7L12.5 8.1L11.6 8.7L10.8 9.3L10.1 10.1L9.5 11.0L9.1 11.7L8.7 12.6L8.4 13.7L8.3 14.5L8.3 15.4L8.4 16.5L8.5 17.3L8.8 18.1L9.3 19.0L9.7 19.6L10.3 20.3L11.0 21.0L11.6 21.4L12.3 21.8L13.2 22.1L13.8 22.3L14.6 22.4L15.5 22.5L16.2 22.4L16.9 22.2L17.7 21.9L18.9 21.2L19.5 20.7L20.0 20.2L20.4 19.6L20.9 18.5L21.2 17.2L21.2 16.5L21.0 15.3L20.5 14.2L19.8 13.3L19.0 12.7L18.4 12.4L17.5 12.1L16.9 12.1L16.1 12.1L15.5 12.3L14.8 12.6L14.2 13.1L13.7 13.9L13.5 14.2L13.3 14.8L13.3 15.6L13.6 16.4L14.1 17.0L14.4 17.2L14.8 17.4L15.2 17.5L15.6 17.4L15.9 17.3Z'
   });
 
   const GAME_MODES = Object.freeze({
@@ -82,109 +85,8 @@
     }
   });
 
-  function suitIconSvg(suitId, cls) {
-    const c = cls || 'pm-sol-suit-svg';
-    if (suitId === 'bean') {
-      return (
-        '<svg class="' + c + '" viewBox="0 0 32 32" aria-hidden="true">' +
-          '<ellipse cx="16" cy="16" rx="10.2" ry="13.2" transform="rotate(-22 16 16)" fill="#2a150b"/>' +
-          '<ellipse cx="13.8" cy="12.5" rx="3.4" ry="5.5" transform="rotate(-22 13.8 12.5)" fill="#4d2817" opacity="0.65"/>' +
-          '<path d="M11.6 5.4 C15.8 11.4, 16.2 20.6, 20.4 26.6" stroke="#f7e7ce" stroke-width="2.3" stroke-linecap="round" fill="none"/>' +
-        '</svg>'
-      );
-    }
-    if (suitId === 'drop') {
-      return (
-        '<svg class="' + c + '" viewBox="0 0 32 32" aria-hidden="true">' +
-          '<path d="M16 3.2 C16 3.2, 6.2 14.4, 6.2 20.2 C6.2 25.7, 10.6 29.4, 16 29.4 C21.4 29.4, 25.8 25.7, 25.8 20.2 C25.8 14.4, 16 3.2, 16 3.2 Z" fill="#23120a"/>' +
-          '<path d="M11.4 18.8 C11.4 22.2, 13.4 24.8, 16.2 25.4" stroke="#d49b6a" stroke-width="2.1" stroke-linecap="round" fill="none" opacity="0.82"/>' +
-          '<circle cx="12.4" cy="15.4" r="1.4" fill="#f7e7ce" opacity="0.72"/>' +
-        '</svg>'
-      );
-    }
-    if (suitId === 'latte') {
-      return (
-        '<svg class="' + c + '" viewBox="0 0 32 32" aria-hidden="true">' +
-          '<circle cx="16" cy="16" r="13.2" fill="#d97706"/>' +
-          '<circle cx="16" cy="16" r="10.8" fill="#f59e0b"/>' +
-          '<path d="M16 8.2 C20.8 8.2, 23.6 11.8, 22.8 16.2 C22 20.5, 17.8 23.2, 13.6 22.4 C9.8 21.7, 8.2 18.2, 9.6 14.8 C10.8 11.8, 14.4 10.8, 17 12.6 C19.2 14.2, 18.8 17.6, 16 18.2 C14.2 18.6, 13.2 17.2, 14 15.6" stroke="#fffbf2" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
-        '</svg>'
-      );
-    }
-    return (
-      '<svg class="' + c + '" viewBox="0 0 32 32" aria-hidden="true">' +
-        '<path d="M4.2 21.8 C5.4 12.2, 11.4 7.2, 16 7.2 C20.6 7.2, 26.6 12.2, 27.8 21.8 C25.2 24.4, 21.6 23.8, 19.8 21.2 C18.2 22.4, 13.8 22.4, 12.2 21.2 C10.4 23.8, 6.8 24.4, 4.2 21.8 Z" fill="#d97706" stroke="#92400e" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<path d="M11.4 9.6 C10.6 14.2, 11.2 18.4, 12.4 21.2 M20.6 9.6 C21.4 14.2, 20.8 18.4, 19.6 21.2" stroke="#fef3c7" stroke-width="1.9" stroke-linecap="round"/>' +
-        '<path d="M13.6 11.8 C15.2 11.1, 16.8 11.1, 18.4 11.8" stroke="#fffbeb" stroke-width="1.6" stroke-linecap="round"/>' +
-      '</svg>'
-    );
-  }
-
-  function faceCardArtSvg(rankLabel, suitId) {
-    const isLight = SUIT_MAP[suitId].color === 'light';
-    const accent = isLight ? '#d97706' : '#3b1e10';
-    const apron = isLight ? '#b45309' : '#2a150b';
-    if (rankLabel === 'Q') {
-      return (
-        '<svg class="pm-sol-art-svg pm-sol-art--barista" viewBox="0 0 64 76" aria-hidden="true">' +
-          '<rect x="4" y="4" width="56" height="68" rx="6" fill="rgba(217,119,6,0.09)" stroke="' + accent + '" stroke-opacity="0.22" stroke-width="1.2"/>' +
-          '<circle cx="24" cy="21" r="8.2" fill="#4a2511"/>' +
-          '<circle cx="24" cy="23" r="6.8" fill="#f4cba7"/>' +
-          '<path d="M17.5 21 C18.5 15.8, 29.5 15.8, 30.5 21" fill="#4a2511"/>' +
-          '<circle cx="21.8" cy="23.2" r="0.9" fill="#2a150b"/>' +
-          '<circle cx="26.2" cy="23.2" r="0.9" fill="#2a150b"/>' +
-          '<path d="M22.2 26.2 Q24 27.8 25.8 26.2" stroke="#7c3f21" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
-          '<path d="M14 54 L16 33 Q24 30 32 33 L34 54 Z" fill="' + apron + '"/>' +
-          '<path d="M19 33 L24 38 L29 33" fill="#fff7ed"/>' +
-          '<g class="pm-sol-pour-arm">' +
-            '<path d="M29 37 L41 34" stroke="#f4cba7" stroke-width="3.6" stroke-linecap="round"/>' +
-            '<path d="M39 29 L48 31 L46 39 L38 37 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>' +
-            '<path class="pm-sol-pour-stream" d="M47.5 34.5 Q50 43 48.5 52" stroke="#fff7ed" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
-          '</g>' +
-          '<rect x="10" y="54" width="44" height="4" rx="2" fill="#78350f" opacity="0.45"/>' +
-          '<path d="M40 49 H55 L53.4 56.5 Q47.5 58 41.6 56.5 Z" fill="#fffdf8" stroke="' + accent + '" stroke-width="1.4"/>' +
-          '<path d="M54.5 50.8 C57.2 50.8, 57.2 54.8, 54 54.8" fill="none" stroke="' + accent + '" stroke-width="1.4"/>' +
-          '<path class="pm-sol-steam pm-sol-steam--1" d="M44 46 Q42.5 42 44.5 39" stroke="#d97706" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
-          '<path class="pm-sol-steam pm-sol-steam--2" d="M49 46 Q51 42 49 38.5" stroke="#d97706" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
-          '<text x="32" y="67.5" text-anchor="middle" font-size="7.4" font-weight="900" letter-spacing="0.06em" fill="' + accent + '">BARISTA</text>' +
-        '</svg>'
-      );
-    }
-    if (rankLabel === 'K') {
-      return (
-        '<svg class="pm-sol-art-svg pm-sol-art--baker" viewBox="0 0 64 76" aria-hidden="true">' +
-          '<rect x="4" y="4" width="56" height="68" rx="6" fill="rgba(146,64,14,0.09)" stroke="' + accent + '" stroke-opacity="0.24" stroke-width="1.2"/>' +
-          '<path d="M21 20 C17 17, 18 11, 23 11.5 C25 8.5, 31 8.5, 33 11.5 C38 11, 39 17, 35 20 Z" fill="#ffffff" stroke="#b45309" stroke-opacity="0.35" stroke-width="1.1"/>' +
-          '<rect x="21" y="18.5" width="14" height="3.2" rx="1.2" fill="#fef3c7" stroke="#b45309" stroke-opacity="0.35" stroke-width="0.9"/>' +
-          '<circle cx="28" cy="27" r="6.4" fill="#f4cba7"/>' +
-          '<circle cx="25.8" cy="26.2" r="0.9" fill="#2a150b"/>' +
-          '<circle cx="30.2" cy="26.2" r="0.9" fill="#2a150b"/>' +
-          '<path d="M24.4 29.4 Q26.4 28 28 29.4 Q29.6 28 31.6 29.4" stroke="#5c2d16" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
-          '<path d="M17 55 L19 35 Q28 32 37 35 L39 55 Z" fill="#fffdf8" stroke="' + accent + '" stroke-width="1.2"/>' +
-          '<path d="M22 35 L28 40 L34 35" stroke="' + accent + '" stroke-width="1.3" fill="none"/>' +
-          '<circle cx="28" cy="44" r="1.1" fill="' + accent + '"/>' +
-          '<circle cx="28" cy="49" r="1.1" fill="' + accent + '"/>' +
-          '<g class="pm-sol-tray-arm">' +
-            '<rect x="31" y="45" width="25" height="3.6" rx="1.6" fill="#475569"/>' +
-            '<path d="M33.5 45 C34.8 40, 38.2 38.6, 40.5 40.2 C42.8 38.6, 46.2 40, 47.5 45 Z" fill="#d97706" stroke="#92400e" stroke-width="0.9"/>' +
-            '<path d="M44.5 45 C45.6 40.6, 48.6 39.4, 50.6 40.8 C52.4 39.4, 54.6 40.8, 55.4 45 Z" fill="#f59e0b" stroke="#92400e" stroke-width="0.9"/>' +
-            '<path class="pm-sol-steam pm-sol-steam--1" d="M39 37.5 Q37.5 34 39.5 31.5" stroke="#d97706" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
-            '<path class="pm-sol-steam pm-sol-steam--2" d="M50 38 Q51.5 34.5 49.5 32" stroke="#d97706" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
-          '</g>' +
-          '<text x="32" y="67.5" text-anchor="middle" font-size="7.4" font-weight="900" letter-spacing="0.06em" fill="' + accent + '">PAGAR</text>' +
-        '</svg>'
-      );
-    }
-    return (
-      '<svg class="pm-sol-art-svg" viewBox="0 0 64 76" aria-hidden="true">' +
-        '<rect x="4" y="4" width="56" height="68" rx="6" fill="rgba(120,53,15,0.07)" stroke="' + accent + '" stroke-opacity="0.2" stroke-width="1.2"/>' +
-        '<circle cx="32" cy="34" r="15" fill="' + accent + '" opacity="0.14"/>' +
-        '<path d="M21 31 H43 L40.5 46 Q32 49 23.5 46 Z" fill="' + accent + '"/>' +
-        '<path d="M42.5 33.5 C46.8 33.5, 46.8 41.5, 41.6 41.5" fill="none" stroke="' + accent + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M27 27 Q25.5 23 28 20 M33 26.5 Q31.5 22 34 19 M38 27 Q36.5 23 39 20.5" stroke="#d97706" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
-        '<text x="32" y="65.5" text-anchor="middle" font-size="7.2" font-weight="900" letter-spacing="0.06em" fill="' + accent + '">RÖSTIJA</text>' +
-      '</svg>'
-    );
+  function suitIconSvg(suitId) {
+    return '<svg class="pm-sol-suit" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="' + SUIT_PATH[suitId] + '"/></svg>';
   }
 
   function shuffleArray(arr) {
@@ -243,6 +145,57 @@
     return count === spec.totalCards && seen.size === spec.totalCards;
   }
 
+  function emptyPiles() { return { bean: [], cup: [], croissant: [], roll: [] }; }
+
+  // Kas pakis on veel mõni kaart, mis edasi aitab? Keerab koopia ühe korra läbi.
+  function packHelps(src) {
+    const st = cloneBoard(src);
+    st.spec = src.spec;
+    for (let n = (st.stock.length + st.waste.length) * 2 + 4; n > 0; n -= 1) {
+      turnPack(st, src.drawCount);
+      const h = hintFor(st);
+      if (h && h.from.zone !== 'stock') return true;
+    }
+    return false;
+  }
+  function turnPack(st, count) {
+    if (st.stock.length) {
+      for (let i = 0; i < count && st.stock.length; i += 1) { const c = st.stock.pop(); c.faceUp = true; st.waste.push(c); }
+    } else {
+      while (st.waste.length) { const c = st.waste.pop(); c.faceUp = false; st.stock.push(c); }
+    }
+  }
+
+  // Mängib jagamise vihjete järgi läbi. Tõene, kui vihjeid järgides jõuab lõpuni.
+  function isWinnable(dealt) {
+    const st = cloneBoard(dealt);
+    st.spec = dealt.spec;
+    let idle = 0;
+    for (let n = 0; n < 900; n += 1) {
+      const h = hintFor(st);
+      if (!h) return false;
+      if (h.from.zone === 'stock') {
+        turnPack(st, dealt.drawCount);
+        idle += 1;
+        if (idle > (st.stock.length + st.waste.length) / dealt.drawCount + 3) return false;
+        continue;
+      }
+      idle = 0;
+      const moved = h.from.zone === 'waste' ? [st.waste.pop()] : st.tableau[h.from.col].splice(h.from.index);
+      const dst = h.to.zone === 'foundation' ? st.foundations[h.to.suit] : st.tableau[h.to.col];
+      moved.forEach(function (c) { dst.push(c); });
+      if (h.from.zone === 'tableau') { const left = st.tableau[h.from.col]; if (left.length) left[left.length - 1].faceUp = true; }
+      if (SUITS.every(function (x) { return st.foundations[x.id].length === st.spec.topRank; })) return true;
+    }
+    return false;
+  }
+
+  function dealWinnable(modeId) {
+    let dealt = null;
+    for (let i = 0; i < 600; i += 1) { dealt = dealKlondike(modeId); if (isWinnable(dealt)) break; }
+    return dealt;
+  }
+
   function dealKlondike(modeId) {
     const spec = GAME_MODES[modeId] || GAME_MODES.draw1;
     let deck = shuffleArray(createDeckForSpec(spec));
@@ -284,7 +237,7 @@
         drawCount: spec.drawCount,
         stock: stock,
         waste: [],
-        foundations: { bean: [], drop: [], latte: [], croissant: [] },
+        foundations: emptyPiles(),
         tableau: tableau
       };
       verifyDeckIntegrity(dealt);
@@ -314,7 +267,7 @@
       drawCount: spec.drawCount,
       stock: stock,
       waste: [],
-      foundations: { bean: [], drop: [], latte: [], croissant: [] },
+      foundations: emptyPiles(),
       tableau: tableau
     };
     verifyDeckIntegrity(dealt);
@@ -328,12 +281,7 @@
     return {
       stock: st.stock.map(cloneCard),
       waste: st.waste.map(cloneCard),
-      foundations: {
-        bean: st.foundations.bean.map(cloneCard),
-        drop: st.foundations.drop.map(cloneCard),
-        latte: st.foundations.latte.map(cloneCard),
-        croissant: st.foundations.croissant.map(cloneCard)
-      },
+      foundations: SUITS.reduce(function (m, x) { m[x.id] = st.foundations[x.id].map(cloneCard); return m; }, {}),
       tableau: st.tableau.map(function (col) { return col.map(cloneCard); }),
       score: st.score,
       moves: st.moves,
@@ -373,13 +321,49 @@
     return topCard.color !== lead.color && lead.rank === topCard.rank - 1;
   }
 
+  // Järgmine kasulik käik. Edasi-tagasi tõstmist ei paku: veerust tõstab ainult siis, kui see avab kaardi või vabastab veeru.
+  function hintFor(st) {
+    const top = st.spec.topRank, cols = st.tableau, w = st.waste[st.waste.length - 1];
+    if (w && canMoveToFoundation(w, st.foundations[w.suit], w.suit)) return { from: { zone: 'waste' }, to: { zone: 'foundation', suit: w.suit } };
+    for (let c = 0; c < cols.length; c += 1) {
+      const k = cols[c][cols[c].length - 1];
+      if (k && canMoveToFoundation(k, st.foundations[k.suit], k.suit)) return { from: { zone: 'tableau', col: c, index: cols[c].length - 1 }, to: { zone: 'foundation', suit: k.suit } };
+    }
+    let kingWaits = Boolean(w && w.rank === top);
+    cols.forEach(function (p) { p.forEach(function (k, i) { if (i > 0 && k.faceUp && k.rank === top) kingWaits = true; }); });
+    const order = cols.map(function (p, c) { return { c: c, i: p.findIndex(function (k) { return k.faceUp; }) }; }).filter(function (o) { return o.i >= 0; }).sort(function (a, b) { return b.i - a.i; });
+    for (let n = 0; n < order.length; n += 1) {
+      const o = order[n], run = cols[o.c].slice(o.i);
+      if (o.i === 0 && (!kingWaits || run[0].rank === top)) continue;
+      for (let d = 0; d < cols.length; d += 1) {
+        if (d !== o.c && canMoveToTableau(run, cols[d], top)) return { from: { zone: 'tableau', col: o.c, index: o.i }, to: { zone: 'tableau', col: d, index: Math.max(0, cols[d].length - 1) } };
+      }
+    }
+    if (w) {
+      for (let d = 0; d < cols.length; d += 1) {
+        if (canMoveToTableau([w], cols[d], top)) return { from: { zone: 'waste' }, to: { zone: 'tableau', col: d, index: Math.max(0, cols[d].length - 1) } };
+      }
+    }
+    return st.stock.length || st.waste.length ? { from: { zone: 'stock' }, to: { zone: 'stock' } } : null;
+  }
+
+  const ICON = {
+    undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/></svg>',
+    hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg>',
+    fresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg>',
+    sound: function (on) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>'; }
+  };
+  const RULE = 'Kohv käib saiakese peale, saiake kohvi peale';
+  const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
+  const esc = Core.escapeHtml;
+
   function mount(target, options) {
     const container = Core.resolveContainer(target);
     if (!container) return null;
     const opts = options || {};
 
     let destroyed = false;
-    let modeId = opts.mode && GAME_MODES[opts.mode] ? opts.mode : (opts.drawCount === 3 ? 'draw3' : 'draw1');
+    let modeId = opts.mode && GAME_MODES[opts.mode] ? opts.mode : (window.innerWidth < 560 ? 'quick' : 'draw1');
     let state = null;
     let history = [];
     let selected = null;
@@ -404,37 +388,28 @@
     let winLastTs = 0;
     let fxTimers = [];
 
+    const soundOn = !Core.Sound || Core.Sound.isEnabled();
+    const btn = function (key, label, icon, extra) { return '<button type="button" class="pm-sol-btn" data-sol-' + key + (extra || '') + ' aria-label="' + label + '" title="' + label + '">' + icon + '</button>'; };
     container.innerHTML =
       '<div class="pm-sol-root" data-sol-root>' +
-        '<div class="gu-head">' +
-          '<h3 class="gu-title">' + Core.escapeHtml(opts.title || 'Solitaire') + '</h3>' +
-          '<span class="gu-stat"><span class="pm-sol-pill--score"><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span><span data-sol-moves>0</span> käiku</span><span data-sol-time>0:00</span></span>' +
-        '</div>' +
+        '<i class="pm-sol-prop pm-sol-prop--cup"></i><i class="pm-sol-prop pm-sol-prop--bun"></i><i class="pm-sol-prop pm-sol-prop--beans"></i>' +
+        '<header class="pm-sol-head">' +
+          '<h3 class="pm-sol-title">' + esc(opts.title || 'Kohvipasjanss') + '</h3>' +
+          '<div class="pm-sol-bill"><span><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span class="pm-sol-bill__moves"><span data-sol-moves>0</span> käiku</span><span data-sol-time>0:00</span></div>' +
+        '</header>' +
+        '<div class="pm-sol-club"><p class="pm-sol-say" data-sol-say aria-live="polite"></p><div class="pm-sol-stamps" data-sol-stamps role="img"></div></div>' +
         '<div class="pm-sol-stage" data-sol-stage>' +
           '<div class="pm-sol-board" data-sol-board>' +
             '<div class="pm-sol-upper">' +
               '<div class="pm-sol-stock-group">' +
-                '<div class="pm-sol-slot pm-sol-slot--stock" data-sol-stock role="button" tabindex="0" aria-label="Tõmba kaart varupakist"></div>' +
-                '<div class="pm-sol-slot pm-sol-slot--waste" data-sol-waste aria-label="Avatud pakk"></div>' +
+                '<div class="pm-sol-slot pm-sol-slot--stock" data-sol-stock role="button" tabindex="0" aria-label="Võta kaart pakist"></div>' +
+                '<div class="pm-sol-slot pm-sol-slot--waste" data-sol-waste></div>' +
               '</div>' +
               '<div class="pm-sol-foundations" data-sol-foundations></div>' +
             '</div>' +
             '<div class="pm-sol-tableau" data-sol-tableau></div>' +
           '</div>' +
-          '<button type="button" class="pm-sol-autocomplete" data-sol-autocomplete hidden>✨ Lõpeta automaatselt</button>' +
           '<div class="pm-sol-fx-layer" data-sol-fx-layer aria-hidden="true"></div>' +
-          '<div class="pm-sol-win" data-sol-win hidden>' +
-            '<div class="pm-sol-win-cascade" data-sol-win-cascade aria-hidden="true"></div>' +
-            '<div class="pm-sol-win__card">' +
-              '<span class="pm-sol-win__badge">Kõik kaardid paigas</span>' +
-              '<h3 class="pm-sol-win__title">Solitaire lahendatud!</h3>' +
-              '<p class="pm-sol-win__meta" data-sol-win-meta></p>' +
-              '<div class="pm-sol-win__actions">' +
-                '<button type="button" class="pm-sol-win__primary" data-sol-continue>Jätka</button>' +
-                '<button type="button" class="pm-sol-win__secondary" data-sol-play-again>Mängi uuesti</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
           '<div class="pm-sol-drag-layer" data-sol-drag-layer aria-hidden="true"></div>' +
         '</div>' +
         '<div class="pm-sol-bar">' +
@@ -443,14 +418,18 @@
             '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw1">Tavaline</button>' +
             '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw3">Raske</button>' +
           '</div>' +
-          '<div class="pm-sol-actions">' +
-            '<button type="button" class="pm-sol-btn" data-sol-undo disabled title="Võta viimane käik tagasi" aria-label="Tagasi"><svg viewBox="0 0 24 24"><path d="M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/></svg><span>Tagasi</span></button>' +
-            '<button type="button" class="pm-sol-btn" data-sol-hint title="Näita käiku" aria-label="Vihje"><svg viewBox="0 0 24 24"><path d="M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg><span>Vihje</span></button>' +
-            '<button type="button" class="pm-sol-btn pm-sol-btn--shuffle" data-sol-shuffle hidden>Sega kaardid</button>' +
-            '<button type="button" class="pm-sol-btn" data-sol-new title="Jaga uued kaardid" aria-label="Uus mäng"><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg><span>Uus</span></button>' +
+          '<button type="button" class="pm-sol-call" data-sol-autocomplete hidden>Lõpeta automaatselt</button>' +
+          '<button type="button" class="pm-sol-call" data-sol-shuffle hidden>Sega kinnised kaardid</button>' +
+          '<div class="pm-sol-actions">' + btn('undo', 'Võta käik tagasi', ICON.undo, ' disabled') + btn('hint', 'Näita käiku', ICON.hint) + btn('new', 'Jaga uued kaardid', ICON.fresh) + btn('sound', 'Heli', ICON.sound(soundOn)) + '</div>' +
+        '</div>' +
+        '<div class="pm-sol-win" data-sol-win hidden>' +
+          '<div class="pm-sol-win-cascade" data-sol-win-cascade aria-hidden="true"></div>' +
+          '<div class="pm-sol-win__card" role="dialog" aria-label="Tulemus"><div data-sol-win-meta></div>' +
+            '<div class="pm-sol-win__actions"><button type="button" class="pm-sol-win__primary" data-sol-continue>Edetabel</button><button type="button" class="pm-sol-win__secondary" data-sol-play-again>Mängi uuesti</button></div>' +
           '</div>' +
         '</div>' +
       '</div>';
+    if (opts.mark) container.firstElementChild.style.setProperty('--sol-mark', 'url("' + opts.mark + '")');
 
     const rootEl = container.querySelector('[data-sol-root]');
     const stageEl = container.querySelector('[data-sol-stage]');
@@ -471,6 +450,8 @@
     const winEl = container.querySelector('[data-sol-win]');
     const winCascadeEl = container.querySelector('[data-sol-win-cascade]');
     const winMetaEl = container.querySelector('[data-sol-win-meta]');
+    const sayEl = container.querySelector('[data-sol-say]');
+    const stampsEl = container.querySelector('[data-sol-stamps]');
     const dragLayerEl = container.querySelector('[data-sol-drag-layer]');
 
     function stopWinCascade() {
@@ -525,10 +506,7 @@
 
     function getFoundationsCount() {
       if (!state) return 0;
-      return state.foundations.bean.length +
-        state.foundations.drop.length +
-        state.foundations.latte.length +
-        state.foundations.croissant.length;
+      return SUITS.reduce(function (n, x) { return n + state.foundations[x.id].length; }, 0);
     }
 
     function getComboMultiplier() {
@@ -614,7 +592,7 @@
       const fCount = getFoundationsCount();
       const score = state ? state.score : 0;
       const total = state ? state.spec.totalCards : 52;
-      const rewardCode = score >= 1100 ? 'KOHV20' : (score >= 700 ? 'KOHV15' : 'KOHV10');
+      const rewardCode = (opts.codePrefix || 'KOHV') + (score >= total * 75 ? '20' : (score >= total * 50 ? '15' : '10'));
       return {
         module: 'solitaire',
         mode: modeId,
@@ -635,14 +613,13 @@
       const rect = stageEl.getBoundingClientRect();
       const w = Math.max(220, rect.width || 380);
       const h = Math.max(180, rect.height || 290);
-      const gap = Math.max(3, Math.min(8, Math.floor(w * 0.014)));
-      const padX = 4;
-      const availW = w - padX * 2 - gap * (cols - 1);
-      const maxCardWFromW = Math.floor(availW / cols);
-      const maxCardHFromH = Math.floor((h - 14) / 3.4);
-      const maxCardWFromH = Math.floor(maxCardHFromH / 1.38);
-      const cardW = Math.max(32, Math.min(w > 700 ? 124 : 84, maxCardWFromW, maxCardWFromH));
-      const cardH = Math.round(cardW * 1.38);
+      const phone = w < 560;
+      const gap = phone ? Math.max(3, Math.min(6, Math.floor(w * 0.012))) : Math.min(12, Math.floor(w * 0.012));
+      const across = Math.max(cols, 6); // ülemises reas on alati kuus pesa
+      const availW = w - 4 - gap * (across - 1);
+      const cardW = Math.max(32, Math.min(phone ? 92 : 122, Math.floor(availW / across), Math.floor((h - 14) / 3.35 / 1.417)));
+      const cardH = Math.round(cardW * 1.417);
+      rootEl.classList.toggle('is-small', cardW < 74);
 
       let maxDown = 0;
       let maxUp = 0;
@@ -658,55 +635,76 @@
         if (u > maxUp) maxUp = u;
       }
       const availTabH = Math.max(cardH + 20, h - cardH - 18);
-      const rawStepDown = Math.max(4, Math.min(16, Math.round(cardH * 0.15)));
-      const rawStepUp = Math.max(11, Math.min(40, Math.round(cardH * 0.34)));
+      const rawStepDown = Math.round(cardH * (phone ? 0.16 : 0.11));
+      const rawStepUp = Math.round(cardH * (phone ? 0.40 : 0.215));
       const neededH = cardH + maxDown * rawStepDown + maxUp * rawStepUp;
       const scale = neededH > availTabH ? (availTabH - cardH) / Math.max(1, neededH - cardH) : 1;
       const stepDown = Math.max(3, Math.floor(rawStepDown * scale));
       const stepUp = Math.max(9, Math.floor(rawStepUp * scale));
-      const wasteFan = Math.max(8, Math.min(16, Math.round(cardW * 0.24)));
+      const wasteFan = Math.round(cardW * (phone ? 0.2 : 0.3));
 
       stageEl.style.setProperty('--sol-cols', String(cols));
+      stageEl.style.setProperty('--sol-across', String(across));
       stageEl.style.setProperty('--sol-gap', gap + 'px');
       stageEl.style.setProperty('--sol-card-w', cardW + 'px');
       stageEl.style.setProperty('--sol-card-h', cardH + 'px');
+      rootEl.style.setProperty('--sol-card-w', cardW + 'px');
+      rootEl.style.setProperty('--sol-card-h', cardH + 'px');
       stageEl.style.setProperty('--sol-step-up', stepUp + 'px');
       stageEl.style.setProperty('--sol-step-down', stepDown + 'px');
       stageEl.style.setProperty('--sol-waste-fan', wasteFan + 'px');
     }
 
-    function cardHtml(card, extraCls, dataAttrs, styleAttr) {
-      const isUp = Boolean(card.faceUp);
-      let animCls = '';
-      if (isUp && animCardIds.flipped.has(card.id)) animCls += ' is-just-flipped';
-      if (isUp && animCardIds.landed.has(card.id)) animCls += ' is-just-landed';
-      if (invalidCardId && invalidCardId === card.id) animCls += ' is-invalid';
-      const cls = 'pm-sol-card ' + (isUp ? ('is-face-up is-' + card.color) : 'is-face-down') + (extraCls ? (' ' + extraCls) : '') + animCls;
-      const stAttr = styleAttr ? (' style="' + styleAttr + '"') : '';
-      if (!isUp) {
-        return (
-          '<div class="' + cls + '" ' + (dataAttrs || '') + stAttr + '>' +
-            '<div class="pm-sol-card__back-pattern"><span class="pm-sol-card__back-emblem">' + suitIconSvg('bean', 'pm-sol-back-svg') + '</span></div>' +
-          '</div>'
-        );
-      }
-      const isFace = card.label === 'J' || card.label === 'Q' || card.label === 'K';
-      const centerBody = isFace
-        ? faceCardArtSvg(card.label, card.suit)
-        : '<div class="pm-sol-card__pip">' + suitIconSvg(card.suit, 'pm-sol-pip-svg') + '</div>';
-      return (
-        '<div class="' + cls + '" ' + (dataAttrs || '') + stAttr + '>' +
-          '<div class="pm-sol-card__corner pm-sol-card__corner--tl">' +
-            '<span class="pm-sol-card__rank">' + card.label + '</span>' +
-            suitIconSvg(card.suit, 'pm-sol-mini-svg') +
-          '</div>' +
-          '<div class="pm-sol-card__center">' + centerBody + '</div>' +
-          '<div class="pm-sol-card__corner pm-sol-card__corner--br" aria-hidden="true">' +
-            '<span class="pm-sol-card__rank">' + card.label + '</span>' +
-            suitIconSvg(card.suit, 'pm-sol-mini-svg') +
-          '</div>' +
-        '</div>'
-      );
+    function cardHtml(card, extraCls, dataAttrs) {
+      const cls = (card.faceUp ? 'is-face-up is-' + card.color : 'is-face-down') + (extraCls ? ' ' + extraCls : '') +
+        (card.faceUp && animCardIds.flipped.has(card.id) ? ' is-just-flipped' : '') + (invalidCardId && invalidCardId === card.id ? ' is-invalid' : '');
+      const face = card.faceUp
+        ? '<i class="pm-sol-face" role="img" aria-label="' + SUIT_MAP[card.suit].name + ' ' + card.label + '" style="background-position:' + (COL.indexOf(card.label) / 12 * 100).toFixed(3) + '% ' + (ROW[card.suit] / 3 * 100).toFixed(3) + '%"></i>'
+        : '<i class="pm-sol-back"></i>';
+      return '<div class="pm-sol-card ' + cls + '" ' + (dataAttrs || '') + '>' + face + '</div>';
+    }
+
+    function say(text, kind) {
+      if (!sayEl) return;
+      sayEl.className = 'pm-sol-say' + (kind ? ' is-' + kind : '');
+      if (sayEl.textContent !== text) sayEl.textContent = text;
+    }
+
+    // Kliendikaart: iga mast on üks tempel, rõngas näitab, kui palju on koos.
+    function stampsHtml() {
+      return SUITS.map(function (x) {
+        const n = state.foundations[x.id].length, full = n === state.spec.topRank;
+        return '<span class="pm-sol-stamp is-' + x.color + (full ? ' is-full' : '') + '" style="--p:' + (n / state.spec.topRank).toFixed(3) + '">' + suitIconSvg(x.id) + '</span>';
+      }).join('');
+    }
+
+    // Kaardid lendavad vanast kohast uude. Asukohad loetakse enne ja pärast joonistamist.
+    function readSpots() {
+      const m = {};
+      if (Core.prefersReducedMotion()) return m;
+      boardEl.querySelectorAll('[data-card-id]').forEach(function (e) { if (e.style.visibility !== 'hidden') m[e.dataset.cardId] = e.getBoundingClientRect(); });
+      dragLayerEl.querySelectorAll('[data-ghost-id]').forEach(function (e) { m[e.dataset.ghostId] = e.getBoundingClientRect(); });
+      return m;
+    }
+    function fly(spots, deal) {
+      if (Core.prefersReducedMotion()) return;
+      const from = stockEl.getBoundingClientRect();
+      let n = 0;
+      boardEl.querySelectorAll('[data-card-id]').forEach(function (e) {
+        const a = deal ? from : (spots[e.dataset.cardId] || (e.dataset.solCard === 'waste' && animCardIds.flipped.has(e.dataset.cardId) ? from : null));
+        if (!a || !e.animate) return;
+        const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+        if (Math.abs(dx) + Math.abs(dy) < 2) return;
+        const item = e.parentNode, z = item.style.zIndex, dist = Math.hypot(dx, dy), delay = deal ? n * 24 : 0;
+        n += 1;
+        item.style.zIndex = String(60 + (Number(z) || 0));
+        const an = e.animate([
+          { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
+          { transform: 'translate(' + dx * 0.4 + 'px,' + dy * 0.4 + 'px) rotate(' + (dx > 0 ? -2.5 : 2.5) + 'deg) scale(1.05)', offset: 0.45 },
+          { transform: 'none' }
+        ], { duration: Math.min(380, 190 + dist * 0.35), delay: delay, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' });
+        an.onfinish = an.oncancel = function () { item.style.zIndex = z; };
+      });
     }
 
     function scheduleClearAnimFlags() {
@@ -716,12 +714,15 @@
         animCardIds.flipped.clear();
         animCardIds.landed.clear();
         animCardIds.dealAnim = false;
-      }, 360);
+      }, 420);
     }
 
     function triggerInvalidFeedback(cardId) {
       if (invalidTimer) clearTimeout(invalidTimer);
       invalidCardId = cardId || null;
+      sound('miss');
+      const bad = boardEl.querySelector('.pm-sol-card[data-card-id="' + cardId + '"]');
+      if (bad) say(bad.classList.contains('is-dark') ? 'Selle alla on vaja ühe võrra suuremat saiakest' : 'Selle alla on vaja ühe võrra suuremat kohvi');
       render();
       invalidTimer = setTimeout(function () {
         invalidTimer = null;
@@ -730,21 +731,21 @@
       }, 320);
     }
 
-    function isHinted(zone, idOrCol, idx) {
-      if (!hintPair) return false;
-      const matchSide = function (side) {
-        if (!side || side.zone !== zone) return false;
-        if (zone === 'stock' || zone === 'waste') return true;
+    // Vihje: kaart, mida tõsta, on tugeva servaga, sihtkoht katkendliku servaga.
+    function hintCls(zone, idOrCol, idx) {
+      if (!hintPair) return '';
+      const on = function (side) {
+        if (side.zone !== zone) return false;
         if (zone === 'foundation') return side.suit === idOrCol;
-        if (zone === 'tableau') return side.col === idOrCol && (typeof side.index !== 'number' || side.index === idx);
-        return false;
+        if (zone === 'tableau') return side.col === idOrCol && side.index === idx;
+        return true;
       };
-      return matchSide(hintPair.from) || matchSide(hintPair.to);
+      return on(hintPair.from) ? ' is-hint' : on(hintPair.to) ? ' is-hint is-hint-to' : '';
     }
 
     function canAutoComplete() {
       if (!state || state.completed) return false;
-      if (state.stock.length > 0 || state.waste.length > 1) return false;
+      if (state.drawCount > 1 && (state.stock.length > 0 || state.waste.length > 1)) return false;
       for (let c = 0; c < state.spec.cols; c += 1) {
         for (let i = 0; i < state.tableau[c].length; i += 1) {
           if (!state.tableau[c][i].faceUp) return false;
@@ -756,26 +757,13 @@
     function startWinCascade() {
       stopWinCascade();
       if (destroyed || !winCascadeEl || Core.prefersReducedMotion()) return;
-      const rect = stageEl.getBoundingClientRect();
+      const rect = rootEl.getBoundingClientRect();
       const sw = Math.max(240, rect.width || 360);
       const sh = Math.max(180, rect.height || 260);
       const cardW = parseFloat(stageEl.style.getPropertyValue('--sol-card-w')) || 52;
       const cardH = parseFloat(stageEl.style.getPropertyValue('--sol-card-h')) || 72;
 
-      const showcase = [
-        { suit: 'bean', label: 'K', color: 'dark' },
-        { suit: 'latte', label: 'Q', color: 'light' },
-        { suit: 'drop', label: 'K', color: 'dark' },
-        { suit: 'croissant', label: 'Q', color: 'light' },
-        { suit: 'bean', label: 'A', color: 'dark' },
-        { suit: 'latte', label: 'A', color: 'light' },
-        { suit: 'drop', label: 'A', color: 'dark' },
-        { suit: 'croissant', label: 'A', color: 'light' },
-        { suit: 'bean', label: 'Q', color: 'dark' },
-        { suit: 'croissant', label: 'K', color: 'light' },
-        { suit: 'drop', label: 'Q', color: 'dark' },
-        { suit: 'latte', label: 'K', color: 'light' }
-      ];
+      const showcase = ['K', 'Q', 'J'].reduce(function (a, l) { return a.concat(SUITS.map(function (x) { return { suit: x.id, label: l, color: x.color }; })); }, []);
       winParticles = [];
       winCascadeEl.innerHTML = '';
       for (let i = 0; i < showcase.length; i += 1) {
@@ -830,7 +818,7 @@
             p.y = 8;
             p.vy = -(55 + (i % 3) * 32);
           }
-          p.el.style.opacity = '0.88';
+          p.el.style.opacity = '1';
           p.el.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) rotate(' + p.rot.toFixed(1) + 'deg)';
         }
         winRafId = window.requestAnimationFrame(stepWin);
@@ -838,14 +826,17 @@
       winRafId = window.requestAnimationFrame(stepWin);
     }
 
-    function render() {
+    function render(still) {
       if (destroyed || !state) return;
+      const spots = still ? {} : readSpots();
+      const deal = animCardIds.dealAnim;
+      animCardIds.dealAnim = false;
       updateLayoutMetrics();
 
       rootEl.querySelectorAll('[data-sol-mode]').forEach(function (btn) {
         const active = btn.getAttribute('data-sol-mode') === modeId;
         btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
       if (movesEl) movesEl.textContent = String(state.moves);
@@ -864,30 +855,25 @@
       if (shuffleBtn) {
         const canShuf = !state.shuffleUsed && !state.completed && !isBusy && (state.stock.length + state.waste.length > 1 || state.tableau.some(function (c) { return c.some(function (k) { return !k.faceUp; }); }));
         shuffleBtn.disabled = !canShuf;
-        // Sega ilmub alles siis, kui varupakk on korra läbi käidud või vihjet enam ei leidu.
-        if (!state.stock.length) state.canRescue = true;
+        // Segamist pakub alles siis, kui pakk on kaks korda läbi käidud või käiku enam ei leidu.
+        if (state.recycles >= 2) state.canRescue = true;
         shuffleBtn.hidden = !state.canRescue || !canShuf;
       }
 
       // Varupakk (Stock)
-      const stockHintCls = isHinted('stock') ? ' is-hint' : '';
+      const stockHintCls = hintCls('stock');
       if (state.stock.length > 0) {
         stockEl.className = 'pm-sol-slot pm-sol-slot--stock has-cards' + stockHintCls;
-        stockEl.innerHTML =
-          '<div class="pm-sol-card is-face-down pm-sol-card--stacked">' +
-            '<div class="pm-sol-card__back-pattern">' +
-              '<span class="pm-sol-card__back-emblem">' + suitIconSvg('bean', 'pm-sol-back-svg') + '</span>' +
-              '<span class="pm-sol-stock-count">' + state.stock.length + '</span>' +
-            '</div>' +
-          '</div>';
+        stockEl.innerHTML = '<div class="pm-sol-card is-face-down' + (state.stock.length > 2 ? ' is-thick' : '') + '"><i class="pm-sol-back"></i></div><span class="pm-sol-stock-count">' + state.stock.length + '</span>';
       } else {
         stockEl.className = 'pm-sol-slot pm-sol-slot--stock is-empty' + stockHintCls;
-        stockEl.innerHTML = '<span class="pm-sol-recycle" aria-hidden="true">↻</span>';
+        stockEl.innerHTML = state.waste.length ? '<span class="pm-sol-recycle">' + ICON.fresh + '</span>' : '';
       }
 
       // Avatud pakk (Waste)
       if (state.waste.length > 0) {
         const visibleCount = state.drawCount === 3 ? Math.min(3, state.waste.length) : 1;
+        const under = state.waste[state.waste.length - visibleCount - 1];
         const startIdx = state.waste.length - visibleCount;
         const fanStep = parseFloat(stageEl.style.getPropertyValue('--sol-waste-fan')) || 12;
         let wHtml = '';
@@ -896,34 +882,36 @@
           const isTop = wi === state.waste.length - 1;
           const offsetX = (wi - startIdx) * fanStep;
           const isSel = isTop && Boolean(selected && selected.zone === 'waste');
-          const extra = 'pm-sol-waste-card' + (isTop ? '' : ' is-waste-under') + (isSel ? ' is-selected' : '') + (isTop && isHinted('waste') ? ' is-hint' : '');
+          const extra = 'pm-sol-waste-card' + (isTop ? '' : ' is-waste-under') + (isSel ? ' is-selected' : '') + (isTop ? hintCls('waste') : '');
           const attrs = isTop ? ('data-sol-card="waste" data-card-id="' + card.id + '"') : 'aria-hidden="true"';
           wHtml +=
             '<div class="pm-sol-waste-item" style="transform:translate3d(' + offsetX + 'px,0,0);z-index:' + (wi - startIdx + 2) + '">' +
               cardHtml(card, extra, attrs) +
             '</div>';
         }
-        wasteEl.innerHTML = wHtml;
+        // Eelmine kaart jääb lendava kaardi alla näha.
+        wasteEl.innerHTML = (under ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(under, 'is-waste-under') + '</div>' : '') + wHtml;
       } else {
-        wasteEl.innerHTML = '<span class="pm-sol-slot-mark" aria-hidden="true">•</span>';
+        wasteEl.innerHTML = '';
       }
 
       // 4 aluspakki (Foundations)
       foundationsEl.innerHTML = SUITS.map(function (suit) {
         const pile = state.foundations[suit.id];
-        const hintCls = isHinted('foundation', suit.id) ? ' is-hint' : '';
+        const mark = hintCls('foundation', suit.id);
         if (pile.length > 0) {
           const topCard = pile[pile.length - 1];
           const isSel = Boolean(selected && selected.zone === 'foundation' && selected.suit === suit.id);
           return (
-            '<div class="pm-sol-slot pm-sol-slot--foundation is-' + suit.color + hintCls + '" data-sol-foundation="' + suit.id + '" aria-label="Aluspakk ' + suit.name + '">' +
-              cardHtml(topCard, isSel ? 'is-selected' : '', 'data-sol-card="foundation" data-suit="' + suit.id + '" data-card-id="' + topCard.id + '"') +
+            '<div class="pm-sol-slot pm-sol-slot--foundation is-' + suit.color + mark + '" data-sol-foundation="' + suit.id + '" aria-label="Aluspakk ' + suit.name + '">' +
+              (pile.length > 1 ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(pile[pile.length - 2]) + '</div>' : '') +
+              '<div class="pm-sol-waste-item" style="z-index:2">' + cardHtml(topCard, isSel ? 'is-selected' : '', 'data-sol-card="foundation" data-suit="' + suit.id + '" data-card-id="' + topCard.id + '"') + '</div>' +
             '</div>'
           );
         }
         return (
-          '<div class="pm-sol-slot pm-sol-slot--foundation is-empty is-' + suit.color + hintCls + '" data-sol-foundation="' + suit.id + '" aria-label="Tühi aluspakk ' + suit.name + '">' +
-            '<span class="pm-sol-fnd-ghost">' + suitIconSvg(suit.id, 'pm-sol-fnd-svg') + '<small>A</small></span>' +
+          '<div class="pm-sol-slot pm-sol-slot--foundation is-empty is-' + suit.color + mark + '" data-sol-foundation="' + suit.id + '" aria-label="Tühi aluspakk ' + suit.name + '">' +
+            suitIconSvg(suit.id) +
           '</div>'
         );
       }).join('');
@@ -931,9 +919,8 @@
       // Veerud (Tableau)
       const stepDown = parseFloat(stageEl.style.getPropertyValue('--sol-step-down')) || 6;
       const stepUp = parseFloat(stageEl.style.getPropertyValue('--sol-step-up')) || 16;
-      let dealOrder = 0;
       tableauEl.innerHTML = state.tableau.map(function (col, colIdx) {
-        const colHintEmpty = col.length === 0 && isHinted('tableau', colIdx, 0) ? ' is-hint' : '';
+        const colHintEmpty = col.length === 0 ? hintCls('tableau', colIdx, 0) : '';
         if (col.length === 0) {
           return (
             '<div class="pm-sol-col' + colHintEmpty + '" data-sol-col="' + colIdx + '">' +
@@ -946,31 +933,34 @@
           const topOffset = yPx;
           yPx += card.faceUp ? stepUp : stepDown;
           const isSel = Boolean(selected && selected.zone === 'tableau' && selected.col === colIdx && idx >= selected.index);
-          const isH = isHinted('tableau', colIdx, idx);
-          const dealCls = animCardIds.dealAnim ? ' is-dealing' : '';
-          const dealStyle = animCardIds.dealAnim ? ('--deal-delay:' + (dealOrder * 18) + 'ms') : '';
-          dealOrder += 1;
-          const extra = 'pm-sol-card--in-col' + (isSel ? ' is-selected' : '') + (isH ? ' is-hint' : '') + dealCls;
+          const extra = 'pm-sol-card--in-col' + (isSel ? ' is-selected' : '') + hintCls('tableau', colIdx, idx);
           return (
             '<div class="pm-sol-col-item" style="transform:translate3d(0,' + topOffset + 'px,0);z-index:' + (idx + 2) + '">' +
-              cardHtml(card, extra, 'data-sol-card="tableau" data-col="' + colIdx + '" data-idx="' + idx + '" data-card-id="' + card.id + '"', dealStyle) +
+              cardHtml(card, extra, 'data-sol-card="tableau" data-col="' + colIdx + '" data-idx="' + idx + '" data-card-id="' + card.id + '"') +
             '</div>'
           );
         }).join('');
         return '<div class="pm-sol-col" data-sol-col="' + colIdx + '">' + cardsHtml + '</div>';
       }).join('');
 
-      if (autoBtn) {
-        autoBtn.hidden = !canAutoComplete();
-      }
+      const auto = canAutoComplete();
+      if (autoBtn) autoBtn.hidden = !auto || Boolean(autoTimer);
+      if (auto && shuffleBtn) shuffleBtn.hidden = true;
+      rootEl.classList.toggle('has-call', auto || !shuffleBtn.hidden);
+      stampsEl.innerHTML = stampsHtml();
+      stampsEl.setAttribute('aria-label', 'Kliendikaart: ' + SUITS.filter(function (x) { return state.foundations[x.id].length === state.spec.topRank; }).length + ' templit neljast');
+      if (!still) fly(spots, deal);
 
       if (winEl) {
         if (state.completed) {
           const payload = buildResultPayload();
           if (winMetaEl) {
             winMetaEl.innerHTML =
-              'Skoor <strong>' + payload.score + ' pt</strong> • <strong>' + payload.moves + ' käiku</strong> • ' +
-              'aeg <strong>' + formatClock(payload.elapsedSec) + '</strong> • kood <strong>' + Core.escapeHtml(payload.rewardCode) + '</strong>';
+              '<h3 class="pm-sol-win__title">Kliendikaart on täis!</h3>' +
+              '<div class="pm-sol-win__stamps">' + SUITS.map(function (x, i) { return '<span class="pm-sol-win__stamp" style="--i:' + i + '">' + suitIconSvg(x.id) + '</span>'; }).join('') + '</div>' +
+              '<p class="pm-sol-win__score">' + payload.score + ' pt</p>' +
+              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + ' käiku</p>' +
+              '<p class="pm-sol-win__code">Sinu kood <strong>' + esc(payload.rewardCode) + '</strong></p>';
           }
           winEl.hidden = false;
         } else {
@@ -1035,6 +1025,7 @@
         animateScoreTo(state.score);
         const payload = buildResultPayload();
         render();
+        sound('win');
         startWinCascade();
         Core.emit(container, 'scorechange', { module: 'solitaire', score: payload.score, delta: timeBonus }, opts.onScoreChange);
         Core.emit(container, 'complete', payload, opts.onComplete);
@@ -1077,6 +1068,8 @@
           history.pop();
           return;
         }
+        sound('flip');
+        if (state.moves > 3) say(RULE);
         applyScoreAndNotify('draw', 0, stockEl, false);
         scheduleClearAnimFlags();
         render();
@@ -1155,6 +1148,9 @@
       state.shuffleUsed = true;
       state.streak = 0;
       state.moves += 1;
+      state.canRescue = false;
+      say('Kinnised kaardid on segatud');
+      sound('flip');
       applyScoreAndNotify('shuffle', 0, stockEl, false);
       render();
     }
@@ -1218,6 +1214,10 @@
         selected = null;
         hintPair = null;
         const anchor = fxPos || foundationsEl.querySelector('[data-sol-foundation="' + targetSuit + '"]');
+        const full = pile.length === state.spec.topRank;
+        sound('match', full ? 4 : Math.min(4, state.streak));
+        if (full) say(SUIT_MAP[targetSuit].full + ' koos. Tempel kirjas!', 'good');
+        else if (state.streak > 1) say(state.streak + ' järjest! Punktid ×' + getComboMultiplier(), 'good');
         applyScoreAndNotify('to-foundation', bonus, anchor, true);
         scheduleClearAnimFlags();
         if (!checkWin()) render();
@@ -1261,6 +1261,7 @@
         hintPair = null;
         const totalDelta = baseBonus + flippedBonus;
         const anchor = fxPos || tableauEl.querySelector('[data-sol-col="' + dst.col + '"]');
+        sound('flip');
         applyScoreAndNotify('to-tableau', totalDelta, anchor, totalDelta > 0);
         scheduleClearAnimFlags();
         render();
@@ -1296,65 +1297,18 @@
     }
 
     function findHint() {
-      if (!state || state.completed) return null;
-      if (state.waste.length > 0) {
-        const wc = state.waste[state.waste.length - 1];
-        if (canMoveToFoundation(wc, state.foundations[wc.suit], wc.suit)) {
-          return { from: { zone: 'waste' }, to: { zone: 'foundation', suit: wc.suit } };
-        }
-      }
-      for (let col = 0; col < state.spec.cols; col += 1) {
-        const pile = state.tableau[col];
-        if (!pile.length) continue;
-        const c = pile[pile.length - 1];
-        if (canMoveToFoundation(c, state.foundations[c.suit], c.suit)) {
-          return { from: { zone: 'tableau', col: col, index: pile.length - 1 }, to: { zone: 'foundation', suit: c.suit } };
-        }
-      }
-      for (let col = 0; col < state.spec.cols; col += 1) {
-        const pile = state.tableau[col];
-        for (let i = 0; i < pile.length; i += 1) {
-          if (!pile[i].faceUp) continue;
-          const slice = pile.slice(i);
-          if (!isValidTableauSequence(slice)) continue;
-          const revealsHidden = i > 0 && !pile[i - 1].faceUp;
-          for (let dstCol = 0; dstCol < state.spec.cols; dstCol += 1) {
-            if (dstCol === col) continue;
-            const target = state.tableau[dstCol];
-            if (i === 0 && target.length === 0) continue;
-            if (!revealsHidden && i > 0 && target.length === 0) continue;
-            if (canMoveToTableau(slice, target, state.spec.topRank)) {
-              return {
-                from: { zone: 'tableau', col: col, index: i },
-                to: { zone: 'tableau', col: dstCol, index: Math.max(0, target.length - 1) }
-              };
-            }
-          }
-        }
-      }
-      if (state.waste.length > 0) {
-        const wc = state.waste[state.waste.length - 1];
-        for (let dstCol = 0; dstCol < state.spec.cols; dstCol += 1) {
-          const target = state.tableau[dstCol];
-          if (canMoveToTableau([wc], target, state.spec.topRank)) {
-            return {
-              from: { zone: 'waste' },
-              to: { zone: 'tableau', col: dstCol, index: Math.max(0, target.length - 1) }
-            };
-          }
-        }
-      }
-      if (state.stock.length > 0 || state.waste.length > 0) {
-        return { from: { zone: 'stock' }, to: { zone: 'stock' } };
-      }
-      return null;
+      const h = state && !state.completed ? hintFor(state) : null;
+      return h && h.from.zone === 'stock' && !packHelps(state) ? null : h;
     }
 
     function showHint() {
       if (isBusy || !state || state.completed) return;
       if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
       hintPair = findHint();
-      if (!hintPair) state.canRescue = true;
+      if (!hintPair) { state.canRescue = true; say('Käike enam ei ole. Sega kaardid või alusta uuesti'); }
+      else if (hintPair.from.zone === 'stock') say(state.stock.length ? 'Võta pakist kaart' : 'Keera pakk uuesti ringi');
+      else if (hintPair.to.zone === 'foundation') say('See kaart sobib üles oma masti juurde');
+      else say('Tõsta kaart märgitud kohta');
       render();
       if (hintPair) {
         hintTimer = setTimeout(function () {
@@ -1382,26 +1336,12 @@
         autoTimer = null;
         return;
       }
-      let moved = false;
-      if (state.waste.length > 0) {
-        const wc = state.waste[state.waste.length - 1];
-        if (canMoveToFoundation(wc, state.foundations[wc.suit], wc.suit)) {
-          moved = executeMove({ zone: 'waste' }, { zone: 'foundation', suit: wc.suit });
-        }
-      }
-      if (!moved) {
-        for (let col = 0; col < state.spec.cols; col += 1) {
-          const pile = state.tableau[col];
-          if (!pile.length) continue;
-          const c = pile[pile.length - 1];
-          if (canMoveToFoundation(c, state.foundations[c.suit], c.suit)) {
-            moved = executeMove({ zone: 'tableau', col: col, index: pile.length - 1 }, { zone: 'foundation', suit: c.suit });
-            break;
-          }
-        }
-      }
+      const h = hintFor(state);
+      let moved = Boolean(h);
+      if (h && h.from.zone === 'stock') drawFromStock();
+      else if (h) moved = executeMove(h.from, h.to);
       if (moved && !state.completed) {
-        autoTimer = setTimeout(runAutoCompleteStep, 75);
+        autoTimer = setTimeout(runAutoCompleteStep, 95);
       } else {
         autoTimer = null;
       }
@@ -1441,7 +1381,7 @@
       hintPair = null;
       invalidCardId = null;
       history = [];
-      const dealt = dealKlondike(modeId);
+      const dealt = dealWinnable(modeId);
       state = {
         mode: dealt.mode,
         spec: dealt.spec,
@@ -1462,7 +1402,8 @@
       if (scoreEl) scoreEl.textContent = '0';
       animCardIds.flipped.clear();
       animCardIds.landed.clear();
-      animCardIds.dealAnim = !Core.prefersReducedMotion();
+      animCardIds.dealAnim = true;
+      say(RULE);
       scheduleClearAnimFlags();
 
       clockInterval = setInterval(function () {
@@ -1556,7 +1497,7 @@
         const ghost = document.createElement('div');
         ghost.className = 'pm-sol-drag-ghost';
         ghost.innerHTML = cards.map(function (c, i) {
-          return '<div class="pm-sol-col-item" style="transform:translate3d(0,' + (i * stepUp) + 'px,0);z-index:' + (i + 1) + '">' + cardHtml(c, 'is-dragging') + '</div>';
+          return '<div class="pm-sol-col-item" style="transform:translate3d(0,' + (i * stepUp) + 'px,0);z-index:' + (i + 1) + '">' + cardHtml(c, 'is-dragging', 'data-ghost-id="' + c.id + '"') + '</div>';
         }).join('');
         dragLayerEl.innerHTML = '';
         dragLayerEl.appendChild(ghost);
@@ -1618,6 +1559,8 @@
       clearDrag();
 
       // Ühe klõpsu Smart Tap: liiguta kaart kohe parimasse kehtivasse sihtkohta (aluspakk -> sobiv veerg)
+      const h = hintPair;
+      if (h && h.from.zone === ds.src.zone && h.from.col === ds.src.col && h.from.index === ds.src.index && executeMove(h.from, h.to, tapPos)) return;
       if (!trySmartAutoMove(ds.src, tapPos)) {
         triggerInvalidFeedback(ds.cardId);
       }
@@ -1647,12 +1590,14 @@
         }
         return;
       }
+      const snd = ev.target.closest('[data-sol-sound]');
+      if (snd) { if (Core.Sound) snd.innerHTML = ICON.sound(Core.Sound.toggle()); return; }
       if (ev.target.closest('[data-sol-undo]')) { undoMove(); return; }
       if (ev.target.closest('[data-sol-hint]')) { showHint(); return; }
       if (ev.target.closest('[data-sol-shuffle]')) { useShuffleLifeline(); return; }
       if (ev.target.closest('[data-sol-new]') || ev.target.closest('[data-sol-play-again]')) { startNewGame(modeId); return; }
       if (ev.target.closest('[data-sol-autocomplete]')) {
-        if (!autoTimer) runAutoCompleteStep();
+        if (!autoTimer) { runAutoCompleteStep(); ev.target.closest('[data-sol-autocomplete]').hidden = true; }
         return;
       }
       if (ev.target.closest('[data-sol-continue]')) {
@@ -1664,6 +1609,11 @@
       }
     }
 
+    function onOver(ev) {
+      const c = ev.pointerType === 'mouse' && ev.target.closest('.pm-sol-card.is-face-up');
+      if (c && !c.contains(ev.relatedTarget)) c.style.setProperty('--hr', ((Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 1.3)).toFixed(2) + 'deg');
+    }
+    boardEl.addEventListener('pointerover', onOver);
     rootEl.addEventListener('click', onRootClick);
     boardEl.addEventListener('click', onBoardClick);
     boardEl.addEventListener('pointerdown', onPointerDown);
@@ -1678,7 +1628,7 @@
         if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
         resizeRafId = window.requestAnimationFrame(function () {
           resizeRafId = null;
-          render();
+          render(true);
         });
       });
       resizeObs.observe(stageEl);
@@ -1719,6 +1669,7 @@
         }
         rootEl.removeEventListener('click', onRootClick);
         boardEl.removeEventListener('click', onBoardClick);
+        boardEl.removeEventListener('pointerover', onOver);
         boardEl.removeEventListener('pointerdown', onPointerDown);
         stockEl.removeEventListener('keydown', onStockKeyDown);
         window.removeEventListener('pointermove', onPointerMove);
@@ -1732,7 +1683,8 @@
   AdModules.Solitaire = {
     mount: mount,
     SUITS: SUITS,
-    MODES: GAME_MODES
+    MODES: GAME_MODES,
+    deal: dealWinnable
   };
   AdModules.SolitaireGame = AdModules.Solitaire;
 })(window);
