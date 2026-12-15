@@ -248,13 +248,13 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.font = '800 13px "GT Eesti", system-ui, sans-serif';
+      ctx.font = '800 13px "Instrument Sans", "GT Eesti", system-ui, sans-serif';
       ctx.fillText('★  ' + coverTitle + '  ★', canvasCssW / 2, canvasCssH / 2 - 9);
       ctx.fillStyle = '#27272a';
       ctx.fillText('★  ' + coverTitle + '  ★', canvasCssW / 2, canvasCssH / 2 - 10);
 
       ctx.fillStyle = '#3f3f46';
-      ctx.font = '500 11px "GT Eesti", system-ui, sans-serif';
+      ctx.font = '500 11px "Instrument Sans", "GT Eesti", system-ui, sans-serif';
       ctx.fillText(coverPrompt, canvasCssW / 2, canvasCssH / 2 + 12);
     }
 
@@ -575,7 +575,7 @@
       unlocked = true;
       if (windowEl) windowEl.classList.add('is-revealed');
       if (hintEl && !fullyCleared) {
-        hintEl.textContent = 'Auhind avatud! Kraabi soovi korral lõpuni (100%) või lunasta alt.';
+        hintEl.textContent = (showFooterActions ? 'Auhind avatud! Kraabi soovi korral lõpuni (100%) või lunasta alt.' : 'Auhind avatud!');
       }
       spawnRevealBurst();
       renderFooter();
@@ -771,7 +771,7 @@
               '</div>' +
               '<div class="ad-scratch-main">' +
                 '<div class="ad-scratch-ticket__head">' +
-                  '<span class="ad-scratch-ticket__brand"><span class="ad-scratch-ticket__star">★</span>ÕNNEPILET 2026</span>' +
+                  '<span class="ad-scratch-ticket__brand"><span class="ad-scratch-ticket__star">★</span>' + Core.escapeHtml(opts.ticketTitle || 'ÕNNEPILET 2026') + '</span>' +
                   '<span class="ad-scratch-ticket__edition">100% VÕIT</span>' +
                 '</div>' +
                 '<div class="ad-scratch-window" data-scratch-window>' +

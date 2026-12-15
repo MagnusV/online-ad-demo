@@ -214,9 +214,9 @@
     return (n === 3 || n === 4 || n === 5) ? n : 3;
   }
 
-  function createMemoDeck(pairCount) {
+  function createMemoDeck(pairCount, flavors) {
     const count = normalizePairs(pairCount);
-    const selected = KOHUKE_FLAVORS.slice(0, count);
+    const selected = (flavors || KOHUKE_FLAVORS).slice(0, count);
     const cards = [];
 
     selected.forEach(function (flavor) {
@@ -241,11 +241,11 @@
     });
   }
 
-  function createMemoState(pairCount) {
+  function createMemoState(pairCount, flavors) {
     const pairs = normalizePairs(pairCount);
     return {
       pairs: pairs,
-      cards: createMemoDeck(pairs),
+      cards: createMemoDeck(pairs, flavors),
       openedIndices: [],
       matchedPairs: 0,
       moves: 0,
@@ -782,7 +782,8 @@
     const assetBase = opts.assetBase
       ? (String(opts.assetBase).replace(/\/+$/, '') + '/')
       : ASSET_BASE;
-    const cardCoverSrc = assetBase + 'kaart_front.png';
+    const flavors = Array.isArray(opts.flavors) && opts.flavors.length >= 5 ? opts.flavors : null;
+    const cardCoverSrc = opts.cardCoverSrc || (assetBase + 'kaart_front.png');
     const panelHost = containerEl.closest ? (containerEl.closest('.pm-gm-panel--memo') || containerEl.closest('.ad-mod-gm-panel')) : null;
     const mode = opts.mode === 'fullscreen' || opts.mode === 'overlay-full'
       ? 'fullscreen'
@@ -803,7 +804,7 @@
     }
 
     let levelIdx = levelIndexForPairs(opts.initialPairs || opts.pairCount || 3);
-    let state = createMemoState(LEVELS[levelIdx].pairs);
+    let state = createMemoState(LEVELS[levelIdx].pairs, flavors);
     let cumulativeScore = 0;
     let flipTimer = null;
     let winOverlayTimer = null;
@@ -935,7 +936,7 @@
     }
 
     function buildResult() {
-      const rewardCode = state.score >= 700 ? 'KOHUKE25' : (state.score >= 400 ? 'KOHUKE15' : 'KOHUKE10');
+      const rewardCode = (opts.codePrefix || 'KOHUKE') + (state.score >= 700 ? '25' : (state.score >= 400 ? '15' : '10'));
       return {
         module: 'memory-game',
         pairCount: state.pairs,
@@ -971,8 +972,8 @@
       const hintEl = containerEl.querySelector('[data-memo-hint]');
       if (hintEl) {
         hintEl.textContent = state.matchedPairs === state.pairs
-          ? 'Kõik maitsed leitud! Liigu edasi või mängi uuesti.'
-          : 'Pööra kaks kaarti ja leia samad kohukesemaitsed';
+          ? 'Kõik paarid leitud! Liigu edasi või mängi uuesti.'
+          : (opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed');
       }
       const barScoreEl = containerEl.querySelector('[data-memo-bar-score]');
       if (barScoreEl) {
@@ -1089,11 +1090,11 @@
                 if (destroyed || sid !== sessionSeq) return;
                 cumulativeScore = state.score;
                 levelIdx = levelIdx + 1;
-                state = createMemoState(nextSpec.pairs);
+                state = createMemoState(nextSpec.pairs, flavors);
                 state.score = cumulativeScore;
                 displayedScore = cumulativeScore;
                 scoreCounter.reset(nextSpec.pairs);
-                if (hintEl) hintEl.textContent = 'Pööra kaks kaarti ja leia samad kohukesemaitsed';
+                if (hintEl) hintEl.textContent = opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed';
                 renderCards(true);
                 const nextTable = containerEl.querySelector('[data-memo-table]');
                 if (nextTable && !(Core.prefersReducedMotion && Core.prefersReducedMotion()) && typeof window.requestAnimationFrame === 'function') {
@@ -1189,7 +1190,7 @@
           (animateDeal ? '' : 'animation:none;');
 
         return (
-          '<button type="button" class="' + classes + '" data-card-idx="' + idx + '" data-flavor="' + card.flavor.id + '" style="' + styleVars + '" aria-label="Kohukesekaart ' + (idx + 1) + '" aria-pressed="' + ((card.flipped || card.matched) ? 'true' : 'false') + '">' +
+          '<button type="button" class="' + classes + '" data-card-idx="' + idx + '" data-flavor="' + card.flavor.id + '" style="' + styleVars + '" aria-label="Kaart ' + (idx + 1) + '" aria-pressed="' + ((card.flipped || card.matched) ? 'true' : 'false') + '">' +
             '<span class="pm-memo-card__lift">' +
               '<span class="pm-memo-card__inner">' +
                 '<span class="pm-memo-card__face pm-memo-card__face--back">' +
@@ -1330,7 +1331,7 @@
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-memo-reset" data-memo-end-restart>Mängi uuesti</button>' +
             '<button type="button" class="pm-memo-reset" data-memo-lb-reset>Nulli edetabel</button>' +
-            '<button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-memo-cta" data-memo-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -1393,8 +1394,8 @@
             ? '<button type="button" class="pm-memo-shell__close" data-memo-close aria-label="Sulge mäng">×</button>'
             : '') +
           '<div class="pm-memo-hero">' +
-            '<h3 class="pm-memo-title">Leia kohukesepaarid</h3>' +
-            '<span class="pm-memo-hint" data-memo-hint>Pööra kaks kaarti ja leia samad kohukesemaitsed</span>' +
+            '<h3 class="pm-memo-title">' + escHtml(opts.title || 'Leia kohukesepaarid') + '</h3>' +
+            '<span class="pm-memo-hint" data-memo-hint>' + escHtml(opts.hint || 'Pööra kaks kaarti ja leia samad kohukesemaitsed') + '</span>' +
           '</div>' +
           '<div class="pm-memo-topbar">' +
             '<div class="pm-memo-bar">' +
@@ -1463,7 +1464,7 @@
       addedToBoard = false;
       resetClock();
       levelIdx = levelIndexForPairs(nextPairs);
-      state = createMemoState(LEVELS[levelIdx].pairs);
+      state = createMemoState(LEVELS[levelIdx].pairs, flavors);
       scoreCounter.reset(state.pairs);
       renderEndOverlay();
       renderCards(true);
@@ -1502,7 +1503,7 @@
       addedToBoard = false;
       resetClock();
       levelIdx = 0;
-      state = createMemoState(LEVELS[0].pairs);
+      state = createMemoState(LEVELS[0].pairs, flavors);
       scoreCounter.reset(state.pairs);
       renderEndOverlay();
       renderCards(true);
@@ -1543,7 +1544,7 @@
       if (destroyed) return;
       clearMemoTimers();
       levelIdx = LEVELS.length - 1;
-      state = createMemoState(LEVELS[levelIdx].pairs);
+      state = createMemoState(LEVELS[levelIdx].pairs, flavors);
       renderCards(false);
       for (let i = 0; i < state.cards.length; i += 1) {
         state.cards[i].flipped = true;

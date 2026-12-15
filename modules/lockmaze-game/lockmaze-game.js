@@ -561,7 +561,7 @@
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-lmz-reset" data-lmz-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-lmz-cta" data-lmz-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-lmz-cta" data-lmz-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -635,7 +635,7 @@
           '</div>' +
           '<div class="pm-memo-end-stage" data-lmz-end-stage hidden></div>' +
           '<div class="pm-lmz-footer" data-lmz-footer>' +
-            '<button type="button" class="pm-lmz-cta" data-lmz-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-lmz-cta" data-lmz-continue>Jätka →</button>' +
             '<button type="button" class="pm-lmz-reset" data-lmz-restart>Mängi uuesti</button>' +
           '</div>' +
         '</div>';

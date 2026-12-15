@@ -1576,7 +1576,7 @@
         '<div class="ad-chk__status" data-chk-status aria-live="polite">' + Core.escapeHtml(statusText) + '</div>' +
         '<div data-chk-end></div>' +
         '<div class="ad-chk__footer">' +
-          '<button type="button" class="ad-chk__primary" data-chk-continue>Jätka andmekogumisele →</button>' +
+          '<button type="button" class="ad-chk__primary" data-chk-continue>Jätka →</button>' +
           '<button type="button" class="ad-chk__secondary" data-chk-restart>Uus partii</button>' +
         '</div>';
 

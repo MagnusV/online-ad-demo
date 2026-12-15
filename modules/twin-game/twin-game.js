@@ -412,7 +412,7 @@
         streakEl.classList.toggle('is-hot', streak >= 3);
       }
       if (levelEl) {
-        levelEl.textContent = level >= 3 ? 'Tase 3 • Near-miss' : ('Tase ' + level);
+        levelEl.textContent = level >= 3 ? 'Tase 3 • Väga sarnased' : ('Tase ' + level);
         levelEl.classList.toggle('is-nearmiss', level >= 3);
       }
       if (timeEl) {
@@ -435,7 +435,7 @@
       if (leftSlot) leftSlot.innerHTML = buildDonutSvg(currentPair.left);
       if (rightSlot) rightSlot.innerHTML = buildDonutSvg(currentPair.right);
       if (badgeEl) {
-        badgeEl.textContent = currentPair.level >= 3 ? '⚡ Near-miss tase' : ('Tase ' + currentPair.level);
+        badgeEl.textContent = currentPair.level >= 3 ? '⚡ Väga sarnased' : ('Tase ' + currentPair.level);
         badgeEl.classList.toggle('is-nearmiss', currentPair.level >= 3);
       }
     }
@@ -483,7 +483,7 @@
         }
 
         if (Core.Sound) Core.Sound.play('match', streak);
-        const tag = currentPair.isNearMiss ? '⚡ Near-miss! ' : '';
+        const tag = currentPair.isNearMiss ? '⚡ Terav silm! ' : '';
         flashFeedback(true, tag + '+' + delta + ' pt (' + reactionMs + ' ms)' + timeMsg);
       } else {
         wrong += 1;
@@ -559,16 +559,16 @@
         rootEl.innerHTML =
           '<div class="ad-twin__card ad-twin__card--intro">' +
             '<div class="ad-twin__head">' +
-              '<span class="ad-twin__chip">🍩 APOLLO KLUBI × KRISPY KREME</span>' +
+              '<span class="ad-twin__chip">' + Core.escapeHtml(opts.chipText || '🍩 APOLLO KLUBI × KRISPY KREME') + '</span>' +
               '<span class="ad-twin__chip ad-twin__chip--accent">' + durationSec + ' s • Samad vs. Erinevad</span>' +
             '</div>' +
-            '<h4 class="ad-twin__brand-title">Leia samad donutsid!</h4>' +
+            '<h4 class="ad-twin__brand-title">Leia samad sõõrikud!</h4>' +
             '<div class="ad-twin__preview" aria-hidden="true">' +
               '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'cherry' }) + '</div>' +
               '<span class="ad-twin__vs">VS</span>' +
               '<div class="ad-twin__slot">' + buildDonutSvg({ glazeIdx: 0, topping: 'rainbow', dough: 'golden', hole: 'ring', garnish: 'none' }) + '</div>' +
             '</div>' +
-            '<p class="ad-twin__intro-text">Võrdle kahte glasuuritud sõõrikut ja vali <strong>Samad</strong> (← / A) või <strong>Erinevad</strong> (→ / D). Kiired seeriad annavad kordaja ja +0.6 s ajaboonuse; kõrgemal tempol ilmuvad petlikud <em>near-miss</em> paarid!</p>' +
+            '<p class="ad-twin__intro-text">Võrdle kahte glasuuritud sõõrikut ja vali <strong>Samad</strong> (← / A) või <strong>Erinevad</strong> (→ / D). Kiired seeriad annavad kordaja ja +0.6 s ajaboonuse; kõrgemal tempol ilmuvad petlikult sarnased paarid!</p>' +
             '<button type="button" class="ad-twin__start-btn" data-tw-start>Alusta sõõrikumängu →</button>' +
           '</div>';
 
@@ -590,10 +590,10 @@
               '<span>Täpsus <strong>' + res.accuracyPct + '%</strong></span>' +
               '<span>Keskm. <strong>' + (res.avgReactionMs ? (res.avgReactionMs + ' ms') : '–') + '</strong></span>' +
               '<span>Seeria <strong>' + res.bestStreak + '×</strong></span>' +
-              '<span>Near-miss <strong>' + res.nearMissSolved + '</strong></span>' +
+              '<span>Sarnased paarid <strong>' + res.nearMissSolved + '</strong></span>' +
             '</div>' +
             '<div class="ad-twin__summary-actions">' +
-              '<button type="button" class="ad-twin__start-btn" data-tw-continue>Jätka andmekogumisele →</button>' +
+              '<button type="button" class="ad-twin__start-btn" data-tw-continue>Jätka →</button>' +
               '<button type="button" class="ad-twin__ghost-btn" data-tw-restart>Mängi uuesti</button>' +
             '</div>' +
           '</div>';

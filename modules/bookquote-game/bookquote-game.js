@@ -295,8 +295,8 @@
 
   let lastModuleRunIds = [];
 
-  function drawRunRounds(prevIds) {
-    return ROUND_BANKS.map(function (bankSpec, idx) {
+  function drawRunRounds(prevIds, banks) {
+    return (banks || ROUND_BANKS).map(function (bankSpec, idx) {
       const prevId = prevIds && prevIds[idx];
       let pool = bankSpec.items.filter(function (it) { return it.id !== prevId; });
       if (!pool.length) pool = bankSpec.items;
@@ -364,7 +364,7 @@
     const opts = options || {};
 
     let destroyed = false;
-    let runRounds = drawRunRounds(lastModuleRunIds);
+    let runRounds = drawRunRounds(lastModuleRunIds, opts.roundBanks);
     lastModuleRunIds = runRounds.map(function (r) { return r.id; });
     let roundIdx = 0;
     let solvedRounds = 0;
@@ -396,7 +396,7 @@
           '<div class="pm-bq-brand">' +
             '<span class="pm-bq-bookmark" aria-hidden="true">🔖</span>' +
             '<div class="pm-bq-brand__txt">' +
-              '<span class="pm-bq-brand__title">Pealkirja &amp; tsitaadi kokkupanek</span>' +
+              '<span class="pm-bq-brand__title">' + Core.escapeHtml(opts.title || 'Pealkirja & tsitaadi kokkupanek') + '</span>' +
               '<span class="pm-bq-brand__sub" data-bq-level>Voor 1/5 • Väga lihtne</span>' +
             '</div>' +
           '</div>' +
@@ -429,7 +429,7 @@
               '<h3 class="pm-bq-win-title">Tõeline raamatusõber!</h3>' +
               '<p class="pm-bq-win-meta" data-bq-win-meta></p>' +
               '<div class="pm-bq-win-actions">' +
-                '<button type="button" class="pm-bq-primary" data-bq-continue>Jätka andmekogumisele →</button>' +
+                '<button type="button" class="pm-bq-primary" data-bq-continue>Jätka →</button>' +
                 '<button type="button" class="pm-bq-secondary" data-bq-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
@@ -597,7 +597,7 @@
             (lastRoundGain.speed > 0 ? '<span>⚡ +' + lastRoundGain.speed + '</span>' : '') +
             (lastRoundGain.mult > 1 ? '<span class="is-combo">×' + lastRoundGain.mult + '</span>' : '') +
           '</div>');
-      const originPrefix = roundTimedOut ? 'Õige vastus ja allikas: ' : 'Pärit raamatust: ';
+      const originPrefix = roundTimedOut ? 'Õige vastus ja allikas: ' : (spec.price ? 'Pärit raamatust: ' : '');
 
       bookCardEl.innerHTML =
         '<div class="pm-bq-book-top">' +
@@ -609,12 +609,12 @@
           '<div class="pm-bq-book-cover">' + buildBookCoverSvg(spec) + '</div>' +
           '<div class="pm-bq-book-info">' +
             '<div class="pm-bq-origin">' + originPrefix + '<strong>' + Core.escapeHtml(spec.bookTitle) + '</strong> — ' + Core.escapeHtml(spec.author) + '</div>' +
-            '<div class="pm-bq-book-author">Kampaaniahind: <span>' + Core.escapeHtml(spec.price) + '</span></div>' +
+            (spec.price ? '<div class="pm-bq-book-author">Kampaaniahind: <span>' + Core.escapeHtml(spec.price) + '</span></div>' : '') +
             '<p class="pm-bq-rec-text">' + Core.escapeHtml(spec.rec) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="pm-bq-book-actions">' +
-          '<button type="button" class="pm-bq-buy-btn" data-bq-buy>Vaata lähemalt / Osta raamat</button>' +
+          (spec.price ? '<button type="button" class="pm-bq-buy-btn" data-bq-buy>Vaata lähemalt / Osta raamat</button>' : '') +
           '<button type="button" class="pm-bq-primary" data-bq-next>' + nextLabel + '</button>' +
         '</div>';
     }
@@ -877,7 +877,7 @@
       clearTimers();
       clearDrag();
       // Loosi igasse raskusastmesse (1..5) uued ülesanded, vältides vahetut kordust
-      runRounds = drawRunRounds(lastModuleRunIds);
+      runRounds = drawRunRounds(lastModuleRunIds, opts.roundBanks);
       lastModuleRunIds = runRounds.map(function (r) { return r.id; });
       solvedRounds = 0;
       roundTimedOut = false;

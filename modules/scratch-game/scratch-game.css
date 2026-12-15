@@ -33,7 +33,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
-  color: #d8b4fe;
+  color: var(--ad-gm-soft, #d8b4fe);
 }
 
 .ad-scratch-pct {
@@ -379,7 +379,7 @@
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: radial-gradient(circle at 30% 28%, #fef9c3 0%, #facc15 48%, #b45309 100%);
+  background: radial-gradient(circle at 30% 28%, #fef9c3 0%, var(--ad-gm-cta1, #facc15) 48%, #b45309 100%);
   border: 2px solid #fffbeb;
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(146, 64, 14, 0.45);
   pointer-events: none;
@@ -408,7 +408,7 @@
   margin: 0;
   font-size: 11px;
   line-height: 1.35;
-  color: #d8b4fe;
+  color: var(--ad-gm-soft, #d8b4fe);
   text-align: center;
 }
 
@@ -435,14 +435,14 @@
 
 .ad-scratch-btn--primary {
   flex: 1 1 auto;
-  background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+  background: linear-gradient(135deg, var(--ad-gm-cta1, #facc15) 0%, var(--ad-gm-cta2, #f59e0b) 100%);
   color: #0a0a0a;
   box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
 }
 
 .ad-scratch-btn--secondary {
-  border: 1px solid rgba(216, 180, 254, 0.34);
-  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 216, 180, 254), 0.34);
+  background: rgba(var(--ad-gm-rgb, 168, 85, 247), 0.14);
   color: #f3e8ff;
   font-weight: 600;
 }

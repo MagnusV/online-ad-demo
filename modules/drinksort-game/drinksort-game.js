@@ -647,7 +647,7 @@
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-ds-reset" data-ds-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-ds-cta" data-ds-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-ds-cta" data-ds-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -705,7 +705,7 @@
           '</div>' +
           '<div class="pm-memo-end-stage" data-ds-end-stage hidden></div>' +
           '<div class="pm-ds-footer" data-ds-footer>' +
-            '<button type="button" class="pm-ds-cta" data-ds-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-ds-cta" data-ds-continue>Jätka →</button>' +
             '<button type="button" class="pm-ds-reset" data-ds-restart>Mängi uuesti</button>' +
           '</div>' +
         '</div>';

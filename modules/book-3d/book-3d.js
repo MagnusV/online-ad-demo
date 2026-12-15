@@ -158,7 +158,7 @@
 
   // 24 lehekülge (12 lehepaari): vahelduvad lugemis-/vihjelehed, peitepildilehed ja Herbaarium (Lk 23–24)
   const PAGE_CONTENT = Object.freeze([
-    { type: 'story', chapter: 'EESSÕNA', title: 'Rehepapp ehk November', quote: '„November on pime ja mudane aeg, mil tark mees hoiab silmad lahti ja laterna ligi.“', lines: ['Sirvi rahulikult 24 lehekülge,', 'uuri gravüüre lähemalt ja leia', '6 kadunud eset lehtede vahelt.'], motif: 'map' },
+    { type: 'story', chapter: 'EESSÕNA', title: 'Novembriöö', quote: '„November on pime ja mudane aeg, mil tark mees hoiab silmad lahti ja laterna ligi.“', lines: ['Sirvi rahulikult 24 lehekülge,', 'uuri gravüüre lähemalt ja leia', '6 kadunud eset lehtede vahelt.'], motif: 'map' },
     { type: 'scene', chapter: '1. NOVEMBER', title: 'Kuuvalge risttee', lines: ['Udune risttee, kus Vanapaganaga', 'hõbedat ja lepinguid kaalutakse.'], scene: 'crossroads' },
 
     { type: 'story', chapter: 'I PEATÜKK • MÕISA AIT', title: 'Aida saladused', quote: '„Paruni aidas jagub kraami kõigile — kui vaid õige võti taskus on.“', lines: ['Mõisa viljaait seisab künka serval.', 'Raskete palkide ja viljakottide', 'vahel võib peituda nii mõndagi.'], motif: 'key' },
@@ -167,7 +167,7 @@
     { type: 'story', chapter: 'MÕISA KAMBER', title: 'Hõbe ja küünlavalgus', quote: '„Hõbesõlg ei tuhmu ka kõige paksemas sügisudus.“', lines: ['Mõisahäärberi akende taga', 'varjuvad vanad aarded ja', 'hoolikalt peidetud kirjarullid.'], motif: 'crest' },
     { type: 'scene', chapter: '6. NOVEMBER', title: 'Mõisahäärber', lines: ['Kõrged kaaraknad ja raudvärav', 'sügisvihmas pargi serval.'], scene: 'manor' },
 
-    { type: 'story', chapter: 'II PEATÜKK • REHETARE', title: 'Rehepapp Sander', quote: '„Kiirustades ei leia keegi õiget rada — istu kolde ette ja mõtle.“', lines: ['Suitsuses rehetares praksub koldetuli.', 'Vaata hoolega palkseinu, aknalaudu', 'ja roigas-aia varje.'], motif: 'hearth' },
+    { type: 'story', chapter: 'II PEATÜKK • REHETARE', title: 'Vana rehepapp', quote: '„Kiirustades ei leia keegi õiget rada — istu kolde ette ja mõtle.“', lines: ['Suitsuses rehetares praksub koldetuli.', 'Vaata hoolega palkseinu, aknalaudu', 'ja roigas-aia varje.'], motif: 'hearth' },
     { type: 'scene', chapter: '9. NOVEMBER', title: 'Rehetare õhtu', lines: ['Pikk rookatus, tõusev suitsujuga', 'ja kolde soe kuma öös.'], scene: 'rehetare' },
 
     { type: 'story', chapter: 'KRATI TÖÖTUBA', title: 'Meistri märkmed', quote: '„Vankriratas, kaks luuda ja kuldne mõte — nii sünnib abimees.“', lines: ['Õhtuti nikerdab külarahvas kuuris', 'kratte, kes aitaksid talve üle elada.', 'Otsi paberjooniseid ja märke.'], motif: 'wheel' },
@@ -191,8 +191,8 @@
     { type: 'story', chapter: 'VIIMANE ÖÖ', title: 'Kuu ja vaikus', quote: '„Kui kõik 6 eset on leitud, ootab sind Leidude kogu.“', lines: ['Kõik leitud lamedad esemed', 'kinnituvad raamatu lõpus olevale', 'Herbaariumi lehepaarile (Lk 23–24).'], motif: 'owl' },
     { type: 'scene', chapter: '29. NOVEMBER', title: 'Sügav kuusik', lines: ['Viimane pilk öisesse metsa enne', 'talve ja uue loo algust.'], scene: 'forest' },
 
-    { type: 'herbarium', chapter: 'LEIDUDE KOGU • I', title: 'Rehepapi herbaarium', slots: [0, 1, 2] },
-    { type: 'herbarium', chapter: 'LEIDUDE KOGU • II', title: 'Rehepapi herbaarium', slots: [3, 4, 5] }
+    { type: 'herbarium', chapter: 'LEIDUDE KOGU • I', title: 'Leidude herbaarium', slots: [0, 1, 2] },
+    { type: 'herbarium', chapter: 'LEIDUDE KOGU • II', title: 'Leidude herbaarium', slots: [3, 4, 5] }
   ]);
 
   // Peitepildilehed (paaritud lehed 1..21), kuhu 6 eset juhuslikult peidetakse
@@ -217,6 +217,13 @@
     ctx.stroke();
     ctx.restore();
   }
+
+  // Raamatu nimi ja autor on seadistatavad, et demo ei sõltuks ühest teosest.
+  const DEFAULT_BOOK = Object.freeze({
+    title: 'Rehepapp ehk November', coverTitle: 'REHEPAPP', coverSub: 'ehk November', coverAuthor: 'ANDRUS KIVIRÄHK',
+    stamp: '★ A. KIVIRÄHK ★', genre: 'Andrus Kivirähk • Eesti klassika', codePrefix: 'REHEPAPP',
+    ctaText: 'Vaata lähemalt / Osta raamat', ctaUrl: 'https://rahvaraamat.ee'
+  });
 
   function drawRehepappEngravingScene(ctx, sceneType, bx, by, bw, bh) {
     ctx.save();
@@ -639,7 +646,7 @@
       ctx.fillText(
         nextUnfound
           ? ('Vihje: järgmine leid ootab peatükis ' + getChapterForPage(nextUnfound.pageIdx) + '…')
-          : 'Kõik 6 Rehepapi eset on auga välja teenitud!',
+          : 'Kõik 6 eset on auga välja teenitud!',
         w * 0.5,
         h - 64,
         w - 84
@@ -789,6 +796,7 @@
     const container = Core.resolveContainer(target);
     if (!container) return null;
     const opts = options || {};
+    const book = Object.assign({}, DEFAULT_BOOK, opts.book || {});
 
     let destroyed = false;
     let phase = 'START'; // START -> OPENING -> PLAYING -> ITEM_SHOWCASE -> FINALE -> WIN | TIMEOUT -> DATA_CAPTURE
@@ -887,7 +895,7 @@
           '<div class="pm-b3d-brand">' +
             '<span class="pm-b3d-icon" aria-hidden="true">📖</span>' +
             '<div class="pm-b3d-brand__txt">' +
-              '<span class="pm-b3d-brand__title">Rehepapp ehk November</span>' +
+              '<span class="pm-b3d-brand__title">' + Core.escapeHtml(book.title) + '</span>' +
               '<span class="pm-b3d-brand__sub" data-b3d-riddle>24-leheküljeline 3D peitepildiraamat</span>' +
             '</div>' +
           '</div>' +
@@ -925,13 +933,13 @@
           '</div>' +
           '<div class="pm-b3d-win" data-b3d-win hidden>' +
             '<div class="pm-b3d-win__card">' +
-              '<span class="pm-b3d-win__badge" data-b3d-win-badge>✨ Kõik 6 Rehepapi eset leitud!</span>' +
-              '<h3 class="pm-b3d-win__title" data-b3d-win-title>Kaval nagu Rehepapp!</h3>' +
+              '<span class="pm-b3d-win__badge" data-b3d-win-badge>✨ Kõik 6 eset leitud!</span>' +
+              '<h3 class="pm-b3d-win__title" data-b3d-win-title>Terav silm!</h3>' +
               '<p class="pm-b3d-win__meta" data-b3d-win-meta></p>' +
               '<div class="pm-b3d-missed" data-b3d-missed hidden></div>' +
               '<div class="pm-b3d-recs" data-b3d-recs></div>' +
               '<div class="pm-b3d-win__actions">' +
-                '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka andmekogumisele →</button>' +
+                '<button type="button" class="pm-b3d-primary" data-b3d-continue>Jätka →</button>' +
                 '<button type="button" class="pm-b3d-secondary" data-b3d-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +
@@ -1287,7 +1295,7 @@
     }
 
     function buildResultPayload() {
-      const rewardCode = foundCount >= SYMBOLS.length ? 'REHEPAPP20' : (foundCount >= 3 ? 'REHEPAPP15' : 'REHEPAPP10');
+      const rewardCode = book.codePrefix + (foundCount >= SYMBOLS.length ? '20' : (foundCount >= 3 ? '15' : '10'));
       return {
         module: 'book-3d',
         score: score,
@@ -1340,7 +1348,7 @@
       }
       if (riddleEl) {
         const nextSym = symbols.find(function (s) { return !s.found; });
-        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 6 Rehepapi eset leitud — vaata Leidude kogu (Lk 23–24)!';
+        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 6 eset leitud — vaata Leidude kogu (Lk 23–24)!';
       }
       if (zoomBtn) {
         const isZoomed = zoomState.target !== 'none';
@@ -1461,12 +1469,12 @@
         if (winBadgeEl) {
           winBadgeEl.textContent = reason === 'timeout'
             ? '⏱ Aeg sai otsa!'
-            : (foundCount >= SYMBOLS.length ? '✨ Kõik 6 Rehepapi eset leitud!' : '📖 Rehepapp ehk November');
+            : (foundCount >= SYMBOLS.length ? '✨ Kõik 6 eset leitud!' : ('📖 ' + book.title));
         }
         if (winTitleEl) {
           winTitleEl.textContent = reason === 'timeout'
             ? ('Aeg sai otsa! Leidsid ' + res.foundCount + '/' + SYMBOLS.length + ' eset')
-            : (foundCount >= SYMBOLS.length ? 'Kaval nagu Rehepapp!' : 'Jätka päris raamatuga!');
+            : (foundCount >= SYMBOLS.length ? 'Terav silm!' : 'Jätka päris raamatuga!');
         }
         if (winMetaEl) {
           winMetaEl.innerHTML =
@@ -1485,7 +1493,7 @@
           }
         }
         if (continueBtn) {
-          continueBtn.textContent = isWin ? 'Jätka andmekogumisele →' : 'Jätka pakkumise juurde →';
+          continueBtn.textContent = isWin ? 'Jätka →' : 'Jätka pakkumise juurde →';
         }
         if (restartBtn) {
           restartBtn.textContent = reason === 'timeout' ? 'Proovi uuesti' : 'Mängi uuesti';
@@ -1494,10 +1502,10 @@
           recsEl.innerHTML =
             '<div class="pm-b3d-rec">' +
               '<div class="pm-b3d-rec__info">' +
-                '<span class="pm-b3d-rec__genre">📖 Andrus Kivirähk • Eesti klassika</span>' +
-                '<span class="pm-b3d-rec__title">„Rehepapp ehk November“</span>' +
+                '<span class="pm-b3d-rec__genre">📖 ' + Core.escapeHtml(book.genre) + '</span>' +
+                '<span class="pm-b3d-rec__title">„' + Core.escapeHtml(book.title) + '“</span>' +
               '</div>' +
-              '<a class="pm-b3d-rec__btn" href="https://rahvaraamat.ee" target="_blank" rel="noopener noreferrer" data-b3d-book-cta="rehepapp">Vaata lähemalt / Osta raamat</a>' +
+              '<a class="pm-b3d-rec__btn" href="' + Core.escapeHtml(book.ctaUrl) + '" target="_blank" rel="noopener noreferrer" data-b3d-book-cta="rehepapp">' + Core.escapeHtml(book.ctaText) + '</a>' +
             '</div>';
         }
         winEl.hidden = false;
@@ -1725,11 +1733,11 @@
         ctx.fillStyle = inkCol;
         ctx.textAlign = 'center';
         ctx.font = 'bold 24px Georgia, serif';
-        ctx.fillText('REHEPAPP', w * 0.5, h * 0.41);
+        ctx.fillText(book.coverTitle, w * 0.5, h * 0.41);
         ctx.font = 'italic 16px Georgia, serif';
-        ctx.fillText(subtitle || 'ehk November', w * 0.5, h * 0.53);
+        ctx.fillText(subtitle || book.coverSub, w * 0.5, h * 0.53);
         ctx.font = 'bold 12px Georgia, serif';
-        ctx.fillText(nextClueText || '★ A. KIVIRÄHK ★', w * 0.5, h * 0.69, w * 0.72);
+        ctx.fillText(nextClueText || book.stamp, w * 0.5, h * 0.69, w * 0.72);
       };
 
       if (symId === 'coin' || symId === 'brooch') {
@@ -1754,7 +1762,7 @@
           }
         });
         const backTex = makeFlatHeroTex(THREE, function (ctx, w, h) {
-          drawBackStamp(ctx, w, h, '#ddd6c6', '#4a2515', isBrooch ? 'Hõbesõlg' : 'ehk November');
+          drawBackStamp(ctx, w, h, '#ddd6c6', '#4a2515', isBrooch ? 'Hõbesõlg' : book.coverSub);
         });
         texs.push(frontTex, backTex);
         const edgeMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b2, roughness: 0.28, metalness: 0.86 });
@@ -2010,9 +2018,9 @@
       scene.add(trioRoot);
 
       showHeroCard(
-        '🏆 KÕIK 6 REHEPAPI ESET LEITUD!',
+        '🏆 KÕIK 6 ESET LEITUD!',
         'Kõik esemed on jäädvustatud Leidude kogusse — avame sinu tulemuse ja raamatupakkumise.',
-        'Sooduskood REHEPAPP20'
+        'Sooduskood ' + book.codePrefix + '20'
       );
 
       activeHeroAnim = {
@@ -2627,9 +2635,9 @@
         cCtx.strokeStyle = '#d4a038'; cCtx.lineWidth = 6; cCtx.strokeRect(26, 26, 460, 628);
         cCtx.lineWidth = 2; cCtx.strokeRect(38, 38, 436, 604);
         cCtx.fillStyle = '#f5d06c'; cCtx.textAlign = 'center';
-        cCtx.font = 'bold 20px Georgia, serif'; cCtx.fillText('ANDRUS KIVIRÄHK', 256, 152);
-        cCtx.font = 'bold 54px Georgia, serif'; cCtx.fillText('REHEPAPP', 256, 246);
-        cCtx.font = 'italic 28px Georgia, serif'; cCtx.fillText('ehk November', 256, 294);
+        cCtx.font = 'bold 20px Georgia, serif'; cCtx.fillText(book.coverAuthor, 256, 152);
+        cCtx.font = 'bold 54px Georgia, serif'; cCtx.fillText(book.coverTitle, 256, 246, 420);
+        cCtx.font = 'italic 28px Georgia, serif'; cCtx.fillText(book.coverSub, 256, 294);
         cCtx.strokeStyle = '#d4a038'; cCtx.lineWidth = 2.5;
         cCtx.beginPath(); cCtx.moveTo(136, 332); cCtx.lineTo(376, 332); cCtx.stroke();
         cCtx.fillStyle = '#e5b84b';

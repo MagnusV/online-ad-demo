@@ -382,7 +382,8 @@
     }
 
     function buildResult() {
-      const code = score >= 1450 ? 'APOLLO25' : (score >= 1000 ? 'APOLLO15' : 'APOLLO10');
+      const prefix = opts.codePrefix || 'APOLLO';
+      const code = prefix + (score >= 1450 ? '25' : (score >= 1000 ? '15' : '10'));
       return {
         module: 'connect-game',
         score: score,
@@ -807,7 +808,7 @@
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-cn-reset" data-cn-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-cn-cta" data-cn-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-cn-cta" data-cn-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -844,7 +845,7 @@
       containerEl.innerHTML =
         '<div class="pm-cn-root">' +
           '<div class="pm-cn-hero">' +
-            '<h3 class="pm-cn-title">Apollo Kino • Ühendamismäng</h3>' +
+            '<h3 class="pm-cn-title">' + escHtml(opts.title || 'Apollo Kino • Ühendamismäng') + '</h3>' +
             '<span class="pm-cn-sub" data-cn-sub>' + escHtml(ROUNDS[roundIdx].sub) + '</span>' +
           '</div>' +
           '<div class="pm-cn-bar">' +
@@ -856,7 +857,7 @@
           '<div class="pm-cn-board" data-cn-board></div>' +
           '<div class="pm-memo-end-stage" data-cn-end-stage hidden></div>' +
           '<div class="pm-cn-footer" data-cn-footer>' +
-            '<button type="button" class="pm-cn-cta" data-cn-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-cn-cta" data-cn-continue>Jätka →</button>' +
             '<button type="button" class="pm-cn-reset" data-cn-restart>Mängi uuesti</button>' +
           '</div>' +
         '</div>';

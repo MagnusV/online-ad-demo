@@ -250,6 +250,7 @@
     if (!containerEl) return null;
 
     const opts = options || {};
+    const orders = Array.isArray(opts.orders) && opts.orders.length ? opts.orders : ORDERS;
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--drinkbar') : null;
 
     let orderIdx = 0;
@@ -418,7 +419,7 @@
     }
 
     function syncOrderAndCupDom() {
-      const current = ORDERS[orderIdx] || ORDERS[0];
+      const current = orders[orderIdx] || orders[0];
       const cupEl = containerEl.querySelector('[data-db-cup]');
       const targetCupEl = containerEl.querySelector('[data-db-target-cup]');
       const targetWrapEl = containerEl.querySelector('[data-db-target-wrap]');
@@ -428,7 +429,7 @@
       const orderName = containerEl.querySelector('[data-db-order-name]');
       const reqList = containerEl.querySelector('[data-db-req-list]');
 
-      if (orderPill) orderPill.textContent = 'Tellimus #' + current.id + '/' + ORDERS.length;
+      if (orderPill) orderPill.textContent = 'Tellimus #' + current.id + '/' + orders.length;
       if (orderName) orderName.textContent = current.name;
       if (orderCardEl && current.accent) {
         orderCardEl.style.borderColor = current.accent;
@@ -506,7 +507,8 @@
     }
 
     function buildResult() {
-      const code = score >= 1450 ? 'BLENDER25' : (score >= 1050 ? 'BLENDER15' : 'BLENDER10');
+      const prefix = opts.codePrefix || 'BLENDER';
+      const code = prefix + (score >= 1450 ? '25' : (score >= 1050 ? '15' : '10'));
       return {
         module: 'drinkbar-game',
         score: score,
@@ -545,7 +547,7 @@
       if (destroyed || endPhase !== 'play') return;
       startClockIfNeeded();
 
-      const current = ORDERS[orderIdx] || ORDERS[0];
+      const current = orders[orderIdx] || orders[0];
       const cupEl = containerEl.querySelector('[data-db-cup]');
       const check = compareRecipe(cupItems, current.ingredients);
 
@@ -568,11 +570,11 @@
           nextOrderTimer = null;
           if (destroyed || sid !== sessionSeq) return;
           if (cupEl) cupEl.classList.remove('is-ok');
-          if (orderIdx + 1 < ORDERS.length) {
+          if (orderIdx + 1 < orders.length) {
             orderIdx += 1;
             cupItems = [];
             orderStartTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-            setStatus('Järgmine smuuti: ' + ORDERS[orderIdx].name);
+            setStatus('Järgmine smuuti: ' + orders[orderIdx].name);
             syncOrderAndCupDom();
           } else {
             stopClock();
@@ -654,7 +656,7 @@
             '<h4 class="pm-memo-end-title">Kõik smuutid valmis!</h4>' +
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">' + res.ordersServed + '/' + ORDERS.length + ' smuutit</span>' +
+              '<span class="pm-memo-end-pill">' + res.ordersServed + '/' + orders.length + ' smuutit</span>' +
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
             '</div>' +
             '<div class="pm-memo-end-actions">' +
@@ -706,7 +708,7 @@
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-db-reset" data-db-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-db-cta" data-db-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-db-cta" data-db-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -749,13 +751,13 @@
         '<div class="pm-db-root">' +
           '<div class="pm-db-hero">' +
             '<div class="pm-db-brand-ref">' +
-              '<img class="pm-db-brand-logo" data-db-brand-logo src="' + BLENDER_LOGO_URL + '" alt="Blender" decoding="async" />' +
+              (opts.logoUrl === null ? '' : '<img class="pm-db-brand-logo" data-db-brand-logo src="' + escHtml(opts.logoUrl || BLENDER_LOGO_URL) + '" alt="" decoding="async" />') +
               '<h3 class="pm-db-title">Joogibaar • Smuutid</h3>' +
             '</div>' +
             '<span class="pm-db-sub">Vali retsepti koostisosad topsi ja kinnita tellimus ✓</span>' +
           '</div>' +
           '<div class="pm-db-bar">' +
-            '<span class="pm-db-order-pill" data-db-order-pill>Tellimus #1/' + ORDERS.length + '</span>' +
+            '<span class="pm-db-order-pill" data-db-order-pill>Tellimus #1/' + orders.length + '</span>' +
             '<span class="pm-db-score">Skoor: <span class="pm-kohuke-score-wrap" data-db-score-wrap><strong data-db-score>0 pt</strong></span></span>' +
             '<span class="pm-db-time">⏱ <span data-db-time>00:00</span></span>' +
           '</div>' +
@@ -775,8 +777,8 @@
               '</div>' +
               '<div class="pm-db-order-card" data-db-order-card>' +
                 '<div class="pm-db-order-head">' +
-                  '<span class="pm-db-order-name" data-db-order-name>Barbie</span>' +
-                  '<span class="pm-db-order-tag">Match this!</span>' +
+                  '<span class="pm-db-order-name" data-db-order-name>' + escHtml(orders[0].name) + '</span>' +
+                  '<span class="pm-db-order-tag">Sega see</span>' +
                 '</div>' +
                 '<div class="pm-db-order-body">' +
                   '<div class="pm-db-target-visual" data-db-target-wrap>' +
@@ -792,7 +794,7 @@
           '</div>' +
           '<div class="pm-memo-end-stage" data-db-end-stage hidden></div>' +
           '<div class="pm-db-footer" data-db-footer>' +
-            '<button type="button" class="pm-db-cta" data-db-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-db-cta" data-db-continue>Jätka →</button>' +
             '<button type="button" class="pm-db-reset" data-db-restart>Mängi uuesti</button>' +
           '</div>' +
         '</div>';
@@ -846,9 +848,9 @@
     function forceWin() {
       if (destroyed || endPhase !== 'play') return;
       clearTimers();
-      orderIdx = ORDERS.length - 1;
-      cupItems = ORDERS[orderIdx].ingredients.slice();
-      servedCount = ORDERS.length;
+      orderIdx = orders.length - 1;
+      cupItems = orders[orderIdx].ingredients.slice();
+      servedCount = orders.length;
       elapsedSec = Math.max(elapsedSec, 32);
       score = Math.max(score, 1640);
       displayedScore = score;

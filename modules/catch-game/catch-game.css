@@ -12,7 +12,7 @@
 
 .ad-catch-root {
   --ad-catch-accent: #22d3ee;
-  --ad-catch-bonus: #facc15;
+  --ad-catch-bonus: var(--ad-gm-cta1, #facc15);
   --ad-catch-danger: #f43f5e;
   --ad-catch-success: #34d399;
   --ad-catch-bg: #04161a;
@@ -50,10 +50,10 @@
   padding: 3px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(216, 180, 254, 0.28);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 216, 180, 254), 0.28);
   font-size: 11px;
   font-weight: 500;
-  color: #e9d5ff;
+  color: var(--ad-gm-soft, #e9d5ff);
   font-variant-numeric: tabular-nums;
 }
 
@@ -303,7 +303,7 @@
   animation: adCatchFloatUp 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.ad-catch-popup--normal { color: #e9d5ff; }
+.ad-catch-popup--normal { color: var(--ad-gm-soft, #e9d5ff); }
 .ad-catch-popup--bonus { color: #fef08a; font-size: 14px; }
 .ad-catch-popup--decoy { color: #fda4af; }
 
@@ -385,7 +385,7 @@
   margin: 0;
   max-width: 34ch;
   font-size: 12px;
-  color: #d8b4fe;
+  color: var(--ad-gm-soft, #d8b4fe);
   line-height: 1.35;
 }
 
@@ -401,7 +401,7 @@
   padding: 7px 6px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(216, 180, 254, 0.24);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 216, 180, 254), 0.24);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -450,13 +450,13 @@
 
 .ad-catch-btn--gold {
   flex: 1 1 auto;
-  background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+  background: linear-gradient(135deg, var(--ad-gm-cta1, #facc15) 0%, var(--ad-gm-cta2, #f59e0b) 100%);
   color: #0a0a0a;
 }
 
 .ad-catch-btn--secondary {
-  border: 1px solid rgba(216, 180, 254, 0.34);
-  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(var(--ad-gm-soft-rgb, 216, 180, 254), 0.34);
+  background: rgba(var(--ad-gm-rgb, 168, 85, 247), 0.14);
   color: #f3e8ff;
   font-weight: 600;
 }

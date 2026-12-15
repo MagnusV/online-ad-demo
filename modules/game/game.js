@@ -26,7 +26,7 @@
     { id: 'drinkbar', label: 'Joogibaar' },
     { id: 'solitaire', label: 'Solitaire' },
     { id: 'bookquote', label: 'Pealkiri & tsitaat' },
-    { id: 'parceltetris', label: 'Pakkide Tetris' },
+    { id: 'parceltetris', label: 'Pakiladu' },
     { id: 'book-3d', label: '3D Raamatumäng' }
   ]);
 
@@ -459,7 +459,8 @@
   }
 
   // Ühekordselt koostatud 3D loosiratta SVG-d ja sügavuskihid
-  const WHEEL_SVG = (function () {
+  // Ratta SVG ehitatakse sektorite järgi, et iga klient saaks oma värvid ja auhinnad.
+  function buildWheelSvg(segments) {
     const cx = 140;
     const cy = 140;
     const r = 118;
@@ -469,7 +470,7 @@
     let bulbs = '';
 
     for (let i = 0; i < count; i += 1) {
-      const seg = WHEEL_SEGMENTS[i];
+      const seg = segments[i];
       const midDeg = i * stepDeg;
       const startDeg = midDeg - stepDeg / 2;
       const startRad = ((startDeg - 90) * Math.PI) / 180;
@@ -513,14 +514,14 @@
             '<stop offset="100%" stop-color="#000000" stop-opacity="0.34"/>' +
           '</radialGradient>' +
         '</defs>' +
-        '<circle cx="140" cy="140" r="136" fill="#130921" stroke="url(#adModWheelGold)" stroke-width="3.2"/>' +
+        '<circle cx="140" cy="140" r="136" style="fill:var(--ad-gm-bg2, #130921)" stroke="url(#adModWheelGold)" stroke-width="3.2"/>' +
         bulbs +
         slices +
         '<circle cx="140" cy="140" r="118" fill="url(#adModWheelInnerShadow)"/>' +
-        '<circle cx="140" cy="140" r="26" fill="#0d0718" stroke="url(#adModWheelGold)" stroke-width="2.4"/>' +
+        '<circle cx="140" cy="140" r="26" style="fill:var(--ad-gm-bg2, #0d0718)" stroke="url(#adModWheelGold)" stroke-width="2.4"/>' +
       '</svg>'
     );
-  })();
+  }
 
   const WHEEL_3D_DEPTH_HTML = (function () {
     let layers = '';
@@ -766,6 +767,13 @@
     const videoWrapEl = Core.resolveContainer(opts.videoWrapElement);
     const questions = Array.isArray(opts.questions) && opts.questions.length ? opts.questions : DEFAULT_QUESTIONS;
     const isFullWidth = Boolean(opts.fullWidth);
+    // Avalikul lehel pole testnuppu ega sulgemisristi; sisemine demo (/labor) lülitab need sisse.
+    const showDevTools = Boolean(opts.devTools);
+    const isClosable = opts.closable !== false;
+    const wheelSegments = Array.isArray(opts.wheelSegments) && opts.wheelSegments.length === WHEEL_SEGMENTS.length
+      ? opts.wheelSegments
+      : WHEEL_SEGMENTS;
+    const wheelSvg = buildWheelSvg(wheelSegments);
 
     const rootEl = document.createElement('div');
     rootEl.className = 'ad-mod-root ad-mod-layer';
@@ -1299,11 +1307,11 @@
       const isBookQuote = state.gameType === 'bookquote';
       const isParcelTetris = state.gameType === 'parceltetris';
       const isBook3D = state.gameType === 'book-3d';
-      let badgeLabel = 'MÄNG + ANDMEKOGUMINE';
+      let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
 
       if (isWheel) {
-        badgeLabel = 'LOOSIRATAS + ANDMEKOGUMINE';
+        badgeLabel = 'LOOSIRATAS';
         rightStat = state.wheelPrize ? 'Võit: ' + Core.escapeHtml(state.wheelPrize.label) : '8 sektorit';
       } else if (isTiming) {
         badgeLabel = 'PEATU ÕIGEL HETKEL';
@@ -1342,20 +1350,22 @@
         badgeLabel = 'JOOGIBAAR';
         rightStat = 'Skoor: ' + (state.drinkbarResult ? state.drinkbarResult.score : 0) + ' pt';
       } else if (isSolitaire) {
-        badgeLabel = 'RÖSTIKOJA SOLITAIRE';
+        badgeLabel = 'SOLITAIRE';
         rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
       } else if (isBookQuote) {
         badgeLabel = 'PEALKIRI & TSITAAT';
         rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
       } else if (isParcelTetris) {
-        badgeLabel = 'PAKKIDE TETRIS';
+        badgeLabel = 'PAKILADU';
         rightStat = 'Skoor: ' + (state.parceltetrisResult ? state.parceltetrisResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
       }
 
-      const winTestBtn = state.step === 'play'
+      if (opts.badgeText) badgeLabel = Core.escapeHtml(opts.badgeText);
+
+      const winTestBtn = showDevTools && state.step === 'play'
         ? '<button type="button" class="ad-mod-gm__win-test" data-gm-force-win title="Kiirtest: käivita võiduvaade">Võida</button>'
         : '';
       const is16x9 = state.variant === 'overlay16x9';
@@ -1370,7 +1380,7 @@
             toggle16x9Btn +
             winTestBtn +
             '<span class="ad-mod-gm__score" data-gm-score' + rollScoreAttr + '>' + rightStat + '</span>' +
-            '<button type="button" class="ad-mod-gm__close" data-gm-close title="Sulge" aria-label="Sulge mängupaneel">×</button>' +
+            (isClosable ? '<button type="button" class="ad-mod-gm__close" data-gm-close title="Sulge" aria-label="Sulge mängupaneel">×</button>' : '') +
           '</div>' +
         '</div>';
 
@@ -1405,7 +1415,7 @@
                 '<div class="ad-mod-gm-wheel__drum">' +
                   WHEEL_3D_DEPTH_HTML +
                   '<div class="ad-mod-gm-wheel__rotor" data-gm-wheel-rotor style="transform:rotateZ(' + state.wheelAngle.toFixed(1) + 'deg)">' +
-                    WHEEL_SVG +
+                    wheelSvg +
                     WHEEL_UNLIT_LIGHTS_SVG +
                     winLightsHtml +
                     WHEEL_3D_PEGS_HTML +
@@ -1479,7 +1489,7 @@
         }
 
         const primaryBtnHtml = isFinished
-          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka andmekogumisele →</button>'
+          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>'
           : (isStopped
             ? '<button type="button" class="ad-mod-gm__primary" data-tm-next>' +
                 (state.timingRound + 1 < TIMING_ROUNDS.length ? 'Järgmine voor →' : 'Vaata tulemust →') +
@@ -1520,7 +1530,7 @@
             primaryBtnHtml +
             (isFinished
               ? '<button type="button" class="ad-mod-gm__secondary" data-gm-restart>Mängi uuesti</button>'
-              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka / Andmekogumine →</button>') +
+              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka vormile →</button>') +
           '</div>'
         );
       }
@@ -1598,7 +1608,7 @@
         }
 
         const primaryBtnHtml = isFinished
-          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka andmekogumisele →</button>'
+          ? '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>'
           : (isResolved
             ? '<button type="button" class="ad-mod-gm__primary" data-pmp-next>' +
                 (state.pumpRound + 1 < PUMP_ROUNDS.length ? 'Järgmine voor →' : 'Vaata tulemust →') +
@@ -1722,7 +1732,7 @@
             primaryBtnHtml +
             (isFinished
               ? '<button type="button" class="ad-mod-gm__secondary" data-gm-restart>Mängi uuesti</button>'
-              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka andmekogumisele →</button>') +
+              : '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka →</button>') +
           '</div>'
         );
       }
@@ -1750,7 +1760,7 @@
             '<div class="ad-mod-gm__options">' + optsHtml + '</div>' +
           '</div>' +
           '<div class="ad-mod-gm__footer">' +
-            '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Hüppa andmekogumisele →</button>' +
+            '<button type="button" class="ad-mod-gm__secondary" data-gm-to-capture>Jätka vormile →</button>' +
           '</div>'
         );
       }
@@ -1826,8 +1836,8 @@
         } else if (isParcelTetris) {
           const pt = state.parceltetrisResult;
           captureHeading = pt
-            ? ('Pakkide Tetris: ' + pt.score + ' pt (kood ' + Core.escapeHtml(pt.rewardCode) + ') — jäta kontakt')
-            : 'Pakkide Tetris — jäta kontakt';
+            ? ('Pakiladu: ' + pt.score + ' pt (kood ' + Core.escapeHtml(pt.rewardCode) + ') — jäta kontakt')
+            : 'Pakiladu — jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -1851,13 +1861,13 @@
         else if (isDrinkBar) backLabel = '← Joogibaar';
         else if (isSolitaire) backLabel = '← Solitaire';
         else if (isBookQuote) backLabel = '← Pealkiri & tsitaat';
-        else if (isParcelTetris) backLabel = '← Pakkide Tetris';
+        else if (isParcelTetris) backLabel = '← Pakiladu';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         captureOpenedAt = Date.now();
         isSubmittingLead = false;
         const safePrivacyUrl = opts.privacyUrl ? Core.normalizeSafeMediaUrl(opts.privacyUrl) : null;
-        const controllerName = Core.escapeHtml(opts.dataController || 'Kampaania korraldaja (Postimees Online demo)');
+        const controllerName = Core.escapeHtml(opts.dataController || 'Kampaania korraldaja (demo)');
 
         return (
           header +
@@ -1975,7 +1985,7 @@
       } else if (isParcelTetris) {
         const pt = state.parceltetrisResult || { score: 0, lines: 0, rewardCode: 'PAKK10' };
         doneSummary =
-          'Sinu Pakkide Tetrise tulemus <strong>' + pt.score + ' punkti</strong> (<strong>' + pt.lines + ' rida</strong>) ja sooduskood <strong>' + Core.escapeHtml(pt.rewardCode) + '</strong> ' +
+          'Sinu Pakilao tulemus <strong>' + pt.score + ' punkti</strong> (<strong>' + pt.lines + ' rida</strong>) ja sooduskood <strong>' + Core.escapeHtml(pt.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
@@ -2000,7 +2010,7 @@
         '</div>' +
         '<div class="ad-mod-gm__footer">' +
           '<button type="button" class="ad-mod-gm__primary" data-gm-restart>' + (isWheel ? 'Keeruta uuesti' : 'Mängi uuesti') + '</button>' +
-          '<button type="button" class="ad-mod-gm__secondary" data-gm-close-done>Sulge</button>' +
+          (isClosable ? '<button type="button" class="ad-mod-gm__secondary" data-gm-close-done>Sulge</button>' : '') +
         '</div>'
       );
     }
@@ -2080,7 +2090,7 @@
           }
           if (state.gameType === 'wheel') {
             stopRuntime();
-            const grand = WHEEL_SEGMENTS[0];
+            const grand = wheelSegments[0];
             state.wheelSpinning = false;
             state.wheelWinIndex = 0;
             state.wheelPrize = {
@@ -2179,7 +2189,7 @@
 
           if (Core.prefersReducedMotion()) {
             state.wheelAngle = (360 - targetIndex * stepDeg) % 360;
-            state.wheelPrize = WHEEL_SEGMENTS[targetIndex];
+            state.wheelPrize = wheelSegments[targetIndex];
             state.wheelWinIndex = targetIndex;
             Core.emit(container, 'scorechange', {
               module: 'game',
@@ -2225,7 +2235,7 @@
             state.wheelAngle = finalAngle;
             const winIndex = getWheelSliceIndexAtAngle(finalAngle);
             state.wheelWinIndex = winIndex;
-            state.wheelPrize = WHEEL_SEGMENTS[winIndex];
+            state.wheelPrize = wheelSegments[winIndex];
             Core.emit(container, 'scorechange', {
               module: 'game',
               gameType: 'wheel',
@@ -3105,7 +3115,7 @@
           subSlot.innerHTML =
             '<div style="padding:16px;text-align:center;color:#f8fafc;">' +
               '<p style="margin:0 0 10px;font-size:13px;">Mänguvaate laadimine ebaõnnestus selles seadmes.</p>' +
-              '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka andmekogumisele →</button>' +
+              '<button type="button" class="ad-mod-gm__primary" data-gm-to-capture>Jätka →</button>' +
             '</div>';
         }
       }

@@ -1,5 +1,5 @@
 /**
- * AdModules.ParcelTetris — iseseisvalt eksporditav 60 fps minimäng "Pakkide Tetris".
+ * AdModules.ParcelTetris — iseseisvalt eksporditav 60 fps minimäng "Pakiladu".
  * Kompaktne 8×12 pakiladu, 30 s kiirvoor (või 8 puhastatud rida), Ghost Piece, Hard Drop,
  * Lock Delay (~300 ms), Hoia pakki (Hold: C / Shift / nupp), Next eelvaade, kombo + kuldne Ekspresspakk.
  * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
@@ -220,7 +220,7 @@
           '<div class="pm-pt-brand">' +
             '<span class="pm-pt-brand__icon" aria-hidden="true">📦</span>' +
             '<div class="pm-pt-brand__txt">' +
-              '<span class="pm-pt-brand__title">Pakkide Tetris</span>' +
+              '<span class="pm-pt-brand__title">Pakiladu</span>' +
               '<span class="pm-pt-brand__sub">Lao pakid ritta • ⚡ Ekspress = 2× • C/Shift = Hoia</span>' +
             '</div>' +
           '</div>' +
@@ -248,7 +248,7 @@
               '<p class="pm-pt-win__meta" data-pt-win-meta></p>' +
               '<div class="pm-pt-win__lb" data-pt-win-lb></div>' +
               '<div class="pm-pt-win__actions">' +
-                '<button type="button" class="pm-pt-primary" data-pt-continue>Jätka andmekogumisele →</button>' +
+                '<button type="button" class="pm-pt-primary" data-pt-continue>Jätka →</button>' +
                 '<button type="button" class="pm-pt-secondary" data-pt-restart>Mängi uuesti</button>' +
               '</div>' +
             '</div>' +

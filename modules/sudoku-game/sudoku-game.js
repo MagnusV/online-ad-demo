@@ -1055,7 +1055,7 @@
           '</table>' +
           '<div class="pm-memo-end-actions">' +
             '<button type="button" class="pm-sdk-reset" data-sdk-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-sdk-cta" data-sdk-end-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-sdk-cta" data-sdk-end-continue>Jätka →</button>' +
           '</div>' +
         '</div>';
 
@@ -1145,7 +1145,7 @@
           '<div class="pm-sdk-palette" data-sdk-palette data-size="' + n + '">' + paletteHtml + '</div>' +
           '<div class="pm-memo-end-stage" data-sdk-end-stage hidden></div>' +
           '<div class="pm-sdk-footer" data-sdk-footer>' +
-            '<button type="button" class="pm-sdk-cta" data-sdk-continue>Jätka andmekogumisele →</button>' +
+            '<button type="button" class="pm-sdk-cta" data-sdk-continue>Jätka →</button>' +
             '<button type="button" class="pm-sdk-reset" data-sdk-restart>Mängi uuesti</button>' +
           '</div>' +
         '</div>';
