@@ -1,5 +1,22 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/mangud",
+      "destination": "/naidised",
+      "permanent": false
+    },
+    {
+      "source": "/formaadid",
+      "destination": "/naidised?n=preroll",
+      "permanent": false
+    },
+    {
+      "source": "/uusarendus",
+      "destination": "/naidised?n=banner-pystine",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/",

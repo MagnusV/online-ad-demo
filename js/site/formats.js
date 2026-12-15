@@ -1,4 +1,4 @@
-/* Formaatide lava: valik käivitub kohe, kestab oma aja ja läheb ise välja. */
+/* Üks videoformaat: käivitub kohe, kestab oma aja ja läheb ise välja. Valikut juhib js/site/ui.js. */
 (function () {
   'use strict';
   const M = window.AdModules;
@@ -28,22 +28,21 @@
   ];
 
   window.mountFormats = function (root) {
-    const stage = root.querySelector('[data-stage]'), tabs = root.querySelector('[data-tabs]'), lead = root.querySelector('[data-lead]'), vars = root.querySelector('[data-vars]'), bar = root.querySelector('[data-time]');
-    const first = root.getAttribute('data-first') || 'preroll';
+    const stage = root;
+    const ask = new URLSearchParams(location.search);
     const video = window.SITE.stageVideo;
     stage.innerHTML = '<div class="stage__video" data-video>' + (video ? '<video src="' + Brand.esc(video) + '" autoplay muted loop playsinline></video>' : window.stageScene()) + '</div><div class="stage__layer" data-layer></div>' +
       '<button type="button" class="stage__replay" data-replay hidden>Näita uuesti</button>';
     const layer = stage.querySelector('[data-layer]'), wrap = stage.querySelector('[data-video]'), replay = stage.querySelector('[data-replay]');
     let cur = null, variant = null, mod = null, raf = 0, run = 0, paused = false;
 
-    tabs.innerHTML = FORMATS.map(function (f) { return '<button type="button" data-f="' + f.id + '">' + f.label + '</button>'; }).join('');
 
-    function stop() { run++; cancelAnimationFrame(raf); if (mod) { mod.destroy(); mod = null; } layer.innerHTML = ''; bar.style.transform = 'scaleX(0)'; }
+    function stop() { run++; cancelAnimationFrame(raf); if (mod) { mod.destroy(); mod = null; } layer.innerHTML = ''; }
 
     function finish(my) {
       cancelAnimationFrame(raf);
       if (!mod || my !== run) return;
-      mod.exit(function () { if (my === run) { bar.style.transform = 'scaleX(0)'; replay.hidden = false; } });
+      mod.exit(function () { if (my === run) { replay.hidden = false; } });
     }
 
     function play() {
@@ -61,29 +60,17 @@
         if (my !== run) return;
         const dt = Math.min(100, Math.max(0, t - last)); last = t;
         if (!paused && !document.hidden) el += dt;
-        bar.style.transform = 'scaleX(' + Math.min(1, el / dur) + ')';
+       
         if (f.id === 'preroll') mod.setProgress(el, dur);
         if (el >= dur) return finish(my);
         raf = requestAnimationFrame(tick);
       })(last);
     }
 
-    function pick(id, v) {
-      cur = FORMATS.find(function (f) { return f.id === id; }) || FORMATS[0];
-      variant = v || cur.variants[0][0];
-      tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === cur.id)); });
-      lead.textContent = cur.lead;
-      vars.innerHTML = cur.variants.map(function (x) { return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (x[0] === variant) + '">' + x[1] + '</button>'; }).join('');
-      play();
-    }
-
-    tabs.addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (b) pick(b.dataset.f); });
-    vars.addEventListener('click', function (e) { const b = e.target.closest('[data-v]'); if (b) pick(cur.id, b.dataset.v); });
+    cur = FORMATS.find(function (f) { return f.id === ask.get('f'); }) || FORMATS[0];
+    variant = (cur.variants.find(function (x) { return x[0] === ask.get('o'); }) || cur.variants[0])[0];
     replay.addEventListener('click', play);
-    Brand.onChange(function () { if (cur) play(); });
-
-    const io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); pick(first); } }, { threshold: 0.35 });
-    io.observe(stage);
+    play();
   };
-  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('[data-formats]').forEach(window.mountFormats); });
+  document.addEventListener('DOMContentLoaded', function () { const s = document.querySelector('[data-stage]'); if (s) window.mountFormats(s); });
 })();

@@ -91,7 +91,6 @@
   function paint() {
     const v = vars(), el = document.documentElement;
     Object.keys(v).forEach(function (k) { el.style.setProperty(k, v[k]); });
-    document.querySelectorAll('[data-brand-name]').forEach(function (n) { n.textContent = state.name; });
   }
 
   function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -115,22 +114,9 @@
     return uri(markSvg(240, 336, dots));
   }
 
-  function shareUrl(opts) {
-    const o = opts || {};
-    const u = new URL(location.href);
-    u.hash = ''; u.search = '';
-    u.searchParams.set('b', state.name);
-    u.searchParams.set('v', (state.c1 + '-' + state.c2).replace(/#/g, ''));
-    if (o.play) u.searchParams.set('ainult', 'mang');
-    return u.toString() + (o.logo && state.logo ? '#l=' + encodeURIComponent(state.logo) : '');
-  }
-
   function set(next) {
     state = clean(Object.assign({}, state, next));
     save();
-    if (/[?&](b|v)=/.test(location.search)) {
-      try { history.replaceState(null, '', location.pathname); } catch (_) {}
-    }
     paint();
     listeners.forEach(function (fn) { fn(state); });
   }
@@ -152,64 +138,18 @@
   }
 
   const PAIRS = [['#2540D9', '#FFC2DD'], ['#0B6B4B', '#FFD34E'], ['#C8102E', '#FFE3C2'], ['#5A2A82', '#9BE7C4'], ['#F26A1B', '#14213D'], ['#111111', '#F5E6C8']];
-
-  /* Brändi vorm: sama avalehel ja päise aknas. */
-  function mountForm(el) {
-    const id = 'bf' + Math.random().toString(36).slice(2, 7);
-    el.innerHTML =
-      '<div class="bf">' +
-        '<label class="bf__name" for="' + id + 'n"><span>Ettevõtte nimi</span>' +
-          '<input id="' + id + 'n" type="text" maxlength="26" autocomplete="organization" placeholder="nt Kohvik Kaja"></label>' +
-        '<div class="bf__row">' +
-          '<div class="bf__pairs" role="group" aria-label="Värvipaarid">' +
-            PAIRS.map(function (p) { return '<button type="button" data-pair="' + p.join('-') + '" aria-label="Värvid ' + p.join(' ja ') + '" style="--a:' + p[0] + ';--b:' + p[1] + '"></button>'; }).join('') +
-          '</div>' +
-          '<label class="bf__col">Põhivärv <input type="color" data-c="c1"></label>' +
-          '<label class="bf__col">Lisavärv <input type="color" data-c="c2"></label>' +
-        '</div>' +
-        '<div class="bf__row">' +
-          '<label class="bf__file">Lisa logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>' +
-          '<button type="button" class="bf__reset" data-reset>Taasta algne</button>' +
-        '</div>' +
-        '<p class="bf__msg" role="status"></p>' +
-      '</div>';
-    const name = el.querySelector('input[type=text]'), msg = el.querySelector('.bf__msg'), file = el.querySelector('input[type=file]');
-    function sync() {
-      if (document.activeElement !== name) name.value = state.name === def.name ? '' : state.name;
-      el.querySelectorAll('[data-c]').forEach(function (i) { i.value = state[i.getAttribute('data-c')]; });
-      el.querySelectorAll('[data-pair]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pair').toLowerCase() === (state.c1 + '-' + state.c2).toLowerCase())); });
-      el.querySelector('.bf__file').firstChild.nodeValue = state.logo ? 'Vaheta logo' : 'Lisa logo';
-    }
-    let t;
-    function later(p) { clearTimeout(t); t = setTimeout(function () { set(p); }, 220); }
-    name.addEventListener('input', function () { later({ name: name.value }); });
-    el.querySelectorAll('[data-c]').forEach(function (i) { i.addEventListener('input', function () { const p = {}; p[i.getAttribute('data-c')] = i.value; later(p); }); });
-    el.querySelectorAll('[data-pair]').forEach(function (b) { b.addEventListener('click', function () { const p = b.getAttribute('data-pair').split('-'); set({ c1: p[0], c2: p[1] }); }); });
-    file.addEventListener('change', function () { readLogo(file.files[0], function (e) { msg.textContent = e; file.value = ''; }); });
-    el.querySelector('[data-reset]').addEventListener('click', function () { name.value = ''; set(Object.assign({}, def)); });
-    listeners.push(sync); sync();
+  function swatches() {
+    const now = (state.c1 + '-' + state.c2).toLowerCase();
+    return PAIRS.map(function (p) { const v = p.join('-'); return '<button type="button" data-p="' + v + '" aria-label="Värvid ' + p.join(' ja ') + '" aria-pressed="' + (v.toLowerCase() === now) + '" style="--a:' + p[0] + ';--b:' + p[1] + '"></button>'; }).join('');
   }
 
   window.Brand = {
+    swatches: swatches,
     initials: initials, vars: vars,
     get: function () { return state; }, set: set, onChange: function (fn) { listeners.push(fn); },
     isCustom: function () { return state.name !== def.name; },
-    mix: mix, inkOn: inkOn, readable: readable, esc: esc, markSvg: markSvg, uri: uri, cardBack: cardBack, shareUrl: shareUrl, mountForm: mountForm
+    mix: mix, inkOn: inkOn, readable: readable, esc: esc, markSvg: markSvg, uri: uri, cardBack: cardBack, readLogo: readLogo
   };
   paint();
 
-  document.addEventListener('DOMContentLoaded', function () {
-    paint();
-    document.querySelectorAll('[data-brand-form]').forEach(mountForm);
-    const dlg = document.getElementById('brand-dialog');
-    document.querySelectorAll('[data-brand-open]').forEach(function (b) { b.addEventListener('click', function () { if (dlg) dlg.showModal(); }); });
-    if (dlg) dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
-    document.querySelectorAll('[data-offer]').forEach(function (a) {
-      a.addEventListener('click', function () {
-        const what = a.getAttribute('data-offer') || 'mängitav reklaam';
-        a.href = 'mailto:' + window.SITE.email + '?subject=' + encodeURIComponent('Pakkumise soov: ' + what) +
-          '&body=' + encodeURIComponent('Tere!\n\nSoovin pakkumist: ' + what + '\nEttevõte: ' + (state.name === def.name ? '' : state.name) + '\nNäidis: ' + shareUrl() + '\n\nSoovitud aeg ja kanalid:\n');
-      });
-    });
-  });
 })();
