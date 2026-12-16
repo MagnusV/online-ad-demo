@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorteeri smuutid</title>
+  <link rel="stylesheet" href="sort-game.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ecece9;
+    }
+    #app {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="../core/core.js"></script>
+  <script src="sort-engine.js"></script>
+  <script src="sort-game.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const lvl = params.get('tase');
+      const seed = params.get('seed');
+      const brand = params.get('b');
+      window.sortApp = window.AdModules.SortGame.mount('#app', {
+        title: 'Sorteeri smuutid',
+        codePrefix: 'SEGU',
+        brand: brand || '',
+        level: lvl ? Number(lvl) : undefined,
+        seed: seed || undefined,
+        onScoreChange: function (d) { console.log('scorechange', d); },
+        onComplete: function (d) { console.log('complete', d); },
+        onSubmit: function (d) { console.log('submit', d); }
+      });
+    })();
+  </script>
+</body>
+</html>
