@@ -1,0 +1,387 @@
+/* Mullilaskja: neutraalne hall paigutus, klassid eesliitega bb-.
+   Kujunduse teeb hiljem keegi teine. Mahub 1180x740, 390x780 ja 360x640 ilma kerimiseta. */
+.game .ad-mod-gm-panel.pm-gm-panel--bubble { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #e3e5e8 !important; color: #1f252a; }
+.pm-gm-panel--bubble.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--bubble :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--bubble :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--bubble [data-gm-subgame-slot] { container: bb / size; }
+
+.bb-root, .bb-root * { box-sizing: border-box; }
+
+.bb-root {
+  --bb-accent: var(--qg-bg, #3a424a);
+  --bb-ink: #1f252a;
+  --bb-muted: #555e66;
+  --bb-surface: #f4f5f7;
+  --bb-border: #c9ced4;
+  --bb-ratio: calc(9.5 / 12.35);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #e3e5e8;
+  color: var(--bb-ink);
+  font-family: var(--gu-font, system-ui, -apple-system, sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  container: bb / size;
+}
+
+.bb-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.bb-root button { font-family: inherit; cursor: pointer; }
+.bb-root button:focus-visible { outline: 3px solid var(--bb-ink); outline-offset: 2px; }
+
+/* Päis */
+.bb-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  padding: 10px 14px;
+  border: 1px solid var(--bb-border);
+  border-radius: 10px;
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+}
+
+.bb-title {
+  margin: 0;
+  min-width: 0;
+  font-size: clamp(19px, 4.8cqw, 24px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.bb-sound {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bb-ink);
+}
+.bb-sound svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bb-score {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.bb-score strong { font-weight: 700; }
+.bb-score__item--now strong { font-size: 22px; line-height: 1; }
+
+.bb-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+}
+.bb-bar__track {
+  position: relative;
+  height: 7px;
+  border-radius: 4px;
+  background: #d2d6dc;
+  overflow: hidden;
+}
+.bb-bar__track i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+  background: #ffffff;
+}
+.bb-bar__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bb-accent);
+  transition: width .3s ease-out;
+}
+.bb-bar__label {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--bb-muted);
+}
+
+.bb-claim {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bb-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bb-claim[hidden] { display: none; }
+
+/* Mängulava ja alumine riba */
+.bb-stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bb-canvas {
+  display: block;
+  flex: none;
+  aspect-ratio: 9.5 / 12.35;
+  height: min(100% - 42px, (100cqw - 20px) / var(--bb-ratio));
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100% - 42px);
+  border: 1px solid var(--bb-border);
+  border-radius: 10px;
+  background: #eceef0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.bb-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(100%, 420px);
+  height: 36px;
+  padding: 0 4px;
+}
+
+.bb-misses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--bb-muted);
+}
+
+.bb-misses__dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bb-miss-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6c757d;
+  transition: opacity .2s ease;
+}
+.bb-miss-dot.is-used {
+  opacity: 0.22;
+}
+
+.bb-swap {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--bb-border);
+  border-radius: 7px;
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bb-swap:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Lõpu- ja koodikaart */
+.bb-over {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: rgba(24, 28, 32, 0.52);
+}
+.bb-over[hidden] { display: none; }
+
+.bb-card {
+  width: min(100%, 370px);
+  padding: 22px 22px 20px;
+  border: 1px solid var(--bb-border);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--bb-ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+.bb-card h4 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.bb-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.bb-card__stat strong {
+  font-size: 36px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.bb-card__meta {
+  margin-top: 2px;
+  color: var(--bb-muted);
+}
+.bb-card__code {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eceef0;
+}
+.bb-card__code strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.bb-card__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bb-card__actions button {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid var(--bb-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bb-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.bb-card__actions button:first-child {
+  border-color: var(--bb-accent);
+  background: var(--bb-accent);
+  color: #ffffff;
+}
+
+/* Arvuti (lai aken, nt 1180x740): päis vasakul, laud keskel */
+@container bb (min-width: 780px) {
+  .bb-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    align-items: center;
+    justify-items: center;
+    gap: 20px;
+    padding: 18px 24px;
+  }
+  .bb-head {
+    align-self: start;
+    max-width: 270px;
+    gap: 12px;
+    padding: 18px;
+  }
+  .bb-title { font-size: 28px; }
+  .bb-score { display: grid; gap: 4px; }
+  .bb-score__item--now strong { display: block; font-size: 44px; }
+  .bb-bar { gap: 6px; }
+  .bb-bar__label { font-size: 14px; }
+  .bb-claim { grid-column: 1 / -1; min-height: 44px; font-size: 15px; }
+  .bb-stage {
+    height: 100%;
+    max-height: 100%;
+  }
+  .bb-canvas {
+    height: min(100% - 44px, 650px);
+    max-height: calc(100% - 44px);
+    width: auto;
+  }
+}
+
+/* Telefon (kitsas aken, nt 390x780) */
+@container bb (max-width: 779px) {
+  .bb-claim {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+  }
+  .bb-bar {
+    min-height: 36px;
+    align-content: center;
+  }
+  .bb-head:has(.bb-claim:not([hidden])) .bb-bar {
+    margin-right: 148px;
+  }
+}
+
+/* Väike telefon (nt 360x640): veel kompaktsem päis ja vahed */
+@container bb (max-height: 660px) and (max-width: 779px) {
+  .bb-layout {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  .bb-head {
+    padding: 7px 12px;
+    gap: 2px 8px;
+  }
+  .bb-title { font-size: 18px; }
+  .bb-sound { width: 34px; height: 34px; margin: -4px -4px -4px 0; }
+  .bb-score { font-size: 14px; }
+  .bb-score__item--now strong { font-size: 19px; }
+  .bb-bar { min-height: 30px; gap: 3px; }
+  .bb-bar__label { font-size: 12px; }
+  .bb-claim { min-height: 34px; padding: 0 10px; font-size: 13px; bottom: 6px; right: 8px; }
+  .bb-head:has(.bb-claim:not([hidden])) .bb-bar { margin-right: 132px; }
+  .bb-controls { height: 32px; }
+  .bb-swap { min-height: 30px; padding: 0 10px; font-size: 12px; }
+  .bb-canvas {
+    height: min(100% - 36px, (100cqw - 16px) / var(--bb-ratio));
+    max-height: calc(100% - 36px);
+  }
+}
+
+.bb-root.is-calm *, .bb-root.is-calm *::before {
+  transition: none !important;
+  animation: none !important;
+}
