@@ -1,0 +1,742 @@
+/**
+ * "See või teine" kujundus (pick-game.css)
+ * Kõik klassid algavad eesliitega "pk-".
+ * Ilma väliste piltide ja fontideta, toetab container query paigutusi.
+ */
+
+:where(.pk-host) {
+  display: block;
+  width: 100%;
+  height: 640px;
+}
+
+.pk-host {
+  container-type: size;
+  container-name: pk-box;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 320px;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+.pk-root,
+.pk-root *,
+.pk-root *::before,
+.pk-root *::after {
+  box-sizing: border-box;
+}
+
+.pk-root {
+  --pk-bg: var(--qg-bg, #1f3a5f);
+  --pk-bg-deep: #152945;
+  --pk-text: #ffffff;
+  --pk-gold: #ffd36b;
+  --pk-gold-ink: #142740;
+  --pk-card-bg: #f8fafc;
+  --pk-card-hover: #ffffff;
+  --pk-card-ink: #142740;
+  --pk-card-muted: #475569;
+  --pk-ok-bg: #e6f9ed;
+  --pk-ok-border: #15803d;
+  --pk-ok-ink: #14532d;
+  --pk-err-bg: #fee2e2;
+  --pk-err-border: #b91c1c;
+  --pk-err-ink: #7f1d1d;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  gap: 10px;
+  background-color: var(--pk-bg);
+  color: var(--pk-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Päis, statistika ja juhtnupud */
+.pk-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pk-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pk-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--pk-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pk-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  order: 2;
+}
+
+.pk-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  order: 3;
+}
+
+.pk-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--pk-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pk-score {
+  background: rgba(255, 211, 107, 0.22);
+  color: var(--pk-gold);
+}
+
+.pk-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(15, 30, 52, 0.45);
+  color: var(--pk-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.pk-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: var(--pk-gold);
+}
+
+.pk-ctrl-btn:active {
+  transform: scale(0.97);
+}
+
+.pk-ctrl-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pk-ctrl-text {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Edenemisriba */
+.pk-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pk-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pk-gold);
+  transition: width 0.25s ease;
+}
+
+/* Mängulava ja küsimus */
+.pk-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.pk-question {
+  margin: 0;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--pk-gold);
+  flex-shrink: 0;
+}
+
+/* Kaartide ala: vaikimisi mobiilne vertikaalne paigutus */
+.pk-arena {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.pk-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  justify-self: center;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 211, 107, 0.2);
+  border: 1px solid rgba(255, 211, 107, 0.55);
+  color: var(--pk-gold);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* Heledad tootekaardid */
+.pk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 44px;
+  min-height: 110px;
+  padding: 14px 18px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: var(--pk-card-bg);
+  color: var(--pk-card-ink);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(10, 22, 38, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pk-card:hover:not(:disabled) {
+  background: var(--pk-card-hover);
+  border-color: var(--pk-gold);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(10, 22, 38, 0.36);
+}
+
+.pk-card:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.pk-card:disabled {
+  cursor: default;
+}
+
+.pk-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: var(--pk-card-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pk-card-name {
+  max-width: 92%;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--pk-card-ink);
+}
+
+.pk-card-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: rgba(20, 39, 64, 0.08);
+  color: var(--pk-card-ink);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.pk-card-hint {
+  min-height: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pk-card-muted);
+}
+
+/* Kaartide olekud vastuse avalikustamisel */
+.pk-card--winner .pk-card-value {
+  background: var(--pk-gold);
+  color: var(--pk-gold-ink);
+}
+
+.pk-card--correct {
+  background: var(--pk-ok-bg);
+  border-color: var(--pk-ok-border);
+}
+
+.pk-card--correct .pk-card-hint {
+  color: var(--pk-ok-ink);
+  font-weight: 800;
+}
+
+.pk-card--wrong {
+  background: var(--pk-err-bg);
+  border-color: var(--pk-err-border);
+}
+
+.pk-card--wrong .pk-card-hint {
+  color: var(--pk-err-ink);
+  font-weight: 800;
+}
+
+/* Alumine olekurida */
+.pk-status {
+  margin: 0;
+  min-height: 22px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.pk-status--ok {
+  color: var(--pk-gold);
+}
+
+.pk-status--err {
+  color: #fecaca;
+}
+
+/* Ekraanilugeja teavituste ala */
+.pk-sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  font-size: 15px;
+}
+
+/* Lõpukaardi overlay */
+.pk-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(13, 25, 43, 0.9);
+  overflow-y: auto;
+}
+
+.pk-overlay[hidden] {
+  display: none;
+}
+
+.pk-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  padding: 20px 18px;
+  border: 2px solid rgba(255, 211, 107, 0.65);
+  border-radius: 18px;
+  background: var(--pk-bg-deep);
+  color: var(--pk-text);
+  text-align: center;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+}
+
+.pk-dialog-kicker {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pk-gold);
+}
+
+.pk-dialog-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--pk-text);
+}
+
+.pk-dialog-summary {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.pk-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pk-reward-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pk-gold);
+  color: var(--pk-gold-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pk-reward-prize {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--pk-text);
+}
+
+.pk-code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px dashed var(--pk-gold);
+  border-radius: 12px;
+  background: rgba(15, 28, 48, 0.75);
+  user-select: text;
+}
+
+.pk-code-caption {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pk-code-value {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--pk-gold);
+}
+
+.pk-reward-note {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.pk-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.pk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pk-btn:active {
+  transform: scale(0.98);
+}
+
+.pk-btn-primary {
+  background: var(--pk-gold);
+  color: var(--pk-gold-ink);
+}
+
+.pk-btn-primary:hover {
+  background: #ffe08d;
+}
+
+.pk-btn-secondary {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--pk-text);
+}
+
+.pk-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--pk-text);
+}
+
+/* Nähtav klaviatuurifookus kõikidel interaktiivsetel elementidel */
+.pk-ctrl-btn:focus,
+.pk-btn:focus {
+  outline: none;
+}
+
+.pk-ctrl-btn:focus-visible,
+.pk-btn:focus-visible {
+  outline: 3px solid var(--pk-gold);
+  outline-offset: 2px;
+}
+
+.pk-card:focus {
+  outline: none;
+}
+
+.pk-card:focus-visible {
+  outline: 4px solid var(--pk-gold);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(15, 28, 48, 0.7);
+}
+
+/* Kõrgem mobiilivaade (nt 390x780) */
+@container pk-box (max-width: 639px) and (min-height: 720px) {
+  .pk-root {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .pk-question {
+    font-size: 23px;
+  }
+
+  .pk-card-name {
+    font-size: 20px;
+  }
+
+  .pk-card-value {
+    font-size: 25px;
+  }
+}
+
+/* Lai vaade ja maastikuvaade (nt 1180x740 ja 844x390) */
+@container pk-box (min-width: 640px) {
+  .pk-root {
+    padding: 20px 28px;
+    gap: 16px;
+  }
+
+  .pk-header {
+    flex-wrap: nowrap;
+  }
+
+  .pk-stats {
+    width: auto;
+    order: 2;
+    gap: 10px;
+  }
+
+  .pk-controls {
+    order: 3;
+  }
+
+  .pk-title {
+    font-size: 22px;
+  }
+
+  .pk-question {
+    font-size: 26px;
+  }
+
+  .pk-arena {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr;
+    gap: 18px;
+  }
+
+  .pk-card {
+    padding: 24px;
+    gap: 12px;
+  }
+
+  .pk-card-name {
+    font-size: 22px;
+  }
+
+  .pk-card-value {
+    font-size: 28px;
+  }
+
+  .pk-dialog {
+    max-width: 540px;
+    padding: 26px 28px;
+  }
+
+  .pk-dialog-actions {
+    flex-direction: row;
+  }
+}
+
+/* Madal maastikuvaade (nt 844x390) */
+@container pk-box (max-height: 450px) {
+  .pk-root {
+    padding: 8px 16px;
+    gap: 6px;
+  }
+
+  .pk-progress {
+    height: 6px;
+  }
+
+  .pk-stage {
+    gap: 6px;
+  }
+
+  .pk-question {
+    font-size: 19px;
+  }
+
+  .pk-arena {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr;
+    gap: 12px;
+  }
+
+  .pk-card {
+    min-height: 90px;
+    padding: 10px 14px;
+    gap: 4px;
+  }
+
+  .pk-card-name {
+    font-size: 17px;
+  }
+
+  .pk-card-value {
+    min-height: 30px;
+    font-size: 20px;
+  }
+
+  .pk-overlay {
+    padding: 8px 14px;
+  }
+
+  .pk-dialog {
+    max-width: 680px;
+    padding: 12px 18px;
+    gap: 6px;
+  }
+
+  .pk-dialog-title {
+    font-size: 20px;
+  }
+
+  .pk-reward {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 8px 12px;
+    gap: 6px 12px;
+  }
+
+  .pk-code-box {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+
+  .pk-code-value {
+    font-size: 22px;
+  }
+
+  .pk-dialog-actions {
+    flex-direction: row;
+    margin-top: 2px;
+  }
+
+  .pk-btn {
+    min-height: 44px;
+    padding: 6px 14px;
+  }
+}
+
+/* Vähendatud liikumise eelistuse arvestamine */
+.pk-reduced-motion,
+.pk-reduced-motion *,
+.pk-reduced-motion *::before,
+.pk-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-root,
+  .pk-root *,
+  .pk-root *::before,
+  .pk-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .pk-card:hover:not(:disabled) {
+    transform: none;
+  }
+}

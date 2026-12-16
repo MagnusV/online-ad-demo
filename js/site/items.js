@@ -13,6 +13,28 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "kolm-kuuli",
+  "n": "Kolm kuuli",
+  "t": "Vali, kust kuul kukub tihvtilaual. Kolm kuuli, parim tabamus annab auhinna.",
+  "w": 1,
+  "time": "umbes minut",
+  "fit": "kohvik, pood, e-pood, kupongikampaania",
+  "sees": "lahtrite punktid, auhinnatasemed, koodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "see-voi-teine",
+  "n": "See või teine",
+  "t": "Kaks toodet, üks küsimus. Kumb on kallim, kumb raskem? Kümme paari, üks vale ja mäng lõpeb.",
+  "w": 1,
+  "time": "alla 2 minuti",
+  "fit": "kohvik, pood, e-pood, toidukaubad",
+  "sees": "tooted ja väärtused, küsimused, auhinnatasemed",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "vota-voi-riski",
   "n": "Võta või riski",
   "t": "Üheksa kaarti, viis viivad edasi ja neli tagasi. Võta auhind kohe või riski järgmise astmega.",

@@ -302,6 +302,58 @@
       },
       backLabel: '← Võta või riski'
     },
+    kuul: {
+      id: 'kuul',
+      label: 'Kolm kuuli',
+      module: 'KuulGame',
+      optionsKey: 'kuulOptions',
+      resultKey: 'kuulResult',
+      defaultResult: { module: 'kuul-game', score: 0, label: 'Osaleja auhind', prize: '−5% soodustus', code: 'KUUL5', rewardCode: 'KUUL5', completed: false },
+      panelClass: 'pm-gm-panel--kuul',
+      leaderboard: [
+        { name: 'Liis K.', score: 9 },
+        { name: 'Marko T.', score: 6 },
+        { name: 'Helen P.', score: 6 },
+        { name: 'Jaan S.', score: 3 },
+        { name: 'Kaisa R.', score: 0 }
+      ],
+      badge: 'KOLM KUULI',
+      rightStat: function (res) { return 'Parim tabamus: ' + (res ? res.score : 0) + ' p'; },
+      captureHeading: function (res) {
+        return res ? ('Kolm kuuli: ' + Core.escapeHtml(res.prize) + ' (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt') : 'Kolm kuuli — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const kl = res || { prize: '−5% soodustus', rewardCode: 'KUUL5' };
+        return 'Sinu auhind <strong>' + Core.escapeHtml(kl.prize) + '</strong> (kood <strong>' + Core.escapeHtml(kl.rewardCode) + '</strong>) on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Kolm kuuli'
+    },
+    pick: {
+      id: 'pick',
+      label: 'See või teine',
+      module: 'PickGame',
+      optionsKey: 'pickOptions',
+      resultKey: 'pickResult',
+      defaultResult: { module: 'pick-game', score: 0, streak: 0, label: '-5%', prize: '-5% soodustus', code: 'PICK5', rewardCode: 'PICK5', completed: false },
+      panelClass: 'pm-gm-panel--pick',
+      leaderboard: [
+        { name: 'Kärt V.', score: 1000 },
+        { name: 'Mihkel A.', score: 800 },
+        { name: 'Sandra L.', score: 600 },
+        { name: 'Oskar T.', score: 400 },
+        { name: 'Romet K.', score: 200 }
+      ],
+      badge: 'SEE VÕI TEINE',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res ? ('See või teine: seeria ' + res.streak + ' (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt') : 'See või teine — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const pk = res || { score: 0, streak: 0, rewardCode: 'PICK5' };
+        return 'Sinu seeria <strong>' + pk.streak + '</strong> (<strong>' + pk.score + ' punkti</strong>) ja kood <strong>' + Core.escapeHtml(pk.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← See või teine'
+    },
     lockmaze: {
       id: 'lockmaze',
       label: 'Ava lukk',
@@ -597,6 +649,8 @@
     { id: 'pump', label: 'Kasva, aga ära plahvata' },
     { id: 'catch', label: 'Püüa brändimärk' },
     { id: 'risk', label: 'Võta või riski' },
+    { id: 'pick', label: 'See või teine' },
+    { id: 'kuul', label: 'Kolm kuuli' },
     { id: 'twin', label: 'Kaksikmärk' },
     { id: 'checkers', label: 'Suhkruvaba kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },

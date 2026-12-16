@@ -1,0 +1,645 @@
+/* kuul-game.css
+ * Kolme kuuli tihvtilaua (Plinko) kasutajaliidese stiilid.
+ * Kõik selektorid on piiritletud prefiksiga .kuul-game.
+ */
+
+.kuul-game,
+.kuul-game *,
+.kuul-game *::before,
+.kuul-game *::after {
+  box-sizing: border-box;
+}
+
+.kuul-game {
+  --kg-bg: #0b1222;
+  --kg-bg-grad: #131f3a;
+  --kg-surface: #172442;
+  --kg-surface-alt: #1f2f54;
+  --kg-border: rgba(148, 163, 184, 0.22);
+  --kg-border-strong: rgba(56, 189, 248, 0.45);
+  --kg-text: #f8fafc;
+  --kg-text-muted: #94a3b8;
+  --kg-accent: #38bdf8;
+  --kg-accent-strong: #0284c7;
+  --kg-gold: #f59e0b;
+  --kg-silver: #2dd4bf;
+  --kg-bronze: #fb923c;
+  --kg-neutral: #475569;
+  --kg-success: #22c55e;
+  --kg-radius: 16px;
+  --kg-radius-sm: 10px;
+  --kg-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: var(--kg-radius);
+  border: 1px solid var(--kg-border);
+  background: radial-gradient(120% 90% at 50% 0%, var(--kg-bg-grad) 0%, var(--kg-bg) 72%);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+  color: var(--kg-text);
+  font-family: var(--kg-font);
+  line-height: 1.4;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.kuul-game__header {
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.kuul-game__title {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--kg-text);
+}
+
+.kuul-game__subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--kg-text-muted);
+}
+
+/* Staatuseriba (kuulid + parim tulemus) */
+.kuul-game__hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kuul-game__stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 11px;
+  border-radius: var(--kg-radius-sm);
+  background: rgba(23, 36, 66, 0.85);
+  border: 1px solid var(--kg-border);
+}
+
+.kuul-game__stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--kg-text-muted);
+}
+
+.kuul-game__balls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kuul-game__orbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kuul-game__orb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff7ed 0%, #fbbf24 45%, #d97706 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kuul-game__orb.is-used {
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+  transform: scale(0.86);
+  opacity: 0.6;
+}
+
+.kuul-game__balls-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--kg-text);
+}
+
+.kuul-game__score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.kuul-game__score-value {
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--kg-gold);
+}
+
+.kuul-game__tier-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--kg-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mängulaud ja lõuend (suhe 1.0 : 1.16) */
+.kuul-game__board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 116;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #091020 0%, #0f1b33 65%, #12203d 100%);
+  border: 1px solid var(--kg-border);
+  box-shadow: inset 0 2px 14px rgba(2, 6, 23, 0.7);
+  overflow: hidden;
+}
+
+.kuul-game__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.kuul-game__canvas.is-disabled {
+  cursor: default;
+}
+
+.kuul-game__canvas:focus-visible {
+  outline: 2px solid var(--kg-accent);
+  outline-offset: -2px;
+}
+
+/* Juhtnupud */
+.kuul-game__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.kuul-game__aim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kuul-game__aim-label {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--kg-text-muted);
+}
+
+.kuul-game__aim-input {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 6px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(245, 158, 11, 0.45), rgba(56, 189, 248, 0.25));
+  outline: none;
+  cursor: pointer;
+}
+
+.kuul-game__aim-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kuul-game__aim-input:focus-visible {
+  outline: 2px solid var(--kg-accent);
+  outline-offset: 4px;
+}
+
+.kuul-game__aim-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: radial-gradient(circle at 35% 35%, #fbbf24, #d97706);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.kuul-game__aim-input:not(:disabled)::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.kuul-game__aim-input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: radial-gradient(circle at 35% 35%, #fbbf24, #d97706);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.kuul-game__drop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: var(--kg-radius-sm);
+  background: linear-gradient(135deg, var(--kg-accent) 0%, var(--kg-accent-strong) 100%);
+  color: #061224;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.38);
+  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+}
+
+.kuul-game__drop-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.kuul-game__drop-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.kuul-game__drop-btn:disabled {
+  background: var(--kg-surface-alt);
+  color: var(--kg-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.kuul-game__drop-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Auhinnaredel */
+.kuul-game__prizes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.kuul-game__prize-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: rgba(23, 36, 66, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  text-align: center;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.kuul-game__prize-item.is-reached {
+  background: rgba(31, 47, 84, 0.85);
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.kuul-game__prize-item.is-current {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: var(--kg-gold);
+  transform: translateY(-1px);
+}
+
+.kuul-game__prize-min {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--kg-text-muted);
+}
+
+.kuul-game__prize-item.is-current .kuul-game__prize-min {
+  color: var(--kg-gold);
+}
+
+.kuul-game__prize-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--kg-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Tulemuse paneel mängulaua kohal */
+.kuul-game__result {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(8, 14, 28, 0.86);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  overflow-y: auto;
+}
+
+.kuul-game__result[hidden] {
+  display: none !important;
+}
+
+.kuul-game__result.is-visible .kuul-game__result-card {
+  animation: kgResultPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+@keyframes kgResultPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kuul-game__result-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--kg-surface-alt) 0%, var(--kg-surface) 100%);
+  border: 1px solid var(--kg-border-strong);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.kuul-game__result-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.kuul-game__result-prize {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--kg-text);
+}
+
+.kuul-game__result-score {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--kg-accent);
+}
+
+.kuul-game__result-drops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.kuul-game__drop-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--kg-border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--kg-text-muted);
+}
+
+.kuul-game__result-note {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--kg-text-muted);
+}
+
+.kuul-game__code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: var(--kg-radius-sm);
+  background: rgba(9, 15, 30, 0.85);
+  border: 1px dashed rgba(56, 189, 248, 0.55);
+}
+
+.kuul-game__code {
+  flex: 1 1 auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+  text-align: left;
+  padding-left: 4px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.kuul-game__copy-btn {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--kg-accent);
+  color: #061224;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.kuul-game__copy-btn:hover {
+  filter: brightness(1.08);
+}
+
+.kuul-game__copy-btn.is-copied {
+  background: var(--kg-success);
+  color: #052e16;
+}
+
+.kuul-game__copy-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.kuul-game__result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kuul-game__cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #1c1002;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kuul-game__cta-btn[hidden] {
+  display: none !important;
+}
+
+.kuul-game__cta-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.kuul-game__replay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--kg-border);
+  background: rgba(15, 23, 42, 0.6);
+  color: var(--kg-text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.kuul-game__replay-btn[hidden] {
+  display: none !important;
+}
+
+.kuul-game__replay-btn:hover {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.kuul-game__replay-btn:focus-visible {
+  outline: 2px solid var(--kg-accent);
+  outline-offset: 2px;
+}
+
+/* Ekraanilugeja teavitusala */
+.kuul-game__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Täitmisrežiim: mäng täidab kogu paneeli (opts.fill) */
+.kuul-game--fill {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  container-type: size;
+  container-name: kg-box;
+}
+
+.kuul-game--fill .kuul-game__header,
+.kuul-game--fill .kuul-game__hud,
+.kuul-game--fill .kuul-game__controls,
+.kuul-game--fill .kuul-game__prizes { flex: 0 0 auto; }
+
+.kuul-game--fill .kuul-game__board-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+/* Madal lai ekraan: laud vasakul, juhtimine paremal */
+@media (max-height: 540px) and (min-aspect-ratio: 5 / 4) {
+  .kuul-game--fill {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 14px;
+    row-gap: 8px;
+    padding: 8px 12px;
+  }
+  .kuul-game--fill .kuul-game__board-wrap { grid-column: 1; grid-row: 1 / 5; }
+  .kuul-game--fill .kuul-game__header { grid-column: 2; grid-row: 1; margin: 0; }
+  .kuul-game--fill .kuul-game__subtitle { display: none; }
+  .kuul-game--fill .kuul-game__hud { grid-column: 2; grid-row: 2; margin: 0; }
+  .kuul-game--fill .kuul-game__controls { grid-column: 2; grid-row: 3; margin: 0; gap: 8px; }
+  .kuul-game--fill .kuul-game__prizes { grid-column: 2; grid-row: 4; margin: 0; align-self: end; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 340px) {
+  .kuul-game {
+    padding: 12px;
+  }
+
+  .kuul-game__prizes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kuul-game__result-prize {
+    font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kuul-game__orb,
+  .kuul-game__drop-btn,
+  .kuul-game__prize-item,
+  .kuul-game__copy-btn,
+  .kuul-game__replay-btn,
+  .kuul-game__aim-input::-webkit-slider-thumb,
+  .kuul-game__aim-input::-moz-range-thumb {
+    transition: none !important;
+  }
+
+  .kuul-game__result.is-visible .kuul-game__result-card {
+    animation: none !important;
+  }
+}

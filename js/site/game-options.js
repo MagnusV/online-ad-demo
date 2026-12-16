@@ -86,6 +86,13 @@
         wheel: { segments: wheel(b), mark: mark(b) }, quiz: { finder: FINDER }, timing: { mark: mark(b) }, pump: { mark: mark(b) }, catch: { mark: mark(b), fakes: fakes(b) }
       },
       wheelSegments: wheel(b),
+      pickOptions: { title: 'See või teine' },
+      kuulOptions: { title: 'Kolm kuuli', fill: true, subtitle: 'Vali koht, kust kuul kukub. Parim kuul määrab auhinna.', prizes: [
+        { min: 0, label: 'Osaleja auhind', prize: '−5% soodustus', code: 'KUUL5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 3, label: 'Tubli tulemus', prize: '−10% soodustus', code: 'KUUL10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 6, label: 'Hea tabamus', prize: '−15% soodustus', code: 'KUUL15', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 9, label: 'Peaauhind', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Täistabamus kõige raskemasse servalahtrisse.' }
+      ] },
       riskOptions: { title: 'Võta või riski', mark: Brand.uri(Brand.markSvg(160, 160)), deck: { up: 5, down: 4 }, prizes: [
         { label: '−5%', prize: '−5% ühelt ostult', code: 'RISK5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { label: '−10%', prize: '−10% ühelt ostult', code: 'RISK10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },

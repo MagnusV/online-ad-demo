@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>See või teine – proovileht</title>
+  <link rel="stylesheet" href="pick-game.css">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .demo-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    .demo-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #1e293b;
+    }
+
+    .demo-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .demo-label {
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-right: 4px;
+    }
+
+    .demo-btn {
+      min-height: 38px;
+      padding: 6px 12px;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .demo-btn:hover {
+      border-color: #ffd36b;
+      color: #ffd36b;
+    }
+
+    .demo-btn[aria-pressed="true"] {
+      background: #ffd36b;
+      border-color: #ffd36b;
+      color: #142740;
+    }
+
+    .demo-input {
+      width: 120px;
+      min-height: 38px;
+      padding: 6px 10px;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .demo-viewport-scroll {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+      padding: 12px;
+      border: 1px dashed #334155;
+      border-radius: 14px;
+      background: #0b1120;
+      overflow-x: auto;
+    }
+
+    #game-container {
+      width: 390px;
+      height: 780px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+
+    .demo-log-panel {
+      padding: 12px 16px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #1e293b;
+    }
+
+    .demo-log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .demo-log-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffd36b;
+    }
+
+    .demo-log {
+      margin: 0;
+      padding: 10px;
+      max-height: 180px;
+      overflow-y: auto;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-layout">
+    <section class="demo-toolbar" aria-label="Testtööriistad">
+      <div class="demo-group" role="group" aria-label="Konteineri mõõdud">
+        <span class="demo-label">Mõõt:</span>
+        <button type="button" class="demo-btn" data-size="360x640" aria-pressed="false">360×640</button>
+        <button type="button" class="demo-btn" data-size="390x780" aria-pressed="true">390×780</button>
+        <button type="button" class="demo-btn" data-size="1180x740" aria-pressed="false">1180×740</button>
+        <button type="button" class="demo-btn" data-size="844x390" aria-pressed="false">844×390</button>
+      </div>
+
+      <div class="demo-group">
+        <label class="demo-label" for="seed-input">Seeme:</label>
+        <input id="seed-input" class="demo-input" type="text" value="kohvik2026" aria-label="Mängu seeme">
+        <button type="button" class="demo-btn" id="btn-reset">Uus mäng (reset)</button>
+        <button type="button" class="demo-btn" id="btn-win">Võida kohe (forceWin)</button>
+        <button type="button" class="demo-btn" id="btn-state">Olek (getState)</button>
+        <button type="button" class="demo-btn" id="btn-toggle-mount">Eemalda (destroy)</button>
+      </div>
+    </section>
+
+    <div class="demo-viewport-scroll">
+      <div id="game-container"></div>
+    </div>
+
+    <section class="demo-log-panel" aria-label="Sündmuste logi">
+      <div class="demo-log-header">
+        <h2 class="demo-log-title">Sündmuste ja oleku logi</h2>
+        <button type="button" class="demo-btn" id="btn-clear-log">Tühjenda logi</button>
+      </div>
+      <pre class="demo-log" id="event-log"></pre>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Minimaalne window.AdModules.Core teostus proovilehe jaoks (ES2018, IIFE).
+     * Sisaldab Web Audio API põhist helimoodulit ilma väliste helifailideta.
+     */
+    (function (root) {
+      'use strict';
+
+      var soundEnabled = true;
+      var audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          var AudioContextCtor = root.AudioContext || root.webkitAudioContext;
+          if (AudioContextCtor) {
+            audioCtx = new AudioContextCtor();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, durationSec, type, delaySec) {
+        var ctx = getAudioContext();
+        if (!ctx) {
+          return;
+        }
+        var start = ctx.currentTime + (delaySec || 0);
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.08, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + durationSec);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(start);
+        osc.stop(start + durationSec);
+      }
+
+      var Sound = Object.freeze({
+        play: function (effect) {
+          if (!soundEnabled) {
+            return;
+          }
+          if (effect === 'flip') {
+            playTone(520, 0.06, 'triangle', 0);
+          } else if (effect === 'match') {
+            playTone(587.33, 0.09, 'sine', 0);
+            playTone(880, 0.14, 'sine', 0.07);
+          } else if (effect === 'miss') {
+            playTone(300, 0.12, 'sawtooth', 0);
+            playTone(210, 0.2, 'sawtooth', 0.1);
+          } else if (effect === 'win') {
+            playTone(523.25, 0.1, 'sine', 0);
+            playTone(659.25, 0.1, 'sine', 0.09);
+            playTone(783.99, 0.1, 'sine', 0.18);
+            playTone(1046.5, 0.24, 'sine', 0.27);
+          }
+        },
+        isEnabled: function () {
+          return soundEnabled;
+        },
+        toggle: function () {
+          soundEnabled = !soundEnabled;
+          return soundEnabled;
+        }
+      });
+
+      var Core = Object.freeze({
+        resolveContainer: function (target) {
+          if (!target) {
+            return null;
+          }
+          if (typeof target === 'string') {
+            return document.querySelector(target);
+          }
+          return target;
+        },
+        escapeHtml: function (s) {
+          return String(s === undefined || s === null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+        emit: function (host, eventName, detail, callback) {
+          if (host && typeof host.dispatchEvent === 'function') {
+            host.dispatchEvent(new CustomEvent(eventName, { detail: detail, bubbles: true }));
+          }
+          if (typeof callback === 'function') {
+            callback(detail);
+          }
+        },
+        prefersReducedMotion: function () {
+          if (typeof root.matchMedia === 'function') {
+            return root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          }
+          return false;
+        },
+        Sound: Sound
+      });
+
+      var AdModules = (root.AdModules = root.AdModules || {});
+      AdModules.Core = Core;
+    })(window);
+  </script>
+
+  <script src="pick-engine.js"></script>
+  <script src="pick-game.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var container = document.getElementById('game-container');
+      var seedInput = document.getElementById('seed-input');
+      var logEl = document.getElementById('event-log');
+      var btnReset = document.getElementById('btn-reset');
+      var btnWin = document.getElementById('btn-win');
+      var btnState = document.getElementById('btn-state');
+      var btnToggleMount = document.getElementById('btn-toggle-mount');
+      var btnClearLog = document.getElementById('btn-clear-log');
+      var sizeButtons = document.querySelectorAll('[data-size]');
+
+      var gameApi = null;
+
+      function writeLog(tag, payload) {
+        var now = new Date();
+        var time =
+          String(now.getHours()).padStart(2, '0') + ':' +
+          String(now.getMinutes()).padStart(2, '0') + ':' +
+          String(now.getSeconds()).padStart(2, '0');
+        var line = '[' + time + '] ' + tag + ': ' + JSON.stringify(payload);
+        logEl.textContent = line + (logEl.textContent ? '\n' + logEl.textContent : '');
+      }
+
+      function getSeedValue() {
+        var raw = seedInput.value.trim();
+        if (raw === '') {
+          return undefined;
+        }
+        var asNum = Number(raw);
+        return Number.isFinite(asNum) && String(asNum) === raw ? asNum : raw;
+      }
+
+      function mountCurrentGame() {
+        if (gameApi) {
+          gameApi.destroy();
+          gameApi = null;
+        }
+        var seed = getSeedValue();
+        gameApi = window.AdModules.PickGame.mount(container, {
+          title: 'See või teine',
+          seed: seed,
+          onScoreChange: function (detail) {
+            writeLog('onScoreChange', detail);
+          },
+          onComplete: function (result) {
+            writeLog('onComplete', result);
+          },
+          onContinue: function (detail) {
+            writeLog('onContinue', detail);
+          },
+          onClose: function (detail) {
+            writeLog('onClose', detail);
+          }
+        });
+        btnToggleMount.textContent = 'Eemalda (destroy)';
+        writeLog('mount', gameApi.getState());
+      }
+
+      sizeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-size').split('x');
+          container.style.width = parts[0] + 'px';
+          container.style.height = parts[1] + 'px';
+          sizeButtons.forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          writeLog('mõõt', { width: Number(parts[0]), height: Number(parts[1]) });
+        });
+      });
+
+      btnReset.addEventListener('click', function () {
+        if (!gameApi) {
+          mountCurrentGame();
+          return;
+        }
+        var state = gameApi.reset({ seed: getSeedValue() });
+        writeLog('reset', state);
+      });
+
+      btnWin.addEventListener('click', function () {
+        if (!gameApi) {
+          mountCurrentGame();
+        }
+        var state = gameApi.forceWin();
+        writeLog('forceWin', state);
+      });
+
+      btnState.addEventListener('click', function () {
+        if (!gameApi) {
+          writeLog('getState', { info: 'Mäng ei ole paigaldatud' });
+          return;
+        }
+        writeLog('getState', gameApi.getState());
+      });
+
+      btnToggleMount.addEventListener('click', function () {
+        if (gameApi) {
+          gameApi.destroy();
+          gameApi = null;
+          btnToggleMount.textContent = 'Paigalda (mount)';
+          writeLog('destroy', { mounted: false });
+        } else {
+          mountCurrentGame();
+        }
+      });
+
+      btnClearLog.addEventListener('click', function () {
+        logEl.textContent = '';
+      });
+
+      mountCurrentGame();
+    })();
+  </script>
+</body>
+</html>

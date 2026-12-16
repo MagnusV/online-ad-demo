@@ -1,0 +1,16 @@
+<link rel="stylesheet" href="./kuul-game.css">
+
+<div id="kuul-konteiner"></div>
+
+<script src="./kuul-engine.js"></script>
+<script src="./kuul-game.js"></script>
+<script>
+  const mang = window.AdModules.KuulGame.mount('#kuul-konteiner', {
+    seed: 'kampaania-2026', // valikuline; ilma selleta genereeritakse juhuslik seeme
+    ctaUrl: 'https://pood.ee/ostukorv',
+    ctaText: 'Kasuta sooduskoodi poes',
+    onComplete(tulemus) {
+      console.log('Võidetud tase:', tulemus.label, 'Kood:', tulemus.code);
+    }
+  });
+</script>
