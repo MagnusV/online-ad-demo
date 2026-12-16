@@ -296,9 +296,9 @@
 
   const SYMBOLS = Object.freeze([
     { id: 0, label: 'Spritsitud piimašokolaad', icon: renderSymbolSvg(0) },
-    { id: 1, label: 'Pähklipraline', icon: renderSymbolSvg(1) },
+    { id: 1, label: 'Pähklipralinee', icon: renderSymbolSvg(1) },
     { id: 2, label: 'Triibuline valge šokolaad', icon: renderSymbolSvg(2) },
-    { id: 3, label: 'Märgiga praline', icon: renderSymbolSvg(3) },
+    { id: 3, label: 'Märgiga pralinee', icon: renderSymbolSvg(3) },
     { id: 4, label: 'Vaarikasüda', icon: renderSymbolSvg(4) },
     { id: 5, label: 'Tume šokolaad pistaatsiaga', icon: renderSymbolSvg(5) }
   ]);

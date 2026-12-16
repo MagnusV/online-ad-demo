@@ -56,7 +56,7 @@
     { id: 'kaerapiim', label: 'Kaerapiim', hex: '#fde68a', icon: '🌾' },
     { id: 'kaerahelbed', label: 'Kaerahelbed', hex: '#d6b07a', icon: '🥣' },
     { id: 'kreeka_jogurt', label: 'Kreeka jogurt', hex: '#e2e8f0', icon: '🍦' },
-    { id: 'pitaya', label: 'Pitaya pulber', hex: '#ec4899', svg: PITAYA_SVG, icon: '✦' }
+    { id: 'pitaya', label: 'Pitahaia', hex: '#ec4899', svg: PITAYA_SVG, icon: '✦' }
   ]);
 
   function renderIconHtml(ing) {

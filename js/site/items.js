@@ -156,6 +156,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "paeva-sona",
+  "n": "Päeva sõna",
+  "t": "Üks viietäheline sõna päevas, kuus katset. Homme ootab uus.",
+  "w": 1,
+  "time": "2–4 minutit",
+  "fit": "meediamaja, uudiskiri, raamatupood",
+  "sees": "sõnade nimekiri, koodid katsete järgi, võiduseeria",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "pakiladu",
   "n": "Pakiladu",
   "t": "Lao langevad pakid nii tihedalt, et ridadesse auku ei jää.",

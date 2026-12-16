@@ -1,0 +1,62 @@
+/* Päeva sõna, välimus: hommikuleht. Tähed on puidust trükiklotsid, kontrollimisel sõidab värvirull üle rea.
+   Loogika: word-engine.js, sõnad: word-list.js, liides: word-game.js. Siin loetakse ainult data-state väärtusi.
+   Õige koht = kliendi värv (--qg-bg), vale koht = ooker rastriga, puudub = hall. */
+.game .ad-mod-gm-panel.pm-gm-panel--word { padding: 0 !important; gap: 0; border: 0; overflow: hidden; color: #1d1a16; background: #f2ebdc url(../../assets/mangud/leht-paber.webp) !important; }
+.pm-gm-panel--word.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--word :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--word :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.wg-root, .wg-root * { box-sizing: border-box; }
+.wg-root { --ink: #1d1a16; --hit: var(--qg-bg, #2540d9); --near: #e0a526; --none: #8b8377; --line: rgba(29, 26, 22, .28); --c: clamp(38px, min((100vw - 70px) / 5.3, (100vh - 330px) / 6.9), 74px); --g: calc(var(--c) * .09); --disp: Gloock, Georgia, serif;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 0; padding: 10px 14px 12px; overflow: hidden; color: var(--ink); background: #f2ebdc url(../../assets/mangud/leht-paber.webp); font-family: var(--gu-font, system-ui, sans-serif); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.wg-root button { font-family: inherit; cursor: pointer; } .wg-root button:focus-visible { outline: 3px solid var(--hit); outline-offset: 2px; }
+
+/* Lehe päis */
+.wg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; max-width: 1120px; flex: none; padding: 0 2px 7px; border-bottom: 4px double var(--ink); background: none; }
+.wg-title { margin: 0; font: 400 clamp(30px, 4.600vw, 54px)/1 var(--disp); letter-spacing: -.015em; color: var(--ink); }
+.wg-tools { display: flex; align-items: center; gap: 12px; } .wg-sound { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: var(--ink); } .wg-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+.wg-streak { margin: 0; font: 500 16px/1.2 var(--gu-font); color: var(--ink); text-align: right; }
+.wg-main { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 480px; }
+
+/* Ladu */
+.wg-grid { display: grid; gap: var(--g); flex: none; } .wg-row { position: relative; display: grid; grid-template-columns: repeat(5, var(--c)); gap: var(--g); }
+.wg-cell { position: relative; isolation: isolate; display: grid; place-items: center; width: var(--c); height: var(--c); border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: 400 calc(var(--c) * .66)/1 var(--disp); text-transform: uppercase; }
+.wg-cell:not([data-state="empty"]) { border: 0; background: url(../../assets/mangud/leht-klots0.webp) center / 100% 100%; box-shadow: 1px 3px 0 #a87942, 4px 7px 9px rgba(50, 30, 10, .38); text-shadow: 0 1px 0 rgba(255, 240, 210, .5); } .wg-cell:nth-child(2n):not([data-state="empty"]) { background-image: url(../../assets/mangud/leht-klots1.webp); }
+.wg-cell[data-state="typed"] { animation: wg-set .16s cubic-bezier(.2, 1.500, .5, 1); } @keyframes wg-set { from { transform: translateY(-9px) scale(1.080); } }
+.wg-cell::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 3px; clip-path: inset(0 100% 0 0); }
+.wg-cell:is([data-state="hit"], [data-state="present"], [data-state="absent"]) { --d: 0s; color: #fff; text-shadow: none; animation: wg-letter .01s var(--d) both; } .wg-cell:is([data-state="hit"], [data-state="present"], [data-state="absent"])::before { clip-path: none; animation: wg-ink .15s var(--d) both linear; }
+@keyframes wg-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } } @keyframes wg-letter { from { color: var(--ink); } }
+.wg-cell:nth-child(1) { --d: .03s !important; } .wg-cell:nth-child(2) { --d: .18s !important; } .wg-cell:nth-child(3) { --d: .32s !important; } .wg-cell:nth-child(4) { --d: .46s !important; } .wg-cell:nth-child(5) { --d: .60s !important; }
+.wg-cell[data-state="hit"]::before { background: linear-gradient(160deg, rgba(255, 255, 255, .16), transparent 45%), var(--hit); }
+.wg-cell[data-state="present"] { color: var(--ink); } .wg-cell[data-state="present"]::before { background: radial-gradient(circle, rgba(120, 70, 0, .42) 0 27%, transparent 30%) 0 0 / 6px 6px, var(--near); }
+.wg-cell[data-state="absent"]::before { background: linear-gradient(160deg, rgba(255, 255, 255, .10), transparent 45%), var(--none); }
+/* rull: kumm kliendi värvis, vars eraldi kiht */
+.wg-row::before, .wg-row::after { content: ""; position: absolute; z-index: 4; left: 0; top: 50%; width: calc(var(--c) * 2.300); aspect-ratio: 420 / 232; margin: calc(var(--c) * -.635) 0 0 calc(var(--c) * -.42); opacity: 0; pointer-events: none; }
+.wg-row::before { background: url(../../assets/mangud/leht-rull0.webp) center / 100% 100%, var(--hit); background-blend-mode: multiply; -webkit-mask: url(../../assets/mangud/leht-rull0.webp) center / 100% 100%; mask: url(../../assets/mangud/leht-rull0.webp) center / 100% 100%; } .wg-row::after { background: url(../../assets/mangud/leht-rull1.webp) center / 100% 100%; filter: drop-shadow(5px 8px 5px rgba(40, 25, 10, .35)); }
+.wg-row:has([data-state="hit"], [data-state="present"], [data-state="absent"])::before, .wg-row:has([data-state="hit"], [data-state="present"], [data-state="absent"])::after { animation: wg-roll .98s linear both; } @keyframes wg-roll { 0% { transform: translateX(-12%); opacity: 1; } 84% { transform: translateX(calc(var(--c) * 5.350)); opacity: 1; } 100% { transform: translateX(calc(var(--c) * 5.500)); opacity: 0; } }
+
+.wg-msg { min-height: 24px; margin: 0; font: 500 17px/1.35 var(--gu-font); text-align: center; color: var(--ink); } .wg-msg:not(:empty) { animation: wg-msg .25s ease-out; } @keyframes wg-msg { from { opacity: 0; } }
+
+/* Klahvid */
+.wg-keys { display: grid; gap: 6px; flex: none; width: 100%; } .wg-keyrow { display: flex; justify-content: center; gap: 5px; }
+.wg-key { flex: 1 1 0; min-width: 0; max-width: 46px; height: clamp(42px, 6.600vh, 52px); padding: 0; border: 0; border-radius: 4px; background: #fffaf0; box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 rgba(29, 26, 22, .22); color: var(--ink); font: 600 17px/1 var(--gu-font); text-transform: uppercase; transition: transform .08s, background-color .2s .75s, color .2s .75s; touch-action: manipulation; } .wg-key:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line); }
+.wg-key[data-wg-action] { flex: 1.900 1 0; max-width: 92px; background: var(--ink); color: #fffaf0; font-size: 15px; text-transform: none; }
+.wg-key[data-state="hit"] { background: var(--hit); color: #fff; } .wg-key[data-state="present"] { background: radial-gradient(circle, rgba(120, 70, 0, .34) 0 24%, transparent 28%) 0 0 / 6px 6px, var(--near); color: var(--ink); } .wg-key[data-state="absent"] { background: #cfc7b7; color: #575046; box-shadow: none; }
+
+/* Tulemus: lisaleht */
+.wg-over { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(40, 30, 18, .48); } .wg-over[hidden] { display: none; }
+.wg-card { width: min(100%, 430px); padding: 24px 26px 24px; border: 0; border-radius: 2px; background: #f8f2e5 url(../../assets/mangud/leht-paber.webp); box-shadow: 0 2px 0 #d8ceb9, 0 24px 50px rgba(30, 20, 8, .45); color: var(--ink); text-align: center; animation: wg-paper .5s cubic-bezier(.2, 1.100, .4, 1); } @keyframes wg-paper { from { transform: translateY(70px) rotate(-5deg); opacity: 0; } }
+.wg-card :is(h2, h3, h4) { margin: 0 0 8px; padding-bottom: 9px; border-bottom: 4px double var(--ink); font: 400 36px/1.05 var(--disp); } .wg-card p { margin: 8px 0; font: 500 16px/1.4 var(--gu-font); } .wg-card strong { font-weight: 700; }
+.wg-card button { min-height: 50px; padding: 0 18px; border: 0; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font: 600 16px/1 var(--gu-font); } .wg-card button:first-of-type { background: var(--hit); box-shadow: none; color: #fff; }
+
+/* Veerud (arvuti) */
+.wg-side { display: none; }
+@media (min-width: 1000px) {
+  .wg-spread { display: grid; grid-template-columns: 1fr 440px 1fr; gap: 26px; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1120px; } .wg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; } .wg-side--l { padding-right: 24px; border-right: 1px solid var(--line); } .wg-side--r { padding-left: 24px; border-left: 1px solid var(--line); }
+  .wg-side h4 { margin: 0; font: 400 25px/1.08 var(--disp); text-wrap: balance; } .wg-side p { margin: 0; font: 400 15px/1.45 Georgia, serif; hyphens: auto; } .wg-side hr { width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
+  .wg-photo { flex: 0 0 auto; height: 150px; background: radial-gradient(circle, rgba(20, 16, 10, .5) 0 30%, transparent 34%) 0 0 / 3px 3px, var(--p) center / cover; background-blend-mode: soft-light; filter: grayscale(1) contrast(1.150); mix-blend-mode: multiply; } .wg-photo--a { --p: url(../../assets/mangud/koht-sild-d.webp); } .wg-photo--b { --p: url(../../assets/mangud/koht-hommik-d.webp); }
+}
+@media (max-width: 999px) { .wg-spread { display: contents; } }
+@media (max-height: 700px) { .wg-root { gap: 6px; padding-top: 8px; --c: clamp(36px, min((100vw - 70px) / 5.3, (100vh - 300px) / 6.9), 74px); } .wg-key { height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .wg-root *, .wg-root *::before, .wg-root *::after { animation: none !important; transition: none !important; } }
+.wg-card .wg-card__word strong { display: block; margin-top: 2px; font: 400 44px/1.1 var(--disp); letter-spacing: .02em; color: var(--hit); } .wg-card .wg-card__code { margin: 14px 0; padding: 12px; border: 1.5px dashed var(--ink); } .wg-card .wg-card__next strong { font-variant-numeric: tabular-nums; }
+.wg-card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .wg-card__actions button:first-child { grid-column: 1 / -1; }

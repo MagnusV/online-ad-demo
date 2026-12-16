@@ -28,6 +28,7 @@
     { id: 'bookquote', label: 'Vanasõnapusle' },
     { id: 'merge', label: 'Palliralli' },
     { id: 'tower', label: 'Lao torn' },
+    { id: 'word', label: 'Päeva sõna' },
     { id: 'parceltetris', label: 'Pakiladu' },
     { id: 'book-3d', label: '3D Raamatumäng' }
   ]);
@@ -245,6 +246,13 @@
       { name: 'Romet K.', score: 1640 },
       { name: 'Mihkel A.', score: 1390 },
       { name: 'Oskar T.', score: 1080 }
+    ],
+    word: [
+      { name: 'Kärt V.', score: 850 },
+      { name: 'Mihkel A.', score: 700 },
+      { name: 'Sandra L.', score: 700 },
+      { name: 'Oskar T.', score: 550 },
+      { name: 'Romet K.', score: 250 }
     ],
     tower: [
       { name: 'Sandra L.', score: 1480 },
@@ -767,6 +775,7 @@
       bookquoteResult: null,
       mergeResult: null,
       towerResult: null,
+      wordResult: null,
       parceltetrisResult: null,
       book3dResult: null,
       name: '',
@@ -908,6 +917,7 @@
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'merge') return state.mergeResult ? (Number(state.mergeResult.score) || 0) : 0;
       if (state.gameType === 'tower') return state.towerResult ? (Number(state.towerResult.score) || 0) : 0;
+      if (state.gameType === 'word') return state.wordResult ? (Number(state.wordResult.score) || 0) : 0;
       if (state.gameType === 'parceltetris') return state.parceltetrisResult ? (Number(state.parceltetrisResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
@@ -1282,6 +1292,9 @@
           rewardCode: 'RAAMAT10'
         };
       }
+      if (state.gameType === 'word') {
+        return state.wordResult || { module: 'word-game', score: 0, tries: 0, won: false, streak: 0, elapsedSec: 0, completed: false, rewardCode: '' };
+      }
       if (state.gameType === 'tower') {
         return state.towerResult || { module: 'tower-game', score: 0, floors: 0, exact: 0, bestStreak: 0, prize: '', elapsedSec: 0, completed: false, rewardCode: '' };
       }
@@ -1337,6 +1350,7 @@
       const isBookQuote = state.gameType === 'bookquote';
       const isMerge = state.gameType === 'merge';
       const isTower = state.gameType === 'tower';
+      const isWord = state.gameType === 'word';
       const isParcelTetris = state.gameType === 'parceltetris';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
@@ -1387,6 +1401,9 @@
       } else if (isBookQuote) {
         badgeLabel = 'VANASÕNAPUSLE';
         rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
+      } else if (isWord) {
+        badgeLabel = 'PÄEVA SÕNA';
+        rightStat = 'Skoor: ' + (state.wordResult ? state.wordResult.score : 0) + ' pt';
       } else if (isTower) {
         badgeLabel = 'LAO TORN';
         rightStat = 'Skoor: ' + (state.towerResult ? state.towerResult.score : 0) + ' pt';
@@ -1778,7 +1795,7 @@
         );
       }
 
-      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isMerge || isTower || isParcelTetris || isBook3D)) {
+      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isMerge || isTower || isWord || isParcelTetris || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -1874,6 +1891,9 @@
           captureHeading = bq
             ? ('Vanasõnapusle: ' + bq.score + ' pt (kood ' + Core.escapeHtml(bq.rewardCode) + ') — jäta kontakt')
             : 'Vanasõnapusle: jäta kontakt';
+        } else if (isWord) {
+          const wd = state.wordResult;
+          captureHeading = wd && wd.rewardCode ? ('Päeva sõna: ' + wd.score + ' pt (kood ' + Core.escapeHtml(wd.rewardCode) + ') — jäta kontakt') : 'Päeva sõna: jäta kontakt';
         } else if (isTower) {
           const tw = state.towerResult;
           captureHeading = tw
@@ -1920,6 +1940,7 @@
         else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isMerge) backLabel = '← Palliralli';
         else if (isTower) backLabel = '← Lao torn';
+        else if (isWord) backLabel = '← Päeva sõna';
         else if (isParcelTetris) backLabel = '← Pakiladu';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
@@ -2042,6 +2063,11 @@
         doneSummary =
           'Sinu vanasõnapusle tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vanasõna</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
+      } else if (isWord) {
+        const wd = state.wordResult || { score: 0, rewardCode: '' };
+        doneSummary =
+          'Sinu Päeva sõna tulemus <strong>' + wd.score + ' punkti</strong>' + (wd.rewardCode ? ' ja sooduskood <strong>' + Core.escapeHtml(wd.rewardCode) + '</strong>' : '') + ' ' +
+          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isTower) {
         const tw = state.towerResult || { score: 0, floors: 0, rewardCode: '' };
         doneSummary =
@@ -2119,6 +2145,7 @@
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
         (state.gameType === 'merge' && state.step === 'play' ? ' pm-gm-panel--merge' : '') +
         (state.gameType === 'tower' && state.step === 'play' ? ' pm-gm-panel--tower' : '') +
+        (state.gameType === 'word' && state.step === 'play' ? ' pm-gm-panel--word' : '') +
         (state.gameType === 'parceltetris' && state.step === 'play' ? ' pm-gm-panel--parceltetris' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
@@ -3192,6 +3219,28 @@
           }
         });
         subGameInstance = AdModules.TowerGame.mount(subSlot, towerOpts);
+      } else if (subSlot && state.step === 'play' && state.gameType === 'word' && AdModules.WordGame) {
+        const wordOpts = Object.assign({}, opts.wordOptions || {}, {
+          onScoreChange: function (detail) {
+            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
+            Core.emit(container, 'scorechange', {
+              module: 'game',
+              gameType: 'word',
+              score: detail.score,
+              delta: detail.delta || 0
+            }, opts.onScoreChange);
+          },
+          onComplete: function (result) {
+            state.wordResult = result;
+            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
+          },
+          onContinue: function (result) {
+            state.wordResult = result;
+            state.step = 'capture';
+            render(false);
+          }
+        });
+        subGameInstance = AdModules.WordGame.mount(subSlot, wordOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'parceltetris' && AdModules.ParcelTetris) {
         const parcelOpts = Object.assign({}, opts.parcelTetrisOptions || {}, {
           onScoreChange: function (detail) {
@@ -3445,7 +3494,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'drinksort' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'merge' || normalized === 'tower' || normalized === 'parceltetris' || normalized === 'book-3d';
+      const valid = normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'drinksort' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'merge' || normalized === 'tower' || normalized === 'word' || normalized === 'parceltetris' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
