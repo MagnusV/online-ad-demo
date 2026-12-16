@@ -1,898 +1,619 @@
 /**
- * AdModules.DrinkBarGame — iseseisev "Joogibaar (Klientide tellimused)" minimäng
- * Blenderi brändist inspireeritud smuutimenüü (6 smuutit, 18 koostisosa), skoor, ajakiht ja edetabel.
+ * AdModules.DrinkBarGame: "Joogibaar". Koostisosad lendavad riiulilt blenderisse, segamisnuppu tuleb hoida parajalt kaua.
+ * Esimese tellimuse retsept on kogu aeg näha, järgmised tuleb meelde jätta.
+ * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
+ * options: title, orders [{ name, color, ingredients }], codePrefix, mark (kleebis klaasil), onScoreChange, onComplete, onContinue, onClose.
+ * Pildid: assets/mangud/smuuti-*.webp, välimus: drinkbar-game.css.
  */
 (function (window) {
   'use strict';
 
   const AdModules = (window.AdModules = window.AdModules || {});
-  const Core = AdModules.Core || {
-    resolveContainer: function (t) {
-      if (!t) return null;
-      return typeof t === 'string' ? document.querySelector(t) : (t instanceof Element ? t : null);
-    },
-    emit: function (el, name, detail, cb) {
-      if (typeof cb === 'function') {
-        try { cb(detail); } catch (_) {}
-      }
-      if (el && el.dispatchEvent) {
-        el.dispatchEvent(new CustomEvent('ad-mod:' + name, { detail: detail, bubbles: true }));
-      }
-    }
-  };
+  const Core = AdModules.Core;
+  const esc = Core.escapeHtml;
 
-  const RASPBERRY_SVG =
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-      '<circle cx="6" cy="6" r="2.6" fill="#be123c"/><circle cx="10" cy="6" r="2.6" fill="#e11d48"/>' +
-      '<circle cx="5" cy="9.5" r="2.6" fill="#e11d48"/><circle cx="8" cy="9.5" r="2.8" fill="#be123c"/>' +
-      '<circle cx="11" cy="9.5" r="2.6" fill="#e11d48"/><circle cx="8" cy="12.5" r="2.5" fill="#9f1239"/>' +
-      '<path d="M6 3.2 L8 1.4 L10 3.2" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round"/>' +
-    '</svg>';
+  // Järjekord vastab pildile smuuti-osad.webp (4 x 4)
+  const ING = [
+    ['maasikas', 'Maasikas', '#d9303c'], ['vaarikas', 'Vaarikas', '#cf2f55'], ['mustikas', 'Mustikas', '#5b4a9c'], ['banaan', 'Banaan', '#f6dc78'],
+    ['mango', 'Mango', '#f7a623'], ['ananass', 'Ananass', '#f2c94c'], ['oun', 'Õun', '#b5d35c'], ['sidrun', 'Sidrun', '#f7e36a'],
+    ['apelsin', 'Apelsin', '#f78f1e'], ['spinat', 'Spinat', '#3f8f2f'], ['avokaado', 'Avokaado', '#b9cf6a'], ['munt', 'Münt', '#4fae74'],
+    ['kookos', 'Kookos', '#f6f2e6'], ['kaerahelbed', 'Kaerahelbed', '#dcc08c'], ['jogurt', 'Jogurt', '#f7f3ea'], ['pitaya', 'Pitahaia', '#e5408a']
+  ].map(function (d, i) { return { id: d[0], label: d[1], color: d[2], i: i }; });
+  const BY_ID = {};
+  ING.forEach(function (g) { BY_ID[g.id] = g; });
 
-  const PITAYA_SVG =
-    '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-      '<circle cx="8" cy="8" r="6.8" fill="#ec4899" stroke="#be185d" stroke-width="1.2"/>' +
-      '<circle cx="8" cy="8" r="4.8" fill="#fbcfe8"/>' +
-      '<circle cx="6.2" cy="6.6" r="0.8" fill="#1e293b"/><circle cx="9.6" cy="6.4" r="0.8" fill="#1e293b"/>' +
-      '<circle cx="7.9" cy="8.4" r="0.8" fill="#1e293b"/><circle cx="6.5" cy="10" r="0.8" fill="#1e293b"/>' +
-      '<circle cx="9.8" cy="9.7" r="0.8" fill="#1e293b"/>' +
-    '</svg>';
+  const SHELF = 12;
+  const BLEND_MS = 2300;        // täisring nuppu hoides
+  const ZONE = [0.70, 0.90];    // siidise smuuti ala
+  const MAX_P = 1.12;
+  const FLY = 0.34;             // lend riiulilt kannu kohale, s
+  // Koostisosade kohad kannus (osa laiusest, osa kõrgusest)
+  const PILE = [[-.095, .585], [.1, .575], [-.12, .47], [.09, .455], [-.04, .36], [.14, .345]];
+  const DEFAULT_ORDERS = [
+    { name: 'Roosa hommik', color: '#f29bb5', ingredients: ['maasikas', 'banaan', 'jogurt', 'oun'] },
+    { name: 'Roheline algus', color: '#9cc65a', ingredients: ['spinat', 'avokaado', 'munt', 'sidrun', 'oun'] }
+  ];
 
-  const INGREDIENTS = Object.freeze([
-    { id: 'maasikas', label: 'Maasikas', hex: '#f43f5e', icon: '🍓' },
-    { id: 'vaarikas', label: 'Vaarikas', hex: '#be123c', svg: RASPBERRY_SVG, icon: '●' },
-    { id: 'mustikas', label: 'Mustikas', hex: '#1d4ed8', icon: '🫐' },
-    { id: 'banaan', label: 'Banaan', hex: '#fde047', icon: '🍌' },
-    { id: 'mango', label: 'Mango', hex: '#f59e0b', icon: '🥭' },
-    { id: 'ananass', label: 'Ananass', hex: '#eab308', icon: '🍍' },
-    { id: 'oun', label: 'Õun', hex: '#84cc16', icon: '🍏' },
-    { id: 'sidrun', label: 'Sidrun', hex: '#facc15', icon: '🍋' },
-    { id: 'apelsinimahl', label: 'Apelsinimahl', hex: '#fb923c', icon: '🍊' },
-    { id: 'spinat', label: 'Spinat', hex: '#15803d', icon: '🥬' },
-    { id: 'avokaado', label: 'Avokaado', hex: '#4d7c0f', icon: '🥑' },
-    { id: 'munt', label: 'Münt', hex: '#10b981', icon: '🌿' },
-    { id: 'kookosjook', label: 'Kookosjook', hex: '#f8fafc', icon: '🥥' },
-    { id: 'kookospiim', label: 'Kookospiim', hex: '#fef9c3', icon: '🥛' },
-    { id: 'kaerapiim', label: 'Kaerapiim', hex: '#fde68a', icon: '🌾' },
-    { id: 'kaerahelbed', label: 'Kaerahelbed', hex: '#d6b07a', icon: '🥣' },
-    { id: 'kreeka_jogurt', label: 'Kreeka jogurt', hex: '#e2e8f0', icon: '🍦' },
-    { id: 'pitaya', label: 'Pitahaia', hex: '#ec4899', svg: PITAYA_SVG, icon: '✦' }
-  ]);
-
-  function renderIconHtml(ing) {
-    if (!ing) return '';
-    return '<span class="pm-db-ico" aria-hidden="true">' + (ing.svg || ing.icon || '●') + '</span>';
+  function load(src) {
+    const img = new Image();
+    img.src = src;
+    return img;
   }
 
-  const ING_MAP = {};
-  INGREDIENTS.forEach(function (ing) { ING_MAP[ing.id] = ing; });
-
-  const BLENDER_LOGO_URL = 'assets/blender/logo.png';
-  const ORDERS = Object.freeze([
-    {
-      id: 1,
-      name: 'Barbie',
-      accent: '#ec4899',
-      image: 'assets/blender/barbie.png',
-      refUrl: 'https://blenderjuice.ee/en/product/barbie/',
-      ingredients: ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']
-    },
-    {
-      id: 2,
-      name: 'Coco Jumbo',
-      accent: '#f59e0b',
-      image: 'assets/blender/cocojumbo.png',
-      refUrl: 'https://blenderjuice.ee/en/product/coco-jumbo/',
-      ingredients: ['mango', 'ananass', 'banaan', 'kookospiim', 'oun']
-    },
-    {
-      id: 3,
-      name: 'Tropic Monkeys',
-      accent: '#eab308',
-      image: 'assets/blender/tropicmonkeys.png',
-      refUrl: 'https://blenderjuice.ee/en/product/tropic-monkeys/',
-      ingredients: ['mango', 'ananass', 'banaan', 'sidrun', 'oun']
-    },
-    {
-      id: 4,
-      name: 'Detox day',
-      accent: '#16a34a',
-      image: 'assets/blender/detoxday.png',
-      refUrl: 'https://blenderjuice.ee/en/product/detox-day/',
-      ingredients: ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']
-    },
-    {
-      id: 5,
-      name: 'Morning Glory',
-      accent: '#4f46e5',
-      image: 'assets/blender/morningglory.png',
-      refUrl: 'https://blenderjuice.ee/en/product/morning-glory/',
-      ingredients: ['mustikas', 'kaerahelbed', 'kreeka_jogurt', 'banaan', 'kaerapiim']
-    },
-    {
-      id: 6,
-      name: 'Minty Hug',
-      accent: '#be123c',
-      image: 'assets/blender/mintyhug.png',
-      refUrl: 'https://blenderjuice.ee/en/product/minty-hug/',
-      ingredients: ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun']
-    }
-  ]);
-
-  const LB_KEY = 'ad_drinkbar_lb_v2';
-  const DEFAULT_LB = Object.freeze([
-    { name: 'Sandra L.', score: 1720, timeSec: 28 },
-    { name: 'Kärt V.', score: 1580, timeSec: 35 },
-    { name: 'Romet K.', score: 1440, timeSec: 42 },
-    { name: 'Mihkel A.', score: 1310, timeSec: 51 },
-    { name: 'Oskar T.', score: 1150, timeSec: 60 }
-  ]);
-
-  function escHtml(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+  function rgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
   }
 
-  function loadLeaderboard() {
-    try {
-      const raw = window.localStorage && window.localStorage.getItem(LB_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof Core.sanitizeLeaderboardRows === 'function') {
-          return Core.sanitizeLeaderboardRows(parsed, DEFAULT_LB, 8);
-        }
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-      }
-    } catch (_) {}
-    return DEFAULT_LB.map(function (r) { return Object.assign({}, r); });
+  function mix(a, b, t) {
+    const x = rgb(a);
+    const y = rgb(b);
+    return 'rgb(' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(',') + ')';
   }
 
-  function saveLeaderboard(rows) {
-    try {
-      if (window.localStorage) {
-        window.localStorage.setItem(LB_KEY, JSON.stringify(rows.slice(0, 8)));
-      }
-    } catch (_) {}
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return function () {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
   }
 
-  function compareRecipe(pickedList, targetList) {
-    let missing = 0;
-    let extra = 0;
-    for (let i = 0; i < targetList.length; i += 1) {
-      if (pickedList.indexOf(targetList[i]) === -1) missing += 1;
+  function shuffle(list, rand) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
     }
-    for (let j = 0; j < pickedList.length; j += 1) {
-      if (targetList.indexOf(pickedList[j]) === -1) extra += 1;
-    }
-    return { exact: missing === 0 && extra === 0, missing: missing, extra: extra };
+    return a;
   }
 
-  function spawnConfetti(containerEl) {
-    if (!containerEl || typeof window.requestAnimationFrame !== 'function') return null;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-
-    const canvas = document.createElement('canvas');
-    canvas.className = 'pm-kohuke-confetti';
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;';
-    containerEl.appendChild(canvas);
-
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) {
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      return null;
-    }
-
-    const rect = containerEl.getBoundingClientRect ? containerEl.getBoundingClientRect() : { width: 320, height: 320 };
-    canvas.width = Math.max(1, rect.width || 320);
-    canvas.height = Math.max(1, rect.height || 320);
-
-    const palette = ['#ec4899', '#f59e0b', '#1d4ed8', '#10b981', '#38bdf8', '#fffbeb'];
-    const items = [];
-    for (let i = 0; i < 46; i += 1) {
-      items.push({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * canvas.height * 0.4,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: 2.3 + Math.random() * 3.3,
-        w: 6 + Math.random() * 6,
-        h: 4 + Math.random() * 5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
-        phase: Math.random() * Math.PI * 2,
-        color: palette[i % palette.length]
-      });
-    }
-
-    const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    let rafId = 0;
-    let stopped = false;
-
-    function cleanup() {
-      if (stopped) return;
-      stopped = true;
-      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId);
-      rafId = 0;
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    }
-
-    function frame(now) {
-      if (stopped) return;
-      const elapsed = now - start;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1;
-      let visible = false;
-      const limit = canvas.height + 40;
-      for (let i = 0; i < items.length; i += 1) {
-        const p = items[i];
-        p.x += p.vx + Math.sin(now * 0.004 + p.phase) * 0.6;
-        p.y += p.vy;
-        p.rot += p.vRot;
-        if (p.y <= limit) visible = true;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        const flip = Math.max(0.25, Math.abs(Math.cos(p.rot * 1.4)));
-        ctx.fillRect(-p.w / 2, (-p.h * flip) / 2, p.w, p.h * flip);
-        ctx.restore();
-      }
-      if (visible && elapsed < 6500) rafId = window.requestAnimationFrame(frame);
-      else cleanup();
-    }
-
-    rafId = window.requestAnimationFrame(frame);
-    return cleanup;
+  function soundIcon() {
+    const on = !Core.Sound || Core.Sound.isEnabled();
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>';
   }
+
+  const pic = function (g) { return '<i class="sm-pic" style="--i:' + (g.i % 4) + ';--j:' + Math.floor(g.i / 4) + '"></i>'; };
 
   function mount(target, options) {
-    const containerEl = Core.resolveContainer(target);
-    if (!containerEl) return null;
+    const host = Core.resolveContainer(target);
+    if (!host) return null;
 
     const opts = options || {};
-    const orders = Array.isArray(opts.orders) && opts.orders.length ? opts.orders : ORDERS;
-    const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--drinkbar') : null;
+    const calm = Core.prefersReducedMotion();
+    const orders = (Array.isArray(opts.orders) && opts.orders.length ? opts.orders : DEFAULT_ORDERS).map(function (o) {
+      return { name: o.name, color: o.color || '#f2a65a', ingredients: o.ingredients.filter(function (id) { return BY_ID[id]; }).slice(0, PILE.length) };
+    });
+    const sprites = load((opts.assetBase || 'assets/mangud/') + 'smuuti-osad.webp');
 
-    let orderIdx = 0;
-    let cupItems = [];
-    let orderStartTs = 0;
+    let dead = false;
+    let seed = 1;
+    let at = 0;             // tellimuse number
+    let phase = 'pick';     // pick | blend | pour | end
+    let picked = [];
+    let items = [];         // koostisosad kannus
+    let progress = 0;
+    let holding = false;
+    let level = 0;          // vedeliku tase kannus 0..1
     let score = 0;
-    let displayedScore = 0;
-    let servedCount = 0;
     let mistakes = 0;
-    let roundStartTs = 0;
-    let elapsedSec = 0;
-    let endPhase = 'play'; // 'play' | 'win-score' | 'leaderboard'
-    let savedName = '';
-    let addedToBoard = false;
+    let served = 0;
+    let silky = 0;
+    let peeking = true;
+    let orderStart = 0;
+    let started = 0;
+    let elapsed = 0;
+    let completed = false;
+    let raf = 0;
+    let last = 0;
+    let spin = 0;
+    const timers = new Set();
 
-    let clockId = null;
-    let scoreRafId = null;
-    let streamTimer = null;
-    let nextOrderTimer = null;
-    let wrongTimer = null;
-    let winTimer = null;
-    let stopConfettiFn = null;
-    let sessionSeq = 0;
-    let destroyed = false;
+    host.innerHTML =
+      '<div class="sm-root' + (calm ? ' is-calm' : '') + '">' +
+        '<header class="sm-head"><h3 class="sm-title">' + esc(opts.title || 'Joogibaar') + '</h3>' +
+          '<span class="sm-score" aria-live="polite"><strong data-sm="score">0</strong> punkti</span>' +
+          '<button type="button" class="sm-sound" data-sm="sound" aria-label="Heli" title="Heli">' + soundIcon() + '</button></header>' +
+        '<section class="sm-bar">' +
+          '<div class="sm-ticket" data-sm="ticket"></div>' +
+          '<div class="sm-machine" data-sm="machine"><i class="sm-layer sm-layer--base"></i><canvas class="sm-layer" data-sm="canvas" aria-hidden="true"></canvas><i class="sm-layer sm-layer--jar"></i><i class="sm-layer sm-layer--lid"></i></div>' +
+          '<div class="sm-glass" data-sm="glass"><i class="sm-layer sm-layer--straw"></i><i class="sm-juice"></i><i class="sm-layer sm-layer--glass"></i>' + (opts.mark ? '<img class="sm-mark" src="' + esc(opts.mark) + '" alt="">' : '') + '</div>' +
+          '<b class="sm-gain" data-sm="gain" aria-hidden="true"></b>' +
+        '</section>' +
+        '<div class="sm-action"><p class="sm-msg" data-sm="msg" role="status"></p>' +
+          '<button type="button" class="sm-blend" data-sm="blend" hidden><span class="sm-gauge"><i class="sm-gauge__zone" style="left:' + (ZONE[0] / MAX_P * 100) + '%;width:' + ((ZONE[1] - ZONE[0]) / MAX_P * 100) + '%"></i><i class="sm-gauge__fill" data-sm="fill"></i></span><span class="sm-blend__t">Hoia all ja sega</span></button></div>' +
+        '<div class="sm-shelf" data-sm="shelf" role="group" aria-label="Koostisosad"></div>' +
+        '<div class="sm-over" data-sm="over" hidden></div>' +
+      '</div>';
 
-    function formatClock(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-    }
+    const root = host.firstElementChild;
+    const el = {};
+    root.querySelectorAll('[data-sm]').forEach(function (n) { el[n.getAttribute('data-sm')] = n; });
+    const ctx = el.canvas.getContext('2d');
+    let W = 0;
+    let H = 0;
 
-    function stopClock() {
-      if (clockId) {
-        clearInterval(clockId);
-        clockId = null;
-      }
-    }
+    const now = function () { return performance.now(); };
+    const sound = function (kind, streak) { if (Core.Sound) Core.Sound.play(kind, streak); };
+    const order = function () { return orders[at]; };
 
-    function stopScoreRoll() {
-      if (scoreRafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(scoreRafId);
-      scoreRafId = null;
+    function later(fn, ms) {
+      const id = setTimeout(function () {
+        timers.delete(id);
+        if (!dead) fn();
+      }, calm ? Math.min(ms, 350) : ms);
+      timers.add(id);
+      return id;
     }
 
     function clearTimers() {
-      stopClock();
-      stopScoreRoll();
-      if (streamTimer) {
-        clearTimeout(streamTimer);
-        streamTimer = null;
-      }
-      if (nextOrderTimer) {
-        clearTimeout(nextOrderTimer);
-        nextOrderTimer = null;
-      }
-      if (wrongTimer) {
-        clearTimeout(wrongTimer);
-        wrongTimer = null;
-      }
-      if (winTimer) {
-        clearTimeout(winTimer);
-        winTimer = null;
-      }
-      if (typeof stopConfettiFn === 'function') {
-        stopConfettiFn();
-        stopConfettiFn = null;
-      }
+      timers.forEach(clearTimeout);
+      timers.clear();
     }
 
-    function paintClock() {
-      const el = containerEl.querySelector('[data-db-time]');
-      if (el) el.textContent = formatClock(elapsedSec);
+    function say(text, tone) {
+      el.msg.textContent = text;
+      el.msg.setAttribute('data-tone', tone || '');
     }
 
-    function startClockIfNeeded() {
-      if (destroyed || roundStartTs > 0) return;
-      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      roundStartTs = now;
-      if (!orderStartTs) orderStartTs = now;
-      const sid = sessionSeq;
-      stopClock();
-      clockId = setInterval(function () {
-        if (destroyed || sid !== sessionSeq) {
-          stopClock();
-          return;
-        }
-        const curNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const nextSec = Math.floor((curNow - roundStartTs) / 1000);
-        if (nextSec !== elapsedSec) {
-          elapsedSec = nextSec;
-          paintClock();
-        }
-      }, 250);
-    }
-
-    function animateScoreRoll(targetScore) {
-      stopScoreRoll();
-      const el = containerEl.querySelector('[data-db-score]');
-      const startVal = displayedScore;
-      const endVal = Math.max(0, Math.round(Number(targetScore) || 0));
-      if (!el || startVal === endVal || typeof window.requestAnimationFrame !== 'function') {
-        displayedScore = endVal;
-        if (el) el.textContent = endVal + ' pt';
-        return;
+    function addScore(delta, note) {
+      const next = Math.max(0, score + delta);
+      const real = next - score;
+      score = next;
+      el.score.textContent = String(score);
+      if (note) {
+        el.gain.className = 'sm-gain';
+        el.gain.textContent = (real > 0 ? '+' : '') + real;
+        void el.gain.offsetWidth;
+        el.gain.className = 'sm-gain is-on' + (real < 0 ? ' is-minus' : '');
       }
-      const sid = sessionSeq;
-      const startTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      function step(now) {
-        if (destroyed || sid !== sessionSeq) {
-          scoreRafId = null;
-          return;
-        }
-        const t = Math.min(1, Math.max(0, (now - startTime) / 280));
-        const cur = Math.round(startVal + (endVal - startVal) * (1 - Math.pow(1 - t, 3)));
-        displayedScore = cur;
-        el.textContent = cur + ' pt';
-        if (t < 1) scoreRafId = window.requestAnimationFrame(step);
-        else {
-          displayedScore = endVal;
-          el.textContent = endVal + ' pt';
-          scoreRafId = null;
-        }
-      }
-      scoreRafId = window.requestAnimationFrame(step);
+      if (real) Core.emit(host, 'scorechange', { module: 'drinkbar-game', score: score, delta: real }, opts.onScoreChange);
     }
 
-    function spawnFloat(delta) {
-      const wrap = containerEl.querySelector('[data-db-score-wrap]');
-      if (!wrap || !delta) return;
-      const badge = document.createElement('span');
-      badge.className = 'pm-score-float ' + (delta > 0 ? 'pm-score-float--plus' : 'pm-score-float--minus');
-      badge.textContent = (delta > 0 ? '+' : '') + delta;
-      wrap.appendChild(badge);
-      if (typeof badge.addEventListener === 'function') {
-        badge.addEventListener('animationend', function () {
-          if (badge.parentNode) badge.parentNode.removeChild(badge);
-        }, { once: true });
-      }
-    }
-
-    function setStatus(msg) {
-      const el = containerEl.querySelector('[data-db-status]');
-      if (el) el.textContent = msg || '';
-    }
-
-    function flashStream(colorHex) {
-      const streamEl = containerEl.querySelector('[data-db-stream]');
-      if (!streamEl) return;
-      streamEl.style.background = colorHex;
-      streamEl.classList.add('is-active');
-      const sid = sessionSeq;
-      if (streamTimer) clearTimeout(streamTimer);
-      streamTimer = setTimeout(function () {
-        streamTimer = null;
-        if (destroyed || sid !== sessionSeq) return;
-        streamEl.classList.remove('is-active');
-      }, 190);
-    }
-
-    function renderCupLayersHtml(ids) {
-      return (ids || []).map(function (id) {
-        const ing = ING_MAP[id];
-        const bg = ing ? ing.hex : '#38bdf8';
-        return '<span class="pm-db-layer" style="background:' + bg + ';" title="' + escHtml(ing ? ing.label : id) + '">' + renderIconHtml(ing) + '</span>';
-      }).join('');
-    }
-
-    // Korraga on valikus 12 koostisosa: retsept ja sinna juurde eksitajad.
-    function choicesFor(order) {
-      const rest = INGREDIENTS.map(function (x) { return x.id; }).filter(function (id) { return order.ingredients.indexOf(id) === -1; });
-      const from = (order.id * 5) % rest.length;
-      return order.ingredients.concat(rest.slice(from).concat(rest.slice(0, from)).slice(0, 12 - order.ingredients.length));
-    }
-
-    function syncOrderAndCupDom() {
-      const current = orders[orderIdx] || orders[0];
-      const cupEl = containerEl.querySelector('[data-db-cup]');
-      const targetCupEl = containerEl.querySelector('[data-db-target-cup]');
-      const targetWrapEl = containerEl.querySelector('[data-db-target-wrap]');
-      const targetImgEl = containerEl.querySelector('[data-db-target-img]');
-      const orderCardEl = containerEl.querySelector('[data-db-order-card]');
-      const orderPill = containerEl.querySelector('[data-db-order-pill]');
-      const orderName = containerEl.querySelector('[data-db-order-name]');
-      const reqList = containerEl.querySelector('[data-db-req-list]');
-
-      if (orderPill) orderPill.textContent = 'Tellimus ' + (orderIdx + 1) + '/' + orders.length;
-      if (orderName) orderName.textContent = current.name;
-      if (orderCardEl && current.accent) {
-        orderCardEl.style.borderColor = current.accent;
-      }
-
-      if (cupEl) cupEl.innerHTML = renderCupLayersHtml(cupItems);
-      if (targetCupEl) targetCupEl.innerHTML = renderCupLayersHtml(current.ingredients);
-      if (targetImgEl && targetWrapEl && current.image) {
-        if (targetImgEl.getAttribute('data-src-id') !== String(current.id)) {
-          targetWrapEl.classList.remove('is-fallback');
-          targetImgEl.classList.remove('is-hidden');
-          targetImgEl.setAttribute('data-src-id', String(current.id));
-          targetImgEl.src = current.image;
-          targetImgEl.alt = current.name;
-        }
-      }
-
-      if (reqList) {
-        reqList.innerHTML = current.ingredients.map(function (id) {
-          const ing = ING_MAP[id];
-          const matched = cupItems.indexOf(id) !== -1;
-          return (
-            '<span class="pm-db-req-pill' + (matched ? ' is-matched' : '') + '">' +
-              renderIconHtml(ing) +
-              escHtml(ing ? ing.label : id) +
-            '</span>'
-          );
-        }).join('');
-      }
-
-      const choices = choicesFor(current);
-      const serveEl = containerEl.querySelector('[data-db-serve]');
-      if (serveEl) serveEl.classList.toggle('is-ready', current.ingredients.every(function (id) { return cupItems.indexOf(id) !== -1; }) && cupItems.length === current.ingredients.length);
-      containerEl.querySelectorAll('[data-db-ing]').forEach(function (btn) {
-        const id = btn.getAttribute('data-db-ing');
-        btn.hidden = choices.indexOf(id) === -1;
-        btn.setAttribute('aria-pressed', String(cupItems.indexOf(id) !== -1));
-        btn.classList.toggle('is-picked', cupItems.indexOf(id) !== -1);
-      });
-    }
-
-    function toggleIngredient(ingId) {
-      if (destroyed || endPhase !== 'play') return;
-      const ing = ING_MAP[ingId];
-      if (!ing) return;
-      startClockIfNeeded();
-
-      const existingIdx = cupItems.indexOf(ingId);
-      if (existingIdx !== -1) {
-        cupItems.splice(existingIdx, 1);
-        setStatus('Eemaldatud: ' + ing.label);
-        syncOrderAndCupDom();
-        return;
-      }
-
-      if (cupItems.length >= 7) {
-        setStatus('Tops on täis — eemalda üleliigne või kinnita ✓');
-        return;
-      }
-
-      cupItems.push(ingId);
-      flashStream(ing.hex);
-      setStatus('Lisatud: ' + ing.label + ' (' + cupItems.length + ')');
-      syncOrderAndCupDom();
-    }
-
-    function undoLast() {
-      if (destroyed || endPhase !== 'play' || cupItems.length === 0) return;
-      const removed = cupItems.pop();
-      const ing = ING_MAP[removed];
-      setStatus('Tühistatud: ' + (ing ? ing.label : removed));
-      syncOrderAndCupDom();
-    }
-
-    function clearCup() {
-      if (destroyed || endPhase !== 'play') return;
-      cupItems = [];
-      setStatus('Tops tühjendatud — vali koostisosad uuesti');
-      syncOrderAndCupDom();
-    }
-
-    function buildResult() {
-      const prefix = opts.codePrefix || 'BLENDER';
-      const code = prefix + (score >= 1450 ? '25' : (score >= 1050 ? '15' : '10'));
+    function result() {
+      const rich = score >= 1450 ? 25 : score >= 1050 ? 15 : 10;
       return {
         module: 'drinkbar-game',
         score: score,
-        ordersServed: servedCount,
+        ordersServed: served,
         mistakes: mistakes,
-        elapsedSec: elapsedSec,
-        completed: endPhase !== 'play',
-        rewardCode: code
+        silky: silky,
+        elapsedSec: elapsed,
+        completed: completed,
+        rewardCode: (opts.codePrefix || 'SMUUTI') + rich
       };
     }
 
-    function transitionToEnd() {
-      if (destroyed) return;
-      stopClock();
-      const stageEl = containerEl.querySelector('[data-db-stage]');
-      const footEl = containerEl.querySelector('[data-db-footer]');
-      if (stageEl) stageEl.classList.add('is-exiting-to-end');
-      if (footEl) footEl.classList.add('is-exiting-to-end');
-
-      if (typeof stopConfettiFn === 'function') stopConfettiFn();
-      stopConfettiFn = spawnConfetti(panelHost || containerEl);
-
-      const sid = sessionSeq;
-      if (winTimer) clearTimeout(winTimer);
-      winTimer = setTimeout(function () {
-        winTimer = null;
-        if (destroyed || sid !== sessionSeq) return;
-        if (stageEl) stageEl.classList.remove('is-exiting-to-end');
-        if (footEl) footEl.classList.remove('is-exiting-to-end');
-        endPhase = 'win-score';
-        renderEndOverlay();
-      }, 250);
+    /* Tellimus ja riiul */
+    function paintTicket() {
+      const o = order();
+      el.ticket.classList.toggle('is-hidden', !peeking);
+      el.ticket.innerHTML =
+        '<span class="sm-ticket__n">Tellimus ' + (at + 1) + '/' + orders.length + '</span><h4>' + esc(o.name) + '</h4>' +
+        '<ul>' + o.ingredients.map(function (id) {
+          const g = BY_ID[id];
+          const has = picked.indexOf(id) >= 0;
+          const show = has || peeking;
+          return '<li class="' + (has ? 'is-in' : '') + (show ? '' : ' is-secret') + '">' + (show ? pic(g) : '<i class="sm-q">?</i>') + '<span>' + (show ? esc(g.label) : 'Mis siia käis?') + '</span></li>';
+        }).join('') + '</ul>' +
+        (!peeking && phase === 'pick' ? '<button type="button" class="sm-peek" data-sm-peek>Vaata uuesti (−20)</button>' : '');
     }
 
-    function handleServe() {
-      if (destroyed || endPhase !== 'play') return;
-      startClockIfNeeded();
+    function hideAfter(ms) {
+      el.ticket.style.setProperty('--peek', ms + 'ms');
+      el.ticket.classList.remove('is-timed');
+      void el.ticket.offsetWidth;
+      el.ticket.classList.add('is-timed');
+      const mine = at;
+      later(function () {
+        if (mine !== at || phase !== 'pick') return;
+        peeking = false;
+        el.ticket.classList.remove('is-timed');
+        paintTicket();
+        if (!picked.length) say('Pane koostisosad peast blenderisse');
+      }, ms);
+    }
 
-      const current = orders[orderIdx] || orders[0];
-      const cupEl = containerEl.querySelector('[data-db-cup]');
-      const check = compareRecipe(cupItems, current.ingredients);
+    function nextOrder() {
+      const o = order();
+      const rand = rng(seed * 97 + at * 31);
+      phase = 'pick';
+      picked = [];
+      items = [];
+      progress = 0;
+      level = 0;
+      peeking = true;
+      orderStart = now();
+      const rest = shuffle(ING.map(function (g) { return g.id; }).filter(function (id) { return o.ingredients.indexOf(id) < 0; }), rand);
+      const list = shuffle(o.ingredients.concat(rest.slice(0, SHELF - o.ingredients.length)), rand);
+      el.shelf.innerHTML = list.map(function (id) {
+        const g = BY_ID[id];
+        return '<button type="button" class="sm-item" data-sm-item="' + id + '">' + pic(g) + '<span>' + esc(g.label) + '</span></button>';
+      }).join('');
+      el.blend.hidden = true;
+      el.fill.style.width = '0%';
+      el.glass.className = 'sm-glass';
+      el.glass.style.setProperty('--juice', o.color);
+      root.classList.remove('is-blending', 'is-lidded');
+      paintTicket();
+      if (at === 0) {
+        el.ticket.classList.remove('is-timed');
+        say('Vali riiulilt tellimuse koostisosad');
+      } else {
+        say('Jäta retsept meelde');
+        hideAfter(2200 + o.ingredients.length * 450);
+      }
+      wake();
+    }
 
-      if (check.exact) {
-        servedCount += 1;
-        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const orderSec = orderStartTs ? Math.floor((now - orderStartTs) / 1000) : 8;
-        const speedBonus = Math.max(20, 80 - orderSec * 5);
-        const delta = 180 + speedBonus;
-        score += delta;
-        spawnFloat(delta);
-        animateScoreRoll(score);
-        Core.emit(containerEl, 'scorechange', { module: 'drinkbar-game', score: score, delta: delta }, opts.onScoreChange);
-        if (cupEl) cupEl.classList.add('is-ok');
-        setStatus(current.name + ' valmis! +' + delta + ' pt');
+    function pick(btn) {
+      const id = btn.getAttribute('data-sm-item');
+      if (phase !== 'pick' || picked.indexOf(id) >= 0) return;
+      if (!started) started = now();
+      const g = BY_ID[id];
+      if (order().ingredients.indexOf(id) < 0) {
+        mistakes += 1;
+        sound('miss');
+        btn.classList.remove('is-wrong');
+        void btn.offsetWidth;
+        btn.classList.add('is-wrong');
+        addScore(-10, true);
+        say(g.label + ' siia jooki ei käi', 'bad');
+        return;
+      }
+      const slot = PILE[picked.length];
+      picked.push(id);
+      btn.classList.add('is-gone');
+      btn.setAttribute('aria-disabled', 'true');
+      const from = btn.querySelector('.sm-pic').getBoundingClientRect();
+      const box = el.canvas.getBoundingClientRect();
+      const it = { g: g, t: calm ? 9 : 0, rot: (picked.length * 1.7) % 1.1 - .55, landed: calm, x: .5 + slot[0], y: slot[1] };
+      items.push(it);
+      if (!calm) fly(g, from, box, it);
+      addScore(10);
+      paintTicket();
+      if (picked.length === order().ingredients.length) {
+        phase = 'blend';
+        paintTicket();
+        later(function () {
+          root.classList.add('is-lidded');
+          el.blend.hidden = false;
+          say('Lase lahti heledas alas');
+          if (document.activeElement === document.body || root.contains(document.activeElement)) el.blend.focus({ preventScroll: true });
+        }, 620);
+      } else {
+        say(g.label + ' sees, ' + (order().ingredients.length - picked.length) + ' veel', 'good');
+      }
+      wake();
+    }
 
-        const sid = sessionSeq;
-        if (nextOrderTimer) clearTimeout(nextOrderTimer);
-        nextOrderTimer = setTimeout(function () {
-          nextOrderTimer = null;
-          if (destroyed || sid !== sessionSeq) return;
-          if (cupEl) cupEl.classList.remove('is-ok');
-          if (orderIdx + 1 < orders.length) {
-            orderIdx += 1;
-            cupItems = [];
-            orderStartTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-            setStatus('Järgmine smuuti: ' + orders[orderIdx].name);
-            syncOrderAndCupDom();
-          } else {
-            stopClock();
-            if (roundStartTs > 0) {
-              const endNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-              elapsedSec = Math.max(elapsedSec, Math.floor((endNow - roundStartTs) / 1000));
-              paintClock();
+    // Kaar riiulilt kannu kohale. Edasi joonistab kukkumise canvas
+    function fly(g, from, box, it) {
+      const home = root.getBoundingClientRect();
+      const n = document.createElement('div');
+      n.innerHTML = pic(g);
+      const pc = n.firstChild;
+      pc.classList.add('sm-fly');
+      pc.style.width = from.width + 'px';
+      pc.style.left = (from.left - home.left) + 'px';
+      pc.style.top = (from.top - home.top) + 'px';
+      root.appendChild(pc);
+      const dx = box.left + it.x * box.width - from.left - from.width / 2;
+      const dy = box.top + .08 * box.height - from.top - from.height / 2;
+      const k = .30 * box.width / from.width;
+      const a = pc.animate([
+        { transform: 'none' },
+        { transform: 'translate(' + dx * .55 + 'px,' + (dy * .86 - 14) + 'px) rotate(' + it.rot * .6 + 'rad) scale(' + (1 + k) / 2 + ')', offset: .6 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + it.rot + 'rad) scale(' + k + ')' }
+      ], { duration: FLY * 1000, easing: 'ease-out', fill: 'forwards' });
+      a.onfinish = a.oncancel = function () { pc.remove(); };
+    }
+
+    /* Segamine */
+    function press() {
+      if (phase !== 'blend' || holding || el.blend.hidden) return;
+      holding = true;
+      root.classList.add('is-blending');
+      sound('flip');
+      wake();
+    }
+
+    function release() {
+      if (!holding) return;
+      holding = false;
+      root.classList.remove('is-blending');
+      if (progress < ZONE[0]) {
+        say(progress < .35 ? 'Tükid on veel sees, hoia kauem' : 'Peaaegu, sega veel natuke');
+        return;
+      }
+      finishBlend();
+    }
+
+    function finishBlend() {
+      holding = false;
+      phase = 'pour';
+      root.classList.remove('is-blending');
+      const good = progress <= ZONE[1];
+      const sec = (now() - orderStart) / 1000;
+      const gain = 120 + Math.max(0, Math.round(80 - sec * 4)) + (good ? 60 : 15);
+      if (good) silky += 1;
+      served += 1;
+      say(good ? 'Siidine! Täpselt paras' : 'Läks natuke vahule, aga maitseb hästi', good ? 'good' : '');
+      sound(good ? 'match' : 'flip', silky);
+      el.blend.hidden = true;
+      el.glass.classList.add('is-in');
+      later(function () { el.glass.classList.add('is-full'); pourFrom = now(); wake(); }, 320);
+      later(function () { addScore(gain, true); }, 900);
+      later(function () { el.glass.classList.add('is-out'); }, 1650);
+      later(function () {
+        pourFrom = 0;
+        at += 1;
+        if (at < orders.length) nextOrder();
+        else { at = orders.length - 1; finish(); }
+      }, 2050);
+    }
+    let pourFrom = 0;
+
+    /* Kannu sisu joonistamine */
+    function resize() {
+      const r = el.canvas.getBoundingClientRect();
+      const d = Math.min(window.devicePixelRatio || 1, 2);
+      if (r.width < 10) return;
+      W = r.width;
+      H = r.height;
+      el.canvas.width = Math.round(W * d);
+      el.canvas.height = Math.round(H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      draw();
+    }
+
+    function jarPath() {
+      ctx.beginPath();
+      ctx.moveTo(.222 * W, .195 * H);
+      ctx.lineTo(.778 * W, .195 * H);
+      ctx.lineTo(.722 * W, .63 * H);
+      ctx.quadraticCurveTo(.715 * W, .665 * H, .66 * W, .668 * H);
+      ctx.quadraticCurveTo(.5 * W, .682 * H, .34 * W, .668 * H);
+      ctx.quadraticCurveTo(.285 * W, .665 * H, .278 * W, .63 * H);
+      ctx.closePath();
+    }
+
+    function sprite(g, x, y, size, rot, alpha) {
+      if (!sprites.naturalWidth) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.drawImage(sprites, (g.i % 4) * 256, Math.floor(g.i / 4) * 256, 256, 256, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const o = order();
+      const p = Math.min(1, progress);
+      const full = .30 + .035 * o.ingredients.length;      // vedeliku kõrgus osana H-st
+      const h = level * full * H;
+      const size = W * .30;
+      const bottom = .675 * H;
+      if (h > 1) {
+        ctx.save();
+        jarPath();
+        ctx.clip();
+        const top = bottom - h;
+        ctx.fillStyle = mix('#efe6d6', o.color, Math.min(1, .25 + p * 1.1));
+        ctx.fillRect(0, top, W, h + 20);
+        // Keerlevad värvijutid, mis segunedes ühte sulavad
+        const fade = Math.max(0, 1 - p * 1.15);
+        if (fade > 0) {
+          o.ingredients.forEach(function (id, k) {
+            ctx.strokeStyle = BY_ID[id].color;
+            ctx.lineCap = 'round';
+            for (let n = 0; n < 9; n += 1) {
+              const a = spin * (1 + (n % 3) * .12) + k * 1.07 + n * 2.4;
+              const v = ((n * .618 + k * .37) % 1);
+              const z = Math.sin(a);
+              if (z < -.15) continue;
+              const y = top + h * (.06 + .88 * v);
+              const rw = (.225 + .05 * (1 - v)) * W;
+              ctx.globalAlpha = fade * (.35 + .5 * z);
+              ctx.lineWidth = (7 + (n % 4) * 5) * W / 300;
+              ctx.beginPath();
+              ctx.moveTo(W / 2 + Math.cos(a) * rw, y);
+              ctx.quadraticCurveTo(W / 2 + Math.cos(a - .28) * rw, y + 5, W / 2 + Math.cos(a - .55) * rw, y + 8 * W / 300);
+              ctx.stroke();
             }
-            const winBonus = Math.max(150, 360 - elapsedSec * 3);
-            score += winBonus;
-            spawnFloat(winBonus);
-            animateScoreRoll(score);
-            Core.emit(containerEl, 'scorechange', { module: 'drinkbar-game', score: score, delta: winBonus }, opts.onScoreChange);
-            Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
-            transitionToEnd();
-          }
-        }, 280);
-        return;
-      }
-
-      mistakes += 1;
-      const penalty = -Math.min(20, score);
-      score = Math.max(0, score - 20);
-      if (penalty !== 0) {
-        spawnFloat(penalty);
-        animateScoreRoll(score);
-        Core.emit(containerEl, 'scorechange', { module: 'drinkbar-game', score: score, delta: penalty }, opts.onScoreChange);
-      }
-      setStatus('Kontrolli retsepti: puudu ' + check.missing + ', üle ' + check.extra);
-      if (cupEl) {
-        cupEl.classList.remove('is-wrong');
-        void cupEl.offsetWidth;
-        cupEl.classList.add('is-wrong');
-      }
-      const sid = sessionSeq;
-      if (wrongTimer) clearTimeout(wrongTimer);
-      wrongTimer = setTimeout(function () {
-        wrongTimer = null;
-        if (destroyed || sid !== sessionSeq) return;
-        if (cupEl) cupEl.classList.remove('is-wrong');
-      }, 240);
-    }
-
-    function buildBoardRows() {
-      const base = loadLeaderboard().filter(function (r) { return !r.isYou; });
-      const merged = base.concat([{ name: savedName || 'Sina', score: score, timeSec: elapsedSec, isYou: true }]);
-      merged.sort(function (a, b) {
-        if (b.score !== a.score) return b.score - a.score;
-        return (a.timeSec || 0) - (b.timeSec || 0);
-      });
-      return merged.slice(0, 5);
-    }
-
-    function renderEndOverlay() {
-      if (destroyed) return;
-      const stageEl = containerEl.querySelector('[data-db-stage]');
-      const footEl = containerEl.querySelector('[data-db-footer]');
-      const endStage = containerEl.querySelector('[data-db-end-stage]');
-      if (!endStage) return;
-
-      if (endPhase === 'play') {
-        endStage.setAttribute('hidden', '');
-        endStage.innerHTML = '';
-        if (stageEl) stageEl.removeAttribute('hidden');
-        if (footEl) footEl.removeAttribute('hidden');
-        return;
-      }
-
-      if (stageEl) stageEl.setAttribute('hidden', '');
-      if (footEl) footEl.setAttribute('hidden', '');
-      endStage.removeAttribute('hidden');
-
-      const res = buildResult();
-      const timeStr = formatClock(elapsedSec);
-
-      if (endPhase === 'win-score') {
-        endStage.innerHTML =
-          '<div class="pm-memo-end-card">' +
-            '<h4 class="pm-memo-end-title">Kõik smuutid valmis!</h4>' +
-            '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
-            '<div class="pm-memo-end-meta">' +
-              '<span class="pm-memo-end-pill">' + res.ordersServed + '/' + orders.length + ' smuutit</span>' +
-              '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
-            '</div>' +
-            '<div class="pm-memo-end-actions">' +
-              '<button type="button" class="pm-db-cta" data-db-to-board>Edetabel</button>' +
-              '<button type="button" class="pm-db-reset" data-db-end-restart>Mängi uuesti</button>' +
-            '</div>' +
-          '</div>';
-
-        const toBoard = endStage.querySelector('[data-db-to-board]');
-        if (toBoard) {
-          toBoard.addEventListener('click', function () {
-            endPhase = 'leaderboard';
-            renderEndOverlay();
           });
+          ctx.globalAlpha = 1;
         }
-        const rest = endStage.querySelector('[data-db-end-restart]');
-        if (rest) rest.addEventListener('click', reset);
-        return;
+        // mahu varjutus
+        const g = ctx.createLinearGradient(.22 * W, 0, .78 * W, 0);
+        g.addColorStop(0, 'rgba(60, 20, 20, .26)');
+        g.addColorStop(.25, 'rgba(255, 255, 255, .16)');
+        g.addColorStop(.6, 'rgba(255, 255, 255, 0)');
+        g.addColorStop(1, 'rgba(60, 20, 20, .28)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, top, W, h + 20);
+        // pind ja keeris
+        const t = 1 - (bottom - top) / (.48 * H);
+        const rw = (.222 + .056 * (1 - t)) * W;
+        ctx.fillStyle = mix(o.color, '#ffffff', .28);
+        ctx.beginPath();
+        ctx.ellipse(W / 2, top, rw, W * .03, 0, 0, 7);
+        ctx.fill();
+        if (holding) {
+          ctx.fillStyle = mix(o.color, '#3a1520', .35);
+          ctx.beginPath();
+          ctx.ellipse(W / 2, top + 1, rw * .42, W * .016, 0, 0, 7);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-
-      const rowsHtml = buildBoardRows().map(function (r, idx) {
-        return (
-          '<tr class="' + (r.isYou ? 'is-you' : '') + '">' +
-            '<td>#' + (idx + 1) + '</td>' +
-            '<td>' + escHtml(r.name) + (r.isYou ? ' (Sina)' : '') + '</td>' +
-            '<td>' + r.score + ' pt</td>' +
-            '<td>' + formatClock(r.timeSec) + '</td>' +
-          '</tr>'
-        );
-      }).join('');
-
-      endStage.innerHTML =
-        '<div class="pm-memo-end-card">' +
-          '<h4 class="pm-memo-end-title">Võitsid!</h4>' +
-          '<div class="pm-memo-end-meta">' +
-            '<span class="pm-memo-end-pill">' + res.score + ' pt</span>' +
-            '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
-            '<span class="pm-memo-end-pill">Kood: ' + res.rewardCode + '</span>' +
-          '</div>' +
-          (!addedToBoard
-            ? '<form class="pm-memo-lb-form" data-db-lb-form>' +
-                '<input type="text" class="pm-memo-lb-input" data-db-lb-name value="' + escHtml(savedName) + '" placeholder="Sinu nimi" maxlength="24" aria-label="Sinu nimi" />' +
-                '<button type="submit" class="pm-memo-lb-add">Lisa edetabelisse</button>' +
-              '</form>'
-            : '') +
-          '<table class="pm-memo-lb-table" aria-label="Edetabel">' +
-            '<thead><tr><th>Koht</th><th>Osaleja</th><th>Skoor</th><th>Aeg</th></tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-          '<div class="pm-memo-end-actions">' +
-            '<button type="button" class="pm-db-reset" data-db-end-restart>Mängi uuesti</button>' +
-            '<button type="button" class="pm-db-cta" data-db-end-continue>Jätka</button>' +
-          '</div>' +
-        '</div>';
-
-      const form = endStage.querySelector('[data-db-lb-form]');
-      if (form) {
-        form.addEventListener('submit', function (ev) {
-          ev.preventDefault();
-          const input = form.querySelector('[data-db-lb-name]');
-          savedName = (input ? String(input.value || '').trim() : '') || 'Sina';
-          addedToBoard = true;
-          saveLeaderboard(buildBoardRows());
-          renderEndOverlay();
-        });
-      }
-      const rest = endStage.querySelector('[data-db-end-restart]');
-      if (rest) rest.addEventListener('click', reset);
-      const cont = endStage.querySelector('[data-db-end-continue]');
-      if (cont) {
-        cont.addEventListener('click', function () {
-          clearTimers();
-          const result = buildResult();
-          if (typeof opts.onContinue === 'function') opts.onContinue(result);
-          Core.emit(containerEl, 'continue', { module: 'drinkbar-game', result: result });
-        });
-      }
-    }
-
-    function renderShell() {
-      if (destroyed) return;
-      const ingHtml = INGREDIENTS.map(function (ing) {
-        return (
-          '<button type="button" class="pm-db-ing-btn" data-db-ing="' + ing.id + '" title="' + escHtml(ing.label) + '">' +
-            renderIconHtml(ing) +
-            '<span class="pm-db-ing-lbl">' + escHtml(ing.label) + '</span>' +
-          '</button>'
-        );
-      }).join('');
-
-      containerEl.innerHTML =
-        '<div class="pm-db-root">' +
-          '<div class="gu-head">' +
-            '<h3 class="gu-title">' + escHtml(opts.title || 'Joogibaar') + '</h3>' +
-            '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-db-score-wrap><strong data-db-score>0 pt</strong></span><span data-db-time>00:00</span></span>' +
-          '</div>' +
-          '<div class="pm-db-stage" data-db-stage>' +
-            '<div class="pm-db-order-card" data-db-order-card>' +
-              '<div class="pm-db-order-head">' +
-                '<span class="pm-db-order-pill" data-db-order-pill></span>' +
-                '<strong class="pm-db-order-name" data-db-order-name>' + escHtml(orders[0].name) + '</strong>' +
-              '</div>' +
-              '<div class="pm-db-target-visual" data-db-target-wrap>' +
-                '<img class="pm-db-target-img" data-db-target-img src="" alt="" decoding="async" />' +
-                '<div class="pm-db-cup pm-db-cup--target" data-db-target-cup aria-label="Tellimuse näidis"></div>' +
-              '</div>' +
-              '<div class="pm-db-req-list" data-db-req-list></div>' +
-              '<div class="pm-db-station">' +
-                '<span class="pm-db-stream" data-db-stream aria-hidden="true"></span>' +
-                '<div class="pm-db-cup" data-db-cup aria-label="Sinu tops"></div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="pm-db-work">' +
-              '<div class="pm-db-status" data-db-status role="status">Vali topsi õiged koostisosad</div>' +
-              '<div class="pm-db-console">' + ingHtml + '</div>' +
-              '<button type="button" class="gu-primary pm-db-serve" data-db-serve>Valmis</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="pm-memo-end-stage" data-db-end-stage hidden></div>' +
-          '<div class="gu-foot" data-db-footer><button type="button" class="gu-link" data-db-continue>Vaata vormi</button></div>' +
-        '</div>';
-
-      const brandLogo = containerEl.querySelector('[data-db-brand-logo]');
-      if (brandLogo) {
-        brandLogo.addEventListener('error', function () {
-          brandLogo.classList.add('is-hidden');
-        });
-      }
-      const targetImg = containerEl.querySelector('[data-db-target-img]');
-      const targetWrap = containerEl.querySelector('[data-db-target-wrap]');
-      if (targetImg && targetWrap) {
-        targetImg.addEventListener('error', function () {
-          targetImg.classList.add('is-hidden');
-          targetWrap.classList.add('is-fallback');
-        });
-      }
-
-      containerEl.querySelectorAll('[data-db-ing]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          toggleIngredient(btn.getAttribute('data-db-ing'));
-        });
+      const shrink = Math.max(0, 1 - p * 1.7);
+      items.forEach(function (it, k) {
+        if (it.t >= FLY && phase !== 'pour' && shrink > 0) {
+          const f = Math.min(1, (it.t - FLY) / .26);
+          const y = .08 + (it.y - .08) * f * f;
+          const whirl = p > 0 ? Math.sin(spin * 1.1 + k * 1.3) * .16 * Math.min(1, p * 5) : 0;
+          ctx.save();
+          if (f >= 1) { jarPath(); ctx.clip(); }
+          sprite(it.g, (it.x * (1 - Math.min(1, p * 4)) + .5 * Math.min(1, p * 4) + whirl) * W, (y + (holding ? Math.sin(spin * 2 + k * 2) * .018 : 0)) * H, size * shrink, it.rot + (p > 0 ? spin * .6 + k : 0), Math.min(1, shrink * 1.6));
+          ctx.restore();
+        }
       });
-
-      const undoBtn = containerEl.querySelector('[data-db-undo]');
-      if (undoBtn) undoBtn.addEventListener('click', undoLast);
-
-      const clearBtn = containerEl.querySelector('[data-db-clear]');
-      if (clearBtn) clearBtn.addEventListener('click', clearCup);
-
-      const serveBtn = containerEl.querySelector('[data-db-serve]');
-      if (serveBtn) serveBtn.addEventListener('click', handleServe);
-
-      const contBtn = containerEl.querySelector('[data-db-continue]');
-      if (contBtn) {
-        contBtn.addEventListener('click', function () {
-          clearTimers();
-          const res = buildResult();
-          if (typeof opts.onContinue === 'function') opts.onContinue(res);
-          Core.emit(containerEl, 'continue', { module: 'drinkbar-game', result: res });
-        });
-      }
-
-      const restBtn = containerEl.querySelector('[data-db-restart]');
-      if (restBtn) restBtn.addEventListener('click', reset);
-
-      syncOrderAndCupDom();
     }
 
-    function forceWin() {
-      if (destroyed || endPhase !== 'play') return;
-      clearTimers();
-      orderIdx = orders.length - 1;
-      cupItems = orders[orderIdx].ingredients.slice();
-      servedCount = orders.length;
-      elapsedSec = Math.max(elapsedSec, 32);
-      score = Math.max(score, 1640);
-      displayedScore = score;
-      paintClock();
-      syncOrderAndCupDom();
-      animateScoreRoll(score);
-      Core.emit(containerEl, 'scorechange', { module: 'drinkbar-game', score: score, delta: score }, opts.onScoreChange);
-      Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
-      transitionToEnd();
+    function frame(t) {
+      raf = 0;
+      if (dead) return;
+      const dt = Math.min(.05, last ? (t - last) / 1000 : .016);
+      last = t;
+      let busy = false;
+      items.forEach(function (it) {
+        if (it.t < .62) {
+          it.t += dt;
+          busy = true;
+          if (it.t >= .6 && !it.landed) { it.landed = true; sound('flip'); }
+        }
+      });
+      if (holding) {
+        progress += dt * 1000 / BLEND_MS;
+        spin += dt * 15;
+        level = Math.min(1, progress * 2.4);
+        el.fill.style.width = Math.min(100, progress / MAX_P * 100) + '%';
+        busy = true;
+        if (progress >= MAX_P) finishBlend();
+      }
+      if (pourFrom) {
+        level = Math.max(0, 1 - (now() - pourFrom) / 900);
+        if (level > 0) busy = true;
+      }
+      draw();
+      if (busy) raf = requestAnimationFrame(frame);
+      else last = 0;
+    }
+
+    function wake() {
+      if (!raf && !dead) raf = requestAnimationFrame(frame);
+    }
+
+    /* Lõpp */
+    function finish() {
+      completed = true;
+      phase = 'end';
+      elapsed = started ? Math.round((now() - started) / 1000) : elapsed;
+      const r = result();
+      sound('win');
+      Core.emit(host, 'complete', r, opts.onComplete);
+      el.over.hidden = false;
+      el.over.innerHTML =
+        '<div class="sm-card" role="dialog" aria-label="Tulemus"><h4>Kõik joogid valmis</h4>' +
+          '<p class="sm-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
+          '<p class="sm-card__meta">Siidiseid jooke ' + silky + '/' + orders.length + ', eksimusi ' + mistakes + '</p>' +
+          '<p class="sm-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>' +
+          '<div class="sm-card__actions"><button type="button" data-sm-go>Saada kood endale</button><button type="button" data-sm-again>Veel üks kord</button></div></div>';
+      el.over.querySelector('button').focus({ preventScroll: true });
     }
 
     function reset() {
-      if (destroyed) return;
-      sessionSeq += 1;
+      if (dead) return;
       clearTimers();
-      orderIdx = 0;
-      cupItems = [];
-      orderStartTs = 0;
+      at = 0;
+      seed += 1;
       score = 0;
-      displayedScore = 0;
-      servedCount = 0;
       mistakes = 0;
-      roundStartTs = 0;
-      elapsedSec = 0;
-      endPhase = 'play';
-      addedToBoard = false;
-      renderShell();
-      Core.emit(containerEl, 'scorechange', { module: 'drinkbar-game', score: 0, delta: 0 }, opts.onScoreChange);
+      served = 0;
+      silky = 0;
+      started = 0;
+      elapsed = 0;
+      pourFrom = 0;
+      holding = false;
+      completed = false;
+      el.score.textContent = '0';
+      el.over.hidden = true;
+      el.over.innerHTML = '';
+      nextOrder();
     }
 
-    function destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      sessionSeq += 1;
+    function forceWin() {
+      if (dead || completed) return;
       clearTimers();
-      if (containerEl) containerEl.innerHTML = '';
-      Core.emit(containerEl, 'close', { module: 'drinkbar-game' }, opts.onClose);
+      at = orders.length - 1;
+      served = orders.length;
+      silky = orders.length;
+      addScore(Math.max(0, 1640 - score));
+      finish();
     }
 
-    renderShell();
+    function onClick(ev) {
+      const t = ev.target;
+      const item = t.closest('[data-sm-item]');
+      if (item) return pick(item);
+      if (t.closest('[data-sm-peek]')) {
+        if (phase !== 'pick' || peeking) return;
+        peeking = true;
+        addScore(-20, true);
+        paintTicket();
+        hideAfter(2200);
+      } else if (t.closest('[data-sm="sound"]')) {
+        if (Core.Sound) Core.Sound.toggle();
+        el.sound.innerHTML = soundIcon();
+      } else if (t.closest('[data-sm-again]')) {
+        reset();
+      } else if (t.closest('[data-sm-go]')) {
+        const r = result();
+        if (typeof opts.onContinue === 'function') opts.onContinue(r);
+        Core.emit(host, 'continue', { module: 'drinkbar-game', result: r });
+      }
+    }
+
+    function onDown(ev) {
+      if (ev.button > 0) return;
+      ev.preventDefault();
+      press();
+    }
+
+    function onKey(ev) {
+      if (ev.key !== ' ' && ev.key !== 'Enter') return;
+      ev.preventDefault();
+      if (ev.type === 'keydown') { if (!ev.repeat) press(); } else release();
+    }
+
+    const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(el.canvas);
+    sprites.addEventListener('load', function () { if (!dead) draw(); });
+    root.addEventListener('click', onClick);
+    el.blend.addEventListener('pointerdown', onDown);
+    el.blend.addEventListener('keydown', onKey);
+    el.blend.addEventListener('keyup', onKey);
+    el.blend.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+
+    nextOrder();
+    resize();
 
     return {
       forceWin: forceWin,
       reset: reset,
-      destroy: destroy,
-      getState: function () { return buildResult(); }
+      getState: result,
+      destroy: function () {
+        if (dead) return;
+        dead = true;
+        clearTimers();
+        cancelAnimationFrame(raf);
+        if (observer) observer.disconnect();
+        window.removeEventListener('pointerup', release);
+        window.removeEventListener('pointercancel', release);
+        window.removeEventListener('blur', release);
+        host.innerHTML = '';
+        Core.emit(host, 'close', { module: 'drinkbar-game' }, opts.onClose);
+      }
     };
   }
 
-  AdModules.DrinkBarGame = Object.freeze({
-    mount: mount
-  });
+  AdModules.DrinkBarGame = Object.freeze({ mount: mount });
 })(window);

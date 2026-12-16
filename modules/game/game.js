@@ -1282,7 +1282,7 @@
           mistakes: 0,
           elapsedSec: 0,
           completed: false,
-          rewardCode: 'BAAR10'
+          rewardCode: 'SMUUTI10'
         };
       }
       if (state.gameType === 'solitaire') {
@@ -2091,7 +2091,7 @@
           'Sinu Ühendamismängu tulemus <strong>' + cn.score + ' punkti</strong> (<strong>' + cn.matches + ' paari</strong>) ja kood <strong>' + Core.escapeHtml(cn.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isDrinkBar) {
-        const db = state.drinkbarResult || { score: 0, ordersServed: 0, elapsedSec: 0, rewardCode: 'BAAR10' };
+        const db = state.drinkbarResult || { score: 0, ordersServed: 0, elapsedSec: 0, rewardCode: 'SMUUTI10' };
         doneSummary =
           'Sinu Joogibaari tulemus <strong>' + db.score + ' punkti</strong> (<strong>' + db.ordersServed + ' tellimust</strong>) ja kood <strong>' + Core.escapeHtml(db.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';

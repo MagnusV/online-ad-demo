@@ -20,7 +20,7 @@
   const LEVELS = [
     { pairs: 3, peek: 1800, intro: 'Jäta meelde. Puuduta, kui valmis', hint: 'Leia kaks sama maitset' },
     { pairs: 4, peek: 2300, intro: 'Nüüd vahetavad pakendid kohti', hint: 'Leia kaks sama maitset', swap: true },
-    { pairs: 6, peek: 3200, intro: 'Paar on kohuke ja tema maitse', hint: 'Leia kohuke ja tema maitse', taste: true }
+    { pairs: 6, peek: 3200, intro: 'Paar on maius ja tema maitse', hint: 'Leia maius ja tema maitse', taste: true }
   ];
   const LB_KEY = 'ad_kohuke_lb_v3';
   const DEFAULT_LB = [['Sandra L.', 2260, 41], ['Oskar T.', 2040, 48], ['Grete M.', 1790, 57], ['Joonas P.', 1560, 63], ['Liina V.', 1320, 74]].map(function (r) { return { name: r[0], score: r[1], timeSec: r[2] }; });
@@ -100,7 +100,7 @@
 
     function result() {
       return { module: 'memory-game', pairCount: cards.length / 2, matchedPairs: matched, moves: moves, elapsedSec: sec, score: score, completed: phase === 'end', favorite: picked >= 0 ? flavors[picked].id : null,
-        rewardCode: (opts.codePrefix || 'KOHUKE') + (gold === 'leitud' ? '30' : score >= 1600 ? '25' : score >= 1200 ? '15' : '10') };
+        rewardCode: (opts.codePrefix || 'MAIUS') + (gold === 'leitud' ? '30' : score >= 1600 ? '25' : score >= 1200 ? '15' : '10') };
     }
     function addScore(d) {
       const from = score; score = Math.max(0, score + d); const real = score - from;
@@ -144,7 +144,7 @@
         const b = q('[data-km-card="' + i + '"]'); if (!b) return;
         b.classList.toggle('is-open', c.open || c.done || phase === 'peek'); b.classList.toggle('is-done', c.done); b.classList.toggle('is-wrong', Boolean(c.wrong));
         b.querySelector('.km-card__front').classList.toggle('is-gold', c.gold);
-        b.setAttribute('aria-label', 'Kaart ' + (i + 1) + (c.open || c.done ? ': ' + (c.taste ? flavors[c.f].taste : flavors[c.f].name + ' kohuke') : ''));
+        b.setAttribute('aria-label', 'Kaart ' + (i + 1) + (c.open || c.done ? ': ' + (c.taste ? flavors[c.f].taste : flavors[c.f].name + ' maius') : ''));
       });
       q('[data-km-board]').classList.toggle('is-peek', phase === 'peek');
       const st = q('[data-km-start]'), pk = q('[data-km-peek]'); if (st) st.hidden = phase !== 'ready'; if (pk) { pk.hidden = phase === 'ready'; pk.disabled = phase !== 'play' || !peeks; }
@@ -206,7 +206,7 @@
       } else {
         // Punkte kaotab ainult siis, kui õige paarilise asukoht oli juba nähtud.
         const knew = cards.some(function (x) { return x !== a && x !== c && x.seen && (x.f === a.f || x.f === c.f); }) || (c.seen && a.wasSeen);
-        a.wrong = c.wrong = true; streak = 0; sound('miss'); hint(LEVELS[level].taste && a.taste === c.taste ? (a.taste ? 'Kaks maitset. Otsi juurde kohuke' : 'Kaks kohukest. Otsi juurde maitse') : cap(flavors[a.f].name) + ' ja ' + flavors[c.f].name + ' ei ole paar', 'bad');
+        a.wrong = c.wrong = true; streak = 0; sound('miss'); hint(LEVELS[level].taste && a.taste === c.taste ? (a.taste ? 'Kaks maitset. Otsi juurde maius' : 'Kaks maiust. Otsi juurde maitse') : cap(flavors[a.f].name) + ' ja ' + flavors[c.f].name + ' ei ole paar', 'bad');
         const lost = gold === 'peidus' && (a.gold || c.gold) && knew;   // kuld kaob, kui paarilist oli juba näha
         if (knew) { errors += 1; levelErrors += 1; addScore(-15); }
         sync(); closeId = later(function () { closeWrong(); sync(); if (phase === 'play') hint(LEVELS[level].hint); }, lost ? 1500 : 950);
@@ -250,7 +250,7 @@
       });
       q('[data-memo-to-board]').addEventListener('click', boardCard); q('[data-memo-end-restart]').addEventListener('click', reset);
     }
-    function codeText(f) { return (f ? Core.escapeHtml(f.label) + ' kohuke soodsamalt: ' : 'Sinu kood: ') + '<b>' + result().rewardCode + '</b>'; }
+    function codeText(f) { return (f ? Core.escapeHtml(f.label) + ' soodsamalt: ' : 'Sinu kood: ') + '<b>' + result().rewardCode + '</b>'; }
     function rows() {
       return loadBoard().filter(function (r) { return !r.isYou; }).concat([{ name: playerName || 'Sina', score: score, timeSec: sec, isYou: true }])
         .sort(function (a, b) { return b.score - a.score || a.timeSec - b.timeSec; }).slice(0, 6);

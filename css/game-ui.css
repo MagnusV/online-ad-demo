@@ -13,31 +13,6 @@
 /* Võidukaart: üks suur tulemus, kaks selget nuppu */
 .game .pm-memo-end-title { font: 700 24px/1.1 Gabarito, sans-serif; } .game .pm-memo-end-pill { font: 600 14px/1 var(--gu-font); padding: 7px 11px; } .game .pm-memo-end-actions > button { min-height: 48px; font: 700 15px/1.15 var(--gu-font); box-shadow: none; }
 
-/* ---------- Joogibaar ---------- */
-.game .pm-gm-panel--drinkbar { padding: 8px 16px; }
-.game .pm-db-root { width: min(100%, 480px); margin: 0 auto; gap: 10px; justify-content: center; font-family: var(--gu-font); font-weight: 500; }
-.game .pm-db-stage { width: 100%; padding: 0; border: 0; background: none; box-shadow: none; gap: 12px; }
-.game .pm-db-order-card { display: grid; grid-template: "h h h" auto "a b c" auto / 74px 1fr 74px; gap: 10px 14px; align-items: center; padding: 14px 16px 16px; border: 0; border-radius: 20px; box-shadow: none; }
-.game .pm-db-order-head { grid-area: h; justify-content: flex-start; align-items: baseline; gap: 10px; } .game .pm-db-order-name { font: 700 20px/1.1 Gabarito, sans-serif; } .game .pm-db-order-pill { order: 2; margin-left: auto; padding: 0; background: none; color: inherit; opacity: .7; font: 500 14px/1 var(--gu-font); }
-.game .pm-db-target-visual { grid-area: a; width: 74px; height: 108px; } .game .pm-db-target-img { width: 74px; height: 108px; filter: none; }
-.game .pm-db-req-list { grid-area: b; flex-direction: column; gap: 6px; }
-.game .pm-db-req-pill { padding: 0; border: 0; background: none; gap: 8px; font: 500 15px/1.2 var(--gu-font); } .game .pm-db-req-pill .pm-db-ico { width: 20px; height: 20px; font-size: 16px; } .game .pm-db-req-pill svg { width: 18px; height: 18px; }
-.game .pm-db-req-pill.is-matched { color: inherit; opacity: .45; text-decoration: line-through; }
-.game .pm-db-station { grid-area: c; padding: 0; } .game .pm-db-station .pm-db-cup { width: 74px; height: 108px; padding: 5px; gap: 2px; border-width: 3px; border-radius: 8px 8px 20px 20px; box-shadow: none; } .game .pm-db-station .pm-db-layer { max-height: none; flex: 0 0 calc((100% - 10px) / 6); border-radius: 4px; } .game .pm-db-layer .pm-db-ico { display: none; }
-.game .pm-db-stream { top: -22px; height: 80px; }
-.game .pm-db-work { display: flex; flex-direction: column; gap: 10px; } .game .pm-db-status { font: 500 15px/1.3 var(--gu-font); min-height: 20px; color: inherit; }
-.game .pm-db-console { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; border: 0; background: none; max-height: none; overflow: visible; }
-.game .pm-db-ing-btn { flex-direction: column; justify-content: center; align-items: center; gap: 5px; height: clamp(50px, 8.300vh, 68px); padding: 4px; border: 2px solid transparent; border-radius: 14px; box-shadow: none; font: 600 14px/1.1 var(--gu-font); letter-spacing: -.01em; }
-.game .pm-db-ing-btn .pm-db-ico { width: 24px; height: 24px; font-size: 21px; } .game .pm-db-ing-btn svg { width: 24px; height: 24px; } .game .pm-db-ing-btn:hover { transform: none; border-color: rgba(var(--l-pri-rgb), .35); box-shadow: none; }
-.game .pm-db-ing-btn.is-picked { background: #fff; border-color: var(--l-pri); outline: 0; box-shadow: inset 0 0 0 1px var(--l-pri); }
-.game .pm-db-serve:not(.is-ready) { opacity: .42; } .game .pm-db-serve.is-ready { animation: gu-ready .35s cubic-bezier(.2, 1.600, .4, 1); } @keyframes gu-ready { from { transform: scale(.95); } }
-@media (min-width: 760px) {
-  .game .pm-db-root { width: min(100%, 940px); gap: 20px; } .game .pm-db-stage { flex-direction: row; align-items: stretch; gap: 24px; } .game .pm-db-order-card { flex: 0 0 410px; grid-template-columns: 104px 1fr 92px; padding: 24px; } .game .pm-db-work { flex: 1; justify-content: space-between; }
-  .game .pm-db-order-card { align-content: center; row-gap: 26px; }
-  .game .pm-db-target-visual, .game .pm-db-target-img { width: 104px; height: 150px; } .game .pm-db-station .pm-db-cup { width: 92px; height: 136px; } .game .pm-db-ing-btn { height: 78px; font-size: 15px; } .game .gu-title { font-size: 28px; } .game .pm-db-order-name { font-size: 25px; } .game .pm-db-req-pill { font-size: 16px; }
-}
-@media (max-height: 680px) and (max-width: 759px) { .game .pm-db-order-card { padding: 10px 14px 12px; } .game .pm-db-req-list { gap: 2px; } .game .pm-db-root { gap: 6px; } .game .pm-db-stage, .game .pm-db-work { gap: 7px; } .game .pm-db-ing-btn { gap: 2px; } .game .pm-db-ing-btn .pm-db-ico { height: 19px; font-size: 17px; } .game .gu-foot { display: none; } }
-
 /* ---------- 3D-raamat ---------- */
 .game .pm-gm-panel--book3d { padding: 8px 16px 12px; }
 .game .pm-b3d-root { gap: 8px; font-family: var(--gu-font); }

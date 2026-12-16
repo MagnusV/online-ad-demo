@@ -37,7 +37,7 @@
       return '<circle cx="42" cy="42" r="40" fill="' + c + '"/><text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Gabarito,Arial,sans-serif" font-weight="800" font-size="34" fill="' + Brand.inkOn(c) + '">' + t + '</text>';
     });
   }
-  /* Kohukese pakend kliendi värvides, ilma logota */
+  /* Maiuse pakend kliendi värvides, ilma logota */
   function packColors() {
     const st = Brand.stage();
     return { base: st.bg, light: mix(st.bg, '#ffffff', 0.28), dark: mix(st.bg, '#000000', 0.5), accent: st.accent };
@@ -67,22 +67,15 @@
       { id: 'juku', bg: 'kool', text: 'Mida Juku ei õpi, seda Juhan ei tea', extra: ['tahab'], means: 'Mis noorelt õppimata jääb, seda vanana ei oska.', sky: ['#d98f5c', '#f6dcae'], book: { title: 'Tagumine pink', genre: 'Kooliromaan' } }
     ]
   ];
-  /* Tops kliendi logoga: joogi värv tuleb retseptist, kleebis brändist. */
-  function cup(top, bottom) {
-    const mark = Brand.markSvg(76, 76).replace('<svg ', '<svg x="72" y="156" ');
-    return Brand.uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + top + '"/><stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs>' +
-      '<ellipse cx="110" cy="286" rx="62" ry="8" opacity=".14"/><path d="M118 8 106 96" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/><path d="M52 92a58 46 0 0 1 116 0z" fill="#fff" opacity=".6" stroke="#cbd5e1" stroke-width="3"/>' +
-      '<path d="M50 104h120l-14 168a12 12 0 0 1-12 11H76a12 12 0 0 1-12-11z" fill="#fff" opacity=".7"/><path d="M54 122h112l-13 148a9 9 0 0 1-9 8H76a9 9 0 0 1-9-8z" fill="url(#g)"/><path d="M66 134h12l9 130H78z" fill="#fff" opacity=".35"/><rect x="42" y="90" width="136" height="16" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>' + mark + '</svg>');
-  }
   function drinks() {
     return [
-      ['Roosa hommik', '#f472b6', '#db2777', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']],
-      ['Troopika', '#fbbf24', '#f97316', ['mango', 'ananass', 'banaan', 'kookospiim', 'oun']],
-      ['Päikesepaiste', '#fde047', '#eab308', ['mango', 'ananass', 'banaan', 'sidrun', 'oun']],
-      ['Roheline algus', '#86c95b', '#3f8f2f', ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']],
-      ['Mustikaöö', '#a78bfa', '#5b43b5', ['mustikas', 'kaerahelbed', 'kreeka_jogurt', 'banaan', 'kaerapiim']],
-      ['Mündikallistus', '#e0527a', '#8f1239', ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun']]
-    ].map(function (d, i) { return { id: i + 1, name: d[0], accent: d[2], image: cup(d[1], d[2]), refUrl: '', ingredients: d[3] }; });
+      ['Roosa hommik', '#f08fae', ['maasikas', 'banaan', 'jogurt', 'pitaya']],
+      ['Troopika', '#f9b233', ['mango', 'ananass', 'kookos', 'apelsin']],
+      ['Roheline algus', '#9cc65a', ['spinat', 'avokaado', 'sidrun', 'oun', 'munt']],
+      ['Mustikaöö', '#8d79c9', ['mustikas', 'kaerahelbed', 'jogurt', 'banaan', 'kookos']],
+      ['Päikesepaiste', '#f7cf4d', ['ananass', 'sidrun', 'mango', 'oun', 'banaan']],
+      ['Mündikallistus', '#d9557c', ['vaarikas', 'mustikas', 'munt', 'maasikas', 'apelsin', 'oun']]
+    ].map(function (d) { return { name: d[0], color: d[1], ingredients: d[2] }; });
   }
   /* Pakid: kaks papikarpi, ülejäänud kliendi värvides. Igal kujul jääb oma toon. */
   function parcels(b) {
@@ -112,12 +105,12 @@
         wheel: { segments: wheel(b), mark: mark(b) }, quiz: { finder: FINDER }, timing: { mark: mark(b) }, pump: { mark: mark(b) }, catch: { mark: mark(b), fakes: fakes(b) }
       },
       wheelSegments: wheel(b), scratchOptions: window.scratchOptions(b),
-      memoryOptions: { codePrefix: 'KOHUKE', title: 'Leia paarid', colors: packColors() },
+      memoryOptions: { codePrefix: 'MAIUS', title: 'Leia paarid', colors: packColors() },
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
-      drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
+      drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
