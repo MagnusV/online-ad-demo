@@ -13,6 +13,17 @@
     return 'Skoor: ' + (res ? res.score : 0) + ' pt';
   }
 
+  function challengeExtraOptions(ctx) {
+    const o = ctx && ctx.opts ? ctx.opts : {};
+    const out = {};
+    if (o.challenge !== undefined) out.challenge = o.challenge;
+    if (o.shareUrl !== undefined) out.shareUrl = o.shareUrl;
+    if (typeof o.onChallengeCreated === 'function') out.onChallengeCreated = o.onChallengeCreated;
+    if (typeof o.onChallengeOpened === 'function') out.onChallengeOpened = o.onChallengeOpened;
+    if (typeof o.onChallengeFinished === 'function') out.onChallengeFinished = o.onChallengeFinished;
+    return out;
+  }
+
   // Eraldi moodulit (AdModules.<Nimi>) avavate mängude register.
   const MODULE_GAMES = Object.freeze({
     match: {
@@ -39,7 +50,9 @@
         const mt = res || { score: 0, rewardCode: '' };
         return 'Sinu mängu „Kolm ritta“ tulemus <strong>' + mt.score + ' punkti</strong>' + (mt.rewardCode ? ' ja sooduskood <strong>' + Core.escapeHtml(mt.rewardCode) + '</strong>' : '') + ' on saadetud aadressile <strong>' + email + '</strong>.';
       },
-      backLabel: '← Kolm ritta'
+      backLabel: '← Kolm ritta',
+      challenge: true,
+      extraOptions: challengeExtraOptions
     },
     bubble: {
       id: 'bubble',
@@ -65,7 +78,9 @@
         const bb = res || { score: 0, rewardCode: '' };
         return 'Sinu mängu „Jäätisevitriin“ tulemus <strong>' + bb.score + ' punkti</strong>' + (bb.rewardCode ? ' ja sooduskood <strong>' + Core.escapeHtml(bb.rewardCode) + '</strong>' : '') + ' on saadetud aadressile <strong>' + email + '</strong>.';
       },
-      backLabel: '← Jäätisevitriin'
+      backLabel: '← Jäätisevitriin',
+      challenge: true,
+      extraOptions: challengeExtraOptions
     },
     block: {
       id: 'block',
@@ -91,7 +106,9 @@
         const bl = res || { score: 0, rewardCode: '' };
         return 'Sinu mängu „Täida ruudustik“ tulemus <strong>' + bl.score + ' punkti</strong>' + (bl.rewardCode ? ' ja sooduskood <strong>' + Core.escapeHtml(bl.rewardCode) + '</strong>' : '') + ' on saadetud aadressile <strong>' + email + '</strong>.';
       },
-      backLabel: '← Täida ruudustik'
+      backLabel: '← Täida ruudustik',
+      challenge: true,
+      extraOptions: challengeExtraOptions
     },
     word: {
       id: 'word',
@@ -2178,6 +2195,7 @@
         (got.prize ? ' Sinu võit on <strong>' + Core.escapeHtml(got.prize) + '</strong>.' : (got.score ? ' Sinu tulemus on <strong>' + got.score + ' punkti</strong>.' : ''));
       const noBoard = quickGame() && !(got.score > 0);
       const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(state.gameType, state.name ? null : { name: 'Sina', score: getCurrentUserScore() });
+      const canChallengeDone = Boolean(mod && mod.challenge && AdModules.Challenge && got && got.seed != null);
 
       return (
         header +
@@ -2186,9 +2204,11 @@
           '<h3 class="ad-mod-gm__question">Aitäh, ' + displayName + '!</h3>' +
           '<p class="ad-mod-gm__summary">' + doneSummary + '</p>' +
           doneLbHtml +
+          (canChallengeDone ? '<div class="ch-fallback" data-challenge-fallback hidden><input type="text" class="ch-fallback__input" data-challenge-input readonly aria-label="Väljakutse link" /></div>' : '') +
         '</div>' +
         '<div class="ad-mod-gm__footer">' +
           '<button type="button" class="ad-mod-gm__primary" data-gm-restart>' + (isWheel ? 'Keeruta uuesti' : 'Mängi uuesti') + '</button>' +
+          (canChallengeDone ? '<button type="button" class="ad-mod-gm__secondary" data-gm-challenge>Kutsu sõber võistlema</button>' : '') +
           (isClosable ? '<button type="button" class="ad-mod-gm__secondary" data-gm-close-done>Sulge</button>' : '') +
         '</div>'
       );
@@ -2926,6 +2946,7 @@
         }));
       } else if (subSlot && state.step === 'play' && mod && modApi) {
         const modCtx = {
+          opts: opts,
           state: state,
           isFullWidth: isFullWidth,
           getMemoryPairs: function () { return memoryPairs; },
@@ -3209,6 +3230,38 @@
           resetLeaderboard(state.gameType);
         });
       });
+
+      const doneChallengeBtn = rootEl.querySelector('[data-gm-challenge]');
+      if (doneChallengeBtn && AdModules.Challenge) {
+        doneChallengeBtn.addEventListener('click', function () {
+          const mod = getModuleGame(state.gameType);
+          const res = mod ? state[mod.resultKey] : null;
+          if (!mod || !res || res.seed == null) return;
+          const shareScore = res.challengeScore != null ? res.challengeScore : res.score;
+          const subOpts = opts[mod.optionsKey] || {};
+          const url = AdModules.Challenge.encode({
+            seed: res.seed,
+            score: shareScore,
+            url: subOpts.shareUrl !== undefined ? subOpts.shareUrl : opts.shareUrl
+          });
+          if (!url) return;
+          Core.emit(container, 'challenge-created', {
+            module: res.module || (mod.id + '-game'),
+            game: mod.id,
+            seed: res.seed,
+            score: shareScore,
+            url: url
+          }, opts.onChallengeCreated);
+          AdModules.Challenge.share({
+            url: url,
+            seed: res.seed,
+            score: shareScore,
+            title: mod.label,
+            button: doneChallengeBtn,
+            fallbackContainer: rootEl.querySelector('[data-challenge-fallback]')
+          });
+        });
+      }
 
       const restartBtn = rootEl.querySelector('[data-gm-restart]');
       if (restartBtn) {

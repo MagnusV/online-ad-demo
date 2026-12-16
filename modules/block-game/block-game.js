@@ -150,6 +150,13 @@
     const goals = normalizeGoals(opts.goals);
     const storageKey = opts.storageKey || STORAGE_KEY;
     const hasExplicitSeed = opts.seed != null && opts.seed !== '';
+    const Challenge = AdModules.Challenge || null;
+    const ctrl = Challenge ? Challenge.connect({
+      host: host,
+      module: 'block-game',
+      game: 'block',
+      opts: opts
+    }) : null;
 
     let dead = false;
     let bestScore = 0;
@@ -171,7 +178,7 @@
     if (stored) {
       bestScore = Math.max(0, Math.floor(Number(stored.bestScore) || 0));
     }
-    if (!hasExplicitSeed && stored) {
+    if (!hasExplicitSeed && !(ctrl && ctrl.isActive) && stored) {
       const restored = restoreActive(stored);
       if (restored && restored.state.moves > 0) {
         game = restored.state;
@@ -179,7 +186,7 @@
       }
     }
     if (!game) {
-      game = Engine.createGame(hasExplicitSeed ? opts.seed : undefined);
+      game = Engine.createGame(ctrl ? ctrl.initialSeed(hasExplicitSeed, opts.seed) : (hasExplicitSeed ? opts.seed : undefined));
     }
 
     // Ehita DOM
@@ -199,6 +206,7 @@
             '<span class="bg-score__item bg-score__item--now" aria-live="polite"><strong data-bg-score>0</strong> punkti</span>' +
             '<span class="bg-score__item">Rekord <strong data-bg-best>0</strong></span>' +
           '</div>' +
+          '<p class="ch-status" data-challenge-status hidden></p>' +
           '<div class="bg-bar" data-bg-bar>' +
             '<div class="bg-bar__track"><div class="bg-bar__fill" data-bg-fill style="width:0%"></div>' + goals.map(function (g, n) {
               return n < goals.length - 1 ? '<i style="left:' + (g.score / goals[goals.length - 1].score * 100) + '%"></i>' : '';
@@ -227,6 +235,7 @@
     const barLabelEl = q('bar-label');
     const claimEl = q('claim');
     const fxEl = q('fx');
+    const challengeStatusEl = root.querySelector('[data-challenge-status]');
 
     // Taustasein algab täpselt laua servast, nii et vuugid jooksevad kokku
     function alignWall() {
@@ -258,6 +267,7 @@
       const pct = calcRewardPct(game.score, goals);
       return {
         module: 'block-game',
+        seed: game.seed,
         score: game.score,
         lines: game.lines,
         bestCombo: game.bestCombo,
@@ -270,6 +280,7 @@
 
     function persist() {
       if (game.score > bestScore) bestScore = game.score;
+      if (ctrl && ctrl.isActive) return;
       const payload = {
         bestScore: bestScore,
         active: game.over ? null : {
@@ -311,6 +322,9 @@
       const pct = calcRewardPct(game.score, goals);
       claimEl.hidden = !pct || game.over;
       claimEl.textContent = 'Võta kood −' + pct + '%';
+      if (ctrl) {
+        ctrl.updateStatusEl(challengeStatusEl, game.score, game.moves > 0 || game.score > 0);
+      }
     }
 
     function paintTray() {
@@ -401,18 +415,23 @@
 
     function renderOverCard(paused) {
       const r = getState();
+      const defaultHeading = r.rewardCode ? 'Kena töö!' : 'Rohkem ei mahu';
+      const heading = paused ? 'Kood on käes' : (ctrl ? ctrl.cardHeading(r.score, defaultHeading) : defaultHeading);
       overEl.hidden = false;
       overEl.innerHTML =
         '<div class="bg-card" role="dialog" aria-label="' + (paused ? 'Sooduskood' : 'Mäng läbi') + '">' +
-          '<h4>' + (paused ? 'Kood on käes' : r.rewardCode ? 'Kena töö!' : 'Rohkem ei mahu') + '</h4>' +
+          '<h4>' + heading + '</h4>' +
           '<p class="bg-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
           '<p class="bg-card__meta">' + (r.score >= bestScore && r.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + r.lines + '</p>' +
+          (!paused && ctrl ? ctrl.verdictHtml(r.score) : '') +
           (r.rewardCode
             ? '<p class="bg-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
             : '<p class="bg-card__code bg-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
           '<div class="bg-card__actions">' +
             '<button type="button" data-bg-leaderboard>' + (r.rewardCode ? 'Saada kood endale' : 'Edetabel') + '</button>' +
+            (!paused && ctrl ? ctrl.shareButtonHtml() : '') +
             (paused ? '<button type="button" data-bg-resume>Mängi edasi</button>' : '<button type="button" data-bg-again>Veel üks kord</button>') +
+            (!paused && ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
       const first = overEl.querySelector('button');
@@ -426,6 +445,7 @@
       paintAll();
       renderOverCard();
       sound(calcRewardPct(game.score, goals) > 0 ? 'win' : 'miss');
+      if (ctrl) ctrl.finish(game.score);
       Core.emit(host, 'complete', getState(), opts.onComplete);
     }
 
@@ -708,6 +728,11 @@
         overEl.innerHTML = '';
         return;
       }
+      const shareBtn = ev.target.closest('[data-challenge-share]');
+      if (shareBtn) {
+        if (ctrl) ctrl.handleShareClick(shareBtn, overEl, game.seed, game.score, title);
+        return;
+      }
       if (ev.target.closest('[data-bg-again]')) {
         reset();
         return;
@@ -717,6 +742,7 @@
           savedElapsed = getElapsedSec();
           game.over = true;
           persist();
+          if (ctrl) ctrl.finish(game.score);
           Core.emit(host, 'complete', getState(), opts.onComplete);
         }
         const r = getState();
@@ -732,7 +758,8 @@
       kbSlot = -1;
       savedElapsed = 0;
       startedAt = Date.now();
-      game = Engine.createGame(newSeed != null ? newSeed : undefined);
+      if (ctrl) ctrl.resetRun();
+      game = Engine.createGame(ctrl ? ctrl.nextResetSeed(newSeed) : (newSeed != null ? newSeed : undefined));
       overEl.hidden = true;
       overEl.innerHTML = '';
       persist();
@@ -775,6 +802,7 @@
 
     alignWall();
     paintAll();
+    if (ctrl) ctrl.open();
     if (game.over) {
       renderOverCard();
     }

@@ -169,6 +169,8 @@
 
     return {
       levelState: state,
+      initialSeed: (Number(a.initialSeed) >>> 0) || state.seed,
+      level1Score: a.level1Score != null ? Math.max(0, Math.floor(Number(a.level1Score) || 0)) : null,
       baseScore: Math.max(0, Math.floor(Number(a.baseScore) || 0)),
       bestChain: Math.max(state.bestChain, Math.floor(Number(a.sessionBestChain) || 0)),
       elapsedSec: Math.max(0, Math.floor(Number(a.elapsedSec) || 0))
@@ -187,6 +189,13 @@
     const goals = normalizeGoals(opts.goals);
     const storageKey = opts.storageKey || STORAGE_KEY;
     const hasExplicitSeed = opts.seed != null && opts.seed !== '';
+    const Challenge = AdModules.Challenge || null;
+    const ctrl = Challenge ? Challenge.connect({
+      host: host,
+      module: 'match-game',
+      game: 'match',
+      opts: opts
+    }) : null;
 
     const theme = Object.assign({}, AdModules.MatchThemeKomm.create({ base: opts.assetBase }), opts.theme || {});
 
@@ -198,6 +207,8 @@
     let savedElapsed = 0;
     let startedAt = Date.now();
     let levelState = null;
+    let initialSeed = 1;
+    let level1Score = 0;
 
     // Valik, klaviatuur, lohistamine
     let selected = null;        // { r, c }
@@ -221,17 +232,23 @@
     if (stored) {
       bestScore = Math.max(0, Math.floor(Number(stored.bestScore) || 0));
     }
-    if (!hasExplicitSeed && stored) {
+    if (!hasExplicitSeed && !(ctrl && ctrl.isActive) && stored) {
       const restored = restoreActive(stored);
       if (restored) {
         levelState = restored.levelState;
+        initialSeed = restored.initialSeed || levelState.seed;
+        level1Score = restored.level1Score != null
+          ? restored.level1Score
+          : (levelState.level === 1 ? levelState.score : restored.baseScore);
         baseScore = restored.baseScore;
         sessionBestChain = restored.bestChain;
         savedElapsed = restored.elapsedSec;
       }
     }
     if (!levelState) {
-      levelState = Engine.createLevel(1, hasExplicitSeed ? opts.seed : undefined);
+      levelState = Engine.createLevel(1, ctrl ? ctrl.initialSeed(hasExplicitSeed, opts.seed) : (hasExplicitSeed ? opts.seed : undefined));
+      initialSeed = levelState.seed;
+      level1Score = 0;
     }
     viewBoard = cloneBoard(levelState.board);
     viewJelly = cloneJelly(levelState.jelly);
@@ -246,9 +263,10 @@
               '<button type="button" class="mt-sound" data-mt-sound aria-label="Heli" title="Heli">' + soundIcon() + '</button>' +
             '</div>' +
             '<div class="mt-meta">' +
-              '<span class="mt-pill">Tase <strong data-mt-level>1</strong> / ' + Engine.LEVELS.length + '</span>' +
+              '<span class="mt-pill">Tase <strong data-mt-level>1</strong> / ' + (ctrl && ctrl.isActive ? 1 : Engine.LEVELS.length) + '</span>' +
               '<span class="mt-pill">Käike <strong data-mt-moves>0</strong></span>' +
               '<span class="mt-pill mt-pill--score" aria-live="polite"><strong data-mt-score>0</strong> punkti</span>' +
+              '<p class="ch-status" data-challenge-status hidden></p>' +
               '<span class="mt-pill">Rekord <strong data-mt-best>0</strong></span>' +
             '</div>' +
             '<div class="mt-targets" data-mt-targets aria-label="Taseme eesmärgid"></div>' +
@@ -280,6 +298,7 @@
     const fillEl = q('fill');
     const barLabelEl = q('bar-label');
     const claimEl = q('claim');
+    const challengeStatusEl = root.querySelector('[data-challenge-status]');
 
     // Canvase mõõdud (CSS px, DPR <= 2) ja laua kast
     let cssW = 280;
@@ -327,12 +346,18 @@
       return savedElapsed + Math.max(0, Math.round((Date.now() - startedAt) / 1000));
     }
 
+    function currentChallengeScore() {
+      return levelState.level === 1 ? levelState.score : level1Score;
+    }
+
     function getState() {
       const total = currentTotalScore();
       const pct = calcRewardPct(total, goals);
       return {
         module: 'match-game',
+        seed: initialSeed,
         score: total,
+        challengeScore: currentChallengeScore(),
         level: levelState.level,
         moves: levelState.moves,
         bestChain: Math.max(sessionBestChain, levelState.bestChain),
@@ -343,14 +368,18 @@
     }
 
     function persist() {
+      if (levelState.level === 1) level1Score = levelState.score;
       const total = currentTotalScore();
       if (total > bestScore) bestScore = total;
+      if (ctrl && ctrl.isActive) return;
       const isActive = !completed && !Engine.isWon(levelState) && !Engine.isLost(levelState);
       const payload = {
         bestScore: bestScore,
         active: isActive ? {
           level: levelState.level,
           seed: levelState.seed,
+          initialSeed: initialSeed,
+          level1Score: level1Score,
           rng: levelState.rng,
           moves: levelState.moves,
           levelScore: levelState.score,
@@ -416,6 +445,11 @@
       const pct = calcRewardPct(total, goals);
       claimEl.hidden = !pct || completed;
       claimEl.textContent = 'Võta kood −' + pct + '%';
+      if (levelState.level === 1) level1Score = levelState.score;
+      if (ctrl) {
+        const hasMoved = levelState.moves < levelState.maxMoves || total > 0;
+        ctrl.updateStatusEl(challengeStatusEl, total, hasMoved);
+      }
     }
 
     function clearHintTimer() {
@@ -493,8 +527,10 @@
             ? '<p class="mt-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
             : '<p class="mt-card__code mt-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
           '<div class="mt-card__actions">' +
-            '<button type="button" data-mt-retry>Proovi uuesti</button>' +
             (r.rewardCode ? '<button type="button" data-mt-claim-card>Võta kood</button>' : '') +
+            (ctrl ? ctrl.shareButtonHtml() : '') +
+            '<button type="button" data-mt-retry>Proovi uuesti</button>' +
+            (ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
       const first = overEl.querySelector('button');
@@ -503,19 +539,24 @@
 
     function renderFinalCard(paused) {
       const r = getState();
+      const defaultHeading = r.rewardCode ? 'Kena töö' : 'Mäng läbi';
+      const heading = paused ? 'Kood on käes' : (ctrl ? ctrl.cardHeading(r.score, defaultHeading) : defaultHeading);
       overEl.hidden = false;
       overEl.innerHTML =
         '<div class="mt-card" role="dialog" aria-label="' + (paused ? 'Sooduskood' : 'Mäng läbi') + '">' +
-          '<h4>' + (paused ? 'Kood on käes' : r.rewardCode ? 'Kena töö' : 'Mäng läbi') + '</h4>' +
+          '<h4>' + heading + '</h4>' +
           '<p class="mt-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
           '<p class="mt-card__meta">' + (r.score >= bestScore && r.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', tase ' + r.level + '</p>' +
+          (!paused && ctrl ? ctrl.verdictHtml(r.score) : '') +
           (r.rewardCode
             ? '<p class="mt-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
             : '<p class="mt-card__code mt-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
           '<div class="mt-card__actions">' +
             '<button type="button" data-mt-submit>' + (r.rewardCode ? 'Saada kood endale' : 'Edetabel') + '</button>' +
+            (!paused && ctrl ? ctrl.shareButtonHtml() : '') +
             (paused ? '<button type="button" data-mt-resume>Mängi edasi</button>' : '') +
             '<button type="button" data-mt-again>Veel üks kord</button>' +
+            (!paused && ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
       const first = overEl.querySelector('button');
@@ -529,6 +570,7 @@
         const bonus = levelState.moves * Engine.MOVE_BONUS;
         if (bonus > 0) {
           levelState.score += bonus;
+          if (levelState.level === 1) level1Score = levelState.score;
           Core.emit(host, 'scorechange', {
             module: 'match-game',
             score: currentTotalScore(),
@@ -539,10 +581,11 @@
         paintHeader();
         sound('win');
 
-        if (levelState.level >= Engine.LEVELS.length) {
+        if ((ctrl && ctrl.isActive) || levelState.level >= Engine.LEVELS.length) {
           savedElapsed = getElapsedSec();
           completed = true;
           persist();
+          if (ctrl) ctrl.finish(currentTotalScore());
           renderFinalCard(false);
           Core.emit(host, 'complete', getState(), opts.onComplete);
         } else {
@@ -550,10 +593,21 @@
           renderLevelCard(bonus);
         }
       } else if (Engine.isLost(levelState)) {
-        persist();
-        paintHeader();
-        sound('miss');
-        renderLossCard();
+        if (ctrl && ctrl.isActive) {
+          savedElapsed = getElapsedSec();
+          completed = true;
+          persist();
+          paintHeader();
+          sound('miss');
+          ctrl.finish(currentTotalScore());
+          renderFinalCard(false);
+          Core.emit(host, 'complete', getState(), opts.onComplete);
+        } else {
+          persist();
+          paintHeader();
+          sound('miss');
+          renderLossCard();
+        }
       } else {
         persist();
         scheduleHint();
@@ -1000,7 +1054,12 @@
       selected = null;
       overEl.hidden = true;
       overEl.innerHTML = '';
-      levelState = Engine.createLevel(lvl, seed);
+      const resolvedSeed = seed != null ? seed : (Challenge ? Challenge.createSeed() : undefined);
+      levelState = Engine.createLevel(lvl, resolvedSeed);
+      if (lvl === 1) {
+        initialSeed = levelState.seed;
+        level1Score = 0;
+      }
       viewBoard = cloneBoard(levelState.board);
       viewJelly = cloneJelly(levelState.jelly);
       persist();
@@ -1183,7 +1242,13 @@
         scheduleHint();
         return;
       }
+      const shareBtn = ev.target.closest('[data-challenge-share]');
+      if (shareBtn) {
+        if (ctrl) ctrl.handleShareClick(shareBtn, overEl, initialSeed, currentChallengeScore(), title);
+        return;
+      }
       if (ev.target.closest('[data-mt-next]')) {
+        if (levelState.level === 1) level1Score = levelState.score;
         baseScore += levelState.score;
         startLevel(levelState.level + 1, undefined);
         return;
@@ -1201,6 +1266,7 @@
           savedElapsed = getElapsedSec();
           completed = true;
           persist();
+          if (ctrl) ctrl.finish(currentTotalScore());
           Core.emit(host, 'complete', getState(), opts.onComplete);
         }
         const r = getState();
@@ -1216,7 +1282,8 @@
       completed = false;
       savedElapsed = 0;
       startedAt = Date.now();
-      startLevel(1, newSeed != null ? newSeed : undefined);
+      if (ctrl) ctrl.resetRun();
+      startLevel(1, ctrl ? ctrl.nextResetSeed(newSeed) : (newSeed != null ? newSeed : undefined));
     }
 
     function forceWin() {
@@ -1229,6 +1296,7 @@
       const delta = Math.max(0, topScore - currentTotalScore());
       if (delta > 0) {
         levelState.score += delta;
+        if (levelState.level === 1) level1Score = levelState.score;
         Core.emit(host, 'scorechange', {
           module: 'match-game',
           score: currentTotalScore(),
@@ -1241,6 +1309,7 @@
       paintHeader();
       renderFrame(performance.now());
       sound('win');
+      if (ctrl) ctrl.finish(currentTotalScore());
       renderFinalCard(false);
       Core.emit(host, 'complete', getState(), opts.onComplete);
     }
@@ -1274,6 +1343,7 @@
     paintHeader();
     renderFrame(performance.now());
     scheduleHint();
+    if (ctrl) ctrl.open();
 
     if (theme.ready && typeof theme.ready.then === 'function') {
       theme.ready.then(function () {
