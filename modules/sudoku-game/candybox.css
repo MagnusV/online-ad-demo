@@ -55,7 +55,9 @@
 @media (max-height: 460px) and (min-width: 760px) {
   .game .pm-sdk-root--box > .gu-head { min-height: 40px; } .game .pm-sdk-root--box .gu-title { font-size: 24px; }
   .game .pm-sdk-root--box .pm-sdk-grid, .game .pm-sdk-root--box .pm-sdk-grid[data-size="6"] { width: min(520px, 100vh - 155px) !important; margin: 6px 14px 6px; }
-  .game .pm-sdk-root--box .pm-sdk-side { margin: 6px 0 0; gap: 8px; } .game .pm-sdk-root--box .pm-sdk-rule { min-height: 20px; }
+  .game .pm-sdk-root--box .pm-sdk-side { margin: 20px 0 0; gap: 7px; } .game .pm-sdk-root--box .pm-sdk-rule { min-height: 20px; }
+  /* madal ekraan: tilgad kõrgemale, et reegli tekst jääks täiesti puhtale taustale */
+  .game .pm-gm-panel--sudoku:has(.pm-sdk-root--box)::after { top: -10px; height: 74px; background-size: 259px 74px; }
 }
 @media (max-height: 700px) and (max-width: 759px) { .game .pm-sdk-root--box .pm-sdk-grid { width: min(100% - 26px, 100vh - 372px) !important; margin: auto 13px 8px; } .game .pm-sdk-root--box > .gu-head { min-height: 44px; } .game .pm-sdk-root--box .pm-sdk-rule { font-size: 14px; } .game .pm-gm-panel--sudoku:has(.pm-sdk-root--box)::after { top: -16px; } }
 @media (max-width: 759px) { .game .pm-sdk-root--box .pm-memo-end-title { font-size: 25px; white-space: nowrap; } }

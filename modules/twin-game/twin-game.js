@@ -53,19 +53,57 @@
     { id: 'kupsis', vars: ['', 'küpsiste arv', 'triibud', 'triipude värv'], hard: [1, 3] }
   ]);
   const DIR = 'assets/mangud/soorikud/';
-  const loaded = [0];
+  // Valmis (alla laetud ja dekodeeritud) sõõrikud. Paari valitakse ainult nende seast.
+  const loaded = [];
+  const FIRST_BATCH = 3;      // alguses laetakse ainult esimeste voorude pildid
+  let restAllowed = false;    // ülejäänud tulevad alles mängu ajal
+  let pendingFrom = -1;
+  let firstWaiters = [];
 
+  function markReady(i) {
+    if (loaded.indexOf(i) < 0) loaded.push(i);
+    const els = document.querySelectorAll('[data-tw-img="' + DONUTS[i].id + '"]');
+    for (let k = 0; k < els.length; k += 1) els[k].style.visibility = '';
+    if (firstWaiters.length) {
+      const w = firstWaiters;
+      firstWaiters = [];
+      w.forEach(function (fn) { fn(); });
+    }
+  }
+
+  function loadNext(i) {
+    if (i >= DONUTS.length) return;
+    if (i >= FIRST_BATCH && !restAllowed) { pendingFrom = i; return; }
+    const img = new Image();
+    let moved = false;
+    function ok() { if (moved) return; moved = true; markReady(i); loadNext(i + 1); }
+    img.onload = function () {
+      if (img.decode) img.decode().then(ok, ok); else ok();
+    };
+    img.onerror = function () { if (moved) return; moved = true; loadNext(i + 1); };
+    img.src = DIR + DONUTS[i].id + '.webp';
+  }
+
+  // Üksteise järel, et mäng avaneks kohe ja telefon ei jääks kinni.
   function loadDonuts() {
     if (loadDonuts.done) return;
     loadDonuts.done = true;
-    // Üksteise järel, et mäng avaneks kohe ja telefon ei jääks kinni.
-    (function next(i) {
-      if (i >= DONUTS.length) return;
-      const img = new Image();
-      img.onload = function () { if (loaded.indexOf(i) < 0) loaded.push(i); next(i + 1); };
-      img.onerror = function () { next(i + 1); };
-      img.src = DIR + DONUTS[i].id + '.webp';
-    })(0);
+    loadNext(0);
+  }
+
+  // Mäng algas: ülejäänud pildid tulevad mängu ajal.
+  function loadRest() {
+    restAllowed = true;
+    if (pendingFrom >= 0) {
+      const i = pendingFrom;
+      pendingFrom = -1;
+      loadNext(i);
+    }
+  }
+
+  function donutReady(id) {
+    for (let k = 0; k < loaded.length; k += 1) if (DONUTS[loaded[k]].id === id) return true;
+    return false;
   }
 
   // Taldriku serva muster kliendi värvides. Iga tase toob uue mustri.
@@ -80,8 +118,9 @@
 
   function plateHtml(level) { return '<i class="tw-plate"></i><i class="tw-plate tw-plate--b"></i>' + rimSvg(level) + '<span class="tw-donut"></span>'; }
   function donutHtml(spec) {
-    const st = 'background-image:url(' + DIR + spec.id + '.webp);background-position:' + (spec.v / 3 * 100).toFixed(2) + '% ';
-    return '<i style="' + st + '0"></i><i style="' + st + '100%"></i>';
+    const st = (donutReady(spec.id) ? '' : 'visibility:hidden;') + 'background-image:url(' + DIR + spec.id + '.webp);background-position:' + (spec.v / 3 * 100).toFixed(2) + '% ';
+    const at = ' data-tw-img="' + spec.id + '" style="' + st;
+    return '<i' + at + '0"></i><i' + at + '100%"></i>';
   }
   function diffText(pair) {
     if (pair.isMatch) return 'Need olid samad';
@@ -123,7 +162,7 @@
   let lastDonut = -1;
   function generatePair(level, forceMatch) {
     const isMatch = typeof forceMatch === 'boolean' ? forceMatch : (Math.random() < 0.5);
-    const pool = loaded.length > 1 ? loaded.filter(function (i) { return i !== lastDonut; }) : loaded;
+    const pool = loaded.length > 1 ? loaded.filter(function (i) { return i !== lastDonut; }) : (loaded.length ? loaded : [0]);
     const idx = pool[randomInt(pool.length)], d = DONUTS[idx];
     lastDonut = idx;
     const base = { id: d.id, v: level === 1 ? 0 : randomInt(4) };
@@ -401,8 +440,24 @@
       }, isCorrect ? 260 : 1500);
     }
 
+    let waitingStart = false;
+
     function start() {
       if (destroyed) return;
+      loadRest();
+      if (!loaded.length) {
+        // Esimene pilt pole veel valmis: alustame kohe, kui see on olemas.
+        if (!waitingStart) {
+          waitingStart = true;
+          firstWaiters.push(function () {
+            if (!waitingStart || destroyed) return;
+            waitingStart = false;
+            if (phase !== 'playing') start();
+          });
+        }
+        return;
+      }
+      waitingStart = false;
       stopTimers();
       clearTimeout(nextPairTimer);
       showingAnswer = false;
@@ -491,9 +546,10 @@
 
       if (phase === 'summary') {
         const res = getSummaryResult();
+        const awardIdx = loaded.length ? loaded[randomInt(loaded.length)] : 0;
         rootEl.innerHTML =
           '<div class="ad-twin__card ad-twin__card--summary">' +
-            '<div class="qg-card"><div class="tw-award">' + plateHtml(3).replace('</span>', donutHtml({ id: DONUTS[loaded[randomInt(loaded.length)]].id, v: 0 }) + '</span>') + '</div><p>' + Core.escapeHtml(res.tierTitle) + '</p><strong>' + res.score + ' pt</strong>' +
+            '<div class="qg-card"><div class="tw-award">' + plateHtml(3).replace('</span>', donutHtml({ id: DONUTS[awardIdx].id, v: 0 }) + '</span>') + '</div><p>' + Core.escapeHtml(res.tierTitle) + '</p><strong>' + res.score + ' pt</strong>' +
             '<p class="qg-card__text">' + res.accuracyPct + '% õigeid. Pikim seeria ' + res.bestStreak + '.</p>' +
             '<div class="qg-code"><span>Sinu kood</span><b>' + Core.escapeHtml(res.rewardCode) + '</b></div>' +
             '<button type="button" class="gu-primary" data-tw-continue>Võta kood</button><button type="button" class="gu-link" data-tw-restart>Mängi uuesti</button></div>' +
@@ -598,6 +654,7 @@
     loadDonuts();
 
     function reset() {
+      waitingStart = false;
       stopTimers();
       phase = 'ready';
       score = 0;

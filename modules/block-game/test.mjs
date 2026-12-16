@@ -255,4 +255,120 @@ test('500 juhuslikku mängu lõpevad ilma veata', () => {
   );
 });
 
+function allMoves(g) {
+  const out = [];
+  for (let i = 0; i < 3; i += 1) {
+    const p = g.tray[i];
+    if (!p) continue;
+    for (let r = 0; r <= 8 - p.rows; r += 1) {
+      for (let c = 0; c <= 8 - p.cols; c += 1) {
+        if (Engine.canPlace(g.board, p, r, c)) out.push({ i, r, c, p });
+      }
+    }
+  }
+  return out;
+}
+
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// algaja: juhuslik käik. tavaline: rida täitev käik, kui on, muidu juhuslik.
+function botMoves(kind, games) {
+  let total = 0;
+  for (let s = 1; s <= games; s += 1) {
+    const g = Engine.createGame(s * 104729 + 5);
+    const rand = lcg(s * 31 + 7);
+    let guard = 0;
+    while (!g.over && guard < 3000) {
+      guard += 1;
+      let ms = allMoves(g);
+      if (kind === 'tavaline') {
+        const cl = ms.filter((m) => Engine.lineClears(g.board, m.p, m.r, m.c).count > 0);
+        if (cl.length) ms = cl;
+      }
+      const m = ms[Math.floor(rand() * ms.length)];
+      Engine.place(g, m.i, m.r, m.c);
+    }
+    total += g.moves;
+  }
+  return total / games;
+}
+
+test('raskus: algaja robot 25 kuni 40 käiku, tavaline 50 kuni 90 käiku', () => {
+  const beginner = botMoves('algaja', 200);
+  const normal = botMoves('tavaline', 200);
+  console.log(`       algaja ${beginner.toFixed(1)} käiku, tavaline ${normal.toFixed(1)} käiku`);
+  assert.ok(beginner >= 25 && beginner <= 40, 'algaja ' + beginner);
+  assert.ok(normal >= 50 && normal <= 90, 'tavaline ' + normal);
+});
+
+test('esimesed 10 käiku: väikesed ja keskmised kujundid (alla 5 ruudu) on selgelt ülekaalus', () => {
+  let small = 0;
+  let all = 0;
+  for (let s = 1; s <= 100; s += 1) {
+    const board = Array.from({ length: 8 }, () => Array(8).fill(0));
+    for (let n = 0; n < 5; n += 1) {
+      const tray = Engine.nextPieces(board, { rng: s * 977 + n, moves: n });
+      for (const p of tray) {
+        all += 1;
+        if (p.size <= 4) small += 1;
+      }
+    }
+  }
+  assert.ok(small / all > 0.9, 'väikeseid ' + small / all);
+});
+
+test('üle 60% täis laual tulevad rida täitvad kujundid sagedamini, kuid mitte alati', () => {
+  const board = Array.from({ length: 8 }, () => Array(8).fill(0));
+  // 6 täis rida (75%), kaks tühja rida all: 1x8 jooned täidavad rea, kuid mitte kõik kujundid
+  for (let r = 0; r < 6; r += 1) for (let c = 0; c < 8; c += 1) board[r][c] = (c === 3 ? 0 : 1);
+  const completing = (p) => {
+    for (let r = 0; r <= 8 - p.rows; r += 1) {
+      for (let c = 0; c <= 8 - p.cols; c += 1) {
+        if (Engine.canPlace(board, p, r, c) && Engine.lineClears(board, p, r, c).count > 0) return true;
+      }
+    }
+    return false;
+  };
+  const sparse = Array.from({ length: 8 }, () => Array(8).fill(0));
+  sparse[0][0] = 1;
+  let busy = 0;
+  let calm = 0;
+  let n = 0;
+  for (let s = 1; s <= 300; s += 1) {
+    for (const p of Engine.nextPieces(board, { rng: s * 131, moves: 60 })) {
+      n += 1;
+      if (completing(p)) busy += 1;
+    }
+    for (const p of Engine.nextPieces(sparse, { rng: s * 131, moves: 60 })) {
+      if (completing(p)) calm += 1;
+    }
+  }
+  assert.ok(busy > calm, 'täis laual ' + busy + ' vs tühjal ' + calm);
+  assert.ok(busy < n, 'mitte alati');
+});
+
+test('kuni 500 mängu: pakkumises mahub alati vähemalt üks kujund', () => {
+  for (let s = 1; s <= 150; s += 1) {
+    const g = Engine.createGame(s * 6151);
+    const rand = lcg(s);
+    let guard = 0;
+    while (!g.over && guard < 3000) {
+      guard += 1;
+      const ms = allMoves(g);
+      const m = ms[Math.floor(rand() * ms.length)];
+      const res = Engine.place(g, m.i, m.r, m.c);
+      if (res.refilled) {
+        const anyFits = Engine.PIECES.some((p) => Engine.fitsAny(g.board, p));
+        if (anyFits) assert.equal(Engine.fitsAny(g.board, g.tray), true, 'seeme ' + s);
+      }
+    }
+  }
+});
+
 console.log(`\nKõik ${passed} testi läbisid.`);
