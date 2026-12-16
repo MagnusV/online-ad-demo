@@ -343,6 +343,34 @@
         return 'Sinu kohvipasjansi tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Kohvipasjanss'
+    },
+    bookquote: {
+      id: 'bookquote',
+      label: 'Vanasõnapusle',
+      module: 'BookQuoteGame',
+      optionsKey: 'bookquoteOptions',
+      resultKey: 'bookquoteResult',
+      defaultResult: { module: 'bookquote-game', score: 0, roundsCompleted: 0, totalRounds: 5, bestStreak: 0, mistakes: 0, speedBonus: 0, elapsedSec: 0, completed: false, rewardCode: 'RAAMAT10' },
+      panelClass: 'pm-gm-panel--bookquote',
+      leaderboard: [
+        { name: 'Kärt V.', score: 2060 },
+        { name: 'Sandra L.', score: 1870 },
+        { name: 'Romet K.', score: 1640 },
+        { name: 'Mihkel A.', score: 1390 },
+        { name: 'Oskar T.', score: 1080 }
+      ],
+      badge: 'VANASÕNAPUSLE',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Vanasõnapusle: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Vanasõnapusle: jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const bq = res || { score: 0, roundsCompleted: 5, totalRounds: 5, rewardCode: 'RAAMAT10' };
+        return 'Sinu vanasõnapusle tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vanasõna</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Vanasõnapusle'
     }
   });
 
@@ -548,13 +576,6 @@
       { name: 'Sandra L.', score: 760 },
       { name: 'Oskar T.', score: 680 },
       { name: 'Liina V.', score: 590 }
-    ],
-    bookquote: [
-      { name: 'Kärt V.', score: 2060 },
-      { name: 'Sandra L.', score: 1870 },
-      { name: 'Romet K.', score: 1640 },
-      { name: 'Mihkel A.', score: 1390 },
-      { name: 'Oskar T.', score: 1080 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -1048,7 +1069,6 @@
       checkersResult: null,
       memoryResult: null,
       sudokuResult: null,
-      bookquoteResult: null,
       book3dResult: null,
       name: '',
       email: '',
@@ -1189,7 +1209,6 @@
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
       if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
-      if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
@@ -1494,20 +1513,6 @@
           rewardCode: 'SUDOKU10'
         };
       }
-      if (state.gameType === 'bookquote') {
-        return state.bookquoteResult || {
-          module: 'bookquote-game',
-          score: 0,
-          roundsCompleted: 0,
-          totalRounds: 5,
-          bestStreak: 0,
-          mistakes: 0,
-          speedBonus: 0,
-          elapsedSec: 0,
-          completed: false,
-          rewardCode: 'RAAMAT10'
-        };
-      }
       if (state.gameType === 'book-3d') {
         return state.book3dResult || {
           module: 'book-3d',
@@ -1538,7 +1543,6 @@
       const isCheckers = state.gameType === 'checkers';
       const isMemory = state.gameType === 'memory';
       const isSudoku = state.gameType === 'sudoku';
-      const isBookQuote = state.gameType === 'bookquote';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
@@ -1573,9 +1577,6 @@
       } else if (isSudoku) {
         badgeLabel = 'BRÄNDI-SUDOKU';
         rightStat = 'Skoor: ' + (state.sudokuResult ? state.sudokuResult.score : 0) + ' pt';
-      } else if (isBookQuote) {
-        badgeLabel = 'VANASÕNAPUSLE';
-        rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
@@ -1958,7 +1959,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isBookQuote || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2026,11 +2027,6 @@
           captureHeading = sdk
             ? ('Brändi-sudoku: ' + sdk.score + ' pt (kood ' + Core.escapeHtml(sdk.rewardCode) + ') — jäta kontakt')
             : 'Brändi-sudoku — jäta kontakt';
-        } else if (isBookQuote) {
-          const bq = state.bookquoteResult;
-          captureHeading = bq
-            ? ('Vanasõnapusle: ' + bq.score + ' pt (kood ' + Core.escapeHtml(bq.rewardCode) + ') — jäta kontakt')
-            : 'Vanasõnapusle: jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -2055,7 +2051,6 @@
         else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
-        else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         backLabel = 'Tagasi mängu';
@@ -2149,11 +2144,6 @@
         doneSummary =
           'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isBookQuote) {
-        const bq = state.bookquoteResult || { score: 0, roundsCompleted: 5, totalRounds: 5, rewardCode: 'RAAMAT10' };
-        doneSummary =
-          'Sinu vanasõnapusle tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vanasõna</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
         doneSummary =
@@ -2210,7 +2200,6 @@
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
-        (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
       let panel = rootEl.querySelector('[data-gm-panel]');
@@ -3153,28 +3142,6 @@
           }
         });
         subGameInstance = AdModules.SudokuGame.mount(subSlot, sudokuOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'bookquote' && AdModules.BookQuoteGame) {
-        const bookquoteOpts = Object.assign({}, opts.bookquoteOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'bookquote',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.bookquoteResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.bookquoteResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.BookQuoteGame.mount(subSlot, bookquoteOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
         const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
           onScoreChange: function (detail) {
@@ -3406,7 +3373,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'bookquote' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
