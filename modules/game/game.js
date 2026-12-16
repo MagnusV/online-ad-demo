@@ -286,6 +286,34 @@
         return 'Sinu lukumängu tulemus <strong>' + lmz.score + ' punkti</strong> (<strong>' + lmz.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(lmz.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Ava lukk'
+    },
+    connect: {
+      id: 'connect',
+      label: 'Ühendamismäng',
+      module: 'ConnectGame',
+      optionsKey: 'connectOptions',
+      resultKey: 'connectResult',
+      defaultResult: { module: 'connect-game', score: 0, rounds: 3, matches: 0, mistakes: 0, elapsedSec: 0, completed: false, rewardCode: 'YHEN10' },
+      panelClass: 'pm-gm-panel--connect',
+      leaderboard: [
+        { name: 'Kärt V.', score: 1580 },
+        { name: 'Romet K.', score: 1440 },
+        { name: 'Sandra L.', score: 1310 },
+        { name: 'Mihkel A.', score: 1180 },
+        { name: 'Oskar T.', score: 1020 }
+      ],
+      badge: 'ÜHENDAMISMÄNG',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Ühendamismäng: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Ühendamismäng — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const cn = res || { score: 0, matches: 0, elapsedSec: 0, rewardCode: 'YHEN10' };
+        return 'Sinu Ühendamismängu tulemus <strong>' + cn.score + ' punkti</strong> (<strong>' + cn.matches + ' paari</strong>) ja kood <strong>' + Core.escapeHtml(cn.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Ühendamismäng'
     }
   });
 
@@ -491,13 +519,6 @@
       { name: 'Sandra L.', score: 760 },
       { name: 'Oskar T.', score: 680 },
       { name: 'Liina V.', score: 590 }
-    ],
-    connect: [
-      { name: 'Kärt V.', score: 1580 },
-      { name: 'Romet K.', score: 1440 },
-      { name: 'Sandra L.', score: 1310 },
-      { name: 'Mihkel A.', score: 1180 },
-      { name: 'Oskar T.', score: 1020 }
     ],
     solitaire: [
       { name: 'Kärt V.', score: 4860 },
@@ -1005,7 +1026,6 @@
       checkersResult: null,
       memoryResult: null,
       sudokuResult: null,
-      connectResult: null,
       solitaireResult: null,
       bookquoteResult: null,
       book3dResult: null,
@@ -1148,7 +1168,6 @@
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
       if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
-      if (state.gameType === 'connect') return state.connectResult ? (Number(state.connectResult.score) || 0) : 0;
       if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
@@ -1455,18 +1474,6 @@
           rewardCode: 'SUDOKU10'
         };
       }
-      if (state.gameType === 'connect') {
-        return state.connectResult || {
-          module: 'connect-game',
-          score: 0,
-          rounds: 3,
-          matches: 0,
-          mistakes: 0,
-          elapsedSec: 0,
-          completed: false,
-          rewardCode: 'YHEN10'
-        };
-      }
       if (state.gameType === 'solitaire') {
         return state.solitaireResult || {
           module: 'solitaire',
@@ -1524,7 +1531,6 @@
       const isCheckers = state.gameType === 'checkers';
       const isMemory = state.gameType === 'memory';
       const isSudoku = state.gameType === 'sudoku';
-      const isConnect = state.gameType === 'connect';
       const isSolitaire = state.gameType === 'solitaire';
       const isBookQuote = state.gameType === 'bookquote';
       const isBook3D = state.gameType === 'book-3d';
@@ -1561,9 +1567,6 @@
       } else if (isSudoku) {
         badgeLabel = 'BRÄNDI-SUDOKU';
         rightStat = 'Skoor: ' + (state.sudokuResult ? state.sudokuResult.score : 0) + ' pt';
-      } else if (isConnect) {
-        badgeLabel = 'ÜHENDAMISMÄNG';
-        rightStat = 'Skoor: ' + (state.connectResult ? state.connectResult.score : 0) + ' pt';
       } else if (isSolitaire) {
         badgeLabel = 'KOHVIPASJANSS';
         rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
@@ -1952,7 +1955,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isConnect || isSolitaire || isBookQuote || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isSolitaire || isBookQuote || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2020,11 +2023,6 @@
           captureHeading = sdk
             ? ('Brändi-sudoku: ' + sdk.score + ' pt (kood ' + Core.escapeHtml(sdk.rewardCode) + ') — jäta kontakt')
             : 'Brändi-sudoku — jäta kontakt';
-        } else if (isConnect) {
-          const cn = state.connectResult;
-          captureHeading = cn
-            ? ('Ühendamismäng: ' + cn.score + ' pt (kood ' + Core.escapeHtml(cn.rewardCode) + ') — jäta kontakt')
-            : 'Ühendamismäng — jäta kontakt';
         } else if (isSolitaire) {
           const sol = state.solitaireResult;
           captureHeading = sol
@@ -2059,7 +2057,6 @@
         else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
-        else if (isConnect) backLabel = '← Ühendamismäng';
         else if (isSolitaire) backLabel = '← Kohvipasjanss';
         else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
@@ -2155,11 +2152,6 @@
         doneSummary =
           'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isConnect) {
-        const cn = state.connectResult || { score: 0, matches: 0, elapsedSec: 0, rewardCode: 'YHEN10' };
-        doneSummary =
-          'Sinu Ühendamismängu tulemus <strong>' + cn.score + ' punkti</strong> (<strong>' + cn.matches + ' paari</strong>) ja kood <strong>' + Core.escapeHtml(cn.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isSolitaire) {
         const sol = state.solitaireResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'KOHV10' };
         doneSummary =
@@ -2226,7 +2218,6 @@
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
-        (state.gameType === 'connect' && state.step === 'play' ? ' pm-gm-panel--connect' : '') +
         (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
@@ -3171,28 +3162,6 @@
           }
         });
         subGameInstance = AdModules.SudokuGame.mount(subSlot, sudokuOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'connect' && AdModules.ConnectGame) {
-        const connectOpts = Object.assign({}, opts.connectOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'connect',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.connectResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.connectResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.ConnectGame.mount(subSlot, connectOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'solitaire' && (AdModules.Solitaire || AdModules.SolitaireGame)) {
         const SolMod = AdModules.Solitaire || AdModules.SolitaireGame;
         const solitaireOpts = Object.assign({}, opts.solitaireOptions || {}, {
@@ -3469,7 +3438,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'connect' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
