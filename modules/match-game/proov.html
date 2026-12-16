@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kolm ritta, proov</title>
+  <link rel="stylesheet" href="match-game.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e5e7eb;
+    }
+    #app {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="../core/core.js"></script>
+  <script src="match-engine.js"></script>
+  <script src="match-game.js"></script>
+  <script>
+    window.matchGame = AdModules.MatchGame.mount('#app', {
+      title: 'Kolm ritta',
+      codePrefix: 'KOMM',
+      brand: 'Kommikoda',
+      names: ['Maasikas', 'Apelsin', 'Sidrun', 'Õun', 'Mustikas', 'Ploom'],
+      goals: [
+        { score: 1200, pct: 10 },
+        { score: 2800, pct: 15 },
+        { score: 5000, pct: 20 }
+      ],
+      onScoreChange: function (detail) {
+        console.log('scorechange', detail);
+      },
+      onComplete: function (detail) {
+        console.log('complete', detail);
+      },
+      onSubmit: function (detail) {
+        console.log('submit', detail);
+      }
+    });
+  </script>
+</body>
+</html>
