@@ -427,10 +427,22 @@
       Core.emit(container, 'start', { module: 'twin-game', durationSec: durationSec }, opts.onStart);
       emitState();
 
+      let hiddenAt = 0;
       function tick(ts) {
         if (destroyed || phase !== 'playing') {
           rafId = null;
           return;
+        }
+        if (document.hidden) {
+          if (!hiddenAt) hiddenAt = ts;
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        if (hiddenAt) {
+          const paused = ts - hiddenAt;
+          endTimestamp += paused;
+          pairStartTs += paused;
+          hiddenAt = 0;
         }
         remainingMs = Math.max(0, endTimestamp - ts);
         updateHudDom();
@@ -440,6 +452,18 @@
         }
         rafId = requestAnimationFrame(tick);
       }
+      onVisPause = function () {
+        if (destroyed || phase !== 'playing') return;
+        const nowTs = performance.now();
+        if (document.hidden) {
+          if (!hiddenAt) hiddenAt = nowTs;
+        } else if (hiddenAt) {
+          const paused = nowTs - hiddenAt;
+          endTimestamp += paused;
+          pairStartTs += paused;
+          hiddenAt = 0;
+        }
+      };
 
       rafId = requestAnimationFrame(tick);
     }
@@ -567,6 +591,9 @@
       lightX = ev.clientX / Math.max(1, window.innerWidth);
       if (!lightRaf) lightRaf = requestAnimationFrame(function () { lightRaf = 0; rootEl.style.setProperty('--gx', lightX.toFixed(3)); });
     }
+    let onVisPause = null;
+    function onVisibilityChange() { if (onVisPause) onVisPause(); }
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pointermove', onLight, { passive: true });
     loadDonuts();
 
@@ -594,6 +621,7 @@
       stopTimers();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointermove', onLight);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       clearTimeout(nextPairTimer);
       if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
       Core.emit(container, 'close', { module: 'twin-game' }, opts.onClose);

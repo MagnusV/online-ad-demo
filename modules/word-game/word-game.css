@@ -57,6 +57,13 @@
 }
 @media (max-width: 999px) { .wg-spread { display: contents; } }
 @media (max-height: 700px) { .wg-root { gap: 6px; padding-top: 8px; --c: clamp(36px, min((100vw - 70px) / 5.3, (100vh - 300px) / 6.9), 74px); } .wg-key { height: 42px; } }
+@media (max-height: 460px) and (min-width: 560px) {
+  .wg-root { gap: 6px; padding: 6px 12px 8px; --c: clamp(32px, calc((100vh - 92px) / 6.6), 46px); }
+  .wg-head { padding-bottom: 4px; } .wg-title { font-size: 24px; }
+  .wg-main { display: grid; grid-template-columns: auto minmax(260px, 420px); grid-template-rows: auto auto; align-content: center; align-items: center; justify-content: center; column-gap: 18px; row-gap: 6px; max-width: 780px; }
+  .wg-grid { grid-row: 1 / 3; } .wg-msg { grid-column: 2; min-height: 20px; font-size: 15px; } .wg-keys { grid-column: 2; gap: 4px; }
+  .wg-key { height: 38px; font-size: 15px; }
+}
 @media (prefers-reduced-motion: reduce) { .wg-root *, .wg-root *::before, .wg-root *::after { animation: none !important; transition: none !important; } }
 .wg-card .wg-card__word strong { display: block; margin-top: 2px; font: 400 44px/1.1 var(--disp); letter-spacing: .02em; color: var(--hit); } .wg-card .wg-card__code { margin: 14px 0; padding: 12px; border: 1.5px dashed var(--ink); } .wg-card .wg-card__next strong { font-variant-numeric: tabular-nums; }
 .wg-card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .wg-card__actions button:first-child { grid-column: 1 / -1; }

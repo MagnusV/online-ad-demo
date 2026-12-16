@@ -959,7 +959,7 @@
               '<h3 class="pm-sol-win__title">Kliendikaart on täis!</h3>' +
               '<div class="pm-sol-win__stamps">' + SUITS.map(function (x, i) { return '<span class="pm-sol-win__stamp" style="--i:' + i + '">' + suitIconSvg(x.id) + '</span>'; }).join('') + '</div>' +
               '<p class="pm-sol-win__score">' + payload.score + ' pt</p>' +
-              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + ' käiku</p>' +
+              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + (payload.moves === 1 ? ' käik' : ' käiku') + '</p>' +
               '<p class="pm-sol-win__code">Sinu kood <strong>' + esc(payload.rewardCode) + '</strong></p>';
           }
           winEl.hidden = false;

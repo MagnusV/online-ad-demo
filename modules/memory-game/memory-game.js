@@ -113,9 +113,15 @@
       (function roll(now) { const t = Math.min(1, Math.max(0, (now - t0) / 300)); shown = Math.round(a + (score - a) * (1 - Math.pow(1 - t, 3))); const s = q('[data-km-score]'); if (s) s.textContent = shown + ' pt'; if (t < 1 && !dead) rollId = requestAnimationFrame(roll); })(t0);
     }
     function hint(text, kind) { const h = q('[data-km-hint]'); if (h) { h.textContent = text; h.className = 'km-hint' + (kind ? ' is-' + kind : ''); } }
+    let hiddenAt = 0;
+    function onVis() {
+      if (dead) return;
+      if (document.hidden) { if (clockId && !hiddenAt) hiddenAt = performance.now(); }
+      else if (hiddenAt) { startedAt += performance.now() - hiddenAt; hiddenAt = 0; }
+    }
     function startClock() {
-      if (clockId) return; startedAt = performance.now() - sec * 1000;
-      clockId = setInterval(function () { const s = Math.floor((performance.now() - startedAt) / 1000); if (s !== sec) { sec = s; const t = q('[data-km-time]'); if (t) t.textContent = clock(sec); } }, 250);
+      if (clockId) return; startedAt = performance.now() - sec * 1000; hiddenAt = document.hidden ? performance.now() : 0;
+      clockId = setInterval(function () { if (document.hidden) return; const s = Math.floor((performance.now() - startedAt) / 1000); if (s !== sec) { sec = s; const t = q('[data-km-time]'); if (t) t.textContent = clock(sec); } }, 250);
     }
 
     function deal() {
@@ -298,7 +304,7 @@
       stopAll(); level = 0; score = shown = moves = errors = streak = best = sec = 0; phase = 'ready'; peekEnd = null; gold = 'peidus'; goldLevel = 1 + Math.floor(Math.random() * 2); picked = -1; saved = false; shell();
       Core.emit(el, 'scorechange', { module: 'memory-game', score: 0, delta: 0, matchedPairs: 0, moves: 0 }, opts.onScoreChange);
     }
-    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) wrapUrl.forEach(function (u) { URL.revokeObjectURL(u); }); window.removeEventListener('pointermove', onLight); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
+    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) wrapUrl.forEach(function (u) { URL.revokeObjectURL(u); }); window.removeEventListener('pointermove', onLight); document.removeEventListener('visibilitychange', onVis); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
     function forceWin() { if (dead || phase === 'end') return; stopAll(); level = 2; deal(); matched = 6; moves = 15; best = 4; score = Math.max(score, 1720); shown = score; sec = Math.max(sec, 46); q('[data-km-score]').textContent = score + ' pt'; q('[data-km-time]').textContent = clock(sec); finish(); }
 
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
@@ -306,6 +312,7 @@
     goldLevel = 1 + Math.floor(Math.random() * 2);
     (new Image()).src = DIR + 'maitsed.webp';
     window.addEventListener('pointermove', onLight, { passive: true });
+    document.addEventListener('visibilitychange', onVis);
     makeWrapper(colors).then(function (u) { wrapUrl = u; if (!dead) paintWrap(); }).catch(function () {});
     return { forceWin: forceWin, reset: reset, destroy: destroy, getState: result };
   }
