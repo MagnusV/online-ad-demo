@@ -1,7 +1,7 @@
 # Kasutatud materjalid
 - `kino-jooned.svg`: Lucide (ISC, https://lucide.dev) ja Tabler Icons (MIT, https://tabler.io/icons), kuus ikooni on enda joonistatud. Font Gloock: SIL Open Font License 1.1.
 - `soorikud/`, `kommid.webp`: enda mudelid ja renderid.
-- `kohukesed.webp`, `maitsed.webp`, `pakk-*.webp`, `kaardid.webp`, `laud.webp`, `lina.webp`, `koht-*.webp`, `torn-*.webp`, `leht-*.webp`, `pallid.webp`, `pallikaru-*.webp`, `varbsein.webp`, `saaliporand.webp`, `kauss.webp`, `klaas.webp`: enda mudelid ja renderid.
+- `kohukesed.webp`, `maitsed.webp`, `pakk-*.webp`, `kaardid.webp`, `laud.webp`, `lina.webp`, `koht-*.webp`, `torn-*.webp`, `leht-*.webp`, `pallid.webp`, `pallikaru-*.webp`, `varbsein.webp`, `saaliporand.webp`, `kauss.webp`, `klaas.webp`, `kahhel-*.webp`: enda mudelid ja renderid.
 - `js/vendor/hls.light.min.js`: hls.js 1.7.5, Apache License 2.0, Copyright (c) Dailymotion (https://github.com/video-dev/hls.js).
 - Font Oleo Script: SIL Open Font License 1.1.
 

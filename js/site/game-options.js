@@ -128,6 +128,7 @@
       mergeOptions: { title: 'Palliralli', codePrefix: 'PALL', brand: b.name, names: ['Pingpong', 'Golfipall', 'Tennisepall', 'Käsipall', 'Võimlemispall', 'Jalgpall', 'Võrkpall', 'Korvpall', 'Rannapall', 'Hiigelpall'], gloss: [1, 0, 0, 1, 1, 0, 0, 0, 1, 1], ball: { c1: Brand.stage().bg, c2: b.c2, mark: Brand.uri(Brand.markSvg(240, 240)) } },
       towerOptions: { title: 'Lao torn', codePrefix: 'KORRUS', brand: b.name, color: Brand.stage().bg, ink: '#ffffff', mark: Brand.uri(Brand.markSvg(240, 240)) },
       wordOptions: { title: 'Päeva sõna', codePrefix: 'SONA', brand: b.name },
+      blockOptions: { title: 'Täida ruudustik', codePrefix: 'RUUT', brand: b.name },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
   };

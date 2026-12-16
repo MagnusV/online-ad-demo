@@ -167,6 +167,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "taida-ruudustik",
+  "n": "Täida ruudustik",
+  "t": "Pane glasuurplaadid seina. Täis rida tuleb lahti ja annab punkte.",
+  "w": 1,
+  "time": "2–6 minutit",
+  "fit": "plaadipood, ehituspood, sisustus",
+  "sees": "plaatide mustrid, punktieesmärgid, sooduskoodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "pakiladu",
   "n": "Pakiladu",
   "t": "Lao langevad pakid nii tihedalt, et ridadesse auku ei jää.",
