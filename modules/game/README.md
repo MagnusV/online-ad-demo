@@ -1,6 +1,6 @@
 # AdModules.Game
 
-Iseseisev mängu- ja andmekogumise moodul: **Valikumäng** (`quiz`), **3D füüsikaga Loosiratas** (`wheel`), **„Peatu õigel hetkel“** (`timing`), **„Kasva, aga ära plahvata“** (`pump`), **„Püüa brändimärk“** (`catch`), **3D „Kraabi ja ava“** (`scratch`), **„Kaksikmärk“** (`twin`) ja **„3D Kabe: Kohvitopsid vs. Kommid“** (`checkers`) + **Top 5 edetabel**, **andmekogumise vorm** (`onSubmit(payload)` / `onLeadSubmit(payload)` / `webhookUrl`) ja **Aitäh-vaade** (Squeeze 50/50 ja Overlay 50/50).
+Iseseisev mängu- ja andmekogumise moodul: **Valikumäng** (`quiz`), **3D füüsikaga Loosiratas** (`wheel`), **„Peatu õigel hetkel“** (`timing`), **„Kasva, aga ära plahvata“** (`pump`), **„Püüa brändimärk“** (`catch`), **„Võta või riski“** (`risk`), **„Kaksikmärk“** (`twin`) ja **„3D Kabe: Kohvitopsid vs. Kommid“** (`checkers`) + **Top 5 edetabel**, **andmekogumise vorm** (`onSubmit(payload)` / `onLeadSubmit(payload)` / `webhookUrl`) ja **Aitäh-vaade** (Squeeze 50/50 ja Overlay 50/50).
 
 ## Failid eksportimiseks
 - `modules/core/core.css` + `modules/core/core.js`
@@ -14,7 +14,7 @@ Iseseisev mängu- ja andmekogumise moodul: **Valikumäng** (`quiz`), **3D füüs
 <script src="modules/game/game.js"></script>
 <script>
   const game = AdModules.Game.mount('#ad-slot', {
-    gameType: 'checkers', // 'quiz' | 'wheel' | 'timing' | 'pump' | 'catch' | 'scratch' | 'twin' | 'checkers'
+    gameType: 'checkers', // 'quiz' | 'wheel' | 'timing' | 'pump' | 'catch' | 'risk' | 'twin' | 'checkers'
     checkersOptions: { boardSize: 6, opponent: 'ai' },
     variant: 'overlay', // 'squeeze' | 'overlay'
     leaderboard: {

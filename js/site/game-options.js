@@ -73,21 +73,11 @@
       ['Coco Jumbo', '#d98ea6', ['maasikas', 'vaarikas', 'banaan', 'kookospiim', 'oun']],
       ['Minty Hug', '#9c3f63', ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun']],
       ['Morning Glory', '#75679a', ['mustikas', 'kaerahelbed', 'jogurt', 'banaan', 'kaerapiim']],
-      ['Barbie', '#d84a9a', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']],
+      ['Roosa unistus', '#d84a9a', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']],
       ['Detox Day', '#6b8a26', ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']]
     ].map(function (d) { return { name: d[0], color: d[1], ingredients: d[2] }; });
   }
 
-  window.scratchOptions = function (b) {
-    return {
-      mark: mark(b), ctaText: 'Võta võit', ticketTitle: b.name, coverTitle: 'Kraabi siit', coverPrompt: 'Kraabi hiire või näpuga',
-      prizes: [
-        { label: '−20%', prize: '−20% ühelt ostult', code: 'KRAABI20', note: 'Kehtib nädala lõpuni poes ja e-poes.', weight: 45 },
-        { label: 'Kingitus', prize: 'Kingitus ostuga', code: 'KINGITUS', note: 'Küsi kassast, kui ostad vähemalt 20 € eest.', weight: 35 },
-        { label: 'Peaauhind', prize: 'Pilet peaauhinna loosi', code: 'PEAAUHIND', note: 'Loosime välja nädalavahetuse spaas kahele.', weight: 20, isGrandPrize: true }
-      ]
-    };
-  };
   window.gameOptions = function (type, b) {
     return {
       gameType: type, variant: 'overlay16x9', fullWidth: true, closable: false, leaderboard: { enabled: true },
@@ -95,7 +85,13 @@
       quickOptions: {
         wheel: { segments: wheel(b), mark: mark(b) }, quiz: { finder: FINDER }, timing: { mark: mark(b) }, pump: { mark: mark(b) }, catch: { mark: mark(b), fakes: fakes(b) }
       },
-      wheelSegments: wheel(b), scratchOptions: window.scratchOptions(b),
+      wheelSegments: wheel(b),
+      riskOptions: { title: 'Võta või riski', mark: Brand.uri(Brand.markSvg(160, 160)), deck: { up: 5, down: 4 }, prizes: [
+        { label: '−5%', prize: '−5% ühelt ostult', code: 'RISK5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { label: '−10%', prize: '−10% ühelt ostult', code: 'RISK10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { label: '−20%', prize: '−20% ühelt ostult', code: 'RISK20', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { label: 'Peaauhind', prize: 'Pilet peaauhinna loosi', code: 'PEAAUHIND', note: 'Loosime välja nädalavahetuse spaas kahele.', isGrandPrize: true }
+      ] },
       memoryOptions: { codePrefix: 'MAIUS', title: 'Leia paarid', colors: packColors() },
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },

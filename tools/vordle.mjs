@@ -19,14 +19,14 @@ const newDir = resolve(args[1]);
 const TARGET_GAMES = [
   'match', 'bubble', 'block', 'word', 'tower', 'merge', 'parceltetris',
   'drinksort', 'drinkbar', 'lockmaze', 'connect', 'solitaire', 'bookquote',
-  'sudoku', 'memory', 'checkers', 'twin'
+  'sudoku', 'memory', 'checkers', 'twin', 'risk'
 ];
 
-const EXTRA_GAMES = ['quiz', 'wheel', 'timing', 'pump', 'catch', 'scratch', 'book-3d'];
+const EXTRA_GAMES = ['quiz', 'wheel', 'timing', 'pump', 'catch', 'book-3d'];
 const ALL_GAMES = [...TARGET_GAMES, ...EXTRA_GAMES];
 
 const MODULE_NAMES = [
-  'CatchGame', 'ScratchCardGame', 'TwinGame', 'CheckersGame', 'MemoryGame',
+  'CatchGame', 'RiskGame', 'TwinGame', 'CheckersGame', 'MemoryGame',
   'SudokuGame', 'LockMazeGame', 'SortGame', 'ConnectGame', 'DrinkBarGame',
   'Solitaire', 'SolitaireGame', 'BookQuoteGame', 'MergeGame', 'TowerGame',
   'WordGame', 'BlockGame', 'BubbleGame', 'MatchGame', 'ParcelTetris', 'Book3DGame'
@@ -389,9 +389,9 @@ function sampleResultFor(gameType) {
     tierTitle: 'Tipp',
     foundCount: 3,
     totalSymbols: 3,
-    prize: gameType === 'scratch' ? 'Auhind' : undefined,
-    label: gameType === 'scratch' ? '-15%' : undefined,
-    code: gameType === 'scratch' ? 'VIP15' : undefined,
+    prize: undefined,
+    label: undefined,
+    code: undefined,
     rewardCode: 'KOOD15'
   };
 }

@@ -13,13 +13,13 @@ window.ITEMS = [
  },
  {
   "k": "mang",
-  "s": "kraabi-ja-ava",
-  "n": "Kraabi ja ava",
-  "t": "Digitaalne kraabipilet, mille alt tuleb päris sooduskood.",
-  "w": 0,
+  "s": "vota-voi-riski",
+  "n": "Võta või riski",
+  "t": "Üheksa kaarti, viis viivad edasi ja neli tagasi. Võta auhind kohe või riski järgmise astmega.",
+  "w": 1,
   "time": "alla minuti",
   "fit": "kupongikampaania, uudiskiri, e-poe bänner",
-  "sees": "auhinnad, koodid, pileti tekst",
+  "sees": "auhinnatrepp, kaartide jaotus, koodid",
   "b": 1
  },
  {

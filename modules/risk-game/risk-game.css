@@ -1,0 +1,73 @@
+/* Võta või riski: sein kliendi värvis (--qg-bg), kaardid ja auhinnatrepp. Kitsas ekraan: trepp ülal, kaardid all. Lai: trepp, kaardid, nupp kõrvuti. */
+.game .ad-mod-gm-panel.pm-gm-panel--risk { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: var(--qg-bg, #1f3a5f) !important; color: #fff; }
+.pm-gm-panel--risk.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--risk :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--risk :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--risk [data-gm-subgame-slot] { container: rk / size; }
+.rk-root, .rk-root * { box-sizing: border-box; }
+.rk-root { --wall: var(--qg-bg, #1f3a5f); --ink: #14181b; --gold: #ffd36b; --w: min(100cqw - 32px, (100cqh - 310px) / 1.25, 520px); position: relative; isolation: isolate; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: var(--gu-font, system-ui, sans-serif); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .20), transparent 64%), linear-gradient(rgba(0, 0, 0, .06), rgba(0, 0, 0, .40)), var(--wall); }
+.rk-root button { font-family: inherit; cursor: pointer; } .rk-root button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.rk-head { display: flex; align-items: center; gap: 12px; flex: none; width: 100%; height: 56px; padding: 0 8px 0 18px; }
+.rk-title { flex: 1; margin: 0; font: 700 24px/1.1 var(--gu-font); letter-spacing: -.01em; }
+.rk-now { font-size: 16px; } .rk-now strong { margin-left: 4px; color: var(--gold); font-size: 22px; font-weight: 700; }
+.rk-sound { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; } .rk-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+
+.rk-play { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 10px; min-height: 0; padding: 0 16px 12px; }
+
+.rk-ladder { display: flex; flex: none; flex-direction: row-reverse; gap: 6px; width: min(100%, var(--w) + 0px); margin: 0; padding: 0; list-style: none; }
+.rk-rung { display: grid; flex: 1; place-items: center; min-height: 44px; padding: 4px 6px; border-radius: 9px; background: rgba(0, 0, 0, .30); box-shadow: inset 0 0 0 1.500px rgba(255, 255, 255, .22); color: rgba(255, 255, 255, .78); font-size: 16px; line-height: 1.1; text-align: center; transition: background-color .3s, color .3s, transform .3s; }
+.rk-rung.is-done { background: rgba(255, 255, 255, .16); color: #fff; }
+.rk-rung.is-now { background: var(--gold); box-shadow: 0 6px 16px rgba(0, 0, 0, .35); color: var(--ink); transform: translateY(-3px); }
+.rk-rung b { font-weight: 700; }
+
+.rk-table { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 0; }
+.rk-odds { flex: none; max-width: 36ch; margin: 0; font-size: 16px; line-height: 1.3; text-align: center; text-wrap: balance; } .rk-odds strong { color: var(--gold); font-size: 20px; }
+.rk-deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex: none; width: var(--w); }
+
+.rk-card { position: relative; aspect-ratio: 5 / 6; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; perspective: 700px; touch-action: manipulation; }
+.rk-card:disabled { cursor: default; }
+.rk-card__in { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, .1, .2, 1.1); }
+.rk-card.is-open .rk-card__in { transform: rotateY(180deg); }
+.rk-back, .rk-front { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.rk-back { background: linear-gradient(150deg, color-mix(in srgb, var(--wall) 62%, #fff), color-mix(in srgb, var(--wall) 82%, #000)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), inset 0 0 0 6px rgba(0, 0, 0, .14), 0 6px 14px rgba(0, 0, 0, .35); }
+.rk-back::after { content: ""; position: absolute; inset: 9px; border-radius: 7px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .13) 0 2px, transparent 2px 9px); }
+.rk-mark { position: relative; z-index: 1; width: 46%; height: auto; border-radius: 50%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.rk-front { transform: rotateY(180deg); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.rk-face { display: grid; place-items: center; align-content: center; gap: 4px; width: 100%; height: 100%; font-size: 16px; }
+.rk-face svg { width: 38%; height: auto; fill: none; stroke: currentColor; stroke-width: 2.600; stroke-linecap: round; stroke-linejoin: round; }
+.rk-face--up { background: linear-gradient(160deg, #fffdf8, #ffe9ae); color: var(--ink); }
+.rk-face--down { background: linear-gradient(160deg, #3a2328, #1b1215); color: #fff; }
+.rk-card.is-late .rk-face { opacity: .55; }
+@media (hover: hover) { .rk-card:not(:disabled):hover .rk-card__in { transform: translateY(-4px); } }
+.rk-card:not(:disabled):active .rk-card__in { transform: scale(.97); }
+
+.rk-side { display: flex; flex: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.rk-take { width: min(100%, var(--w)); min-height: 54px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--gold); box-shadow: 0 6px 16px rgba(0, 0, 0, .3); color: var(--ink); font-size: 18px; } .rk-take strong { margin-left: 4px; font-size: 20px; }
+.rk-take:disabled { opacity: .5; cursor: default; box-shadow: none; }
+.rk-hint { min-height: 40px; max-width: 40ch; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+
+.rk-over { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(10, 14, 18, .58); } .rk-over[hidden] { display: none; }
+.rk-card-over { width: min(100%, 390px); padding: 26px; border-radius: 14px; background: #fffdf8; box-shadow: 0 24px 50px rgba(0, 0, 0, .5); color: var(--ink); text-align: center; animation: rk-over .34s cubic-bezier(.2, .9, .3, 1); } @keyframes rk-over { from { transform: translateY(26px); opacity: 0; } }
+.rk-card-over h4 { margin: 0 0 8px; font: 700 28px/1.1 var(--gu-font); letter-spacing: -.01em; } .rk-card-over p { margin: 0; font-size: 16px; line-height: 1.4; }
+.rk-over__prize strong { font-size: 30px; line-height: 1.15; } .rk-over__meta { color: #4f585c; }
+.rk-card-over .rk-over__code { margin: 14px 0; padding: 12px; border-radius: 9px; background: linear-gradient(100deg, #f1cf7c, #ffe9ae 45%, #e9bf5f); } .rk-over__code strong { display: block; font-size: 26px; line-height: 1.2; letter-spacing: .02em; user-select: text; -webkit-user-select: text; }
+.rk-over__actions { display: grid; gap: 9px; margin-top: 14px; } .rk-over__actions button { min-height: 50px; padding: 0 18px; border: 0; border-radius: 9px; background: none; box-shadow: inset 0 0 0 1.500px var(--ink); color: var(--ink); font-size: 16px; font-weight: 700; } .rk-over__actions button:first-child { background: var(--wall); box-shadow: none; color: #fff; } .rk-over__actions button:focus-visible { outline-color: var(--ink); }
+
+/* Lai ja madal ekraan (arvuti, telefon külili): trepp vasakul, kaardid keskel, nupp paremal */
+@container rk (min-aspect-ratio: 5 / 4) and (min-width: 600px) {
+  .rk-root { --w: min((100cqh - 132px) / 1.2, 100cqw - 480px, 560px); }
+  .rk-play { display: grid; grid-template-columns: minmax(130px, 1fr) auto minmax(190px, 1fr); align-items: center; gap: 22px; padding: 0 24px 16px; }
+  .rk-ladder { flex-direction: column; justify-self: end; gap: 7px; width: min(100%, 180px); } .rk-rung { min-height: 48px; font-size: 17px; }
+  .rk-table { align-self: center; width: auto; } .rk-odds { max-width: calc(var(--w) + 10px); }
+  .rk-side { align-items: stretch; align-self: center; justify-self: start; width: min(100%, 240px); } .rk-take { width: 100%; } .rk-hint { min-height: 0; text-align: left; text-wrap: pretty; }
+  .rk-title { font-size: 28px; }
+}
+/* Madal ekraan (telefon külili): tulemuskaart mahub ilma kerimata */
+@container rk (max-height: 480px) {
+  .rk-root { --w: min(100cqh - 130px, 100cqw - 480px, 560px); } .rk-card { aspect-ratio: 1; }
+  .rk-over { padding: 10px; } .rk-card-over { width: min(100%, 560px); padding: 14px 20px; } .rk-card-over h4 { margin-bottom: 4px; font-size: 22px; } .rk-over__prize strong { font-size: 24px; }
+  .rk-card-over .rk-over__code { margin: 8px 0; padding: 8px; } .rk-over__code strong { font-size: 22px; } .rk-over__actions { grid-template-columns: 1fr 1fr; margin-top: 10px; } .rk-over__actions button { min-height: 46px; }
+}
+.rk-root.is-calm *, .rk-root.is-calm *::after { transition: none !important; animation: none !important; }
