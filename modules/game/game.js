@@ -9,6 +9,18 @@
   const AdModules = (window.AdModules = window.AdModules || {});
   const Core = AdModules.Core;
 
+  function defaultRightStat(res) {
+    return 'Skoor: ' + (res ? res.score : 0) + ' pt';
+  }
+
+  // Eraldi moodulit (AdModules.<Nimi>) avavate mängude register.
+  const MODULE_GAMES = Object.freeze({
+  });
+
+  function getModuleGame(id) {
+    return Object.prototype.hasOwnProperty.call(MODULE_GAMES, id) ? MODULE_GAMES[id] : null;
+  }
+
   const GAME_TYPES = Object.freeze([
     { id: 'quiz', label: 'Valikumäng' },
     { id: 'wheel', label: 'Loosiratas' },
@@ -750,7 +762,7 @@
   }
 
   function createInitialState(gameType, variant) {
-    return {
+    const st = {
       gameType: gameType || 'quiz',
       variant: variant || 'zero',
       step: 'play',
@@ -810,6 +822,11 @@
       consent: false,
       marketingConsent: false
     };
+    const modKeys = Object.keys(MODULE_GAMES);
+    for (let i = 0; i < modKeys.length; i += 1) {
+      st[MODULE_GAMES[modKeys[i]].resultKey] = null;
+    }
+    return st;
   }
 
   function mount(target, options) {
@@ -867,7 +884,8 @@
     let captureOpenedAt = 0;
 
     function cloneSeedEntries(gameType) {
-      const src = lbCustomSeed || DEFAULT_LEADERBOARD_SEEDS[gameType] || DEFAULT_LEADERBOARD_SEEDS.timing;
+      const mod = getModuleGame(gameType);
+      const src = lbCustomSeed || (mod && mod.leaderboard) || DEFAULT_LEADERBOARD_SEEDS[gameType] || DEFAULT_LEADERBOARD_SEEDS.timing;
       return src.map(function (item) {
         return {
           name: String(item.name || 'Osaleja'),
@@ -929,6 +947,8 @@
 
     function getCurrentUserScore() {
       if (quickGame()) return state.quickResult ? (Number(state.quickResult.score) || (state.quickResult.isGrandPrize ? 1000 : 500)) : 0;
+      const mod = getModuleGame(state.gameType);
+      if (mod) return state[mod.resultKey] ? (Number(state[mod.resultKey].score) || 0) : 0;
       if (state.gameType === 'timing') return state.timingScore;
       if (state.gameType === 'pump') return state.pumpScore;
       if (state.gameType === 'catch') return state.catchResult ? (Number(state.catchResult.score) || 0) : 0;
@@ -987,7 +1007,8 @@
         } catch (_) {}
       }
       if (!destroyed && state.variant !== 'zero' && state.gameType === type) {
-        if (state.step === 'play' && (type === 'catch' || type === 'twin' || type === 'checkers' || type === 'memory')) {
+        const mod = getModuleGame(type);
+        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin' || type === 'checkers' || type === 'memory')) {
           const slot = rootEl.querySelector('[data-gm-subgame-lb]');
           if (slot && slot.innerHTML) {
             slot.innerHTML = buildLeaderboardHtml(type, null);
@@ -1150,6 +1171,8 @@
 
     function buildResultPayload() {
       if (quickGame()) return state.quickResult || { score: 0 };
+      const mod = getModuleGame(state.gameType);
+      if (mod) return state[mod.resultKey] || Object.assign({}, mod.defaultResult);
       if (state.gameType === 'wheel') {
         return {
           prize: state.wheelPrize ? state.wheelPrize.prize : null,
@@ -1372,6 +1395,7 @@
     function quickGame() { return AdModules.QuickGames && AdModules.QuickGames[state.gameType]; }
 
     function buildPanelInnerHtml() {
+      const mod = getModuleGame(state.gameType);
       const isWheel = state.gameType === 'wheel';
       const isTiming = state.gameType === 'timing';
       const isPump = state.gameType === 'pump';
@@ -1398,7 +1422,10 @@
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
 
-      if (isWheel) {
+      if (mod) {
+        badgeLabel = mod.badge;
+        rightStat = (mod.rightStat || defaultRightStat)(state[mod.resultKey]);
+      } else if (isWheel) {
         badgeLabel = 'LOOSIRATAS';
         rightStat = state.wheelPrize ? 'Võit: ' + Core.escapeHtml(state.wheelPrize.label) : '8 sektorit';
       } else if (isTiming) {
@@ -1846,7 +1873,7 @@
         );
       }
 
-      if (state.step === 'play' && (isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isMerge || isTower || isWord || isBlock || isBubble || isMatch || isParcelTetris || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isDrinkSort || isConnect || isDrinkBar || isSolitaire || isBookQuote || isMerge || isTower || isWord || isBlock || isBubble || isMatch || isParcelTetris || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -1876,7 +1903,9 @@
 
       if (state.step === 'capture') {
         let captureHeading = 'Jäta kontakt kampaaniapakkumiseks';
-        if (isWheel && state.wheelPrize) {
+        if (mod) {
+          captureHeading = mod.captureHeading(state[mod.resultKey]);
+        } else if (isWheel && state.wheelPrize) {
           captureHeading = 'Lunasta võit: ' + Core.escapeHtml(state.wheelPrize.prize);
         } else if (isTiming) {
           captureHeading = 'Tulemus: ' + state.timingScore + ' pt (' + state.timingHits + '/3 tabamust) — jäta kontakt';
@@ -1983,7 +2012,8 @@
         else captureHeading = 'Jäta oma kontakt';
 
         let backLabel = '← Mängule';
-        if (isWheel) backLabel = '← Loosirattale';
+        if (mod) backLabel = mod.backLabel;
+        else if (isWheel) backLabel = '← Loosirattale';
         else if (isTiming) backLabel = '← Ajastusmängule';
         else if (isPump) backLabel = '← Tagasi mängule';
         else if (isCatch) backLabel = '← Püüa brändimärk';
@@ -2052,7 +2082,9 @@
       const displayName = Core.escapeHtml(state.name || 'osaleja');
       const displayEmail = Core.escapeHtml(state.email || 'osaleja@naide.ee');
       let doneSummary = '';
-      if (isWheel) {
+      if (mod) {
+        doneSummary = mod.doneSummary(state[mod.resultKey], displayEmail);
+      } else if (isWheel) {
         doneSummary =
           'Sinu võit <strong>' + Core.escapeHtml(state.wheelPrize ? state.wheelPrize.prize : 'kampaaniapakkumine') + '</strong>' +
           (state.wheelPrize ? ' (kood <strong>' + Core.escapeHtml(state.wheelPrize.code) + '</strong>)' : '') +
@@ -2206,6 +2238,7 @@
         return;
       }
 
+      const mod = getModuleGame(state.gameType);
       const panelClass =
         'ad-mod-gm-panel' +
         (activeVariant === 'overlay' ? ' ad-mod-gm-panel--overlay' : '') +
@@ -2213,6 +2246,7 @@
         (isFullWidth ? ' ad-mod-gm-panel--full' : '') +
         (state.gameType === 'pump' && state.step === 'play' ? ' ad-mod-gm-panel--pump' : '') +
         (state.step === 'play' && quickGame() ? ' pm-gm-panel--quick' : '') +
+        (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
         (state.gameType === 'lockmaze' && state.step === 'play' ? ' pm-gm-panel--lockmaze' : '') +
@@ -2924,6 +2958,8 @@
       const subSlot = rootEl.querySelector('[data-gm-subgame-slot]');
       const subLbSlot = rootEl.querySelector('[data-gm-subgame-lb]');
       const scoreBadgeEl = rootEl.querySelector('[data-gm-score]');
+      const mod = getModuleGame(state.gameType);
+      const modApi = mod ? (mod.resolveModule ? mod.resolveModule() : AdModules[mod.module]) : null;
       try {
       if (subSlot && state.step === 'play' && quickGame()) {
         subGameInstance = quickGame()(subSlot, Object.assign({}, (opts.quickOptions || {})[state.gameType], {
@@ -2934,6 +2970,51 @@
             render(false);
           }
         }));
+      } else if (subSlot && state.step === 'play' && mod && modApi) {
+        const modCtx = {
+          state: state,
+          isFullWidth: isFullWidth,
+          getMemoryPairs: function () { return memoryPairs; },
+          setMemoryPairs: function (v) { memoryPairs = v; emitState(); }
+        };
+        const modOpts = Object.assign(
+          {},
+          mod.extraOptions ? mod.extraOptions(modCtx) : null,
+          opts[mod.optionsKey] || {},
+          mod.overrideOptions ? mod.overrideOptions(modCtx) : null,
+          {
+            onScoreChange: function (detail) {
+              if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
+              const payload = mod.scoreDetail ? mod.scoreDetail(detail) : {
+                module: 'game',
+                gameType: mod.id,
+                score: detail.score,
+                delta: detail.delta || 0
+              };
+              Core.emit(container, 'scorechange', payload, opts.onScoreChange);
+            },
+            onComplete: function (detail) {
+              const res = mod.unwrapResult ? mod.unwrapResult(detail) : detail;
+              state[mod.resultKey] = res;
+              if (scoreBadgeEl && res) Core.setRollText(scoreBadgeEl, 'Skoor: ' + res.score + ' pt');
+              if (mod.showSubLb && subLbSlot && lbEnabled && res) {
+                subLbSlot.innerHTML = buildLeaderboardHtml(mod.id, { name: state.name || 'Sina', score: res.score });
+                const subResetBtn = subLbSlot.querySelector('[data-lb-reset]');
+                if (subResetBtn) {
+                  subResetBtn.addEventListener('click', function () {
+                    resetLeaderboard(mod.id);
+                  });
+                }
+              }
+            },
+            onContinue: function (result) {
+              state[mod.resultKey] = result;
+              state.step = 'capture';
+              render(false);
+            }
+          }
+        );
+        subGameInstance = modApi.mount(subSlot, modOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'catch' && AdModules.CatchGame) {
         const catchOpts = Object.assign({}, opts.catchOptions || {}, {
           onScoreChange: function (detail) {
@@ -3641,7 +3722,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'drinksort' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'merge' || normalized === 'tower' || normalized === 'word' || normalized === 'block' || normalized === 'bubble' || normalized === 'match' || normalized === 'parceltetris' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'drinksort' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'merge' || normalized === 'tower' || normalized === 'word' || normalized === 'block' || normalized === 'bubble' || normalized === 'match' || normalized === 'parceltetris' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
