@@ -230,6 +230,34 @@
         return 'Sinu Joogi sorteerimise tulemus <strong>' + ds.score + ' punkti</strong> (<strong>' + ds.moves + ' valamist</strong>) ja kood <strong>' + Core.escapeHtml(ds.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Joogi sorteerimine'
+    },
+    drinkbar: {
+      id: 'drinkbar',
+      label: 'Joogibaar',
+      module: 'DrinkBarGame',
+      optionsKey: 'drinkbarOptions',
+      resultKey: 'drinkbarResult',
+      defaultResult: { module: 'drinkbar-game', score: 0, ordersServed: 0, mistakes: 0, elapsedSec: 0, completed: false, rewardCode: 'SMUUTI10' },
+      panelClass: 'pm-gm-panel--drinkbar',
+      leaderboard: [
+        { name: 'Sandra L.', score: 1320 },
+        { name: 'Kärt V.', score: 1210 },
+        { name: 'Romet K.', score: 1090 },
+        { name: 'Mihkel A.', score: 960 },
+        { name: 'Oskar T.', score: 840 }
+      ],
+      badge: 'JOOGIBAAR',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Joogibaar: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Joogibaar — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const db = res || { score: 0, ordersServed: 0, elapsedSec: 0, rewardCode: 'SMUUTI10' };
+        return 'Sinu Joogibaari tulemus <strong>' + db.score + ' punkti</strong> (<strong>' + db.ordersServed + ' tellimust</strong>) ja kood <strong>' + Core.escapeHtml(db.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Joogibaar'
     }
   });
 
@@ -449,13 +477,6 @@
       { name: 'Sandra L.', score: 1310 },
       { name: 'Mihkel A.', score: 1180 },
       { name: 'Oskar T.', score: 1020 }
-    ],
-    drinkbar: [
-      { name: 'Sandra L.', score: 1320 },
-      { name: 'Kärt V.', score: 1210 },
-      { name: 'Romet K.', score: 1090 },
-      { name: 'Mihkel A.', score: 960 },
-      { name: 'Oskar T.', score: 840 }
     ],
     solitaire: [
       { name: 'Kärt V.', score: 4860 },
@@ -965,7 +986,6 @@
       sudokuResult: null,
       lockmazeResult: null,
       connectResult: null,
-      drinkbarResult: null,
       solitaireResult: null,
       bookquoteResult: null,
       book3dResult: null,
@@ -1110,7 +1130,6 @@
       if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
       if (state.gameType === 'lockmaze') return state.lockmazeResult ? (Number(state.lockmazeResult.score) || 0) : 0;
       if (state.gameType === 'connect') return state.connectResult ? (Number(state.connectResult.score) || 0) : 0;
-      if (state.gameType === 'drinkbar') return state.drinkbarResult ? (Number(state.drinkbarResult.score) || 0) : 0;
       if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
@@ -1440,17 +1459,6 @@
           rewardCode: 'YHEN10'
         };
       }
-      if (state.gameType === 'drinkbar') {
-        return state.drinkbarResult || {
-          module: 'drinkbar-game',
-          score: 0,
-          ordersServed: 0,
-          mistakes: 0,
-          elapsedSec: 0,
-          completed: false,
-          rewardCode: 'SMUUTI10'
-        };
-      }
       if (state.gameType === 'solitaire') {
         return state.solitaireResult || {
           module: 'solitaire',
@@ -1510,7 +1518,6 @@
       const isSudoku = state.gameType === 'sudoku';
       const isLockMaze = state.gameType === 'lockmaze';
       const isConnect = state.gameType === 'connect';
-      const isDrinkBar = state.gameType === 'drinkbar';
       const isSolitaire = state.gameType === 'solitaire';
       const isBookQuote = state.gameType === 'bookquote';
       const isBook3D = state.gameType === 'book-3d';
@@ -1553,9 +1560,6 @@
       } else if (isConnect) {
         badgeLabel = 'ÜHENDAMISMÄNG';
         rightStat = 'Skoor: ' + (state.connectResult ? state.connectResult.score : 0) + ' pt';
-      } else if (isDrinkBar) {
-        badgeLabel = 'JOOGIBAAR';
-        rightStat = 'Skoor: ' + (state.drinkbarResult ? state.drinkbarResult.score : 0) + ' pt';
       } else if (isSolitaire) {
         badgeLabel = 'KOHVIPASJANSS';
         rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
@@ -1944,7 +1948,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isConnect || isDrinkBar || isSolitaire || isBookQuote || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isConnect || isSolitaire || isBookQuote || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2022,11 +2026,6 @@
           captureHeading = cn
             ? ('Ühendamismäng: ' + cn.score + ' pt (kood ' + Core.escapeHtml(cn.rewardCode) + ') — jäta kontakt')
             : 'Ühendamismäng — jäta kontakt';
-        } else if (isDrinkBar) {
-          const db = state.drinkbarResult;
-          captureHeading = db
-            ? ('Joogibaar: ' + db.score + ' pt (kood ' + Core.escapeHtml(db.rewardCode) + ') — jäta kontakt')
-            : 'Joogibaar — jäta kontakt';
         } else if (isSolitaire) {
           const sol = state.solitaireResult;
           captureHeading = sol
@@ -2063,7 +2062,6 @@
         else if (isSudoku) backLabel = '← Brändi-sudoku';
         else if (isLockMaze) backLabel = '← Ava lukk';
         else if (isConnect) backLabel = '← Ühendamismäng';
-        else if (isDrinkBar) backLabel = '← Joogibaar';
         else if (isSolitaire) backLabel = '← Kohvipasjanss';
         else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
@@ -2169,11 +2167,6 @@
         doneSummary =
           'Sinu Ühendamismängu tulemus <strong>' + cn.score + ' punkti</strong> (<strong>' + cn.matches + ' paari</strong>) ja kood <strong>' + Core.escapeHtml(cn.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isDrinkBar) {
-        const db = state.drinkbarResult || { score: 0, ordersServed: 0, elapsedSec: 0, rewardCode: 'SMUUTI10' };
-        doneSummary =
-          'Sinu Joogibaari tulemus <strong>' + db.score + ' punkti</strong> (<strong>' + db.ordersServed + ' tellimust</strong>) ja kood <strong>' + Core.escapeHtml(db.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isSolitaire) {
         const sol = state.solitaireResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'KOHV10' };
         doneSummary =
@@ -2242,7 +2235,6 @@
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
         (state.gameType === 'lockmaze' && state.step === 'play' ? ' pm-gm-panel--lockmaze' : '') +
         (state.gameType === 'connect' && state.step === 'play' ? ' pm-gm-panel--connect' : '') +
-        (state.gameType === 'drinkbar' && state.step === 'play' ? ' pm-gm-panel--drinkbar' : '') +
         (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
@@ -3231,28 +3223,6 @@
           }
         });
         subGameInstance = AdModules.ConnectGame.mount(subSlot, connectOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'drinkbar' && AdModules.DrinkBarGame) {
-        const drinkbarOpts = Object.assign({}, opts.drinkbarOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'drinkbar',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.drinkbarResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.drinkbarResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.DrinkBarGame.mount(subSlot, drinkbarOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'solitaire' && (AdModules.Solitaire || AdModules.SolitaireGame)) {
         const SolMod = AdModules.Solitaire || AdModules.SolitaireGame;
         const solitaireOpts = Object.assign({}, opts.solitaireOptions || {}, {
@@ -3529,7 +3499,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'connect' || normalized === 'drinkbar' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'connect' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
