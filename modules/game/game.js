@@ -314,6 +314,35 @@
         return 'Sinu Ühendamismängu tulemus <strong>' + cn.score + ' punkti</strong> (<strong>' + cn.matches + ' paari</strong>) ja kood <strong>' + Core.escapeHtml(cn.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Ühendamismäng'
+    },
+    solitaire: {
+      id: 'solitaire',
+      label: 'Solitaire',
+      module: 'Solitaire',
+      resolveModule: function () { return AdModules.Solitaire || AdModules.SolitaireGame; },
+      optionsKey: 'solitaireOptions',
+      resultKey: 'solitaireResult',
+      defaultResult: { module: 'solitaire', drawCount: 1, score: 0, moves: 0, elapsedSec: 0, foundationsCount: 0, totalCards: 52, completed: false, rewardCode: 'KOHV10' },
+      panelClass: 'pm-gm-panel--solitaire',
+      leaderboard: [
+        { name: 'Kärt V.', score: 4860 },
+        { name: 'Sandra L.', score: 4390 },
+        { name: 'Romet K.', score: 3740 },
+        { name: 'Mihkel A.', score: 3120 },
+        { name: 'Oskar T.', score: 2480 }
+      ],
+      badge: 'KOHVIPASJANSS',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Kohvipasjanss: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Kohvipasjanss: jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const sol = res || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'KOHV10' };
+        return 'Sinu kohvipasjansi tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Kohvipasjanss'
     }
   });
 
@@ -519,13 +548,6 @@
       { name: 'Sandra L.', score: 760 },
       { name: 'Oskar T.', score: 680 },
       { name: 'Liina V.', score: 590 }
-    ],
-    solitaire: [
-      { name: 'Kärt V.', score: 4860 },
-      { name: 'Sandra L.', score: 4390 },
-      { name: 'Romet K.', score: 3740 },
-      { name: 'Mihkel A.', score: 3120 },
-      { name: 'Oskar T.', score: 2480 }
     ],
     bookquote: [
       { name: 'Kärt V.', score: 2060 },
@@ -1026,7 +1048,6 @@
       checkersResult: null,
       memoryResult: null,
       sudokuResult: null,
-      solitaireResult: null,
       bookquoteResult: null,
       book3dResult: null,
       name: '',
@@ -1168,7 +1189,6 @@
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
       if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
-      if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
@@ -1474,19 +1494,6 @@
           rewardCode: 'SUDOKU10'
         };
       }
-      if (state.gameType === 'solitaire') {
-        return state.solitaireResult || {
-          module: 'solitaire',
-          drawCount: 1,
-          score: 0,
-          moves: 0,
-          elapsedSec: 0,
-          foundationsCount: 0,
-          totalCards: 52,
-          completed: false,
-          rewardCode: 'KOHV10'
-        };
-      }
       if (state.gameType === 'bookquote') {
         return state.bookquoteResult || {
           module: 'bookquote-game',
@@ -1531,7 +1538,6 @@
       const isCheckers = state.gameType === 'checkers';
       const isMemory = state.gameType === 'memory';
       const isSudoku = state.gameType === 'sudoku';
-      const isSolitaire = state.gameType === 'solitaire';
       const isBookQuote = state.gameType === 'bookquote';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
@@ -1567,9 +1573,6 @@
       } else if (isSudoku) {
         badgeLabel = 'BRÄNDI-SUDOKU';
         rightStat = 'Skoor: ' + (state.sudokuResult ? state.sudokuResult.score : 0) + ' pt';
-      } else if (isSolitaire) {
-        badgeLabel = 'KOHVIPASJANSS';
-        rightStat = 'Skoor: ' + (state.solitaireResult ? state.solitaireResult.score : 0) + ' pt';
       } else if (isBookQuote) {
         badgeLabel = 'VANASÕNAPUSLE';
         rightStat = 'Skoor: ' + (state.bookquoteResult ? state.bookquoteResult.score : 0) + ' pt';
@@ -1955,7 +1958,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isSolitaire || isBookQuote || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isBookQuote || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2023,11 +2026,6 @@
           captureHeading = sdk
             ? ('Brändi-sudoku: ' + sdk.score + ' pt (kood ' + Core.escapeHtml(sdk.rewardCode) + ') — jäta kontakt')
             : 'Brändi-sudoku — jäta kontakt';
-        } else if (isSolitaire) {
-          const sol = state.solitaireResult;
-          captureHeading = sol
-            ? ('Kohvipasjanss: ' + sol.score + ' pt (kood ' + Core.escapeHtml(sol.rewardCode) + ') — jäta kontakt')
-            : 'Kohvipasjanss: jäta kontakt';
         } else if (isBookQuote) {
           const bq = state.bookquoteResult;
           captureHeading = bq
@@ -2057,7 +2055,6 @@
         else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
-        else if (isSolitaire) backLabel = '← Kohvipasjanss';
         else if (isBookQuote) backLabel = '← Vanasõnapusle';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
@@ -2152,11 +2149,6 @@
         doneSummary =
           'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isSolitaire) {
-        const sol = state.solitaireResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'KOHV10' };
-        doneSummary =
-          'Sinu kohvipasjansi tulemus <strong>' + sol.score + ' punkti</strong> (<strong>' + sol.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sol.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBookQuote) {
         const bq = state.bookquoteResult || { score: 0, roundsCompleted: 5, totalRounds: 5, rewardCode: 'RAAMAT10' };
         doneSummary =
@@ -2218,7 +2210,6 @@
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
-        (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
@@ -3162,29 +3153,6 @@
           }
         });
         subGameInstance = AdModules.SudokuGame.mount(subSlot, sudokuOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'solitaire' && (AdModules.Solitaire || AdModules.SolitaireGame)) {
-        const SolMod = AdModules.Solitaire || AdModules.SolitaireGame;
-        const solitaireOpts = Object.assign({}, opts.solitaireOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'solitaire',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.solitaireResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.solitaireResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = SolMod.mount(subSlot, solitaireOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'bookquote' && AdModules.BookQuoteGame) {
         const bookquoteOpts = Object.assign({}, opts.bookquoteOptions || {}, {
           onScoreChange: function (detail) {
@@ -3438,7 +3406,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'bookquote' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
