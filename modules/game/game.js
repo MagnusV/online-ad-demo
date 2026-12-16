@@ -258,6 +258,34 @@
         return 'Sinu Joogibaari tulemus <strong>' + db.score + ' punkti</strong> (<strong>' + db.ordersServed + ' tellimust</strong>) ja kood <strong>' + Core.escapeHtml(db.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Joogibaar'
+    },
+    lockmaze: {
+      id: 'lockmaze',
+      label: 'Ava lukk',
+      module: 'LockMazeGame',
+      optionsKey: 'lockmazeOptions',
+      resultKey: 'lockmazeResult',
+      defaultResult: { module: 'lockmaze-game', boardSize: 5, score: 0, moves: 0, elapsedSec: 0, completed: false, rewardCode: 'LUKK10' },
+      panelClass: 'pm-gm-panel--lockmaze',
+      leaderboard: [
+        { name: 'Mihkel A.', score: 1190 },
+        { name: 'Kärt V.', score: 1080 },
+        { name: 'Romet K.', score: 970 },
+        { name: 'Sandra L.', score: 850 },
+        { name: 'Oskar T.', score: 720 }
+      ],
+      badge: 'LUKU LABÜRINT',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Ava lukk: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Ava lukk — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const lmz = res || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'LUKK10' };
+        return 'Sinu lukumängu tulemus <strong>' + lmz.score + ' punkti</strong> (<strong>' + lmz.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(lmz.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Ava lukk'
     }
   });
 
@@ -463,13 +491,6 @@
       { name: 'Sandra L.', score: 760 },
       { name: 'Oskar T.', score: 680 },
       { name: 'Liina V.', score: 590 }
-    ],
-    lockmaze: [
-      { name: 'Mihkel A.', score: 1190 },
-      { name: 'Kärt V.', score: 1080 },
-      { name: 'Romet K.', score: 970 },
-      { name: 'Sandra L.', score: 850 },
-      { name: 'Oskar T.', score: 720 }
     ],
     connect: [
       { name: 'Kärt V.', score: 1580 },
@@ -984,7 +1005,6 @@
       checkersResult: null,
       memoryResult: null,
       sudokuResult: null,
-      lockmazeResult: null,
       connectResult: null,
       solitaireResult: null,
       bookquoteResult: null,
@@ -1128,7 +1148,6 @@
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
       if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
-      if (state.gameType === 'lockmaze') return state.lockmazeResult ? (Number(state.lockmazeResult.score) || 0) : 0;
       if (state.gameType === 'connect') return state.connectResult ? (Number(state.connectResult.score) || 0) : 0;
       if (state.gameType === 'solitaire') return state.solitaireResult ? (Number(state.solitaireResult.score) || 0) : 0;
       if (state.gameType === 'bookquote') return state.bookquoteResult ? (Number(state.bookquoteResult.score) || 0) : 0;
@@ -1436,17 +1455,6 @@
           rewardCode: 'SUDOKU10'
         };
       }
-      if (state.gameType === 'lockmaze') {
-        return state.lockmazeResult || {
-          module: 'lockmaze-game',
-          boardSize: 5,
-          score: 0,
-          moves: 0,
-          elapsedSec: 0,
-          completed: false,
-          rewardCode: 'LUKK10'
-        };
-      }
       if (state.gameType === 'connect') {
         return state.connectResult || {
           module: 'connect-game',
@@ -1516,7 +1524,6 @@
       const isCheckers = state.gameType === 'checkers';
       const isMemory = state.gameType === 'memory';
       const isSudoku = state.gameType === 'sudoku';
-      const isLockMaze = state.gameType === 'lockmaze';
       const isConnect = state.gameType === 'connect';
       const isSolitaire = state.gameType === 'solitaire';
       const isBookQuote = state.gameType === 'bookquote';
@@ -1554,9 +1561,6 @@
       } else if (isSudoku) {
         badgeLabel = 'BRÄNDI-SUDOKU';
         rightStat = 'Skoor: ' + (state.sudokuResult ? state.sudokuResult.score : 0) + ' pt';
-      } else if (isLockMaze) {
-        badgeLabel = 'LUKU LABÜRINT';
-        rightStat = 'Skoor: ' + (state.lockmazeResult ? state.lockmazeResult.score : 0) + ' pt';
       } else if (isConnect) {
         badgeLabel = 'ÜHENDAMISMÄNG';
         rightStat = 'Skoor: ' + (state.connectResult ? state.connectResult.score : 0) + ' pt';
@@ -1948,7 +1952,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isLockMaze || isConnect || isSolitaire || isBookQuote || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isConnect || isSolitaire || isBookQuote || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2016,11 +2020,6 @@
           captureHeading = sdk
             ? ('Brändi-sudoku: ' + sdk.score + ' pt (kood ' + Core.escapeHtml(sdk.rewardCode) + ') — jäta kontakt')
             : 'Brändi-sudoku — jäta kontakt';
-        } else if (isLockMaze) {
-          const lmz = state.lockmazeResult;
-          captureHeading = lmz
-            ? ('Ava lukk: ' + lmz.score + ' pt (kood ' + Core.escapeHtml(lmz.rewardCode) + ') — jäta kontakt')
-            : 'Ava lukk — jäta kontakt';
         } else if (isConnect) {
           const cn = state.connectResult;
           captureHeading = cn
@@ -2060,7 +2059,6 @@
         else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
         else if (isSudoku) backLabel = '← Brändi-sudoku';
-        else if (isLockMaze) backLabel = '← Ava lukk';
         else if (isConnect) backLabel = '← Ühendamismäng';
         else if (isSolitaire) backLabel = '← Kohvipasjanss';
         else if (isBookQuote) backLabel = '← Vanasõnapusle';
@@ -2157,11 +2155,6 @@
         doneSummary =
           'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isLockMaze) {
-        const lmz = state.lockmazeResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'LUKK10' };
-        doneSummary =
-          'Sinu lukumängu tulemus <strong>' + lmz.score + ' punkti</strong> (<strong>' + lmz.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(lmz.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isConnect) {
         const cn = state.connectResult || { score: 0, matches: 0, elapsedSec: 0, rewardCode: 'YHEN10' };
         doneSummary =
@@ -2233,7 +2226,6 @@
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
-        (state.gameType === 'lockmaze' && state.step === 'play' ? ' pm-gm-panel--lockmaze' : '') +
         (state.gameType === 'connect' && state.step === 'play' ? ' pm-gm-panel--connect' : '') +
         (state.gameType === 'solitaire' && state.step === 'play' ? ' pm-gm-panel--solitaire' : '') +
         (state.gameType === 'bookquote' && state.step === 'play' ? ' pm-gm-panel--bookquote' : '') +
@@ -3179,28 +3171,6 @@
           }
         });
         subGameInstance = AdModules.SudokuGame.mount(subSlot, sudokuOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'lockmaze' && AdModules.LockMazeGame) {
-        const lockmazeOpts = Object.assign({}, opts.lockmazeOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'lockmaze',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.lockmazeResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.lockmazeResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.LockMazeGame.mount(subSlot, lockmazeOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'connect' && AdModules.ConnectGame) {
         const connectOpts = Object.assign({}, opts.connectOptions || {}, {
           onScoreChange: function (detail) {
@@ -3499,7 +3469,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'lockmaze' || normalized === 'connect' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'connect' || normalized === 'solitaire' || normalized === 'bookquote' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
