@@ -24,6 +24,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "maleahel",
+  "n": "Mäleahel",
+  "t": "Jälgi süttivate nuppude järjekorda ja korda seda. Iga voor lisab ühe sammu ja kiirus kasvab.",
+  "w": 1,
+  "time": "umbes minut",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "nelja nupu toonid, kiirusastmed, auhinnatasemed, koodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "aardejaht",
   "n": "Aardejaht",
   "t": "Ava ruute, leia kolm aaret ja väldi lõkse. Numbrid näitavad, mitu lõksu on kõrval.",

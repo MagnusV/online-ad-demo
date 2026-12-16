@@ -328,6 +328,32 @@
       },
       backLabel: '← Kolm kuuli'
     },
+    echo: {
+      id: 'echo',
+      label: 'Mäleahel',
+      module: 'KajaGame',
+      optionsKey: 'echoOptions',
+      resultKey: 'echoResult',
+      defaultResult: { module: 'kaja-game', score: 0, label: 'Tubli algus', prize: '5% soodustus', code: 'KAJA5', rewardCode: 'KAJA5', completed: false },
+      panelClass: 'pm-gm-panel--echo',
+      leaderboard: [
+        { name: 'Liis K.', score: 14 },
+        { name: 'Marko T.', score: 11 },
+        { name: 'Helen P.', score: 9 },
+        { name: 'Jaan S.', score: 6 },
+        { name: 'Kaisa R.', score: 3 }
+      ],
+      badge: 'MÄLEAHEL',
+      rightStat: function (res) { return 'Pikim järjekord: ' + (res ? res.score : 0); },
+      captureHeading: function (res) {
+        return res ? ('Mäleahel: ' + Core.escapeHtml(res.prize) + ' (kood ' + Core.escapeHtml(res.rewardCode) + '), jäta kontakt') : 'Mäleahel, jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const ec = res || { prize: '5% soodustus', rewardCode: 'KAJA5' };
+        return 'Sinu auhind <strong>' + Core.escapeHtml(ec.prize) + '</strong> (kood <strong>' + Core.escapeHtml(ec.rewardCode) + '</strong>) on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Mäleahel'
+    },
     aare: {
       id: 'aare',
       label: 'Aardejaht',
@@ -678,6 +704,7 @@
     { id: 'pick', label: 'See või teine' },
     { id: 'kuul', label: 'Kolm kuuli' },
     { id: 'aare', label: 'Aardejaht' },
+    { id: 'echo', label: 'Mäleahel' },
     { id: 'twin', label: 'Kaksikmärk' },
     { id: 'checkers', label: 'Suhkruvaba kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },

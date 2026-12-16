@@ -93,6 +93,12 @@
         { min: 6, label: 'Hea tabamus', prize: '−15% soodustus', code: 'KUUL15', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { min: 9, label: 'Peaauhind', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Täistabamus kõige raskemasse servalahtrisse.' }
       ] },
+      echoOptions: { title: 'Mäleahel', prizes: [
+        { min: 0, label: 'Tubli algus', prize: '−5% soodustus', code: 'KAJA5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 5, label: 'Hea mälu', prize: '−10% soodustus', code: 'KAJA10', note: 'Viis sammu järjest meeles.' },
+        { min: 9, label: 'Terav tähelepanu', prize: '−15% soodustus', code: 'KAJA15', note: 'Üheksa sammu veatult korratud.' },
+        { min: 14, label: 'Meisterlik mälu', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Neliteist sammu tippkiirusel.' }
+      ] },
       aareOptions: { title: 'Aardejaht', prizes: [
         { min: 0, label: 'Algaja aardekütt', prize: '−5% soodustus', code: 'AARE5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { min: 1, label: 'Tähelepanelik otsija', prize: '−10% soodustus', code: 'AARE10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
