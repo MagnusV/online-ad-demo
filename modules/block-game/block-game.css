@@ -1,0 +1,331 @@
+/* Täida ruudustik: neutraalne paigutus hallides toonides. Mahub 360x640 ekraanile ilma kerimiseta. */
+.bg-root,
+.bg-root * {
+  box-sizing: border-box;
+}
+
+.bg-root {
+  --bg-surface: #f2f2f2;
+  --bg-panel: #e4e4e4;
+  --bg-border: #bdbdbd;
+  --bg-ink: #1f1f1f;
+  --bg-muted: #595959;
+  --bg-board-size: min(420px, calc(100vw - 24px), calc(100dvh - 210px));
+  --bg-gap: 3px;
+  --bg-pcell: clamp(14px, 4.2vw, 22px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  color: var(--bg-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.bg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: var(--bg-board-size);
+  flex: none;
+}
+
+.bg-head__left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bg-title {
+  margin: 0;
+  font-size: clamp(16px, 4.2vw, 22px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bg-brand {
+  font-size: 12px;
+  color: var(--bg-muted);
+  white-space: nowrap;
+}
+
+.bg-score {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: none;
+  font-size: 13px;
+  color: var(--bg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-score__item strong {
+  color: var(--bg-ink);
+  font-size: 15px;
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.bg-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: var(--bg-board-size);
+  flex: none;
+}
+
+.bg-bar__track {
+  flex: 1 1 auto;
+  height: 8px;
+  background: #d6d6d6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bg-bar__fill {
+  height: 100%;
+  background: #4a4a4a;
+  transition: width 160ms ease;
+}
+
+.bg-bar__label {
+  flex: none;
+  font-size: 12px;
+  color: var(--bg-muted);
+  white-space: nowrap;
+}
+
+.bg-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: var(--bg-gap);
+  width: var(--bg-board-size);
+  height: var(--bg-board-size);
+  flex: none;
+  padding: 5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--bg-border);
+  border-radius: 6px;
+}
+
+.bg-cell {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: #fafafa;
+  border: 1px solid #d4d4d4;
+  transition: background-color 110ms ease, opacity 110ms ease;
+}
+
+.bg-cell[data-state="filled"] {
+  background: #5c5c5c;
+  border-color: #3a3a3a;
+}
+
+.bg-cell[data-state="ghost"] {
+  background: #a3a3a3;
+  border-color: #666666;
+  opacity: 0.72;
+}
+
+.bg-cell[data-state="clearing"] {
+  background: #1f1f1f;
+  border-color: #000000;
+}
+
+/* 7 neutraalset halli rühma */
+.bg-cell[data-state="filled"][data-kind="1"],
+.bg-block[data-kind="1"] { background: #383838; border-color: #222222; }
+.bg-cell[data-state="filled"][data-kind="2"],
+.bg-block[data-kind="2"] { background: #4d4d4d; border-color: #333333; }
+.bg-cell[data-state="filled"][data-kind="3"],
+.bg-block[data-kind="3"] { background: #616161; border-color: #444444; }
+.bg-cell[data-state="filled"][data-kind="4"],
+.bg-block[data-kind="4"] { background: #757575; border-color: #545454; }
+.bg-cell[data-state="filled"][data-kind="5"],
+.bg-block[data-kind="5"] { background: #878787; border-color: #636363; }
+.bg-cell[data-state="filled"][data-kind="6"],
+.bg-block[data-kind="6"] { background: #525252; border-color: #2f2f2f; }
+.bg-cell[data-state="filled"][data-kind="7"],
+.bg-block[data-kind="7"] { background: #6b6b6b; border-color: #474747; }
+
+.bg-tray {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: var(--bg-board-size);
+  height: clamp(92px, 17dvh, 128px);
+  flex: none;
+}
+
+.bg-piece {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--bg-border);
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bg-piece:focus-visible,
+.bg-piece.is-selected {
+  outline: 2px solid #1f1f1f;
+  outline-offset: 1px;
+}
+
+.bg-piece.is-empty {
+  background: #ececec;
+  border-style: dashed;
+  cursor: default;
+}
+
+.bg-piece.is-dragging {
+  opacity: 0.2;
+}
+
+.bg-piece.is-unfit {
+  opacity: 0.45;
+}
+
+.bg-piece__grid {
+  display: grid;
+  gap: var(--bg-pgap, 2px);
+}
+
+.bg-block {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  border: 1px solid #3a3a3a;
+  background: #5c5c5c;
+}
+
+.bg-block--gap {
+  background: transparent;
+  border: 0;
+}
+
+.bg-drag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0.92;
+}
+
+.bg-drag.is-returning {
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
+}
+
+.bg-over {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 20, 20, 0.52);
+}
+
+.bg-over[hidden] {
+  display: none;
+}
+
+.bg-card {
+  width: min(100%, 340px);
+  padding: 20px;
+  background: #f7f7f7;
+  color: var(--bg-ink);
+  border: 1px solid var(--bg-border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.bg-card h4 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bg-card p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.bg-card__meta {
+  color: var(--bg-muted);
+}
+
+.bg-card__code {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px dashed #7a7a7a;
+  background: #ededed;
+}
+
+.bg-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.bg-card__actions button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 5px;
+  background: #ffffff;
+  color: var(--bg-ink);
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+}
+
+.bg-card__actions button:first-child {
+  background: #2b2b2b;
+  color: #ffffff;
+}
+
+.bg-root.is-calm *,
+.bg-root.is-calm *::before,
+.bg-root.is-calm *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (max-height: 660px) {
+  .bg-root {
+    gap: 6px;
+    padding: 8px 10px;
+    --bg-board-size: min(336px, calc(100vw - 20px), calc(100dvh - 186px));
+    --bg-pcell: 14px;
+  }
+  .bg-tray {
+    height: 92px;
+  }
+}
