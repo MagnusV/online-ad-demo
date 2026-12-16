@@ -497,6 +497,49 @@
         return 'Sinu kabe tulemus <strong>' + chk.score + ' punkti</strong> (laualt kadus <strong>' + chk.captures + '</strong> suhkrutükki) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Kabe'
+    },
+    twin: {
+      id: 'twin',
+      label: 'Kaksikmärk',
+      module: 'TwinGame',
+      optionsKey: 'twinOptions',
+      resultKey: 'twinResult',
+      defaultResult: { module: 'twin-game', score: 0, accuracyPct: 0, bestStreak: 0, avgReactionMs: 0, nearMissSolved: 0, tierTitle: 'Hea algus!', rewardCode: 'KAKSIK5' },
+      panelClass: '',
+      showSubLb: true,
+      unwrapResult: function (detail) {
+        return detail && detail.result ? detail.result : detail;
+      },
+      scoreDetail: function (detail) {
+        return {
+          module: 'game',
+          gameType: 'twin',
+          score: detail.score,
+          delta: detail.delta,
+          streak: detail.streak,
+          multiplier: detail.multiplier,
+          reactionMs: detail.reactionMs
+        };
+      },
+      leaderboard: [
+        { name: 'Romet K.', score: 2640 },
+        { name: 'Kärt V.', score: 2180 },
+        { name: 'Sten M.', score: 1720 },
+        { name: 'Lisette R.', score: 1290 },
+        { name: 'Robin T.', score: 880 }
+      ],
+      badge: 'KAKSIKMÄRK',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Tulemus: ' + res.score + ' pt (täpsus ' + res.accuracyPct + '%, kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Kaksikmärk — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const tr = res || { score: 0, accuracyPct: 0, avgReactionMs: 0, bestStreak: 0, rewardCode: 'KAKSIK5' };
+        return 'Sinu tulemus <strong>' + tr.score + ' punkti</strong> (täpsus <strong>' + tr.accuracyPct + '%</strong>, keskmine reaktsioon <strong>' + tr.avgReactionMs + ' ms</strong>, seeria <strong>' + tr.bestStreak + '×</strong>) ja kood <strong>' + Core.escapeHtml(tr.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Kaksikmärk'
     }
   });
 
@@ -674,13 +717,6 @@
       { name: 'Anneli V.', score: 500 },
       { name: 'Martin K.', score: 500 },
       { name: 'Triin M.', score: 500 }
-    ],
-    twin: [
-      { name: 'Romet K.', score: 2640 },
-      { name: 'Kärt V.', score: 2180 },
-      { name: 'Sten M.', score: 1720 },
-      { name: 'Lisette R.', score: 1290 },
-      { name: 'Robin T.', score: 880 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -1170,7 +1206,6 @@
       pumpLastFeedback: null,
       catchResult: null,
       scratchResult: null,
-      twinResult: null,
       book3dResult: null,
       name: '',
       email: '',
@@ -1307,7 +1342,6 @@
       if (state.gameType === 'timing') return state.timingScore;
       if (state.gameType === 'pump') return state.pumpScore;
       if (state.gameType === 'catch') return state.catchResult ? (Number(state.catchResult.score) || 0) : 0;
-      if (state.gameType === 'twin') return state.twinResult ? (Number(state.twinResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
@@ -1347,7 +1381,7 @@
       }
       if (!destroyed && state.variant !== 'zero' && state.gameType === type) {
         const mod = getModuleGame(type);
-        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin')) {
+        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch')) {
           const slot = rootEl.querySelector('[data-gm-subgame-lb]');
           if (slot && slot.innerHTML) {
             slot.innerHTML = buildLeaderboardHtml(type, null);
@@ -1564,18 +1598,6 @@
           scratchedPct: 0
         };
       }
-      if (state.gameType === 'twin') {
-        return state.twinResult || {
-          module: 'twin-game',
-          score: 0,
-          accuracyPct: 0,
-          bestStreak: 0,
-          avgReactionMs: 0,
-          nearMissSolved: 0,
-          tierTitle: 'Hea algus!',
-          rewardCode: 'KAKSIK5'
-        };
-      }
       if (state.gameType === 'book-3d') {
         return state.book3dResult || {
           module: 'book-3d',
@@ -1602,7 +1624,6 @@
       const isPump = state.gameType === 'pump';
       const isCatch = state.gameType === 'catch';
       const isScratch = state.gameType === 'scratch';
-      const isTwin = state.gameType === 'twin';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
@@ -1625,9 +1646,6 @@
       } else if (isScratch) {
         badgeLabel = 'KRAABI JA AVA';
         rightStat = state.scratchResult ? 'Võit: ' + Core.escapeHtml(state.scratchResult.label) : 'Avatud 0%';
-      } else if (isTwin) {
-        badgeLabel = 'KAKSIKMÄRK';
-        rightStat = 'Skoor: ' + (state.twinResult ? state.twinResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
@@ -2010,7 +2028,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2058,11 +2076,6 @@
           captureHeading = sr
             ? ('Lunasta auhind: ' + Core.escapeHtml(sr.prize))
             : 'Kraabi ja ava — jäta kontakt';
-        } else if (isTwin) {
-          const tr = state.twinResult;
-          captureHeading = tr
-            ? ('Tulemus: ' + tr.score + ' pt (täpsus ' + tr.accuracyPct + '%, kood ' + Core.escapeHtml(tr.rewardCode) + ') — jäta kontakt')
-            : 'Kaksikmärk — jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -2083,7 +2096,6 @@
         else if (isPump) backLabel = '← Tagasi mängule';
         else if (isCatch) backLabel = '← Püüa brändimärk';
         else if (isScratch) backLabel = '← Kraapimiskaardile';
-        else if (isTwin) backLabel = '← Kaksikmärk';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         backLabel = 'Tagasi mängu';
@@ -2156,11 +2168,6 @@
         const sr = state.scratchResult || { prize: 'kampaaniaauhind', code: 'VIP20' };
         doneSummary =
           'Välja kraabitud auhind <strong>' + Core.escapeHtml(sr.prize) + '</strong> (kood <strong>' + Core.escapeHtml(sr.code) + '</strong>) ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isTwin) {
-        const tr = state.twinResult || { score: 0, accuracyPct: 0, avgReactionMs: 0, bestStreak: 0, rewardCode: 'KAKSIK5' };
-        doneSummary =
-          'Sinu tulemus <strong>' + tr.score + ' punkti</strong> (täpsus <strong>' + tr.accuracyPct + '%</strong>, keskmine reaktsioon <strong>' + tr.avgReactionMs + ' ms</strong>, seeria <strong>' + tr.bestStreak + '×</strong>) ja kood <strong>' + Core.escapeHtml(tr.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
@@ -3026,41 +3033,6 @@
           }
         });
         subGameInstance = AdModules.ScratchCardGame.mount(subSlot, scratchOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'twin' && AdModules.TwinGame) {
-        const twinOpts = Object.assign({}, opts.twinOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'twin',
-              score: detail.score,
-              delta: detail.delta,
-              streak: detail.streak,
-              multiplier: detail.multiplier,
-              reactionMs: detail.reactionMs
-            }, opts.onScoreChange);
-          },
-          onComplete: function (detail) {
-            const res = detail && detail.result ? detail.result : detail;
-            state.twinResult = res;
-            if (scoreBadgeEl && res) Core.setRollText(scoreBadgeEl, 'Skoor: ' + res.score + ' pt');
-            if (subLbSlot && lbEnabled && res) {
-              subLbSlot.innerHTML = buildLeaderboardHtml('twin', { name: state.name || 'Sina', score: res.score });
-              const subResetBtn = subLbSlot.querySelector('[data-lb-reset]');
-              if (subResetBtn) {
-                subResetBtn.addEventListener('click', function () {
-                  resetLeaderboard('twin');
-                });
-              }
-            }
-          },
-          onContinue: function (result) {
-            state.twinResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.TwinGame.mount(subSlot, twinOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
         const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
           onScoreChange: function (detail) {
@@ -3292,7 +3264,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
