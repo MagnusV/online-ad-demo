@@ -371,6 +371,34 @@
         return 'Sinu vanasõnapusle tulemus <strong>' + bq.score + ' punkti</strong> (<strong>' + bq.roundsCompleted + '/' + bq.totalRounds + ' vanasõna</strong>) ja sooduskood <strong>' + Core.escapeHtml(bq.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Vanasõnapusle'
+    },
+    sudoku: {
+      id: 'sudoku',
+      label: 'Brändi-sudoku',
+      module: 'SudokuGame',
+      optionsKey: 'sudokuOptions',
+      resultKey: 'sudokuResult',
+      defaultResult: { module: 'sudoku-game', score: 0, moves: 0, elapsedSec: 0, completed: false, rewardCode: 'SUDOKU10' },
+      panelClass: 'pm-gm-panel--sudoku',
+      leaderboard: [
+        { name: 'Kärt V.', score: 920 },
+        { name: 'Romet K.', score: 840 },
+        { name: 'Sandra L.', score: 760 },
+        { name: 'Oskar T.', score: 680 },
+        { name: 'Liina V.', score: 590 }
+      ],
+      badge: 'BRÄNDI-SUDOKU',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Brändi-sudoku: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Brändi-sudoku — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const sdk = res || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'SUDOKU10' };
+        return 'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Brändi-sudoku'
     }
   });
 
@@ -569,13 +597,6 @@
       { name: 'Grete M.', score: 1180 },
       { name: 'Joonas P.', score: 990 },
       { name: 'Liina V.', score: 780 }
-    ],
-    sudoku: [
-      { name: 'Kärt V.', score: 920 },
-      { name: 'Romet K.', score: 840 },
-      { name: 'Sandra L.', score: 760 },
-      { name: 'Oskar T.', score: 680 },
-      { name: 'Liina V.', score: 590 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -1068,7 +1089,6 @@
       twinResult: null,
       checkersResult: null,
       memoryResult: null,
-      sudokuResult: null,
       book3dResult: null,
       name: '',
       email: '',
@@ -1208,7 +1228,6 @@
       if (state.gameType === 'twin') return state.twinResult ? (Number(state.twinResult.score) || 0) : 0;
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
-      if (state.gameType === 'sudoku') return state.sudokuResult ? (Number(state.sudokuResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
@@ -1503,16 +1522,6 @@
           rewardCode: 'MALU10'
         };
       }
-      if (state.gameType === 'sudoku') {
-        return state.sudokuResult || {
-          module: 'sudoku-game',
-          score: 0,
-          moves: 0,
-          elapsedSec: 0,
-          completed: false,
-          rewardCode: 'SUDOKU10'
-        };
-      }
       if (state.gameType === 'book-3d') {
         return state.book3dResult || {
           module: 'book-3d',
@@ -1542,7 +1551,6 @@
       const isTwin = state.gameType === 'twin';
       const isCheckers = state.gameType === 'checkers';
       const isMemory = state.gameType === 'memory';
-      const isSudoku = state.gameType === 'sudoku';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
@@ -1574,9 +1582,6 @@
       } else if (isMemory) {
         badgeLabel = 'MÄLU • BRÄNDIKAARDID';
         rightStat = 'Skoor: ' + (state.memoryResult ? state.memoryResult.score : 0) + ' pt';
-      } else if (isSudoku) {
-        badgeLabel = 'BRÄNDI-SUDOKU';
-        rightStat = 'Skoor: ' + (state.sudokuResult ? state.sudokuResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
@@ -1959,7 +1964,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isSudoku || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2022,11 +2027,6 @@
           captureHeading = mem
             ? ('Mälu / Brändikaardid: ' + mem.score + ' pt (' + mem.matchedPairs + '/' + mem.pairCount + ' paari, kood ' + Core.escapeHtml(mem.rewardCode) + ') — jäta kontakt')
             : 'Mälu / Brändikaardid — jäta kontakt';
-        } else if (isSudoku) {
-          const sdk = state.sudokuResult;
-          captureHeading = sdk
-            ? ('Brändi-sudoku: ' + sdk.score + ' pt (kood ' + Core.escapeHtml(sdk.rewardCode) + ') — jäta kontakt')
-            : 'Brändi-sudoku — jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -2050,7 +2050,6 @@
         else if (isTwin) backLabel = '← Kaksikmärk';
         else if (isCheckers) backLabel = '← Kabe';
         else if (isMemory) backLabel = '← Brändikaardid';
-        else if (isSudoku) backLabel = '← Brändi-sudoku';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         backLabel = 'Tagasi mängu';
@@ -2139,11 +2138,6 @@
         doneSummary =
           'Sinu brändikaartide tulemus <strong>' + mem.score + ' punkti</strong> (<strong>' + mem.matchedPairs + '/' + mem.pairCount + ' paari</strong>, <strong>' + mem.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(mem.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isSudoku) {
-        const sdk = state.sudokuResult || { score: 0, moves: 0, elapsedSec: 0, rewardCode: 'SUDOKU10' };
-        doneSummary =
-          'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
         doneSummary =
@@ -2199,7 +2193,6 @@
         (state.step === 'play' && quickGame() ? ' pm-gm-panel--quick' : '') +
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
         (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
-        (state.gameType === 'sudoku' && state.step === 'play' ? ' pm-gm-panel--sudoku' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
       let panel = rootEl.querySelector('[data-gm-panel]');
@@ -3120,28 +3113,6 @@
           }
         });
         subGameInstance = AdModules.MemoryGame.mount(subSlot, memoryOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'sudoku' && AdModules.SudokuGame) {
-        const sudokuOpts = Object.assign({}, opts.sudokuOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'sudoku',
-              score: detail.score,
-              delta: detail.delta || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.sudokuResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-          },
-          onContinue: function (result) {
-            state.sudokuResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.SudokuGame.mount(subSlot, sudokuOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
         const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
           onScoreChange: function (detail) {
@@ -3373,7 +3344,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'sudoku' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
