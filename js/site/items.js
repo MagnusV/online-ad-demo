@@ -108,7 +108,7 @@ window.ITEMS = [
   "time": "1–3 minutit",
   "fit": "smuutibaar, kohvik, mahlatootja",
   "sees": "retseptid, koostisosad, kleebis klaasil",
-  "b": 1
+  "b": 0
  },
  {
   "k": "mang",
@@ -191,11 +191,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "pakiladu",
   "n": "Pakiladu",
-  "t": "Lao langevad pakid nii tihedalt, et ridadesse auku ei jää.",
-  "w": 0,
-  "time": "kuni ladu on täis",
+  "t": "Lao kaubik täis. Iga täis rida liigub sügavusse ja teeb uutele pakkidele ruumi.",
+  "w": 1,
+  "time": "kuni kaubik on täis",
   "fit": "kullerfirma, pakiautomaat, e-pood",
-  "sees": "pakkide välimus, tempo, edetabel",
+  "sees": "kaubik kliendi värvis, pakid, sooduskoodid",
   "b": 1
  },
  {
@@ -246,12 +246,12 @@ window.ITEMS = [
   "k": "mang",
   "s": "joogi-sorteerimine",
   "n": "Sorteeri smuutid",
-  "t": "Vala sama maitse ühte topsi. Valmis tops saab kaane ja kõrre.",
-  "w": 0,
-  "time": "1–3 minutit",
-  "fit": "smuutibaar, kohvik, joogid",
-  "sees": "maitsed, topsi kuju, raskus",
-  "b": 1
+  "t": "Vala sama maitse ühte topsi. Kaksteist taset, iga järgmine kavalam.",
+  "w": 1,
+  "time": "1–10 minutit",
+  "fit": "smuutibaar, kohvik, mahlatootja",
+  "sees": "maitsed ja värvid, tasemed, sooduskoodid",
+  "b": 0
  },
  {
   "k": "video",

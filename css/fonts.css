@@ -17,3 +17,4 @@
 @font-face{font-family:"Literata";src:url("../fonts/web/literata-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Gloock";src:url("../fonts/web/gloock-latin-ext-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-024F}
 @font-face{font-family:"Gloock";src:url("../fonts/web/gloock-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Montserrat";src:url("../fonts/web/montserrat-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}

@@ -285,11 +285,11 @@
       { name: 'Mihkel A.', score: 960 }
     ],
     parceltetris: [
-      { name: 'Romet K.', score: 1920 },
-      { name: 'Kärt V.', score: 2060 },
-      { name: 'Sandra L.', score: 1380 },
-      { name: 'Mihkel A.', score: 1120 },
-      { name: 'Oskar T.', score: 890 }
+      { name: 'Kärt V.', score: 7850 },
+      { name: 'Romet K.', score: 5420 },
+      { name: 'Sandra L.', score: 3960 },
+      { name: 'Mihkel A.', score: 2310 },
+      { name: 'Oskar T.', score: 1240 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -3118,8 +3118,8 @@
           }
         });
         subGameInstance = AdModules.LockMazeGame.mount(subSlot, lockmazeOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'drinksort' && AdModules.DrinkSortGame) {
-        const drinksortOpts = Object.assign({ flavorCount: 3 }, opts.drinksortOptions || {}, {
+      } else if (subSlot && state.step === 'play' && state.gameType === 'drinksort' && AdModules.SortGame) {
+        const drinksortOpts = Object.assign({}, opts.drinksortOptions || {}, {
           onScoreChange: function (detail) {
             if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
             Core.emit(container, 'scorechange', {
@@ -3139,7 +3139,7 @@
             render(false);
           }
         });
-        subGameInstance = AdModules.DrinkSortGame.mount(subSlot, drinksortOpts);
+        subGameInstance = AdModules.SortGame.mount(subSlot, drinksortOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'connect' && AdModules.ConnectGame) {
         const connectOpts = Object.assign({}, opts.connectOptions || {}, {
           onScoreChange: function (detail) {

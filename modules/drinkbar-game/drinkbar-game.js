@@ -12,12 +12,13 @@
   const Core = AdModules.Core;
   const esc = Core.escapeHtml;
 
-  // Järjekord vastab pildile smuuti-osad.webp (4 x 4)
+  // Järjekord vastab pildile smuuti-osad.webp (5 x 4)
   const ING = [
     ['maasikas', 'Maasikas', '#d9303c'], ['vaarikas', 'Vaarikas', '#cf2f55'], ['mustikas', 'Mustikas', '#5b4a9c'], ['banaan', 'Banaan', '#f6dc78'],
     ['mango', 'Mango', '#f7a623'], ['ananass', 'Ananass', '#f2c94c'], ['oun', 'Õun', '#b5d35c'], ['sidrun', 'Sidrun', '#f7e36a'],
-    ['apelsin', 'Apelsin', '#f78f1e'], ['spinat', 'Spinat', '#3f8f2f'], ['avokaado', 'Avokaado', '#b9cf6a'], ['munt', 'Münt', '#4fae74'],
-    ['kookos', 'Kookos', '#f6f2e6'], ['kaerahelbed', 'Kaerahelbed', '#dcc08c'], ['jogurt', 'Jogurt', '#f7f3ea'], ['pitaya', 'Pitahaia', '#e5408a']
+    ['apelsinimahl', 'Apelsinimahl', '#f78f1e'], ['spinat', 'Spinat', '#3f8f2f'], ['avokaado', 'Avokaado', '#b9cf6a'], ['munt', 'Münt', '#4fae74'],
+    ['kookosjook', 'Kookosjook', '#f1f1e6'], ['kookospiim', 'Kookospiim', '#f6f2e6'], ['kaerahelbed', 'Kaerahelbed', '#dcc08c'], ['kaerapiim', 'Kaerapiim', '#ead9b6'],
+    ['jogurt', 'Kreeka jogurt', '#f7f3ea'], ['pitaya', 'Pitaya pulber', '#e5408a']
   ].map(function (d, i) { return { id: d[0], label: d[1], color: d[2], i: i }; });
   const BY_ID = {};
   ING.forEach(function (g) { BY_ID[g.id] = g; });
@@ -30,8 +31,8 @@
   // Koostisosade kohad kannus (osa laiusest, osa kõrgusest)
   const PILE = [[-.095, .585], [.1, .575], [-.12, .47], [.09, .455], [-.04, .36], [.14, .345]];
   const DEFAULT_ORDERS = [
-    { name: 'Roosa hommik', color: '#f29bb5', ingredients: ['maasikas', 'banaan', 'jogurt', 'oun'] },
-    { name: 'Roheline algus', color: '#9cc65a', ingredients: ['spinat', 'avokaado', 'munt', 'sidrun', 'oun'] }
+    { name: 'Roosa', color: '#d98ea6', ingredients: ['maasikas', 'vaarikas', 'banaan', 'kookospiim', 'oun'] },
+    { name: 'Roheline', color: '#6b8a26', ingredients: ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun'] }
   ];
 
   function load(src) {
@@ -75,7 +76,7 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>';
   }
 
-  const pic = function (g) { return '<i class="sm-pic" style="--i:' + (g.i % 4) + ';--j:' + Math.floor(g.i / 4) + '"></i>'; };
+  const pic = function (g) { return '<i class="sm-pic" style="--i:' + (g.i % 5) + ';--j:' + Math.floor(g.i / 5) + '"></i>'; };
 
   function mount(target, options) {
     const host = Core.resolveContainer(target);
@@ -119,7 +120,7 @@
         '<section class="sm-bar">' +
           '<div class="sm-ticket" data-sm="ticket"></div>' +
           '<div class="sm-machine" data-sm="machine"><i class="sm-layer sm-layer--base"></i><canvas class="sm-layer" data-sm="canvas" aria-hidden="true"></canvas><i class="sm-layer sm-layer--jar"></i><i class="sm-layer sm-layer--lid"></i></div>' +
-          '<div class="sm-glass" data-sm="glass"><i class="sm-layer sm-layer--straw"></i><i class="sm-juice"></i><i class="sm-layer sm-layer--glass"></i>' + (opts.mark ? '<img class="sm-mark" src="' + esc(opts.mark) + '" alt="">' : '') + '</div>' +
+          '<div class="sm-glass" data-sm="glass"><i class="sm-layer sm-layer--straw"></i><i class="sm-juice"></i><i class="sm-layer sm-layer--glass"></i>' + (opts.mark ? '<span class="sm-mark"><img src="' + esc(opts.mark) + '" alt=""></span>' : '') + '</div>' +
           '<b class="sm-gain" data-sm="gain" aria-hidden="true"></b>' +
         '</section>' +
         '<div class="sm-action"><p class="sm-msg" data-sm="msg" role="status"></p>' +
@@ -191,7 +192,7 @@
       const o = order();
       el.ticket.classList.toggle('is-hidden', !peeking);
       el.ticket.innerHTML =
-        '<span class="sm-ticket__n">Tellimus ' + (at + 1) + '/' + orders.length + '</span><h4>' + esc(o.name) + '</h4>' +
+        '<span class="sm-ticket__n">Tellimus ' + (at + 1) + '/' + orders.length + '</span><h4>' + esc(o.name) + '</h4><i class="sm-drop" style="background:' + esc(o.color) + '"></i>' +
         '<ul>' + o.ingredients.map(function (id) {
           const g = BY_ID[id];
           const has = picked.indexOf(id) >= 0;
@@ -386,7 +387,7 @@
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
       ctx.rotate(rot);
-      ctx.drawImage(sprites, (g.i % 4) * 256, Math.floor(g.i / 4) * 256, 256, 256, -size / 2, -size / 2, size, size);
+      ctx.drawImage(sprites, (g.i % 5) * 256, Math.floor(g.i / 5) * 256, 256, 256, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
 

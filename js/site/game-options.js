@@ -69,22 +69,13 @@
   ];
   function drinks() {
     return [
-      ['Roosa hommik', '#f08fae', ['maasikas', 'banaan', 'jogurt', 'pitaya']],
-      ['Troopika', '#f9b233', ['mango', 'ananass', 'kookos', 'apelsin']],
-      ['Roheline algus', '#9cc65a', ['spinat', 'avokaado', 'sidrun', 'oun', 'munt']],
-      ['Mustikaöö', '#8d79c9', ['mustikas', 'kaerahelbed', 'jogurt', 'banaan', 'kookos']],
-      ['Päikesepaiste', '#f7cf4d', ['ananass', 'sidrun', 'mango', 'oun', 'banaan']],
-      ['Mündikallistus', '#d9557c', ['vaarikas', 'mustikas', 'munt', 'maasikas', 'apelsin', 'oun']]
+      ['Tropic Monkeys', '#e3a646', ['mango', 'ananass', 'banaan', 'sidrun', 'oun']],
+      ['Coco Jumbo', '#d98ea6', ['maasikas', 'vaarikas', 'banaan', 'kookospiim', 'oun']],
+      ['Minty Hug', '#9c3f63', ['vaarikas', 'mustikas', 'munt', 'banaan', 'oun']],
+      ['Morning Glory', '#75679a', ['mustikas', 'kaerahelbed', 'jogurt', 'banaan', 'kaerapiim']],
+      ['Barbie', '#d84a9a', ['maasikas', 'banaan', 'apelsinimahl', 'oun', 'kookosjook', 'pitaya']],
+      ['Detox Day', '#6b8a26', ['spinat', 'avokaado', 'munt', 'sidrun', 'banaan', 'oun']]
     ].map(function (d) { return { name: d[0], color: d[1], ingredients: d[2] }; });
-  }
-  /* Pakid: kaks papikarpi, ülejäänud kliendi värvides. Igal kujul jääb oma toon. */
-  function parcels(b) {
-    const set = { I: ['#d99b52'], O: ['#a8672c'], T: [b.c1], S: [b.c2], Z: [mix(b.c1, '#ffffff', 0.45)], J: [mix(b.c1, '#000000', 0.4)], L: [mix(b.c2, '#000000', 0.32)] }, out = {};
-    Object.keys(set).forEach(function (k) {
-      const f = set[k][0], branded = k !== 'I' && k !== 'O';
-      out[k] = { fill: f, dark: mix(f, '#000000', 0.28), light: mix(f, '#ffffff', 0.4), tape: branded ? f : '#fef3c7', mark: branded ? Brand.initials() : '', ink: Brand.inkOn(f) };
-    });
-    return out;
   }
 
   window.scratchOptions = function (b) {
@@ -111,7 +102,8 @@
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
-      parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
+      drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
+      parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
           ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
