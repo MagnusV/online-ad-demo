@@ -1,0 +1,369 @@
+/* Kasva, aga ära plahvata: neutraalne hall paigutus, klassid eesliitega gr-.
+   Tekst vähemalt 15 px. Mahub suurustesse 1180x740, 390x780 ja 360x640 ilma kerimiseta. */
+.gr-root, .gr-root * { box-sizing: border-box; }
+
+.gr-root {
+  --gr-bg: #e2e4e3;
+  --gr-surface: #f4f5f4;
+  --gr-border: #c6cac8;
+  --gr-ink: #1e2422;
+  --gr-muted: #505a57;
+  --gr-accent: #3d4845;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  container: gr / size;
+  background: var(--gr-bg);
+  color: var(--gr-ink);
+  font-family: var(--gu-font, system-ui, -apple-system, sans-serif);
+  font-size: 15px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gr-root button { font-family: inherit; cursor: pointer; }
+.gr-root button:focus-visible { outline: 3px solid var(--gr-ink); outline-offset: 2px; }
+
+.gr-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px 10px;
+  min-height: 0;
+}
+
+/* Päis */
+.gr-head {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  max-width: 520px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--gr-border);
+  border-radius: 10px;
+  background: var(--gr-surface);
+}
+
+.gr-head__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gr-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.12;
+  font-weight: 700;
+}
+
+.gr-head__btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.gr-pause-btn,
+.gr-sound {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--gr-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--gr-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.gr-pause-btn:disabled { opacity: 0.45; cursor: default; }
+.gr-sound svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.gr-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gr-stat strong { font-weight: 700; }
+.gr-stat--score strong { font-size: 21px; line-height: 1; }
+
+.gr-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gr-dot {
+  flex: 1 1 0;
+  height: 7px;
+  border-radius: 4px;
+  background: #d0d5d3;
+  transition: background-color 0.2s;
+}
+
+.gr-dot.is-active { background: #6b7673; }
+.gr-dot.is-banked { background: #3d755c; }
+.gr-dot.is-exact { background: #1e6b4c; }
+.gr-dot.is-burst { background: #b84a48; }
+
+.gr-bar {
+  display: grid;
+  gap: 4px;
+}
+
+.gr-bar__track {
+  position: relative;
+  height: 7px;
+  border-radius: 4px;
+  background: #d5d9d7;
+  overflow: hidden;
+}
+
+.gr-bar__track i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+  background: #ffffff;
+}
+
+.gr-bar__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--gr-accent);
+  transition: width 0.25s ease-out;
+}
+
+.gr-bar__label {
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--gr-muted);
+}
+
+.gr-claim {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--gr-accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.gr-claim[hidden] { display: none; }
+
+/* Mänguväli */
+.gr-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  min-height: 0;
+  border: 1px solid var(--gr-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eceeed;
+}
+
+.gr-canvas {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.gr-controls {
+  flex: none;
+  padding: 8px 12px 10px;
+  background: #dfe3e1;
+  border-top: 1px solid var(--gr-border);
+}
+
+.gr-hold-btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--gr-accent);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  touch-action: none;
+}
+
+.gr-hold-btn.is-holding {
+  background: #232b29;
+}
+
+.gr-hold-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Kaart */
+.gr-over {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: rgba(24, 30, 28, 0.52);
+}
+
+.gr-over[hidden] { display: none; }
+
+.gr-card {
+  width: min(100%, 380px);
+  padding: 22px 24px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 20px 44px rgba(10, 18, 16, 0.34);
+  color: var(--gr-ink);
+  text-align: center;
+}
+
+.gr-card h4 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.gr-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.gr-card__stat strong {
+  font-size: 38px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gr-card__meta {
+  margin-top: 4px;
+  color: var(--gr-muted);
+}
+
+.gr-card .gr-card__code {
+  margin: 14px 0;
+  padding: 11px;
+  border-radius: 8px;
+  background: #eceeed;
+}
+
+.gr-card__code strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.gr-card__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.gr-card__actions button {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--gr-ink);
+  color: var(--gr-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.gr-card__actions button:first-child {
+  background: var(--gr-accent);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+/* Arvuti (lai ekraan) */
+@container gr (min-width: 820px) {
+  .gr-layout {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    padding: 18px 24px;
+  }
+
+  .gr-head {
+    align-self: start;
+    justify-self: end;
+    max-width: 280px;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .gr-title { font-size: 25px; }
+  .gr-stats { display: grid; gap: 6px; font-size: 16px; }
+  .gr-stat--score strong { display: block; font-size: 46px; }
+  .gr-claim { width: 100%; min-height: 44px; }
+
+  .gr-stage {
+    width: min(500px, calc(100cqw - 580px), calc((100cqh - 36px) * 0.78));
+    height: calc(100cqh - 36px);
+    max-width: none;
+  }
+}
+
+/* Telefon */
+@container gr (max-width: 819px) {
+  .gr-claim {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+  }
+  .gr-head:has(.gr-claim:not([hidden])) .gr-bar {
+    margin-right: 152px;
+  }
+}
+
+/* Väike ekraan (360x640) */
+@container gr (max-height: 660px) and (max-width: 819px) {
+  .gr-layout { gap: 6px; padding: 6px 8px 8px; }
+  .gr-head { gap: 4px; padding: 6px 10px 8px; }
+  .gr-title { font-size: 17px; }
+  .gr-pause-btn, .gr-sound { width: 32px; height: 32px; }
+  .gr-controls { padding: 6px 10px 8px; }
+  .gr-hold-btn { min-height: 44px; font-size: 16px; }
+}
+
+.gr-root.is-calm * { transition: none !important; animation: none !important; }
