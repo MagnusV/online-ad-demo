@@ -189,6 +189,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "kolm-ritta",
+  "n": "Kolm ritta",
+  "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline, viiest vikerkaar.",
+  "w": 1,
+  "time": "3–15 minutit",
+  "fit": "maiustused, jaekett, lojaalsusprogramm",
+  "sees": "kommid, tasemed, sooduskoodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "pakiladu",
   "n": "Pakiladu",
   "t": "Lao kaubik täis. Iga täis rida liigub sügavusse ja teeb uutele pakkidele ruumi.",
@@ -235,11 +246,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "ava-lukk",
   "n": "Ava lukk",
-  "t": "Keera luku kettad kohakuti, kuni riiv alla vajub. Kolm lukku, iga järgmine kavalam.",
-  "w": 0,
+  "t": "Keera seifiukse kettaid, kuni valgus jõuab keskele. Neli ust ja viimase taga aare.",
+  "w": 1,
   "time": "1–3 minutit",
-  "fit": "lukufirma, turvafirma, kindlustus",
-  "sees": "lukkude arv, ketaste arv, kuju ja värv",
+  "fit": "pank, turvafirma, kindlustus",
+  "sees": "uksed, aare, sooduskoodid",
   "b": 1
  },
  {

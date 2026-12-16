@@ -17,12 +17,6 @@
 .qg-code { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 18px; border-radius: 14px; background: var(--qg-l1); font: 500 15px/1 var(--gu-font); } .qg-code b { font: 700 20px/1 Gabarito, sans-serif; letter-spacing: .03em; }
 .qg .qg-card .gu-primary { background: var(--qg-bg); color: #fff; }
 
-/* loosiratas */
-.qg-wheel { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; cursor: grab; touch-action: none; } .qg-wheel > svg { width: min(100%, 66vh); max-width: 640px; overflow: visible; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .28)); }
-.qg-wheel.is-idle [data-rotor] { animation: qg-idle 4s infinite ease-in-out; } @keyframes qg-idle { 50% { rotate: 5deg; } }
-.qg-rim { fill: #fff; } .qg-hub { fill: #fff; } .qg-peg { fill: var(--qg-dark); } .qg-slice path { transition: opacity .3s; } .qg-slice.is-light path { fill: var(--qg-l1); } .qg-slice.is-light text { fill: var(--qg-dark); } .qg-slice.is-dark path { fill: var(--qg-bg); } .qg-slice.is-dark text { fill: #fff; } .qg-slice.is-grand path { fill: var(--qg-accent); } .qg-slice.is-grand text { fill: var(--qg-accent-ink); } .qg-slice text { font: 700 18.500px Gabarito, sans-serif; } .qg-wheel.is-won .qg-slice:not(.is-win) { opacity: .3; }
-.qg-hand path { fill: var(--qg-dark); stroke: #fff; stroke-width: 5; stroke-linejoin: round; } .qg-hand { transform-origin: 0 -206px; }
-
 /* kingiotsija */
 .qg-quiz { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 22px; width: 100%; max-width: 720px; animation: qg-slide .35s both cubic-bezier(.2, .8, .3, 1); } .qg-quiz.is-back { --from: -40px; } @keyframes qg-slide { from { opacity: 0; transform: translateX(var(--from, 40px)); } }
 .qg-quiz h4 { margin: 0; font: 700 clamp(27px, 5vw, 42px)/1.1 Gabarito, sans-serif; text-align: center; text-wrap: balance; } .qg-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .qg-opts[data-n="3"] { grid-template-columns: 1fr; }

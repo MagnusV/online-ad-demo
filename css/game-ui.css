@@ -56,21 +56,9 @@
 @media (max-height: 700px) and (max-width: 759px) { .game .pm-sdk-root .gu-foot { display: none; } .game .pm-sdk-root { gap: 8px; } .game .pm-sdk-palette .pm-sdk-sym-btn { height: 52px !important; } }
 
 /* ---------- Heleda taustaga mängud: nupud tumedas toonis ---------- */
-.game :is(.pm-lmz-root, .pm-ds-root) .gu-btn { background: rgba(var(--l-dark-rgb), .1); color: inherit; } .game :is(.pm-lmz-root, .pm-ds-root) .gu-btn:hover { background: rgba(var(--l-dark-rgb), .17); } .game :is(.pm-lmz-root, .pm-ds-root) .gu-seg { background: rgba(var(--l-dark-rgb), .1); }
 .gu-hint { margin: 0; font: 500 16px/1.35 var(--gu-font); text-align: center; text-wrap: balance; }
 .gu-progress { display: flex; align-items: center; gap: 14px; width: 100%; font: 500 15px/1 var(--gu-font); white-space: nowrap; } .gu-progress > div { display: flex; flex: 1; gap: 5px; } .gu-progress i { flex: 1; height: 6px; border-radius: 3px; background: currentColor; opacity: .15; } .gu-progress i.is-current { opacity: .45; } .gu-progress i.is-done { opacity: 1; }
 
-/* ---------- Ava lukk ---------- */
-.game .pm-gm-panel--lockmaze { padding: 8px 16px 12px; } .game .pm-lmz-root { max-width: 900px; height: 100%; margin: 0 auto; gap: 12px; font-family: var(--gu-font); font-weight: 500; }
-.game .pm-lmz-grid { display: flex; flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; } .pm-lmz-svg { display: block; width: 100%; height: 100%; max-height: 640px; margin: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
-.pm-lmz-shackle { transition: transform .5s cubic-bezier(.3, 1.700, .5, 1); } .pm-lmz-shackle path { fill: none; stroke: #8d99a6; stroke-width: 34; stroke-linecap: round; } .pm-lmz-shackle .pm-lmz-shackle__light { stroke: #fff; stroke-width: 5; opacity: .6; }
-.pm-lmz-body { fill: var(--l-pri); } .pm-lmz-well { fill: #fff; transition: fill .3s; }
-.pm-lmz-ring { cursor: grab; touch-action: none; transform-origin: 200px 322px; transition: transform .28s cubic-bezier(.3, 1.500, .5, 1); outline: none; } .pm-lmz-ring.is-live { transition: none; cursor: grabbing; } .pm-lmz-svg { touch-action: none; }
-.pm-lmz-ring path { fill: none; } .pm-lmz-ring__edge { stroke: #04140f55; } .pm-lmz-ring__face { stroke: var(--l-dark); transition: stroke .25s; } .pm-lmz-ring__marks { stroke: #fff; stroke-width: 2.500; stroke-linecap: round; opacity: .3; }
-.pm-lmz-ring.is-set .pm-lmz-ring__face { stroke: color-mix(in srgb, var(--l-pri) 72%, #fff); } .pm-lmz-ring.is-set .pm-lmz-ring__marks { opacity: .6; } .pm-lmz-ring:hover .pm-lmz-ring__marks { opacity: .75; } .pm-lmz-ring:focus-visible .pm-lmz-ring__edge { stroke: #fff; }
-.pm-lmz-core { transform-origin: 200px 322px; transition: transform .45s cubic-bezier(.3, 1.400, .5, 1); pointer-events: none; } .pm-lmz-core circle { fill: #f2b632; stroke: #c98a12; stroke-width: 3; } .pm-lmz-core path { fill: #4a2f04; }
-.pm-lmz-bolt { fill: #f2b632; stroke: #c98a12; stroke-width: 3; pointer-events: none; transition: transform .42s cubic-bezier(.5, 0, .7, 1); }
-.is-open .pm-lmz-bolt { transform: translateY(128px); } .is-open .pm-lmz-core { transform: rotate(90deg); transition-delay: .4s; } .is-open .pm-lmz-shackle { transform: translateY(-34px); transition-delay: .6s; } .is-open .pm-lmz-well { fill: #ffe9ad; }
 
 /* ---------- Sorteeri smuutid ---------- */
 

@@ -1,0 +1,22 @@
+/* Loosiratas: puidust ja messingist ratas (ratas-*.webp). Pildi kõrgusest 43,22% peal on ratta keskpunkt. */
+.rw-box { flex: 1; display: grid; place-items: center; width: calc(100% + 24px); min-height: 0; margin: 0 -12px; container: rw / size; }
+.rw { --w: min(100cqw, 100cqh * .8475, 720px); position: relative; width: var(--w); aspect-ratio: 1200 / 1416; cursor: grab; touch-action: none; } .rw:active { cursor: grabbing; } .rw > *, .rw-lamps i { position: absolute; display: block; pointer-events: none; }
+.rw::before { content: ""; position: absolute; right: 2%; bottom: -1.500%; left: 2%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); }
+.rw-stand { inset: 0; background: url(../../assets/mangud/ratas-alus.webp) center / 100% 100%; filter: drop-shadow(0 calc(var(--w) * .014) calc(var(--w) * .018) rgba(0, 0, 0, .38)); }
+.rw > .rw-disc { top: calc(43.220% - var(--w) * .392); left: 10.800%; width: 78.400%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+/* valgus ja raami vari kettal seisavad paigal */
+.rw-light { top: calc(43.220% - var(--w) * .392); left: 10.800%; width: 78.400%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 20%, rgba(255, 255, 255, .34), transparent 42%), linear-gradient(160deg, transparent 55%, rgba(0, 0, 0, .22)); box-shadow: inset calc(var(--w) * .008) calc(var(--w) * .016) calc(var(--w) * .026) rgba(20, 8, 0, .62), inset 0 0 0 calc(var(--w) * .003) rgba(40, 18, 0, .6); }
+.rw-peg { width: 3.500%; aspect-ratio: 1; margin: -1.750% 0 0 -1.750%; background: url(../../assets/mangud/ratas-tihvt.webp) center / 100% 100%; filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, .5)); }
+.rw-hub { top: calc(43.220% - var(--w) * .130); left: 37%; width: 26%; aspect-ratio: 1; background: url(../../assets/mangud/ratas-rumm.webp) center / 100% 100%; filter: drop-shadow(0 calc(var(--w) * .010) calc(var(--w) * .010) rgba(0, 0, 0, .5)); } .rw-mark { top: calc(43.220% - var(--w) * .058); left: 44.200%; width: 11.600%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 calc(var(--w) * .003) rgba(70, 42, 0, .5); } .rw-mark svg { display: block; width: 100%; height: 100%; }
+/* osuti pilt on 1 x 1,4 ühikut, suurus 0,62, pöördepunkt 25,7% kõrgusel */
+.rw-hand { top: calc(43.220% - var(--w) * .464 - var(--w) * .0446); left: 43.800%; width: 12.400%; aspect-ratio: 300 / 420; background: url(../../assets/mangud/ratas-osuti.webp) center / 100% 100%; transform-origin: 50% 25.700%; filter: drop-shadow(calc(var(--w) * .006) calc(var(--w) * .012) calc(var(--w) * .008) rgba(0, 0, 0, .5)); }
+
+.rw-lamps { inset: 0; } .rw-lamps i { width: 3%; aspect-ratio: 1; margin: -1.700% 0 0 -1.500%; border-radius: 50%; background: radial-gradient(circle, #fffdf0 22%, #ffe089 58%, rgba(255, 196, 70, .7)); box-shadow: 0 0 calc(var(--w) * .022) calc(var(--w) * .005) rgba(255, 206, 96, .85); opacity: 0; }
+.is-idle .rw-lamps i { animation: rw-slow 2.400s calc(var(--n) * -1.200s) steps(1) infinite; } @keyframes rw-slow { 0% { opacity: 1; } 50% { opacity: .12; } }
+.is-spin .rw-lamps i { animation: rw-run .360s calc(var(--m) * .120s) steps(1) infinite; } @keyframes rw-run { 0% { opacity: 1; } 34% { opacity: .10; } }
+.is-won .rw-lamps i { animation: rw-all .300s steps(1) 4 both; opacity: 1; } @keyframes rw-all { 0% { opacity: 1; } 50% { opacity: .15; } }
+.is-idle .rw-disc, .is-idle .rw-mark { animation: rw-idle 4.500s ease-in-out infinite; } @keyframes rw-idle { 50% { rotate: 3deg; } }
+.qg:has(.rw) { max-width: none; gap: 6px; } .qg:has(.rw) .qg-foot { max-width: 440px; width: 100%; margin: 0 auto; } .qg:has(.rw) .gu-primary { color: #2a1a02; background: linear-gradient(#ffd978, #f0b63a); box-shadow: 0 4px 0 #a96f12, 0 9px 18px rgba(0, 0, 0, .3); } .qg:has(.rw) .gu-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #a96f12; }
+.ad-mod-gm-panel.pm-gm-panel--quick:has(.rw) { background: linear-gradient(transparent 76%, rgba(0, 0, 0, .20) 76.200%, rgba(0, 0, 0, .04)), radial-gradient(ellipse 62% 70% at 50% 38%, color-mix(in srgb, var(--qg-bg) 72%, #fff), var(--qg-bg) 55%, var(--qg-dark)); }
+@media (min-width: 900px) { .qg:has(.rw) .gu-head { position: absolute; z-index: 2; top: 12px; left: 12px; } .qg:has(.rw) .gu-title { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { .rw * { animation: none !important; } .rw-lamps i { opacity: 1; } }

@@ -74,60 +74,115 @@
   const FORM = '<button type="button" class="gu-link" data-form>Vaata vormi</button>';
   function bindForm(k, opts, get) { const b = k.$('[data-form]'); if (b) b.addEventListener('click', function () { k.stop(); if (opts.onContinue) opts.onContinue(get()); }); }
 
-  /* ------------------------------------------------ Loosiratas */
+  /* ------------------------------------------------ Loosiratas
+     Raam, rumm, osuti ja tihvtid on 3D-pildid (ratas-*.webp), valgus seisab neil paigal. Sektorid joonistab canvas.
+     Mõõdud ühikutes: pilt on 5 lai, ketta raadius 1,955, tihvtid raadiusel 1,84, osuti pöördub kohas 2,32. Välimus: loosiratas.css */
   function wheel(target, opts) {
     const k = frame(target, opts, opts.title || 'Loosiratas'), S = opts.segments, N = S.length, A = 360 / N;
-    let ang = 0, busy = false;
-    function pt(r, d) { const a = (d - 90) * Math.PI / 180; return (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }
+    const calm = Core.prefersReducedMotion(), PEG = 1.84, ARM = 0.48, FREE = Math.min(9, A * 0.3);
+    let ang = 0, busy = false, win = -1, flap = 0, flapV = 0, obs = null;
+    const mod = function (v, m) { return ((v % m) + m) % m; };
     function pick() { let t = Math.random() * S.reduce(function (a, s) { return a + s.defaultWeight; }, 0); for (let i = 0; i < N; i += 1) { t -= S[i].defaultWeight; if (t < 0) return i; } return 0; }
-    function svg() {
-      let h = '';
+
+    function drawDisc() {
+      const c = k.$('[data-disc]'); if (!c) return;
+      const w = c.clientWidth, d = Math.min(window.devicePixelRatio || 1, 2); if (w < 20) return;
+      c.width = c.height = Math.round(w * d);
+      const g = c.getContext('2d'), R = w / 2, css = getComputedStyle(c), v = function (n) { return css.getPropertyValue(n).trim(); };
+      const tone = { light: ['#fff6e2', v('--qg-dark') || '#14181b'], dark: [v('--qg-bg') || '#1f3a5f', '#fff'], grand: ['#f5c542', '#2a1a02'] };
+      g.setTransform(d, 0, 0, d, R * d, R * d);
       S.forEach(function (s, i) {
-        const c = s.isGrandPrize ? 'is-grand' : (i % 2 ? 'is-dark' : 'is-light');
-        h += '<g class="qg-slice ' + c + '" data-i="' + i + '"><path d="M0 0L' + pt(184, i * A - A / 2) + 'A184 184 0 0 1 ' + pt(184, i * A + A / 2) + 'z"/><text transform="rotate(' + (i * A - 90) + ') translate(160 0)" text-anchor="end" dy=".35em">' + esc(s.label) + '</text></g>';
+        const t = tone[s.isGrandPrize ? 'grand' : (i % 2 ? 'dark' : 'light')], a0 = (i * A - A / 2 - 90) * Math.PI / 180, a1 = a0 + A * Math.PI / 180, mid = (a0 + a1) / 2;
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a0, a1); g.closePath(); g.fillStyle = t[0]; g.fill();
+        // värv tumeneb servade poole nagu lakitud puidul
+        g.save(); g.clip();
+        const sh = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R); sh.addColorStop(0, 'rgba(60, 25, 0, .28)'); sh.addColorStop(0.35, 'rgba(60, 25, 0, 0)'); sh.addColorStop(0.86, 'rgba(60, 25, 0, 0)'); sh.addColorStop(1, 'rgba(40, 15, 0, .34)');
+        g.fillStyle = sh; g.fillRect(-R, -R, 2 * R, 2 * R);
+        g.strokeStyle = 'rgba(40, 18, 0, .22)'; g.lineWidth = R * 0.05; g.beginPath(); g.moveTo(0, 0); g.lineTo(R * Math.cos(a0), R * Math.sin(a0)); g.moveTo(0, 0); g.lineTo(R * Math.cos(a1), R * Math.sin(a1)); g.stroke();
+        g.restore();
+        // õhuke kuldjoon sektori sees
+        const q = R * 0.045, r1 = R * 0.865, r0 = R * 0.33, k1 = Math.asin(q / r1), k0 = Math.asin(q / r0);
+        g.beginPath(); g.arc(0, 0, r1, a0 + k1, a1 - k1); g.arc(0, 0, r0, a1 - k0, a0 + k0, true); g.closePath(); g.strokeStyle = s.isGrandPrize ? 'rgba(110, 62, 0, .6)' : 'rgba(214, 160, 60, .75)'; g.lineWidth = Math.max(1, R * 0.006); g.stroke();
+        g.save(); g.rotate(mid); g.fillStyle = t[1]; g.textAlign = 'right'; g.textBaseline = 'middle';
+        let fs = R * 0.118; g.font = '700 ' + fs + 'px Gabarito, sans-serif';
+        const room = R * 0.475, tw = g.measureText(s.label).width; if (tw > room) { fs *= room / tw; g.font = '700 ' + fs + 'px Gabarito, sans-serif'; }
+        g.fillText(s.label, R * 0.825, fs * 0.04); g.restore();
+        if (win >= 0 && win !== i) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a0, a1); g.closePath(); g.fillStyle = 'rgba(20, 12, 8, .62)'; g.fill(); }
       });
-      for (let i = 0; i < N; i += 1) h += '<circle class="qg-peg" r="5" transform="rotate(' + (i * A + A / 2) + ') translate(0 -184)"/>';
-      return h;
+      g.strokeStyle = '#c9962f'; g.lineWidth = Math.max(1.5, R * 0.011);
+      for (let i = 0; i < N; i += 1) { const a = (i * A + A / 2 - 90) * Math.PI / 180; g.beginPath(); g.moveTo(R * 0.2 * Math.cos(a), R * 0.2 * Math.sin(a)); g.lineTo(R * Math.cos(a), R * Math.sin(a)); g.stroke(); }
     }
-    function paint() { k.$('[data-rotor]').style.transform = 'rotate(' + ang + 'deg)'; }
+
+    function paint() {
+      k.$('[data-disc]').style.transform = k.$('[data-mark]').style.transform = 'rotate(' + ang + 'deg)';
+      k.el.querySelectorAll('[data-peg]').forEach(function (p, i) {
+        const a = (ang + i * A + A / 2 - 90) * Math.PI / 180;
+        p.style.left = (50 + Math.cos(a) * PEG / 5 * 100) + '%'; p.style.top = (43.22 + Math.sin(a) * PEG / 5.9 * 100) + '%';
+      });
+      k.$('[data-hand]').style.transform = 'rotate(' + flap.toFixed(2) + 'deg)';
+    }
+    // Tihvt lükkab osuti kaasa, kuni see tihvtilt maha libiseb ja tagasi vetrub
+    function flapper(dt, sign, crossed) {
+      const ph = mod((ang + A / 2) * sign, A), deep = ph < FREE ? Math.atan(PEG * Math.sin(ph * Math.PI / 180) / ARM) * 180 / Math.PI : -1;
+      if (deep >= 0) { flap = -sign * deep; flapV = 0; }
+      else {
+        if (crossed) flap = -sign * Math.max(Math.abs(flap), 17);
+        for (let i = 0; i < 4; i += 1) { flapV += (-1500 * flap - 26 * flapV) * dt / 4; flap += flapV * dt / 4; }
+      }
+    }
     function result(i) { const s = S[i]; return { prize: s.prize, label: s.label, code: s.code, isGrandPrize: !!s.isGrandPrize, title: s.prize }; }
     function finish(i) {
-      const s = S[i]; busy = false;
-      k.$('.qg-wheel').classList.add('is-won'); k.$('[data-i="' + i + '"]').classList.add('is-win');
-      k.after(850, function () { k.end({ over: s.isGrandPrize ? 'Peaauhind!' : 'Sinu võit', big: s.prize, code: s.code, go: 'Võta võit', again: 'Keeruta uuesti', win: true, result: result(i) }); });
+      const s = S[i]; busy = false; win = i; drawDisc();
+      k.$('.rw').className = 'rw is-won';
+      k.after(1250, function () { k.end({ over: s.isGrandPrize ? 'Peaauhind!' : 'Sinu võit', big: s.prize, code: s.code, go: 'Võta võit', again: 'Keeruta uuesti', win: true, result: result(i) }); });
     }
-    function spin(dir) {
+    // power 0..1: kui tugevalt lükati
+    function spin(dir, power) {
       if (busy || k.over) return; busy = true;
-      k.$('[data-spin]').disabled = true; k.$('.qg-wheel').classList.remove('is-idle');
-      const i = pick(), from = ang, sign = dir < 0 ? -1 : 1;
-      const goal = -(i * A) + rnd(-0.38, 0.38) * A;                       // sektori sees suvaline koht, et peatumine ei oleks iga kord keskel
-      const turns = Core.prefersReducedMotion() ? 1 : 6;
-      let to = goal + 360 * Math.ceil((from - goal) / 360) + 360 * turns;
-      if (sign < 0) to = goal - 360 * Math.ceil((goal - from) / 360) - 360 * turns;
-      const T = Core.prefersReducedMotion() ? 900 : 5200, t0 = performance.now(), hand = k.$('[data-hand]');
-      let peg = Math.floor((from + A / 2) / A), kick = 0;
+      k.$('[data-spin]').disabled = true; k.$('.rw').className = 'rw is-spin';
+      const i = pick(), from = ang, sign = dir < 0 ? -1 : 1, p = clamp(power == null ? 0.6 : power, 0, 1), lo = FREE + 2, hi = A - 1.5;
+      // Peatumiskoht sektoris: vahel just enne järgmist tihvti või napilt pärast eelmist
+      const u = Math.random(), spot = u < 0.28 ? rnd(hi - 3, hi) : (u < 0.42 ? rnd(lo, lo + 3) : rnd(lo, hi));
+      const goal = -(i * A) + sign * (spot - A / 2), turns = calm ? 1 : Math.round(4 + p * 3);
+      const to = sign > 0 ? goal + 360 * Math.ceil((from - goal) / 360) + 360 * turns : goal - 360 * Math.ceil((goal - from) / 360) - 360 * turns;
+      const T = calm ? 900 : 5200 + p * 1700, t0 = performance.now();
+      let peg = Math.floor((from + A / 2) / A);
       k.loop(function (dt, now) {
-        const t = clamp((now - t0) / T, 0, 1), e = 1 - Math.pow(1 - t, 3.4);
-        ang = from + (to - from) * e; paint();
-        const p = Math.floor((ang + A / 2) / A);
-        if (p !== peg) { peg = p; kick = 1; k.sound('tick'); }
-        kick *= Math.exp(-dt * 13); hand.style.transform = 'rotate(' + (-22 * sign * kick).toFixed(1) + 'deg)';
+        const t = clamp((now - t0) / T, 0, 1), e = 1 - Math.pow(1 - t, 3.3);
+        ang = from + (to - from) * e;
+        const q = Math.floor((ang + A / 2) / A), crossed = q !== peg;
+        if (crossed) { peg = q; k.sound('tick'); }
+        flapper(Math.max(dt, 0.004), sign, crossed); paint();
         if (t < 1) return true;
-        hand.style.transform = ''; ang = ((ang % 360) + 360) % 360; finish(i); return false;
+        if (Math.abs(flap) > 0.3 || Math.abs(flapV) > 4) return true;
+        flap = flapV = 0; ang = mod(ang, 360); paint(); finish(i); return false;
       });
     }
     function start() {
-      busy = false;
-      k.shell('', '<div class="qg-wheel is-idle"><svg viewBox="-212 -222 424 434" role="img" aria-label="Loosiratas"><circle class="qg-rim" r="202"/><g data-rotor>' + svg() + '</g><circle class="qg-hub" r="44"/><svg x="-42" y="-42" width="84" height="84" viewBox="0 0 84 84">' + (opts.mark || '') + '</svg><g class="qg-hand" data-hand><path d="M-19 -214h38L0 -164z"/></g></svg></div>',
+      busy = false; win = -1; flap = flapV = 0;
+      let lamps = '', pegs = '';
+      for (let i = 0; i < 24; i += 1) { const a = (i + 0.5) / 24 * 2 * Math.PI; lamps += '<i style="left:' + (50 + Math.cos(a) * 43.3).toFixed(2) + '%;top:' + (43.22 + Math.sin(a) * 36.7).toFixed(2) + '%;--n:' + i + ';--m:' + i % 3 + '"></i>'; }
+      for (let i = 0; i < N; i += 1) pegs += '<i class="rw-peg" data-peg></i>';
+      k.shell('', '<div class="rw-box"><div class="rw is-idle" role="img" aria-label="Loosiratas"><i class="rw-stand"></i><canvas class="rw-disc" data-disc></canvas><i class="rw-light"></i><div class="rw-lamps">' + lamps + '</div>' + pegs +
+        '<i class="rw-hub"></i><div class="rw-mark" data-mark><svg viewBox="0 0 84 84">' + (opts.mark || '') + '</svg></div><i class="rw-hand" data-hand></i></div></div>',
         '<button type="button" class="gu-primary" data-spin>Keeruta</button><div class="gu-foot">' + FORM + '</div>');
-      paint(); bindForm(k, opts, function () { return null; });
+      drawDisc(); paint(); bindForm(k, opts, function () { return null; });
+      if (obs) obs.disconnect();
+      if (window.ResizeObserver) { obs = new ResizeObserver(drawDisc); obs.observe(k.$('[data-disc]')); k.offs.push(function () { obs.disconnect(); }); }
+      if (document.fonts) document.fonts.load('700 40px Gabarito').then(function () { if (!k.dead) drawDisc(); });
       k.$('[data-spin]').addEventListener('click', function () { spin(1); });
-      // Ratast saab ka sõrmega lükata
-      const w = k.$('.qg-wheel'); let g = null;
-      function at(ev) { const r = w.getBoundingClientRect(); return Math.atan2(ev.clientY - r.top - r.height / 2, ev.clientX - r.left - r.width / 2) * 180 / Math.PI; }
-      w.addEventListener('pointerdown', function (ev) { if (busy || k.over) return; g = { a: at(ev), sum: 0 }; try { w.setPointerCapture(ev.pointerId); } catch (_) {} });
-      w.addEventListener('pointermove', function (ev) { if (!g || busy) return; let d = at(ev) - g.a; if (d > 180) d -= 360; if (d < -180) d += 360; g.a += d; g.sum += d; ang += d; paint(); });
-      w.addEventListener('pointerup', function () { if (!g) return; const s = g.sum; g = null; spin(s < -3 ? -1 : 1); });
+      // Ratast saab sõrmega lükata: kiirem tõmme teeb rohkem ringe
+      const w = k.$('.rw'); let g = null;
+      function at(ev) { const r = w.getBoundingClientRect(); return Math.atan2(ev.clientY - r.top - r.height * 0.4322, ev.clientX - r.left - r.width / 2) * 180 / Math.PI; }
+      w.addEventListener('pointerdown', function (ev) { if (busy || k.over) return; g = { a: at(ev), sum: 0, v: 0, t: performance.now() }; w.classList.remove('is-idle'); try { w.setPointerCapture(ev.pointerId); } catch (_) {} });
+      w.addEventListener('pointermove', function (ev) {
+        if (!g || busy) return;
+        const n = performance.now(), d = mod(at(ev) - g.a + 180, 360) - 180, dt = Math.max(8, n - g.t), was = Math.floor((ang + A / 2) / A);
+        g.a += d; g.sum += d; g.v = g.v * 0.6 + d / dt * 1000 * 0.4; g.t = n; ang += d;
+        const cr = Math.floor((ang + A / 2) / A) !== was; if (cr) k.sound('tick');
+        flapper(dt / 1000, d < 0 ? -1 : 1, cr); paint();
+      });
+      w.addEventListener('pointerup', function () { if (!g) return; const s = g; g = null; if (Math.abs(s.sum) < 4) { spin(1); return; } spin(s.v < 0 || (s.v === 0 && s.sum < 0) ? -1 : 1, Math.abs(s.v) / 900); });
       w.addEventListener('pointercancel', function () { g = null; });
     }
     return k.api(start, function () { const i = S.findIndex(function (s) { return s.isGrandPrize; }); ang = -i * A; paint(); finish(i); });
