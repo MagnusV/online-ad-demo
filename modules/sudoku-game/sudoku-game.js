@@ -445,6 +445,42 @@
       return r.map(function (v, ci) { return given[ri][ci] ? v : null; });
     });
 
+    // Taga ühene lahendus: kui lahendeid on rohkem kui üks, lisa üksikuid vihjeid kuni lahendus on ühene
+    function countSolutions(g) {
+      let sols = 0;
+      function dfs() {
+        let er = -1, ec = -1;
+        for (let r = 0; r < size && er < 0; r += 1) {
+          for (let c = 0; c < size; c += 1) {
+            if (g[r][c] === null) { er = r; ec = c; break; }
+          }
+        }
+        if (er < 0) { sols += 1; return; }
+        for (let v = 0; v < size; v += 1) {
+          if (!hasConflict(g, er, ec, v, size, boxRows, boxCols)) {
+            g[er][ec] = v;
+            dfs();
+            g[er][ec] = null;
+            if (sols >= 2) return;
+          }
+        }
+      }
+      dfs();
+      return sols;
+    }
+    const hiddenCells = [];
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        if (!given[r][c]) hiddenCells.push([r, c]);
+      }
+    }
+    shuffleArr(hiddenCells);
+    for (let k = 0; k < hiddenCells.length && countSolutions(grid) > 1; k += 1) {
+      const hr = hiddenCells[k][0], hc = hiddenCells[k][1];
+      given[hr][hc] = true;
+      grid[hr][hc] = rows[hr][hc];
+    }
+
     return { size: size, difficulty: diff, boxRows: boxRows, boxCols: boxCols, solution: rows, grid: grid, given: given };
   }
 
