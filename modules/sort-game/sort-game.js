@@ -389,8 +389,9 @@
       const pctFill = Math.max(0, Math.min(100, Math.round((score / topScore) * 100)));
       fillEl.style.width = pctFill + '%';
 
+      const leftPts = nextGoal ? nextGoal.score - score : 0;
       barLabelEl.textContent = nextGoal
-        ? (nextGoal.score - score) + ' punkti veel, siis\u00a0−' + nextGoal.pct + '%'
+        ? leftPts + (leftPts === 1 ? ' punkt veel, siis\u00a0−' : ' punkti veel, siis\u00a0−') + nextGoal.pct + '%'
         : 'Suurim soodustus on käes';
 
       const pct = calcRewardPct(score, goals);
