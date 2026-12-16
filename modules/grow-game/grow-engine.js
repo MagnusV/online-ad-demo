@@ -19,6 +19,11 @@
   const EXACT_TENSION = 0.90;
   const MAX_SPECIALS = 2;
   const MAX_MULT = 3;
+  const BURST_PENALTY_RATE = 0.10;
+  const TOP_DUR_START = 0.26;
+  const TOP_DUR_END = 0.12;
+  const TOP_ACCEL = 0.55;
+  const TOP_NORM = Math.log(1 + TOP_ACCEL) / TOP_ACCEL;
   const EPS = 1e-9;
 
   function hashSeed(seed) {
@@ -66,12 +71,15 @@
       // Kiirus tõuseb iga palliga; "kuld" kasvab kiiremini
       const baseRate = 24 + i * 3.2;
       const rate = kind === 'kuld' ? baseRate * 1.35 : baseRate;
+      const baseTopDur = TOP_DUR_START - (i / (BALL_COUNT - 1)) * (TOP_DUR_START - TOP_DUR_END);
+      const topDur = kind === 'kuld' ? baseTopDur / 1.2 : baseTopDur;
 
       balls.push({
         index: i,
         kind: kind,
         limit: limit,
-        rate: rate
+        rate: rate,
+        topDur: topDur
       });
     }
     return balls;
@@ -107,6 +115,19 @@
 
   function currentBall(state) {
     return state.balls[state.ballIndex] || null;
+  }
+
+  function ballGrowthRate(ball, tension) {
+    const topAvgRate = (0.1 / ball.topDur) * ball.limit;
+    const rateAt90 = topAvgRate * TOP_NORM;
+    if (tension <= 0.78) return ball.rate;
+    if (tension < 0.90) {
+      const u = (tension - 0.78) / 0.12;
+      const s = u * u * (3 - 2 * u);
+      return ball.rate + (rateAt90 - ball.rate) * s;
+    }
+    const v = Math.min(1, (tension - 0.90) / 0.10);
+    return rateAt90 * (1 + TOP_ACCEL * v);
   }
 
   function calcBallPoints(size, tension, kind, mult) {
@@ -159,10 +180,13 @@
 
     if (hold) {
       state.holding = true;
-      state.size = Math.min(MAX_SIZE, state.size + ball.rate * DT);
+      const curRate = ballGrowthRate(ball, state.size / ball.limit);
+      state.size = Math.min(MAX_SIZE, state.size + curRate * DT);
       state.tension = state.size / ball.limit;
 
       if (state.size >= ball.limit - EPS) {
+        const penalty = Math.round(state.score * BURST_PENALTY_RATE);
+        state.score = Math.max(0, state.score - penalty);
         state.popped += 1;
         state.streak = 0;
         state.mult = 1;
@@ -173,7 +197,7 @@
           size: ball.limit,
           limit: ball.limit,
           tension: 1,
-          points: 0,
+          points: -penalty,
           exact: false,
           burst: true,
           mult: 1
@@ -185,7 +209,7 @@
           kind: ball.kind,
           size: ball.limit,
           limit: ball.limit,
-          points: 0
+          points: -penalty
         });
         advanceBall(state, events);
       }

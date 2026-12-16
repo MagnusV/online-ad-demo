@@ -75,18 +75,41 @@ test('punktid = suurus^2 / 20 ja täpne (> 0.9) annab x2', () => {
   assert.equal(bank1.exact, false);
   assert.equal(bank1.points, Math.round((40 * 40) / 20)); // 80
 
-  // Täpne (pinge 0.95 > 0.9 -> x2)
+  // Täpne (pinge > 0.9 -> x2)
   const g2 = Engine.createGame(12);
   g2.balls[0].kind = 'normal';
   g2.balls[0].limit = 80;
-  g2.balls[0].rate = 38;
-  Engine.step(g2, { hold: true }, 2.0); // size = 76, tension = 0.95
+  g2.balls[0].rate = 40;
+  while (g2.tension < 0.94 && !g2.over) {
+    Engine.step(g2, { hold: true }, Engine.DT);
+  }
+  const sizeAt94 = g2.size;
   const ev2 = Engine.step(g2, { hold: false }, Engine.DT);
   const bank2 = ev2.find((e) => e.type === 'bank');
   assert.ok(bank2);
   assert.equal(bank2.exact, true);
   assert.equal(g2.exact, 1);
-  assert.equal(bank2.points, Math.round((76 * 76) / 20) * 2); // 289 * 2 = 578
+  assert.equal(bank2.points, Math.round((sizeAt94 * sizeAt94) / 20) * 2);
+});
+
+test('pinge tõus 0.9..1.0 kestab 1. pallil ~260 ms ja 8. pallil ~120 ms', () => {
+  function measureTopDur(ballIdx) {
+    const g = Engine.createGame(500);
+    g.ballIndex = ballIdx;
+    g.balls[ballIdx].kind = 'normal';
+    g.balls[ballIdx].limit = 80;
+    let t90 = -1;
+    while (g.ballIndex === ballIdx && !g.over) {
+      if (t90 < 0 && g.tension >= 0.9) t90 = g.time;
+      Engine.step(g, { hold: true }, Engine.DT);
+    }
+    return g.time - t90;
+  }
+  const d1 = measureTopDur(0);
+  const d8 = measureTopDur(7);
+  assert.ok(d1 >= 0.23 && d1 <= 0.29, `1. palli 0.9..1.0 kestus ${Math.round(d1 * 1000)} ms pole ~260 ms`);
+  assert.ok(d8 >= 0.10 && d8 <= 0.145, `8. palli 0.9..1.0 kestus ${Math.round(d8 * 1000)} ms pole ~120 ms`);
+  assert.ok(d1 > d8 * 1.8, '8. pall peab lõpus oluliselt kiirem olema kui 1. pall');
 });
 
 test('kordaja x1, x1.5, x2, x2.5, x3 ja lõhkemine viib tagasi x1 peale', () => {
@@ -108,12 +131,13 @@ test('kordaja x1, x1.5, x2, x2.5, x3 ja lõhkemine viib tagasi x1 peale', () => 
   assert.deepEqual(mults, [1, 1.5, 2, 2.5, 3, 3]);
   assert.equal(g.bestStreak, 6);
 
-  // 7. pall lõhkeb -> kordaja tagasi x1
+  // 7. pall lõhkeb -> kordaja tagasi x1 ja 10% kogutud punktidest kaob
   const scoreBeforeBurst = g.score;
+  const expectedPenalty = Math.round(scoreBeforeBurst * 0.10);
   const burstEvs = Engine.step(g, { hold: true }, 2.5);
   assert.ok(burstEvs.some((e) => e.type === 'burst'));
   assert.equal(g.popped, 1);
-  assert.equal(g.score, scoreBeforeBurst, 'Lõhkenud palli punktid kaovad');
+  assert.equal(g.score, scoreBeforeBurst - expectedPenalty, 'Lõhkenud pall võtab 10% kogutud punktidest');
   assert.equal(g.mult, 1);
   assert.equal(g.streak, 0);
 
@@ -224,7 +248,7 @@ test('erinev dt annab sama tulemuse', () => {
   assert.deepEqual(rBig, r120);
 });
 
-// --- Kolm robotit, igaüks 500 mängu ---
+// --- Neli robotit, igaüks 500 mängu ---
 function makeRng(seed) {
   let s = seed >>> 0;
   return () => {
@@ -233,6 +257,16 @@ function makeRng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+function measureBallTimeToTension(ball, targetTension) {
+  const probe = Engine.createGame(1);
+  probe.balls[0] = Object.assign({}, ball);
+  probe.ballIndex = 0;
+  while (probe.ballIndex === 0 && !probe.over && probe.tension < targetTension) {
+    Engine.step(probe, { hold: true }, Engine.DT);
+  }
+  return probe.time;
 }
 
 function playBot(targetTension, jitterSec, seed) {
@@ -252,8 +286,15 @@ function playBot(targetTension, jitterSec, seed) {
 
     const ball = g.balls[g.ballIndex];
     if (ballTargetTime < 0 && ball) {
-      const idealTime = (targetTension * ball.limit) / ball.rate;
-      const offset = jitterSec > 0 ? (rand() - 0.5) * 2 * jitterSec : 0;
+      const idealTime = measureBallTimeToTension(ball, targetTension);
+      // Normaaljaotusega reaktsioonihajuvus (Box-Muller), standardhälve = jitterSec
+      let offset = 0;
+      if (jitterSec > 0) {
+        const u1 = Math.max(1e-7, rand());
+        const u2 = rand();
+        const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        offset = z * jitterSec;
+      }
       ballTargetTime = Math.max(0.05, idealTime + offset);
       ballHeldTime = 0;
     }
@@ -283,13 +324,14 @@ function median(arr) {
 
 const RUNS = 500;
 const BOTS = [
-  { name: 'Ettevaatlik (0.60)', tension: 0.60, jitter: 0 },
-  { name: 'Hea (0.85)',         tension: 0.85, jitter: 0 },
-  { name: 'Ahne (0.97 ±60ms)',  tension: 0.97, jitter: 0.06 }
+  { id: 'ettevaatlik', name: 'Ettevaatlik (0.60)', tension: 0.60, jitter: 0 },
+  { id: 'hea',         name: 'Hea (0.85)',         tension: 0.85, jitter: 0 },
+  { id: 'osav',        name: 'Osav (0.93 ±25ms)',  tension: 0.93, jitter: 0.025 },
+  { id: 'ahne',        name: 'Ahne (0.97 ±60ms)',  tension: 0.97, jitter: 0.060 }
 ];
 
 console.log(`\nRobotite simulatsioon (${RUNS} mängu igaüks):`);
-const medians = {};
+const stats = {};
 for (const bot of BOTS) {
   const scores = [];
   let totalPopped = 0;
@@ -303,14 +345,25 @@ for (const bot of BOTS) {
   const med = median(scores);
   const min = Math.min(...scores);
   const max = Math.max(...scores);
-  medians[bot.name] = med;
+  const avgPopped = totalPopped / RUNS;
+  const avgExact = totalExact / RUNS;
+  stats[bot.id] = { med, min, max, avgPopped, avgExact };
   console.log(
-    `  ${bot.name.padEnd(20)} | mediaan: ${String(med).padStart(5)} | min: ${String(min).padStart(5)} | max: ${String(max).padStart(5)} | lõhkes/mäng: ${(totalPopped / RUNS).toFixed(2)} | täpseid/mäng: ${(totalExact / RUNS).toFixed(2)}`
+    `  ${bot.name.padEnd(20)} | mediaan: ${String(med).padStart(5)} | min: ${String(min).padStart(5)} | max: ${String(max).padStart(5)} | lõhkes/mäng: ${avgPopped.toFixed(2)} | täpseid/mäng: ${avgExact.toFixed(2)}`
   );
 }
 
-const ratio = medians['Hea (0.85)'] / medians['Ettevaatlik (0.60)'];
-console.log(`  Suhe Hea / Ettevaatlik: ${ratio.toFixed(2)}x`);
-assert.ok(ratio >= 1.5, 'Hea robot peab saama mediaanina vähemalt 1.5x rohkem kui ettevaatlik');
+const heaVsEtte = stats.hea.med / stats.ettevaatlik.med;
+const ahneVsHea = stats.ahne.med / stats.hea.med;
+console.log(`  Suhe Hea / Ettevaatlik: ${heaVsEtte.toFixed(2)}x`);
+console.log(`  Suhe Ahne / Hea:        ${ahneVsHea.toFixed(2)}x`);
+
+assert.ok(heaVsEtte >= 1.5, `Hea/Ettevaatlik peab olema >= 1.5x (oli ${heaVsEtte.toFixed(2)}x)`);
+assert.ok(stats.ahne.avgPopped >= 2 && stats.ahne.avgPopped <= 3, `Ahne peab lõhkuma 2..3 palli mängus (oli ${stats.ahne.avgPopped.toFixed(2)})`);
+assert.ok(ahneVsHea >= 1.1 && ahneVsHea <= 1.4, `Ahne/Hea mediaan peab olema 1.1..1.4x (oli ${ahneVsHea.toFixed(2)}x)`);
+assert.ok(
+  stats.osav.med > stats.ettevaatlik.med && stats.osav.med > stats.hea.med && stats.osav.med > stats.ahne.med,
+  `Osav (${stats.osav.med}) peab olema kõigist suurim`
+);
 
 console.log(`\nKõik ${passed} testi läbisid.`);

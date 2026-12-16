@@ -17,9 +17,9 @@
 
   const STORAGE_KEY = 'ad_mod_grow_game_v1';
   const DEFAULT_GOALS = [
-    { score: 2000, pct: 10 },
-    { score: 4500, pct: 15 },
-    { score: 8000, pct: 20 }
+    { score: 2200, pct: 10 },
+    { score: 4800, pct: 15 },
+    { score: 9000, pct: 20 }
   ];
 
   function sound(kind, streak) {
@@ -514,9 +514,16 @@
             y: cy,
             start: now,
             dur: 900,
-            points: 0,
-            text: 'Lõhkes'
+            points: e.points || 0,
+            text: e.points < 0 ? ('Lõhkes −' + Math.abs(e.points)) : 'Lõhkes'
           });
+          if (e.points < 0) {
+            emitEvent(host, 'scorechange', {
+              module: 'grow-game',
+              score: Engine.calcScore(game),
+              delta: e.points
+            }, opts.onScoreChange);
+          }
         } else if (e.type === 'tooSmall') {
           effects.push({
             name: 'info',
