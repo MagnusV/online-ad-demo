@@ -399,6 +399,61 @@
         return 'Sinu Brändi-sudoku tulemus <strong>' + sdk.score + ' punkti</strong> (<strong>' + sdk.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(sdk.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Brändi-sudoku'
+    },
+    memory: {
+      id: 'memory',
+      label: 'Mälu / Brändikaardid',
+      module: 'MemoryGame',
+      optionsKey: 'memoryOptions',
+      resultKey: 'memoryResult',
+      defaultResult: { module: 'memory-game', pairCount: 4, matchedPairs: 0, moves: 0, bestStreak: 0, elapsedSec: 0, score: 0, completed: false, rewardCode: 'MALU10' },
+      panelClass: 'pm-gm-panel--memo',
+      showSubLb: true,
+      extraOptions: function (ctx) {
+        const pairs = ctx.getMemoryPairs();
+        return { pairCount: pairs, initialPairs: pairs };
+      },
+      overrideOptions: function (ctx) {
+        const pairs = ctx.getMemoryPairs();
+        return {
+          initialPairs: pairs,
+          pairCount: pairs,
+          onStateChange: function (detail) {
+            if (detail && [3, 4, 8].indexOf(Number(detail.pairCount)) !== -1) {
+              ctx.setMemoryPairs(Number(detail.pairCount));
+            }
+          }
+        };
+      },
+      scoreDetail: function (detail) {
+        return {
+          module: 'game',
+          gameType: 'memory',
+          score: detail.score,
+          delta: detail.delta || 0,
+          streak: detail.streak || 0,
+          matchedPairs: detail.matchedPairs || 0
+        };
+      },
+      leaderboard: [
+        { name: 'Sandra L.', score: 1520 },
+        { name: 'Oskar T.', score: 1340 },
+        { name: 'Grete M.', score: 1180 },
+        { name: 'Joonas P.', score: 990 },
+        { name: 'Liina V.', score: 780 }
+      ],
+      badge: 'MÄLU • BRÄNDIKAARDID',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Mälu / Brändikaardid: ' + res.score + ' pt (' + res.matchedPairs + '/' + res.pairCount + ' paari, kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Mälu / Brändikaardid — jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const mem = res || { score: 0, matchedPairs: 0, pairCount: 4, moves: 0, elapsedSec: 0, rewardCode: 'MALU10' };
+        return 'Sinu brändikaartide tulemus <strong>' + mem.score + ' punkti</strong> (<strong>' + mem.matchedPairs + '/' + mem.pairCount + ' paari</strong>, <strong>' + mem.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(mem.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Brändikaardid'
     }
   });
 
@@ -590,13 +645,6 @@
       { name: 'Kaspar N.', score: 1860 },
       { name: 'Hanna-Liis P.', score: 1430 },
       { name: 'Eerik K.', score: 980 }
-    ],
-    memory: [
-      { name: 'Sandra L.', score: 1520 },
-      { name: 'Oskar T.', score: 1340 },
-      { name: 'Grete M.', score: 1180 },
-      { name: 'Joonas P.', score: 990 },
-      { name: 'Liina V.', score: 780 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -1088,7 +1136,6 @@
       scratchResult: null,
       twinResult: null,
       checkersResult: null,
-      memoryResult: null,
       book3dResult: null,
       name: '',
       email: '',
@@ -1227,7 +1274,6 @@
       if (state.gameType === 'catch') return state.catchResult ? (Number(state.catchResult.score) || 0) : 0;
       if (state.gameType === 'twin') return state.twinResult ? (Number(state.twinResult.score) || 0) : 0;
       if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
-      if (state.gameType === 'memory') return state.memoryResult ? (Number(state.memoryResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
@@ -1267,7 +1313,7 @@
       }
       if (!destroyed && state.variant !== 'zero' && state.gameType === type) {
         const mod = getModuleGame(type);
-        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin' || type === 'checkers' || type === 'memory')) {
+        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin' || type === 'checkers')) {
           const slot = rootEl.querySelector('[data-gm-subgame-lb]');
           if (slot && slot.innerHTML) {
             slot.innerHTML = buildLeaderboardHtml(type, null);
@@ -1509,19 +1555,6 @@
           rewardCode: 'KABE10'
         };
       }
-      if (state.gameType === 'memory') {
-        return state.memoryResult || {
-          module: 'memory-game',
-          pairCount: 4,
-          matchedPairs: 0,
-          moves: 0,
-          bestStreak: 0,
-          elapsedSec: 0,
-          score: 0,
-          completed: false,
-          rewardCode: 'MALU10'
-        };
-      }
       if (state.gameType === 'book-3d') {
         return state.book3dResult || {
           module: 'book-3d',
@@ -1550,7 +1583,6 @@
       const isScratch = state.gameType === 'scratch';
       const isTwin = state.gameType === 'twin';
       const isCheckers = state.gameType === 'checkers';
-      const isMemory = state.gameType === 'memory';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
@@ -1579,9 +1611,6 @@
       } else if (isCheckers) {
         badgeLabel = 'SUHKRUVABA KABE';
         rightStat = 'Skoor: ' + (state.checkersResult ? state.checkersResult.score : 0) + ' pt';
-      } else if (isMemory) {
-        badgeLabel = 'MÄLU • BRÄNDIKAARDID';
-        rightStat = 'Skoor: ' + (state.memoryResult ? state.memoryResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
@@ -1964,7 +1993,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isMemory || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2022,11 +2051,6 @@
           captureHeading = chk
             ? ('Suhkruvaba kabe: ' + chk.score + ' pt (' + (chk.winner === 'coffee' ? 'Jogurtitopsid võitsid' : 'partii lõppes') + ', kood ' + Core.escapeHtml(chk.rewardCode) + ') — jäta kontakt')
             : 'Suhkruvaba kabe: jäta kontakt';
-        } else if (isMemory) {
-          const mem = state.memoryResult;
-          captureHeading = mem
-            ? ('Mälu / Brändikaardid: ' + mem.score + ' pt (' + mem.matchedPairs + '/' + mem.pairCount + ' paari, kood ' + Core.escapeHtml(mem.rewardCode) + ') — jäta kontakt')
-            : 'Mälu / Brändikaardid — jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -2049,7 +2073,6 @@
         else if (isScratch) backLabel = '← Kraapimiskaardile';
         else if (isTwin) backLabel = '← Kaksikmärk';
         else if (isCheckers) backLabel = '← Kabe';
-        else if (isMemory) backLabel = '← Brändikaardid';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         backLabel = 'Tagasi mängu';
@@ -2133,11 +2156,6 @@
         doneSummary =
           'Sinu kabe tulemus <strong>' + chk.score + ' punkti</strong> (laualt kadus <strong>' + chk.captures + '</strong> suhkrutükki) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isMemory) {
-        const mem = state.memoryResult || { score: 0, matchedPairs: 0, pairCount: 4, moves: 0, elapsedSec: 0, rewardCode: 'MALU10' };
-        doneSummary =
-          'Sinu brändikaartide tulemus <strong>' + mem.score + ' punkti</strong> (<strong>' + mem.matchedPairs + '/' + mem.pairCount + ' paari</strong>, <strong>' + mem.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(mem.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
         doneSummary =
@@ -2192,7 +2210,6 @@
         (state.gameType === 'pump' && state.step === 'play' ? ' ad-mod-gm-panel--pump' : '') +
         (state.step === 'play' && quickGame() ? ' pm-gm-panel--quick' : '') +
         (mod && mod.panelClass && state.step === 'play' ? ' ' + mod.panelClass : '') +
-        (state.gameType === 'memory' && state.step === 'play' ? ' pm-gm-panel--memo' : '') +
         (state.gameType === 'book-3d' && state.step === 'play' ? ' pm-gm-panel--book3d' : '');
 
       let panel = rootEl.querySelector('[data-gm-panel]');
@@ -3072,47 +3089,6 @@
           }
         });
         subGameInstance = AdModules.CheckersGame.mount(subSlot, checkersOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'memory' && AdModules.MemoryGame) {
-        const memoryOpts = Object.assign({ pairCount: memoryPairs, initialPairs: memoryPairs }, opts.memoryOptions || {}, {
-          initialPairs: memoryPairs,
-          pairCount: memoryPairs,
-          onStateChange: function (detail) {
-            if (detail && [3, 4, 8].indexOf(Number(detail.pairCount)) !== -1) {
-              memoryPairs = Number(detail.pairCount);
-              emitState();
-            }
-          },
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'memory',
-              score: detail.score,
-              delta: detail.delta || 0,
-              streak: detail.streak || 0,
-              matchedPairs: detail.matchedPairs || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.memoryResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-            if (subLbSlot && lbEnabled && result) {
-              subLbSlot.innerHTML = buildLeaderboardHtml('memory', { name: state.name || 'Sina', score: result.score });
-              const subResetBtn = subLbSlot.querySelector('[data-lb-reset]');
-              if (subResetBtn) {
-                subResetBtn.addEventListener('click', function () {
-                  resetLeaderboard('memory');
-                });
-              }
-            }
-          },
-          onContinue: function (result) {
-            state.memoryResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.MemoryGame.mount(subSlot, memoryOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
         const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
           onScoreChange: function (detail) {
@@ -3344,7 +3320,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'memory' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
