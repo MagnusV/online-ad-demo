@@ -178,6 +178,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "jaatisevitriin",
+  "n": "Jäätisevitriin",
+  "t": "Lase kuul vahvlist teele. Kolm sama maitset kukuvad alla.",
+  "w": 1,
+  "time": "2–5 minutit",
+  "fit": "jäätisekohvik, jäätisetootja, suvekampaania",
+  "sees": "viis maitset, punktieesmärgid, sooduskoodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "pakiladu",
   "n": "Pakiladu",
   "t": "Lao langevad pakid nii tihedalt, et ridadesse auku ei jää.",
