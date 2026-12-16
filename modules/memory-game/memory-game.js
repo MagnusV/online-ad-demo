@@ -67,16 +67,20 @@
       '<path d="M0 700c44-26 84-28 126-4 44 24 70 24 108 4 46-24 98-26 144 0 36 20 66 20 106-2 48-26 94-24 140 8v94H0z" fill="#fff" stroke="var-d" stroke-width="9"/></svg>').replace(/var-d/g, c.dark);
   }
   function load(src) { return new Promise(function (ok, no) { const i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
-  function makeWrapper(c) {   // trükk × kile varjud + läige = üks valmis pilt kõigile kaartidele
-    return Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wrapperArt(c))), load(DIR + 'pakk-vari.webp'), load(DIR + 'pakk-laige.webp'), load(DIR + 'pakk-laige-b.webp')]).then(function (im) {
-      return Promise.all([im[2], im[3]].map(function (shine) {
-        const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = 624; k.height = 800;
-        x.drawImage(im[0], 0, 0);
-        x.globalCompositeOperation = 'multiply'; x.drawImage(im[1], 0, 0);
-        x.globalCompositeOperation = 'screen'; x.drawImage(shine, 0, 0);
-        x.globalCompositeOperation = 'destination-in'; x.drawImage(im[1], 0, 0);
-        return new Promise(function (ok) { k.toBlob(function (b) { ok(URL.createObjectURL(b)); }, 'image/png'); });
-      }));
+  function bakeWrap(art, mask, shine) {
+    const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = 624; k.height = 800;
+    x.drawImage(art, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.drawImage(mask, 0, 0);
+    x.globalCompositeOperation = 'screen'; x.drawImage(shine, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);
+    return new Promise(function (ok) { k.toBlob(function (b) { ok(b ? URL.createObjectURL(b) : k.toDataURL()); }, 'image/webp', 0.92); });
+  }
+  function makeWrapper(c, onFirst) {   // trükk × kile varjud + läige = üks valmis pilt kõigile kaartidele
+    return Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wrapperArt(c))), load(DIR + 'pakk-vari.webp'), load(DIR + 'pakk-laige.webp')]).then(function (im) {
+      return bakeWrap(im[0], im[1], im[2]).then(function (u0) {
+        if (onFirst) onFirst(u0);
+        return load(DIR + 'pakk-laige-b.webp').then(function (s2) { return bakeWrap(im[0], im[1], s2); }).then(function (u1) { return [u0, u1]; });
+      });
     });
   }
 
@@ -162,8 +166,10 @@
       peekEnd = function () { if (phase !== 'peek') return; clearTimeout(id); peekEnd = null; phase = 'play'; sync(); hint(LEVELS[level].hint); if (then) then(); };
       const id = later(function () { if (peekEnd) peekEnd(); }, ms);
     }
+    let tasteLoaded = false;
     function begin() {
       if (phase !== 'ready' && phase !== 'between') return;
+      if (!tasteLoaded) { tasteLoaded = true; (new Image()).src = DIR + 'maitsed.webp'; }
       const L = LEVELS[level];
       if (level === 0) Core.emit(el, 'start', { module: 'memory-game' }, opts.onStart);
       showAll(L.peek, L.intro, function () { startClock(); if (L.swap) later(swapTwo, 420); });
@@ -304,16 +310,15 @@
       stopAll(); level = 0; score = shown = moves = errors = streak = best = sec = 0; phase = 'ready'; peekEnd = null; gold = 'peidus'; goldLevel = 1 + Math.floor(Math.random() * 2); picked = -1; saved = false; shell();
       Core.emit(el, 'scorechange', { module: 'memory-game', score: 0, delta: 0, matchedPairs: 0, moves: 0 }, opts.onScoreChange);
     }
-    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) wrapUrl.forEach(function (u) { URL.revokeObjectURL(u); }); window.removeEventListener('pointermove', onLight); document.removeEventListener('visibilitychange', onVis); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
+    function destroy() { if (dead) return; stopAll(); dead = true; if (ro) ro.disconnect(); if (wrapUrl) { const seen = new Set(wrapUrl); seen.forEach(function (u) { if (u && u.indexOf('blob:') === 0) URL.revokeObjectURL(u); }); } window.removeEventListener('pointermove', onLight); document.removeEventListener('visibilitychange', onVis); el.innerHTML = ''; Core.emit(el, 'close', { module: 'memory-game' }, opts.onClose); }
     function forceWin() { if (dead || phase === 'end') return; stopAll(); level = 2; deal(); matched = 6; moves = 15; best = 4; score = Math.max(score, 1720); shown = score; sec = Math.max(sec, 46); q('[data-km-score]').textContent = score + ' pt'; q('[data-km-time]').textContent = clock(sec); finish(); }
 
     const ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
     shell();
     goldLevel = 1 + Math.floor(Math.random() * 2);
-    (new Image()).src = DIR + 'maitsed.webp';
     window.addEventListener('pointermove', onLight, { passive: true });
     document.addEventListener('visibilitychange', onVis);
-    makeWrapper(colors).then(function (u) { wrapUrl = u; if (!dead) paintWrap(); }).catch(function () {});
+    makeWrapper(colors, function (u0) { wrapUrl = [u0, u0]; if (!dead) paintWrap(); }).then(function (u) { wrapUrl = u; if (!dead) paintWrap(); }).catch(function () {});
     return { forceWin: forceWin, reset: reset, destroy: destroy, getState: result };
   }
   AdModules.MemoryGame = Object.freeze({ mount: mount, FLAVORS: FLAVORS });

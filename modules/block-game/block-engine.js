@@ -219,6 +219,59 @@
     };
   }
 
+  // Raskuse häälestus. Kõik muutub sujuvalt käikude arvu järgi (ei mingeid astmeid).
+  const EASY_MOVES = 10;       // esimesed käigud: väikesed ja keskmised kujundid
+  const RAMP_MOVES = 120;      // nii kaua kasvab raskus lõppväärtuseni
+  const BIG_EARLY = 0.12;      // suurte (5+ ruutu) kujundite kordaja alguses
+  const SIZE_K_EARLY = 2.2;    // väikeste eelistus alguses (weight / size^k)
+  const SIZE_K_LATE = 1.3;     // ... ja pärast rampi
+  const TAIL_MOVES = 400;      // ramp jätkub aeglasemalt, et pikk mäng lõppeks
+  const SIZE_K_TAIL = 1.1;     // väikeste eelistus väheneb veel nii palju
+  const FULL_AT = 0.6;         // üle selle täitumise hakkavad ridu täitvad kujundid sagenema
+  const LINE_BOOST = 14;       // suurim lisakordaja ridu täitvatele kujunditele
+
+  function fillRatio(board) {
+    let n = 0;
+    for (let r = 0; r < SIZE; r += 1) {
+      for (let c = 0; c < SIZE; c += 1) if (board[r][c] !== 0) n += 1;
+    }
+    return n / (SIZE * SIZE);
+  }
+
+  function completesLine(board, piece) {
+    const maxR = SIZE - piece.rows;
+    const maxC = SIZE - piece.cols;
+    for (let r = 0; r <= maxR; r += 1) {
+      for (let c = 0; c <= maxC; c += 1) {
+        if (canPlace(board, piece, r, c) && lineClears(board, piece, r, c).count > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Kujundite kaalud praeguse laua ja käiguarvu jaoks.
+   */
+  function weightedPieces(board, moves) {
+    const m = Math.max(0, moves || 0);
+    const ramp = Math.min(1, m / RAMP_MOVES);
+    const ease = 1 - ramp;
+    const early = m < EASY_MOVES ? 1 : Math.max(0, 1 - (m - EASY_MOVES) / (RAMP_MOVES - EASY_MOVES));
+    const tail = Math.min(1, Math.max(0, (m - RAMP_MOVES) / TAIL_MOVES));
+    const k = SIZE_K_LATE + (SIZE_K_EARLY - SIZE_K_LATE) * ease - SIZE_K_TAIL * tail;
+    const fill = board ? fillRatio(board) : 0;
+    const boost = fill > FULL_AT ? Math.min(1, (fill - FULL_AT) / (1 - FULL_AT)) : 0;
+    const list = [];
+    for (let i = 0; i < PIECES.length; i += 1) {
+      const p = PIECES[i];
+      let w = p.weight / Math.pow(p.size, k);
+      if (p.size >= 5) w *= 1 - (1 - BIG_EARLY) * early;
+      if (boost > 0 && completesLine(board, p)) w *= 1 + LINE_BOOST * boost;
+      list.push({ piece: p, weight: w });
+    }
+    return list;
+  }
+
   function pickWeighted(list, rand) {
     let total = 0;
     for (let i = 0; i < list.length; i += 1) total += list[i].weight;
@@ -236,20 +289,22 @@
    */
   function nextPieces(board, rngSource) {
     const rand = resolveRand(rngSource);
+    const moves = rngSource && typeof rngSource === 'object' && typeof rngSource.moves === 'number' ? rngSource.moves : 0;
+    const pool = weightedPieces(board, moves);
     const tray = [
-      pickWeighted(PIECES, rand),
-      pickWeighted(PIECES, rand),
-      pickWeighted(PIECES, rand)
+      pickWeighted(pool, rand).piece,
+      pickWeighted(pool, rand).piece,
+      pickWeighted(pool, rand).piece
     ];
 
     if (board && !fitsAny(board, tray)) {
       const fitting = [];
-      for (let i = 0; i < PIECES.length; i += 1) {
-        if (pieceFitsBoard(board, PIECES[i])) fitting.push(PIECES[i]);
+      for (let i = 0; i < pool.length; i += 1) {
+        if (pieceFitsBoard(board, pool[i].piece)) fitting.push(pool[i]);
       }
       if (fitting.length > 0) {
         const slot = Math.floor(rand() * 3);
-        tray[slot] = pickWeighted(fitting, rand);
+        tray[slot] = pickWeighted(fitting, rand).piece;
       }
     }
 

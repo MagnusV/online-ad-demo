@@ -103,7 +103,7 @@
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
-      drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
+      drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
       parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
@@ -114,9 +114,9 @@
       mergeOptions: { title: 'Palliralli', codePrefix: 'PALL', brand: b.name, names: ['Pingpong', 'Golfipall', 'Tennisepall', 'Käsipall', 'Võimlemispall', 'Jalgpall', 'Võrkpall', 'Korvpall', 'Rannapall', 'Hiigelpall'], gloss: [1, 0, 0, 1, 1, 0, 0, 0, 1, 1], ball: { c1: Brand.stage().bg, c2: b.c2, mark: Brand.uri(Brand.markSvg(240, 240)) } },
       towerOptions: { title: 'Lao torn', codePrefix: 'KORRUS', brand: b.name, color: Brand.stage().bg, ink: '#ffffff', mark: Brand.uri(Brand.markSvg(240, 240)) },
       wordOptions: { title: 'Päeva sõna', codePrefix: 'SONA', brand: b.name },
-      blockOptions: { title: 'Täida ruudustik', codePrefix: 'RUUT', brand: b.name },
-      matchOptions: { title: 'Kolm ritta', codePrefix: 'KOMM', brand: b.name, names: ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn'] },
-      bubbleOptions: { title: 'Jäätisevitriin', codePrefix: 'KUUL', brand: b.name },
+      blockOptions: { title: 'Täida ruudustik', codePrefix: 'RUUT', brand: b.name, goals: [{ score: 250, pct: 10 }, { score: 500, pct: 15 }, { score: 850, pct: 20 }] },
+      matchOptions: { title: 'Kolm ritta', codePrefix: 'KOMM', brand: b.name, names: ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn'], goals: [{ score: 1500, pct: 10 }, { score: 8000, pct: 15 }, { score: 15000, pct: 20 }] },
+      bubbleOptions: { title: 'Jäätisevitriin', codePrefix: 'KUUL', brand: b.name, goals: [{ score: 100, pct: 10 }, { score: 400, pct: 15 }, { score: 1000, pct: 20 }] },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
   };
