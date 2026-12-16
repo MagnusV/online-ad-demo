@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Püüa proovileht</title>
+  <link rel="stylesheet" href="tray-game.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e2e4e3;
+    }
+    #app {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="../core/core.js"></script>
+  <script src="tray-engine.js"></script>
+  <script src="tray-game.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var brand = params.get('b') || 'Karu';
+      var seed = params.get('seed');
+      window.trayGameInstance = AdModules.TrayGame.mount('#app', {
+        title: 'Püüa',
+        brand: brand,
+        codePrefix: 'PYYA',
+        seed: seed != null ? seed : undefined,
+        onComplete: function (st) {
+          console.log('Lõpp:', st);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
