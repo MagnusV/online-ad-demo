@@ -328,6 +328,32 @@
       },
       backLabel: '← Kolm kuuli'
     },
+    aare: {
+      id: 'aare',
+      label: 'Aardejaht',
+      module: 'AareGame',
+      optionsKey: 'aareOptions',
+      resultKey: 'aareResult',
+      defaultResult: { module: 'aare-game', score: 0, label: 'Algaja aardekütt', prize: 'Soodustus −5% kogu valikult', code: 'AARE5', rewardCode: 'AARE5', completed: false },
+      panelClass: 'pm-gm-panel--aare',
+      leaderboard: [
+        { name: 'Liis K.', score: 3 },
+        { name: 'Marko T.', score: 3 },
+        { name: 'Helen P.', score: 2 },
+        { name: 'Jaan S.', score: 1 },
+        { name: 'Kaisa R.', score: 0 }
+      ],
+      badge: 'AARDEJAHT',
+      rightStat: function (res) { return 'Aarded: ' + (res ? res.score : 0) + ' / 3'; },
+      captureHeading: function (res) {
+        return res ? ('Aardejaht: ' + Core.escapeHtml(res.prize) + ' (kood ' + Core.escapeHtml(res.rewardCode) + '), jäta kontakt') : 'Aardejaht, jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const ar = res || { prize: 'Soodustus −5% kogu valikult', rewardCode: 'AARE5' };
+        return 'Sinu auhind <strong>' + Core.escapeHtml(ar.prize) + '</strong> (kood <strong>' + Core.escapeHtml(ar.rewardCode) + '</strong>) on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Aardejaht'
+    },
     pick: {
       id: 'pick',
       label: 'See või teine',
@@ -651,6 +677,7 @@
     { id: 'risk', label: 'Võta või riski' },
     { id: 'pick', label: 'See või teine' },
     { id: 'kuul', label: 'Kolm kuuli' },
+    { id: 'aare', label: 'Aardejaht' },
     { id: 'twin', label: 'Kaksikmärk' },
     { id: 'checkers', label: 'Suhkruvaba kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },

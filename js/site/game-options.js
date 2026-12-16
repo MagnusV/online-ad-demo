@@ -93,6 +93,12 @@
         { min: 6, label: 'Hea tabamus', prize: '−15% soodustus', code: 'KUUL15', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { min: 9, label: 'Peaauhind', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Täistabamus kõige raskemasse servalahtrisse.' }
       ] },
+      aareOptions: { title: 'Aardejaht', prizes: [
+        { min: 0, label: 'Algaja aardekütt', prize: '−5% soodustus', code: 'AARE5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 1, label: 'Tähelepanelik otsija', prize: '−10% soodustus', code: 'AARE10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 2, label: 'Osav aardekütt', prize: '−15% soodustus', code: 'AARE15', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 3, label: 'Meisterlik aardekütt', prize: '−25% soodustus ja tasuta tarne', code: 'PEAAUHIND', note: 'Kõik kolm aaret leitud.' }
+      ] },
       riskOptions: { title: 'Võta või riski', mark: Brand.uri(Brand.markSvg(160, 160)), deck: { up: 5, down: 4 }, prizes: [
         { label: '−5%', prize: '−5% ühelt ostult', code: 'RISK5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { label: '−10%', prize: '−10% ühelt ostult', code: 'RISK10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
