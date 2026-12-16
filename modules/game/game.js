@@ -454,6 +454,49 @@
         return 'Sinu brändikaartide tulemus <strong>' + mem.score + ' punkti</strong> (<strong>' + mem.matchedPairs + '/' + mem.pairCount + ' paari</strong>, <strong>' + mem.moves + ' käiku</strong>) ja kood <strong>' + Core.escapeHtml(mem.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
       },
       backLabel: '← Brändikaardid'
+    },
+    checkers: {
+      id: 'checkers',
+      label: 'Suhkruvaba kabe',
+      module: 'CheckersGame',
+      optionsKey: 'checkersOptions',
+      resultKey: 'checkersResult',
+      defaultResult: { module: 'checkers-game', side: 'coffee', winner: null, score: 0, boardSize: 6, opponent: 'ai', captures: 0, kings: 0, rewardCode: 'KABE10' },
+      panelClass: '',
+      showSubLb: true,
+      extraOptions: function (ctx) {
+        const isWide16x9 = ctx.state.variant === 'overlay16x9' || ctx.isFullWidth;
+        return { boardSize: isWide16x9 ? 8 : 6, isWide16x9: isWide16x9, opponent: 'ai' };
+      },
+      scoreDetail: function (detail) {
+        return {
+          module: 'game',
+          gameType: 'checkers',
+          score: detail.score,
+          delta: detail.delta || 0,
+          captures: detail.captures || 0,
+          kings: detail.kings || 0
+        };
+      },
+      leaderboard: [
+        { name: 'Mihkel A.', score: 2540 },
+        { name: 'Birgit S.', score: 2210 },
+        { name: 'Kaspar N.', score: 1860 },
+        { name: 'Hanna-Liis P.', score: 1430 },
+        { name: 'Eerik K.', score: 980 }
+      ],
+      badge: 'SUHKRUVABA KABE',
+      rightStat: defaultRightStat,
+      captureHeading: function (res) {
+        return res
+          ? ('Suhkruvaba kabe: ' + res.score + ' pt (' + (res.winner === 'coffee' ? 'Jogurtitopsid võitsid' : 'partii lõppes') + ', kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          : 'Suhkruvaba kabe: jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const chk = res || { score: 0, boardSize: 6, captures: 0, kings: 0, winner: null, rewardCode: 'KABE10' };
+        return 'Sinu kabe tulemus <strong>' + chk.score + ' punkti</strong> (laualt kadus <strong>' + chk.captures + '</strong> suhkrutükki) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Kabe'
     }
   });
 
@@ -638,13 +681,6 @@
       { name: 'Sten M.', score: 1720 },
       { name: 'Lisette R.', score: 1290 },
       { name: 'Robin T.', score: 880 }
-    ],
-    checkers: [
-      { name: 'Mihkel A.', score: 2540 },
-      { name: 'Birgit S.', score: 2210 },
-      { name: 'Kaspar N.', score: 1860 },
-      { name: 'Hanna-Liis P.', score: 1430 },
-      { name: 'Eerik K.', score: 980 }
     ],
     'book-3d': [
       { name: 'Kärt V.', score: 1480 },
@@ -1135,7 +1171,6 @@
       catchResult: null,
       scratchResult: null,
       twinResult: null,
-      checkersResult: null,
       book3dResult: null,
       name: '',
       email: '',
@@ -1273,7 +1308,6 @@
       if (state.gameType === 'pump') return state.pumpScore;
       if (state.gameType === 'catch') return state.catchResult ? (Number(state.catchResult.score) || 0) : 0;
       if (state.gameType === 'twin') return state.twinResult ? (Number(state.twinResult.score) || 0) : 0;
-      if (state.gameType === 'checkers') return state.checkersResult ? (Number(state.checkersResult.score) || 0) : 0;
       if (state.gameType === 'book-3d') return state.book3dResult ? (Number(state.book3dResult.score) || 0) : 0;
       if (state.gameType === 'wheel') return state.wheelPrize ? (state.wheelPrize.isGrandPrize ? 1000 : 500) : 0;
       if (state.gameType === 'scratch') return state.scratchResult ? (state.scratchResult.isGrandPrize ? 1000 : 500) : 0;
@@ -1313,7 +1347,7 @@
       }
       if (!destroyed && state.variant !== 'zero' && state.gameType === type) {
         const mod = getModuleGame(type);
-        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin' || type === 'checkers')) {
+        if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch' || type === 'twin')) {
           const slot = rootEl.querySelector('[data-gm-subgame-lb]');
           if (slot && slot.innerHTML) {
             slot.innerHTML = buildLeaderboardHtml(type, null);
@@ -1542,19 +1576,6 @@
           rewardCode: 'KAKSIK5'
         };
       }
-      if (state.gameType === 'checkers') {
-        return state.checkersResult || {
-          module: 'checkers-game',
-          side: 'coffee',
-          winner: null,
-          score: 0,
-          boardSize: 6,
-          opponent: 'ai',
-          captures: 0,
-          kings: 0,
-          rewardCode: 'KABE10'
-        };
-      }
       if (state.gameType === 'book-3d') {
         return state.book3dResult || {
           module: 'book-3d',
@@ -1582,7 +1603,6 @@
       const isCatch = state.gameType === 'catch';
       const isScratch = state.gameType === 'scratch';
       const isTwin = state.gameType === 'twin';
-      const isCheckers = state.gameType === 'checkers';
       const isBook3D = state.gameType === 'book-3d';
       let badgeLabel = 'VALIKUMÄNG';
       let rightStat = 'Skoor: ' + state.score + ' pt';
@@ -1608,9 +1628,6 @@
       } else if (isTwin) {
         badgeLabel = 'KAKSIKMÄRK';
         rightStat = 'Skoor: ' + (state.twinResult ? state.twinResult.score : 0) + ' pt';
-      } else if (isCheckers) {
-        badgeLabel = 'SUHKRUVABA KABE';
-        rightStat = 'Skoor: ' + (state.checkersResult ? state.checkersResult.score : 0) + ' pt';
       } else if (isBook3D) {
         badgeLabel = '3D RAAMATUMÄNG';
         rightStat = 'Skoor: ' + (state.book3dResult ? state.book3dResult.score : 0) + ' pt';
@@ -1993,7 +2010,7 @@
         );
       }
 
-      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isCheckers || isBook3D)) {
+      if (state.step === 'play' && (mod || isCatch || isScratch || isTwin || isBook3D)) {
         return (
           header +
           '<div class="ad-mod-gm__body">' +
@@ -2046,11 +2063,6 @@
           captureHeading = tr
             ? ('Tulemus: ' + tr.score + ' pt (täpsus ' + tr.accuracyPct + '%, kood ' + Core.escapeHtml(tr.rewardCode) + ') — jäta kontakt')
             : 'Kaksikmärk — jäta kontakt';
-        } else if (isCheckers) {
-          const chk = state.checkersResult;
-          captureHeading = chk
-            ? ('Suhkruvaba kabe: ' + chk.score + ' pt (' + (chk.winner === 'coffee' ? 'Jogurtitopsid võitsid' : 'partii lõppes') + ', kood ' + Core.escapeHtml(chk.rewardCode) + ') — jäta kontakt')
-            : 'Suhkruvaba kabe: jäta kontakt';
         } else if (isBook3D) {
           const b3 = state.book3dResult;
           captureHeading = b3
@@ -2072,7 +2084,6 @@
         else if (isCatch) backLabel = '← Püüa brändimärk';
         else if (isScratch) backLabel = '← Kraapimiskaardile';
         else if (isTwin) backLabel = '← Kaksikmärk';
-        else if (isCheckers) backLabel = '← Kabe';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
         backLabel = 'Tagasi mängu';
@@ -2150,11 +2161,6 @@
         const tr = state.twinResult || { score: 0, accuracyPct: 0, avgReactionMs: 0, bestStreak: 0, rewardCode: 'KAKSIK5' };
         doneSummary =
           'Sinu tulemus <strong>' + tr.score + ' punkti</strong> (täpsus <strong>' + tr.accuracyPct + '%</strong>, keskmine reaktsioon <strong>' + tr.avgReactionMs + ' ms</strong>, seeria <strong>' + tr.bestStreak + '×</strong>) ja kood <strong>' + Core.escapeHtml(tr.rewardCode) + '</strong> ' +
-          'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
-      } else if (isCheckers) {
-        const chk = state.checkersResult || { score: 0, boardSize: 6, captures: 0, kings: 0, winner: null, rewardCode: 'KABE10' };
-        doneSummary =
-          'Sinu kabe tulemus <strong>' + chk.score + ' punkti</strong> (laualt kadus <strong>' + chk.captures + '</strong> suhkrutükki) ja kood <strong>' + Core.escapeHtml(chk.rewardCode) + '</strong> ' +
           'on saadetud aadressile <strong>' + displayEmail + '</strong>.';
       } else if (isBook3D) {
         const b3 = state.book3dResult || { score: 0, foundCount: 0, totalSymbols: 3, rewardCode: 'RAAMAT3D10' };
@@ -3055,40 +3061,6 @@
           }
         });
         subGameInstance = AdModules.TwinGame.mount(subSlot, twinOpts);
-      } else if (subSlot && state.step === 'play' && state.gameType === 'checkers' && AdModules.CheckersGame) {
-        const isWide16x9 = state.variant === 'overlay16x9' || isFullWidth;
-        const checkersOpts = Object.assign({ boardSize: isWide16x9 ? 8 : 6, isWide16x9: isWide16x9, opponent: 'ai' }, opts.checkersOptions || {}, {
-          onScoreChange: function (detail) {
-            if (scoreBadgeEl) Core.setRollText(scoreBadgeEl, 'Skoor: ' + detail.score + ' pt', { fast: true });
-            Core.emit(container, 'scorechange', {
-              module: 'game',
-              gameType: 'checkers',
-              score: detail.score,
-              delta: detail.delta || 0,
-              captures: detail.captures || 0,
-              kings: detail.kings || 0
-            }, opts.onScoreChange);
-          },
-          onComplete: function (result) {
-            state.checkersResult = result;
-            if (scoreBadgeEl && result) Core.setRollText(scoreBadgeEl, 'Skoor: ' + result.score + ' pt');
-            if (subLbSlot && lbEnabled && result) {
-              subLbSlot.innerHTML = buildLeaderboardHtml('checkers', { name: state.name || 'Sina', score: result.score });
-              const subResetBtn = subLbSlot.querySelector('[data-lb-reset]');
-              if (subResetBtn) {
-                subResetBtn.addEventListener('click', function () {
-                  resetLeaderboard('checkers');
-                });
-              }
-            }
-          },
-          onContinue: function (result) {
-            state.checkersResult = result;
-            state.step = 'capture';
-            render(false);
-          }
-        });
-        subGameInstance = AdModules.CheckersGame.mount(subSlot, checkersOpts);
       } else if (subSlot && state.step === 'play' && state.gameType === 'book-3d' && AdModules.Book3DGame) {
         const book3dOpts = Object.assign({}, opts.book3dOptions || {}, {
           onScoreChange: function (detail) {
@@ -3320,7 +3292,7 @@
 
     function setGameType(gameType) {
       const normalized = gameType === 'book3d' ? 'book-3d' : gameType;
-      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'checkers' || normalized === 'book-3d';
+      const valid = Boolean(getModuleGame(normalized)) || normalized === 'quiz' || normalized === 'wheel' || normalized === 'timing' || normalized === 'pump' || normalized === 'catch' || normalized === 'scratch' || normalized === 'twin' || normalized === 'book-3d';
       if (!valid) return;
       const wasZero = state.variant === 'zero';
       state.gameType = normalized;
