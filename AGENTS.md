@@ -30,3 +30,12 @@ Kui töö vajab keelatud faili, peatu ja kirjuta, mida oleks vaja muuta ja miks.
 `python -m http.server 8125`, siis `http://localhost:8125/mangud/<aadress>.html?ainult=mang`.
 Kontrolli kolme suurust: 1180x740, 390x780 ja 360x640. Konsoolis ei tohi olla vigu, tekst peab mahtuma.
 Kliendi nime ja värve saab proovida nii: `&b=Nimi&v=0B6E4F-FFC93C`.
+
+## Uue mängu lisamine
+1. Loo mooduli kaust `modules/<nimi>-game/` (`<nimi>-engine.js`, `<nimi>-game.js`, `<nimi>-game.css`, `test.mjs`) ja registreeri `AdModules.<Nimi>Game.mount(container, options)`.
+2. Lisa rida tabelisse `MODULE_GAMES` ja nimekirja `GAME_TYPES` failis `modules/game/game.js`:
+   `id`, `label`, `module`, `optionsKey`, `resultKey`, `defaultResult`, `panelClass`, `leaderboard`, `badge`, `rightStat`, `captureHeading`, `doneSummary`, `backLabel`.
+   Mängupõhised erisused pane sama rea funktsioonidesse (`extraOptions`, `overrideOptions`, `scoreDetail`, `unwrapResult`, `resolveModule`, `showSubLb`), mitte uude `if`-harusse.
+3. Lisa mängu seaded faili `js/site/game-options.js` (võti vastab `optionsKey` väärtusele).
+4. Lisa mängu kirje massiivi `GAMES` failis `tools/games.mjs` (`slug`, `id`, `mod`, vajadusel `extra` ja `extraCss`).
+5. Käivita `node tools/build.mjs` ja `node tools/kontroll.mjs` ning testi brauseris aadressil `/mangud/<slug>.html?ainult=mang`.
