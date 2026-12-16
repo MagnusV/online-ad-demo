@@ -392,7 +392,7 @@
         tHtml +=
           '<span class="mt-target mt-target--jelly' + (jDone ? ' is-done' : '') + '">' +
             '<i class="mt-swatch mt-swatch--jelly"></i>' +
-            '<span class="mt-target__name">Tarretis</span>' +
+            '<span class="mt-target__name">Foolium</span>' +
             '<strong>' + (jDone ? '✓' : levelState.jellyRemaining) + '</strong>' +
           '</span>';
       }

@@ -1,19 +1,19 @@
 /**
- * AdModules.MatchThemeKomm: kommid šokolaaditahvlil mängule "Kolm ritta".
+ * AdModules.MatchThemeKomm: kommid piimašokolaadi tahvlil mängule "Kolm ritta".
  * create({ base }) -> { ready, drawBack, drawCell, drawPiece, drawEffect }.
- * Pilt kolm-kommid.webp: 4 veergu (tavaline, h, v, pomm) x 6 liiki, viimases reas vikerkaar, šokolaad ja tarretis.
+ * Pilt kolm-sokolaad.webp: 4 veergu (tavaline, h, v, pomm) x 6 liiki, viimases reas vahvel, šokolaad ja foolium.
  */
 (function (window) {
   'use strict';
 
   const AdModules = (window.AdModules = window.AdModules || {});
-  const TINT = ['#fff', '#ff3b52', '#ff9a2e', '#ffd83a', '#4ccb56', '#3f9bff', '#b266ee'];
+  const TINT = ['#fff', '#ff4a55', '#4d7dff', '#ff5fa6', '#ffb52e', '#ff7a1c', '#86cf3a'];
   const COL = { h: 1, v: 2, bomb: 3 };
 
   function create(options) {
     const img = new Image();
     const ready = new Promise(function (resolve) { img.onload = img.onerror = resolve; });
-    img.src = ((options && options.base) || 'assets/mangud/') + 'kolm-kommid.webp';
+    img.src = ((options && options.base) || 'assets/mangud/') + 'kolm-sokolaad.webp';
 
     // Pilt skaleeritakse üks kord täpselt ruudu suuruseks
     let cache = null;
@@ -40,23 +40,30 @@
     function drawBack(ctx, w, h, box) {
       ctx.clearRect(0, 0, w, h);
       ctx._mtScale = ctx.getTransform().a;
-      const p = Math.max(5, box.size * .12);
+      const p = Math.max(4, Math.min(box.size * .12, box.y - 1));
       ctx.save();
       ctx.shadowColor = 'rgba(20, 5, 0, .5)';
       ctx.shadowBlur = p * 2;
       ctx.shadowOffsetY = p;
-      ctx.fillStyle = '#3a190c';
+      ctx.fillStyle = '#e3b457';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(box.x - p, box.y - p, box.cols * box.size + p * 2, box.rows * box.size + p * 2, p * 1.6);
       else ctx.rect(box.x - p, box.y - p, box.cols * box.size + p * 2, box.rows * box.size + p * 2);
       ctx.fill();
       ctx.restore();
+      // Kuldse serva sees on šokolaad
+      const q = p - Math.max(2, p * .28);
+      ctx.fillStyle = '#4a2411';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(box.x - q, box.y - q, box.cols * box.size + q * 2, box.rows * box.size + q * 2, q * 1.5);
+      else ctx.rect(box.x - q, box.y - q, box.cols * box.size + q * 2, box.rows * box.size + q * 2);
+      ctx.fill();
     }
 
     function drawCell(ctx, x, y, size, info) {
       const h = size / 2;
       if (!tile(ctx, 1, 6, x - h, y - h, size)) {
-        ctx.fillStyle = '#5b2d18';
+        ctx.fillStyle = '#74401f';
         ctx.fillRect(x - h + 1, y - h + 1, size - 2, size - 2);
       }
       if (info.jelly > 0) tile(ctx, 2, 6, x - h, y - h, size);
@@ -78,8 +85,7 @@
       if (st.scale != null) ctx.scale(st.scale, st.scale);
       const rainbow = type === 'rainbow';
       const s = size * .98;
-      const dy = kind === 2 && type !== 'bomb' && !rainbow ? s * .12 : 0;      // apelsiniviil ruudu keskele
-      if (!tile(ctx, rainbow ? 0 : COL[type] || 0, rainbow ? 6 : kind - 1, -s / 2, -s / 2 + dy, s)) {
+      if (!tile(ctx, rainbow ? 0 : COL[type] || 0, rainbow ? 6 : kind - 1, -s / 2, -s / 2, s)) {
         ctx.fillStyle = TINT[kind] || '#fff';
         ctx.beginPath();
         ctx.arc(0, 0, s * .36, 0, 7);

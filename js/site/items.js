@@ -191,12 +191,12 @@ window.ITEMS = [
   "k": "mang",
   "s": "kolm-ritta",
   "n": "Kolm ritta",
-  "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline, viiest vikerkaar.",
+  "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
   "w": 1,
   "time": "3–15 minutit",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
-  "sees": "kommid, tasemed, sooduskoodid",
-  "b": 1
+  "sees": "tooted, taust, tasemed, sooduskoodid",
+  "b": 0
  },
  {
   "k": "mang",
