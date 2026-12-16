@@ -140,6 +140,13 @@
     const goals = normalizeGoals(opts.goals);
     const storageKey = opts.storageKey || STORAGE_KEY;
     const hasExplicitSeed = opts.seed != null && opts.seed !== '';
+    const Challenge = AdModules.Challenge || null;
+    const ctrl = Challenge ? Challenge.connect({
+      host: host,
+      module: 'bubble-game',
+      game: 'bubble',
+      opts: opts
+    }) : null;
 
     const theme = opts.theme || AdModules.BubbleThemeJaatis.create({ base: opts.assetBase });
 
@@ -167,7 +174,7 @@
     if (stored) {
       bestScore = Math.max(0, Math.floor(Number(stored.bestScore) || 0));
     }
-    if (!hasExplicitSeed && stored) {
+    if (!hasExplicitSeed && !(ctrl && ctrl.isActive) && stored) {
       const restored = restoreActive(stored);
       if (restored && restored.state.shots > 0) {
         game = restored.state;
@@ -175,7 +182,7 @@
       }
     }
     if (!game) {
-      game = Engine.createGame(hasExplicitSeed ? opts.seed : undefined);
+      game = Engine.createGame(ctrl ? ctrl.initialSeed(hasExplicitSeed, opts.seed) : (hasExplicitSeed ? opts.seed : undefined));
     }
 
     // Ehita DOM
@@ -194,6 +201,7 @@
               '<span class="bb-score__item bb-score__item--now" aria-live="polite"><strong data-bb-score>0</strong> punkti</span>' +
               '<span class="bb-score__item">Rekord <strong data-bb-best>0</strong></span>' +
             '</div>' +
+            '<p class="ch-status" data-challenge-status hidden></p>' +
             '<div class="bb-bar" data-bb-bar>' +
               '<div class="bb-bar__track"><div class="bb-bar__fill" data-bb-fill style="width:0%"></div>' + goals.map(function (g, n) {
                 return n < goals.length - 1 ? '<i style="left:' + (g.score / goals[goals.length - 1].score * 100) + '%"></i>' : '';
@@ -229,6 +237,7 @@
     const claimEl = q('claim');
     const swapBtn = q('swap');
     const dotEls = root.querySelectorAll('[data-bb-dot]');
+    const challengeStatusEl = root.querySelector('[data-challenge-status]');
 
     // Canvase mõõdud (CSS px ja DPR <= 2)
     let cssW = 300;
@@ -266,6 +275,7 @@
       const pct = calcRewardPct(game.score, goals);
       return {
         module: 'bubble-game',
+        seed: game.seed,
         score: game.score,
         popped: game.popped + game.dropped,
         bestCombo: game.bestCombo,
@@ -278,6 +288,7 @@
 
     function persist() {
       if (game.score > bestScore) bestScore = game.score;
+      if (ctrl && ctrl.isActive) return;
       const payload = {
         bestScore: bestScore,
         active: game.over ? null : {
@@ -324,6 +335,9 @@
       const pct = calcRewardPct(game.score, goals);
       claimEl.hidden = !pct || game.over;
       claimEl.textContent = 'Võta kood −' + pct + '%';
+      if (ctrl) {
+        ctrl.updateStatusEl(challengeStatusEl, game.score, game.shots > 0 || game.score > 0);
+      }
 
       const remain = Engine.MISS_LIMIT - game.misses;
       for (let i = 0; i < dotEls.length; i += 1) {
@@ -334,18 +348,23 @@
 
     function renderOverCard(paused) {
       const r = getState();
+      const defaultHeading = r.rewardCode ? 'Kena töö' : 'Vann sai täis';
+      const heading = paused ? 'Kood on käes' : (ctrl ? ctrl.cardHeading(r.score, defaultHeading) : defaultHeading);
       overEl.hidden = false;
       overEl.innerHTML =
         '<div class="bb-card" role="dialog" aria-label="' + (paused ? 'Sooduskood' : 'Mäng läbi') + '">' +
-          '<h4>' + (paused ? 'Kood on käes' : r.rewardCode ? 'Kena töö' : 'Vann sai täis') + '</h4>' +
+          '<h4>' + heading + '</h4>' +
           '<p class="bb-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
           '<p class="bb-card__meta">' + (r.score >= bestScore && r.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', kuule vahvlisse: ' + r.popped + '</p>' +
+          (!paused && ctrl ? ctrl.verdictHtml(r.score) : '') +
           (r.rewardCode
             ? '<p class="bb-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
             : '<p class="bb-card__code bb-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
           '<div class="bb-card__actions">' +
             '<button type="button" data-bb-leaderboard>' + (r.rewardCode ? 'Saada kood endale' : 'Edetabel') + '</button>' +
+            (!paused && ctrl ? ctrl.shareButtonHtml() : '') +
             (paused ? '<button type="button" data-bb-resume>Mängi edasi</button>' : '<button type="button" data-bb-again>Veel üks kord</button>') +
+            (!paused && ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
       const first = overEl.querySelector('button');
@@ -361,6 +380,7 @@
       paintHeaderAndControls();
       renderOverCard(false);
       sound(calcRewardPct(game.score, goals) > 0 ? 'win' : 'miss');
+      if (ctrl) ctrl.finish(game.score);
       Core.emit(host, 'complete', getState(), opts.onComplete);
     }
 
@@ -780,6 +800,11 @@
         renderFrame(performance.now());
         return;
       }
+      const shareBtn = ev.target.closest('[data-challenge-share]');
+      if (shareBtn) {
+        if (ctrl) ctrl.handleShareClick(shareBtn, overEl, game.seed, game.score, title);
+        return;
+      }
       if (ev.target.closest('[data-bb-again]')) {
         reset();
         return;
@@ -789,6 +814,7 @@
           savedElapsed = getElapsedSec();
           game.over = true;
           persist();
+          if (ctrl) ctrl.finish(game.score);
           Core.emit(host, 'complete', getState(), opts.onComplete);
         }
         const r = getState();
@@ -809,7 +835,8 @@
       aimAngle = -Math.PI / 2;
       savedElapsed = 0;
       startedAt = Date.now();
-      game = Engine.createGame(newSeed != null ? newSeed : undefined);
+      if (ctrl) ctrl.resetRun();
+      game = Engine.createGame(ctrl ? ctrl.nextResetSeed(newSeed) : (newSeed != null ? newSeed : undefined));
       overEl.hidden = true;
       overEl.innerHTML = '';
       persist();
@@ -866,6 +893,7 @@
     syncCanvasSize();
     paintHeaderAndControls();
     renderFrame(performance.now());
+    if (ctrl) ctrl.open();
     if (theme.ready) theme.ready.then(function () { renderFrame(performance.now()); });
     if (game.over) {
       renderOverCard(false);
