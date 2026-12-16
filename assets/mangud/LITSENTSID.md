@@ -1,5 +1,5 @@
 # Kasutatud materjalid
-- `kino-ikoonid.svg`: kujundid põhinevad Microsofti Fluent Emoji High Contrast ikoonidel (MIT, Copyright (c) Microsoft Corporation, https://github.com/microsoft/fluentui-emoji). Lame kahevärviline versioon on enda tehtud.
+- `kino-jooned.svg`: Lucide (ISC, https://lucide.dev) ja Tabler Icons (MIT, https://tabler.io/icons), kuus ikooni on enda joonistatud. Font Gloock: SIL Open Font License 1.1.
 - `soorikud/`, `kommid.webp`: enda mudelid ja renderid.
 - `kohukesed.webp`, `maitsed.webp`, `pakk-*.webp`, `kaardid.webp`, `laud.webp`, `lina.webp`, `koht-*.webp`, `torn-*.webp`, `pallid.webp`, `pallikaru-*.webp`, `varbsein.webp`, `saaliporand.webp`, `kauss.webp`, `klaas.webp`: enda mudelid ja renderid.
 - `js/vendor/hls.light.min.js`: hls.js 1.7.5, Apache License 2.0, Copyright (c) Dailymotion (https://github.com/video-dev/hls.js).

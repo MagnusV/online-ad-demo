@@ -116,7 +116,7 @@
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
-      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO', letters: b.name === SITE.defaultBrand.name ? 'KINO' : b.name },
+      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
       drinkbarOptions: { orders: drinks(), logoUrl: null, codePrefix: 'SMUUTI' },
       parcelTetrisOptions: { title: 'Pakiladu', markSrc: Brand.uri(Brand.markSvg(52, 52)), pieceStyles: parcels(b), frameColor: Brand.vars()['--ad-gm-soft'] + '88' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },

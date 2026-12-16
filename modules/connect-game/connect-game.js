@@ -21,10 +21,10 @@
     }
   };
 
-  /* Ikoonid: assets/mangud/kino-ikoonid.svg, iga ikoon on <symbol>. Värvid tulevad CSS-ist: --ik-b põhi, --ik-c pind, --ik-d taust, --ik-h vari. */
-  const ICON_FILE = 'assets/mangud/kino-ikoonid.svg';
-  // Ühendatud paaride kampaaniavärvid, järjest.
-  const TINTS = Object.freeze(['#fde3bf', '#ffc7cd', '#fff0a0', '#cfdcb8', '#bfe2e8', '#ffcfa6', '#e3d3ee']);
+  /* Ikoonid: peened jooned, assets/mangud/kino-jooned.svg, iga ikoon on <symbol>. Värv ja joone paksus tulevad CSS-ist. */
+  const ICON_FILE = 'assets/mangud/kino-jooned.svg';
+  // Juhtmete toonid järjest, et ristuvaid juhtmeid saaks eristada.
+  const WIRES = Object.freeze(['#ffb054', '#ffe2ae', '#ff8a58', '#e2c15c', '#f3a896', '#d3c9a4', '#ffc9a0']);
 
   const ROUNDS = Object.freeze([
     { sub: 'Tõmba joon asjade vahele, mis kokku käivad', pairs: [
@@ -33,7 +33,7 @@
       { id: 'reel', leftIcon: 'film-frames', leftLabel: 'Filmilint', rightIcon: 'film-projector', rightLabel: 'Projektor' }
     ] },
     { sub: 'Nüüd on paare rohkem', pairs: [
-      { id: 'glasses', leftIcon: 'glasses', leftLabel: '3D-prillid', rightIcon: 'film-frames', rightLabel: '3D-film' },
+      { id: 'glasses', leftIcon: 'glasses', leftLabel: '3D-prillid', rightIcon: 'film3d', rightLabel: '3D-film' },
       { id: 'pass', leftIcon: 'admission-tickets', leftLabel: 'Kinopilet', rightIcon: 'three-oclock', rightLabel: 'Seansiaeg' },
       { id: 'director', leftIcon: 'megaphone', leftLabel: 'Režissöör', rightIcon: 'clapper-board', rightLabel: 'Võtteklapp' },
       { id: 'score', leftIcon: 'musical-score', leftLabel: 'Filmimuusika', rightIcon: 'violin', rightLabel: 'Viiul' }
@@ -116,93 +116,6 @@
     } catch (_) {}
   }
 
-  function buildCurvePath(x1, y1, x2, y2) {
-    const dx = Math.max(24, Math.abs(x2 - x1) * 0.45);
-    const c1x = x1 < x2 ? x1 + dx : x1 - dx;
-    const c2x = x1 < x2 ? x2 - dx : x2 + dx;
-    return 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
-      ' C ' + c1x.toFixed(1) + ' ' + y1.toFixed(1) + ', ' +
-      c2x.toFixed(1) + ' ' + y2.toFixed(1) + ', ' +
-      x2.toFixed(1) + ' ' + y2.toFixed(1);
-  }
-
-  function spawnConfetti(containerEl) {
-    if (!containerEl || typeof window.requestAnimationFrame !== 'function') return null;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-
-    const canvas = document.createElement('canvas');
-    canvas.className = 'pm-kohuke-confetti';
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;';
-    containerEl.appendChild(canvas);
-
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) {
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      return null;
-    }
-
-    const rect = containerEl.getBoundingClientRect ? containerEl.getBoundingClientRect() : { width: 320, height: 320 };
-    canvas.width = Math.max(1, rect.width || 320);
-    canvas.height = Math.max(1, rect.height || 320);
-
-    const palette = ['#f36f21', '#ffffff', '#fde3bf', '#ffc7cd', '#fff0a0', '#cfdcb8'];
-    const items = [];
-    for (let i = 0; i < 46; i += 1) {
-      items.push({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * canvas.height * 0.4,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: 2.3 + Math.random() * 3.3,
-        w: 6 + Math.random() * 6,
-        h: 4 + Math.random() * 5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
-        phase: Math.random() * Math.PI * 2,
-        color: palette[i % palette.length]
-      });
-    }
-
-    const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    let rafId = 0;
-    let stopped = false;
-
-    function cleanup() {
-      if (stopped) return;
-      stopped = true;
-      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId);
-      rafId = 0;
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    }
-
-    function frame(now) {
-      if (stopped) return;
-      const elapsed = now - start;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1;
-      let visible = false;
-      const limit = canvas.height + 40;
-      for (let i = 0; i < items.length; i += 1) {
-        const p = items[i];
-        p.x += p.vx + Math.sin(now * 0.004 + p.phase) * 0.6;
-        p.y += p.vy;
-        p.rot += p.vRot;
-        if (p.y <= limit) visible = true;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        const flip = Math.max(0.25, Math.abs(Math.cos(p.rot * 1.4)));
-        ctx.fillRect(-p.w / 2, (-p.h * flip) / 2, p.w, p.h * flip);
-        ctx.restore();
-      }
-      if (visible && elapsed < 6500) rafId = window.requestAnimationFrame(frame);
-      else cleanup();
-    }
-
-    rafId = window.requestAnimationFrame(frame);
-    return cleanup;
-  }
-
   function mount(target, options) {
     const containerEl = Core.resolveContainer(target);
     if (!containerEl) return null;
@@ -216,10 +129,11 @@
     let rightItems = [];
     let matchedMap = {};
     let selectedNode = null; // { side: 'left'|'right', id: string }
-    let dragLine = null; // { x1, y1, x2, y2 }
-    let wrongLine = null; // { leftId, rightId }
-    let freshId = null; // viimati ühendatud paar: selle kiir joonistatakse animeeritult
-    let freshTimer = null;
+    let wire = null; // aktiivne juhe: { side, id, p, v, t, snap, held, moved, x0, y0 }
+    let ghosts = []; // tagasi tõmbuvad juhtmed
+    let floats = []; // punktid juhtme kohal
+    let pins = {}; // pesade kohad laual
+    let frameId = 0, lastFrame = 0, blank = true;
     let hintTimer = null;
     let score = 0;
     let displayedScore = 0;
@@ -237,8 +151,6 @@
     let roundTimer = null;
     let wrongTimer = null;
     let winTimer = null;
-    let stopConfettiFn = null;
-    let cleanupDragFn = null;
     let resizeHandler = null;
     let sessionSeq = 0;
     let destroyed = false;
@@ -254,8 +166,9 @@
       }
       matchedMap = {};
       selectedNode = null;
-      dragLine = null;
-      wrongLine = null;
+      wire = null;
+      ghosts = [];
+      floats = [];
     }
 
     function formatClock(sec) {
@@ -291,14 +204,6 @@
       if (winTimer) {
         clearTimeout(winTimer);
         winTimer = null;
-      }
-      if (typeof cleanupDragFn === 'function') {
-        cleanupDragFn();
-        cleanupDragFn = null;
-      }
-      if (typeof stopConfettiFn === 'function') {
-        stopConfettiFn();
-        stopConfettiFn = null;
       }
     }
 
@@ -386,58 +291,93 @@
       };
     }
 
-    function getDotCenter(side, id) {
-      const boardEl = containerEl.querySelector('[data-cn-board]');
-      if (!boardEl) return null;
-      const node = boardEl.querySelector('[data-cn-node="' + side + ':' + id + '"]');
-      if (!node) return null;
-      const dot = node.querySelector('.pm-cn-dot') || node;
-      const bRect = boardEl.getBoundingClientRect();
-      const dRect = dot.getBoundingClientRect();
-      return {
-        x: dRect.left - bRect.left + dRect.width / 2,
-        y: dRect.top - bRect.top + dRect.height / 2
-      };
-    }
+    // ---- juhtmed (nagu sõlmeredaktoris) ----
+    const PAD = 48, calm = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const board = function () { return containerEl.querySelector('[data-cn-board]'); };
+    const nodeOf = function (side, id) { return containerEl.querySelector('[data-cn-node="' + side + ':' + id + '"]'); };
 
-    function beam(d, kind) {
-      return '<g class="pm-cn-beam pm-cn-beam--' + kind + '"><path pathLength="1" d="' + d + '"/><path pathLength="1" d="' + d + '"/></g>';
-    }
-
-    // Ümmargune märk vasaku kaardi serval: arvutis punktid, telefonis linnuke. Seal ei kuhju märgid ristuvate joonte peale.
-    function badge(p1, p2, m, fresh) {
-      const wide = Math.abs(p2.x - p1.x) > 120, n = ROUNDS[roundIdx].pairs.length;
-      return '<g class="pm-cn-badge' + (fresh ? ' is-fresh' : '') + (n > 5 ? ' is-small' : '') + '" transform="translate(' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ')"><g><circle r="' + (wide ? (n > 5 ? 25 : 32) : 14) + '"/>' +
-        (wide ? '<text y="' + (n > 5 ? 5.5 : 6.5) + '">+' + m.pts + '</text>' : '<path d="M-5.500 .5l3.800 3.800 7-8"/>') + '</g></g>';
-    }
-
-    function redrawSvg() {
-      const svg = containerEl.querySelector('[data-cn-svg]');
-      if (!svg) return;
-      let paths = '', badges = '';
-
-      Object.keys(matchedMap).forEach(function (pairId) {
-        const p1 = getDotCenter('left', pairId);
-        const p2 = getDotCenter('right', pairId);
-        if (p1 && p2) {
-          paths += beam(buildCurvePath(p1.x, p1.y, p2.x, p2.y), 'ok' + (pairId === freshId ? ' is-fresh' : ''));
-          badges += badge(p1, p2, matchedMap[pairId], pairId === freshId);
-        }
+    function measure() {
+      const b = board(), cv = containerEl.querySelector('[data-cn-cv]'); if (!b || !cv) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = b.clientWidth + 2 * PAD, h = b.clientHeight + 2 * PAD;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+      pins = { dpr: dpr, gap: 60 };
+      b.querySelectorAll('[data-cn-node]').forEach(function (n) {
+        let x = 0, y = 0, e = n; while (e && e !== b) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        const left = n.dataset.cnNode.indexOf('left') === 0;
+        pins[n.dataset.cnNode] = { x: left ? x + n.offsetWidth : x, y: y + n.offsetHeight / 2, l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight, el: n };
       });
+      const l = Object.keys(pins).filter(function (k) { return k.indexOf('left:') === 0; })[0], rr = Object.keys(pins).filter(function (k) { return k.indexOf('right:') === 0; })[0];
+      if (l && rr) pins.gap = pins[rr].x - pins[l].x;
+      blank = false;
+    }
+    const pin = function (side, id) { return pins[side + ':' + id]; };
+    const out = function (side) { return side === 'left' ? 1 : -1; };
+    const other = function (side) { return side === 'left' ? 'right' : 'left'; };
 
-      if (wrongLine) {
-        const wp1 = getDotCenter('left', wrongLine.leftId);
-        const wp2 = getDotCenter('right', wrongLine.rightId);
-        if (wp1 && wp2) {
-          paths += '<path class="pm-cn-line pm-cn-line--wrong" d="' + buildCurvePath(wp1.x, wp1.y, wp2.x, wp2.y) + '" />';
+    // Kõver väljub pesast alati otse ja siseneb otse. Painde pikkus sõltub vahemaast, aga ei ulatu kaartide peale.
+    function curve(a, dir, b, lane) { const o = lane || 0, k = Math.min(Math.hypot(b.x - a.x, b.y - a.y) * 0.5, Math.max(30, pins.gap * 0.95)); return [a.x, a.y, a.x + dir * k + o, a.y, b.x - dir * k + o, b.y, b.x, b.y]; }
+    function along(c, t) { const u = 1 - t, p = u * u * u, q = 3 * u * u * t, s = 3 * u * t * t, w = t * t * t; return { x: p * c[0] + q * c[2] + s * c[4] + w * c[6], y: p * c[1] + q * c[3] + s * c[5] + w * c[7] }; }
+    function spring(o, to, dt, k, d) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i += 1) { o.v.x += ((to.x - o.p.x) * k - o.v.x * d) * h; o.v.y += ((to.y - o.p.y) * k - o.v.y * d) * h; o.p.x += o.v.x * h; o.p.y += o.v.y * h; } }
+    function stroke(g, c, col, lit, width) {
+      const path = function (w, a) { g.globalAlpha = a; g.lineWidth = w; g.stroke(); };
+      g.strokeStyle = col; g.beginPath(); g.moveTo(c[0], c[1]); g.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]);
+      path(16, 0.05 * lit); path(8, 0.11 * lit); path(4, 0.20 * lit); path(width, 0.55 + 0.45 * Math.min(1, lit)); g.globalAlpha = 1;
+    }
+    function spot(g, p, col, r, a) { const s = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); s.addColorStop(0, '#fff'); s.addColorStop(0.18, col); s.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = s; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.globalAlpha = 1; }
+
+    function aim(x, y) {   // pesa, mis juhtme otsa endasse tõmbab
+      const side = other(wire.side); let hit = null, d0 = 58;
+      Object.keys(pins).forEach(function (k) { const n = pins[k]; if (k.indexOf(side + ':') !== 0 || matchedMap[k.slice(side.length + 1)]) return; const inside = x > n.l - 12 && x < n.r + 12 && y > n.t - 3 && y < n.b + 3, d = inside ? 0 : Math.hypot(n.x - x, n.y - y); if (d < d0) { d0 = d; hit = k.slice(side.length + 1); } });
+      return hit;
+    }
+    function point(ev) {
+      const r = board().getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, a = pin(wire.side, wire.id); if (!a) return;
+      const own = x > a.l && x < a.r && y > a.t && y < a.b, snap = own ? null : aim(x, y), dir = out(wire.side);
+      wire.t = own ? { x: a.x + dir * Math.min(26, pins.gap * 0.4), y: a.y + Math.max(-14, Math.min(14, (y - a.y) * 0.4)) } : { x: x, y: y };
+      if (snap !== wire.snap) { if (wire.snap) light(other(wire.side), wire.snap, false); wire.snap = snap; if (snap) { light(other(wire.side), snap, true); try { if (navigator.vibrate) navigator.vibrate(6); } catch (_) {} } }
+      blank = false;
+    }
+    const light = function (side, id, on) { const n = nodeOf(side, id); if (n) n.classList.toggle('is-drop-target', on); };
+    function grab(side, id) {
+      measure(); const a = pin(side, id); if (!a) return;
+      wire = { side: side, id: id, p: { x: a.x, y: a.y }, v: { x: out(side) * 500, y: 0 }, t: { x: a.x + out(side) * Math.min(26, pins.gap * 0.4), y: a.y }, snap: null, held: false, moved: false };
+      selectedNode = { side: side, id: id }; board().dataset.wire = side; syncNodeClasses();
+    }
+    function letGo(bad) {   // juhe tõmbub pessa tagasi
+      if (!wire) return; if (wire.snap) light(other(wire.side), wire.snap, false);
+      ghosts.push({ side: wire.side, id: wire.id, p: wire.p, v: wire.v, bad: Boolean(bad), hold: bad ? 0.20 : 0, t: 0 }); dropWire();
+    }
+    function dropWire() { wire = null; selectedNode = null; const b = board(); if (b) { delete b.dataset.wire; b.querySelectorAll('[data-cn-node]').forEach(function (n) { n.classList.remove('is-drop-target'); n.style.removeProperty('--lit'); }); } syncNodeClasses(); }
+
+    function frame(now) {
+      if (destroyed) return; frameId = window.requestAnimationFrame(frame);
+      const dt = Math.min(0.034, (now - lastFrame) / 1000 || 0); lastFrame = now; if (document.hidden || endPhase !== 'play') return;
+      const ids = Object.keys(matchedMap), idle = !wire && !ghosts.length && !floats.length && !ids.length; if (idle && blank) return;
+      const cv = containerEl.querySelector('[data-cn-cv]'); if (!cv || !pins.dpr) return; const g = cv.getContext('2d');
+      g.setTransform(pins.dpr, 0, 0, pins.dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.translate(PAD, PAD); g.lineCap = 'round'; g.globalCompositeOperation = 'lighter'; blank = idle;
+      const thin = pins.gap < 90 ? 1.5 : 1.8;
+      ids.forEach(function (id, i) {
+        const m = matchedMap[id], a = pin(m.from, id), b = pin(other(m.from), id); if (!a || !b) return; m.t += dt;
+        if (m.p) { spring(m, b, dt, 1500, 60); if (m.t > 0.5) m.p = null; }
+        // kitsas vahes saab iga juhe oma raja, et need ühte kimpu ei jookseks
+        const lane = pins.gap < 90 ? (((i * 3) % 7) / 6 - 0.5) * pins.gap * 1.15 * Math.min(1, m.t / 0.4) * Math.min(1, Math.abs(a.y - b.y) / 120) : 0, c = curve(a, out(m.from), m.p || b, lane), flash = Math.max(0, 1 - m.t / 0.7); stroke(g, c, m.col, 0.75 + flash * 2.2, thin);
+        if (!calm) { if (flash > 0) spot(g, along(c, Math.min(1, m.t / 0.42)), m.col, 18, flash); else spot(g, along(c, (now / 2600 + i * 0.37) % 1), m.col, 6, 0.8); }
+        if (flash > 0) { spot(g, a, m.col, 26 * flash + 4, flash * 0.8); spot(g, b, m.col, 26 * flash + 4, flash * 0.8); }
+      });
+      ghosts = ghosts.filter(function (w) {
+        const a = pin(w.side, w.id); if (!a) return false; w.t += dt; if (w.hold > 0) w.hold -= dt; else spring(w, a, dt, 620, 40); const d = Math.hypot(w.p.x - a.x, w.p.y - a.y);
+        if (w.t > 0.9 || (w.hold <= 0 && d < 5)) return false; stroke(g, curve(a, out(w.side), w.p), w.bad ? '#ff4d3a' : '#ffb054', w.bad ? 1.3 : 0.8, thin); if (d > 12) spot(g, w.p, w.bad ? '#ff4d3a' : '#ffb054', 8, 0.8); return true;
+      });
+      if (wire) {
+        const a = pin(wire.side, wire.id), s = wire.snap && pin(other(wire.side), wire.snap), to = s || wire.t; if (a) {
+          if (calm) wire.p = { x: to.x, y: to.y }; else spring(wire, to, dt, s ? 1300 : 1900, s ? 48 : 74);
+          const c = curve(a, out(wire.side), wire.p); stroke(g, c, '#ffb054', s ? 2.1 : 1.5, thin + 0.3); spot(g, wire.p, '#ffb054', s ? 22 : 14, 1); spot(g, a, '#ffb054', 16, 0.7); if (!calm) spot(g, along(c, (now / 700) % 1), '#ffd9a0', 7, 0.9);
+          // juhtme ots valgustab lähedasi kaarte
+          Object.keys(pins).forEach(function (k) { const n = pins[k]; if (!n || !n.el) return; const dx = Math.max(n.l - wire.p.x, 0, wire.p.x - n.r), dy = Math.max(n.t - wire.p.y, 0, wire.p.y - n.b), lit = Math.max(0, 1 - Math.hypot(dx, dy) / 190); n.el.style.setProperty('--lit', (lit * lit).toFixed(2)); n.el.style.setProperty('--lx', (wire.p.x - n.l).toFixed(0) + 'px'); n.el.style.setProperty('--ly', (wire.p.y - n.t).toFixed(0) + 'px'); });
         }
       }
-
-      if (dragLine) {
-        paths += beam(buildCurvePath(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2), 'drag') + '<circle class="pm-cn-tip" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="13"/><circle class="pm-cn-tip pm-cn-tip--in" cx="' + dragLine.x2.toFixed(1) + '" cy="' + dragLine.y2.toFixed(1) + '" r="5"/>';
-      }
-
-      svg.innerHTML = paths + badges;
+      g.globalCompositeOperation = 'source-over';
+      floats = floats.filter(function (f) { f.t += dt; const k = f.t / 0.95; if (k >= 1) return false; g.globalAlpha = Math.min(1, (1 - k) * 2.5); g.font = '600 ' + (pins.gap < 90 ? 15 : 19) + 'px "Instrument Sans", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#0c0806'; g.fillStyle = '#ffe2ae'; const y = f.y - 14 - k * 18; g.strokeText(f.s, f.x, y); g.fillText(f.s, f.x, y); g.globalAlpha = 1; return true; });
     }
 
     function transitionToEnd() {
@@ -447,9 +387,6 @@
       const footEl = containerEl.querySelector('[data-cn-footer]');
       if (boardEl) boardEl.classList.add('is-exiting-to-end');
       if (footEl) footEl.classList.add('is-exiting-to-end');
-
-      if (typeof stopConfettiFn === 'function') stopConfettiFn();
-      stopConfettiFn = spawnConfetti(panelHost || containerEl);
 
       const sid = sessionSeq;
       if (winTimer) clearTimeout(winTimer);
@@ -473,11 +410,11 @@
       if (isBad) hintTimer = setTimeout(function () { if (!destroyed && endPhase === 'play') hint(ROUNDS[roundIdx].sub); }, 1600);
     }
 
+    // Vajutus kaardile: kas võta juhe kätte, vaheta või ühenda.
     function tapNode(side, id) {
       if (destroyed || endPhase !== 'play' || matchedMap[id]) return;
-      if (selectedNode && selectedNode.side !== side) { attemptConnect(selectedNode.side, selectedNode.id, side, id); return; }
-      selectedNode = selectedNode && selectedNode.id === id ? null : { side: side, id: id };
-      syncNodeClasses();
+      if (wire && wire.side !== side) { attemptConnect(wire.side, wire.id, side, id); return; }
+      const same = wire && wire.id === id; if (wire) letGo(); if (!same) grab(side, id);
     }
 
     function syncNodeClasses() {
@@ -486,10 +423,10 @@
         const side = parts[0];
         const id = parts[1];
         btn.classList.toggle('is-matched', Boolean(matchedMap[id]));
-        if (matchedMap[id]) btn.style.setProperty('--tint', matchedMap[id].tint);
+        if (matchedMap[id]) btn.style.setProperty('--tint', matchedMap[id].col);
         btn.classList.toggle('is-selected', Boolean(selectedNode && selectedNode.side === side && selectedNode.id === id));
       });
-      redrawSvg();
+      blank = false;
     }
 
     function attemptConnect(sideA, idA, sideB, idB) {
@@ -498,16 +435,16 @@
       if (matchedMap[idA] || matchedMap[idB]) return;
 
       startClockIfNeeded();
-      selectedNode = null;
+      if (!wire) measure();
 
       if (idA === idB) {
-        freshId = idA;
-        clearTimeout(freshTimer);
-        freshTimer = setTimeout(function () { freshId = null; }, 600);
         totalMatches += 1;
         streak += 1;
         const delta = 100 + Math.min(80, (streak - 1) * 20);
-        matchedMap[idA] = { pts: delta, tint: TINTS[Object.keys(matchedMap).length % TINTS.length] };
+        const from = pin(sideA, idA) || { x: 0, y: 0 }, end = pin(sideB, idB) || from;
+        matchedMap[idA] = { pts: delta, col: WIRES[Object.keys(matchedMap).length % WIRES.length], from: sideA, t: 0, p: calm ? null : (wire ? wire.p : { x: from.x, y: from.y }), v: wire ? wire.v : { x: 0, y: 0 } };
+        floats = []; floats.push({ s: '+' + delta, x: (from.x + end.x) / 2, y: (from.y + end.y) / 2, t: 0 });
+        dropWire(); try { if (navigator.vibrate) navigator.vibrate(14); } catch (_) {}
         score += delta;
         spawnFloat(delta);
         animateScoreRoll(score);
@@ -557,9 +494,7 @@
         Core.emit(containerEl, 'scorechange', { module: 'connect-game', score: score, delta: penalty }, opts.onScoreChange);
       }
 
-      const leftId = sideA === 'left' ? idA : idB;
-      const rightId = sideA === 'right' ? idA : idB;
-      wrongLine = { leftId: leftId, rightId: rightId };
+      if (wire) { const b = pin(sideB, idB); if (b) { wire.p = { x: b.x, y: b.y }; wire.v = { x: 0, y: 0 }; } letGo(true); }
       const n1 = containerEl.querySelector('[data-cn-node="' + sideA + ':' + idA + '"]');
       const n2 = containerEl.querySelector('[data-cn-node="' + sideB + ':' + idB + '"]');
       if (n1) n1.classList.add('is-wrong');
@@ -571,119 +506,33 @@
       wrongTimer = setTimeout(function () {
         wrongTimer = null;
         if (destroyed || sid !== sessionSeq) return;
-        wrongLine = null;
         if (n1) n1.classList.remove('is-wrong');
         if (n2) n2.classList.remove('is-wrong');
         syncNodeClasses();
       }, 420);
     }
 
-    function bindNodePointer(btn, side, id) {
-      btn.addEventListener('click', function (ev) { if (ev.detail === 0) tapNode(side, id); }); // klaviatuur
-      btn.addEventListener('pointerdown', function (ev) {
-        if (destroyed || endPhase !== 'play') return;
-        if (ev.button !== undefined && ev.button !== 0) return;
-        if (matchedMap[id]) return;
-        ev.preventDefault();
-        startClockIfNeeded();
-
-        const boardEl = containerEl.querySelector('[data-cn-board]');
-        if (!boardEl) return;
-        const startX = ev.clientX;
-        const startY = ev.clientY;
-        const anchor = getDotCenter(side, id);
-        let isDragging = false;
-        let activeDropEl = null;
-
-        function clearDropTarget() {
-          if (activeDropEl) {
-            activeDropEl.classList.remove('is-drop-target');
-            activeDropEl = null;
-          }
-        }
-
-        function findOppositeTarget(x, y) {
-          const el = document.elementFromPoint(x, y);
-          const node = el && el.closest ? el.closest('[data-cn-node]') : null;
-          if (!node || !containerEl.contains(node)) return null;
-          const parts = node.getAttribute('data-cn-node').split(':');
-          if (parts[0] === side || matchedMap[parts[1]]) return null;
-          return { el: node, side: parts[0], id: parts[1] };
-        }
-
-        function onMove(moveEv) {
-          if (destroyed) return;
-          const dx = moveEv.clientX - startX;
-          const dy = moveEv.clientY - startY;
-          if (!isDragging && (dx * dx + dy * dy) >= 36) {
-            isDragging = true;
-            selectedNode = { side: side, id: id };
-            syncNodeClasses();
-          }
-          if (!isDragging || !anchor) return;
-          const bRect = boardEl.getBoundingClientRect();
-          dragLine = {
-            x1: anchor.x,
-            y1: anchor.y,
-            x2: moveEv.clientX - bRect.left,
-            y2: moveEv.clientY - bRect.top
-          };
-          const targetHit = findOppositeTarget(moveEv.clientX, moveEv.clientY);
-          if (activeDropEl !== (targetHit ? targetHit.el : null)) {
-            clearDropTarget();
-            if (targetHit) {
-              activeDropEl = targetHit.el;
-              activeDropEl.classList.add('is-drop-target');
-            }
-          }
-          redrawSvg();
-        }
-
-        function cleanup() {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          window.removeEventListener('pointercancel', onCancel);
-          clearDropTarget();
-          dragLine = null;
-          cleanupDragFn = null;
-          redrawSvg();
-        }
-
-        function onUp(upEv) {
-          const dragged = isDragging;
-          const hit = dragged ? findOppositeTarget(upEv.clientX, upEv.clientY) : null;
-          cleanup();
-          if (destroyed || endPhase !== 'play') return;
-
-          if (dragged) {
-            if (hit) {
-              attemptConnect(side, id, hit.side, hit.id);
-            } else {
-              selectedNode = null;
-              syncNodeClasses();
-            }
-            return;
-          }
-
-          tapNode(side, id);
-        }
-
-        function onCancel() {
-          cleanup();
-          selectedNode = null;
-          syncNodeClasses();
-        }
-
-        if (typeof cleanupDragFn === 'function') cleanupDragFn();
-        cleanupDragFn = cleanup;
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onCancel);
-      });
+    // Haaramine: juhe süttib kohe allavajutusel. Lohista või klõpsa kaks korda, mõlemad töötavad.
+    function onDown(ev) {
+      if (destroyed || endPhase !== 'play' || ev.button > 0) return;
+      const n = ev.target.closest('[data-cn-node]'); if (!n) { if (wire) letGo(); return; }
+      const k = n.dataset.cnNode.split(':'), side = k[0], id = k[1]; if (matchedMap[id]) return;
+      ev.preventDefault(); startClockIfNeeded();
+      if (wire && wire.side !== side) { attemptConnect(wire.side, wire.id, side, id); return; }
+      const same = wire && wire.id === id; if (wire && !same) letGo(); if (!same) grab(side, id);
+      if (!wire) return; wire.held = true; wire.again = same; wire.moved = false; wire.x0 = ev.clientX; wire.y0 = ev.clientY;
     }
-
-    // Hiigeltäht kaardi taustal, nähtav pärast ühendamist.
-    function big(label) { const m = /[A-Za-zÕÄÖÜŠŽõäöüšž]/.exec(label); return '<span class="pm-cn-big" data-l="' + (m ? m[0].toUpperCase() : 'K') + '" aria-hidden="true"></span>'; }
+    function onMove(ev) {
+      if (!wire || destroyed) return;
+      if (wire.held) { if (!wire.moved && Math.hypot(ev.clientX - wire.x0, ev.clientY - wire.y0) > 5) wire.moved = true; if (wire.moved) point(ev); } else if (ev.pointerType === 'mouse') point(ev);
+    }
+    function onUp(ev) {
+      if (!wire || !wire.held) return; wire.held = false;
+      if (ev.type === 'pointercancel') { letGo(); return; }
+      if (!wire.moved) { if (wire.again) letGo(); return; }
+      if (wire.snap) attemptConnect(wire.side, wire.id, other(wire.side), wire.snap); else letGo();
+    }
+    function onKey(ev) { if (ev.key === 'Escape' && wire) letGo(); }
 
     function renderBoard() {
       const boardEl = containerEl.querySelector('[data-cn-board]');
@@ -702,7 +551,7 @@
 
       const leftHtml = leftItems.map(function (item) {
         return (
-          '<button type="button" class="pm-cn-node pm-cn-node--left" data-cn-node="left:' + item.id + '">' + big(item.leftLabel) +
+          '<button type="button" class="pm-cn-node pm-cn-node--left" data-cn-node="left:' + item.id + '">' +
             icon(item.leftIcon) +
             '<span class="pm-cn-lbl">' + escHtml(item.leftLabel) + '</span>' +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
@@ -712,7 +561,7 @@
 
       const rightHtml = rightItems.map(function (item) {
         return (
-          '<button type="button" class="pm-cn-node pm-cn-node--right" data-cn-node="right:' + item.id + '">' + big(item.rightLabel) +
+          '<button type="button" class="pm-cn-node pm-cn-node--right" data-cn-node="right:' + item.id + '">' +
             '<span class="pm-cn-dot" aria-hidden="true"></span>' +
             '<span class="pm-cn-lbl">' + escHtml(item.rightLabel) + '</span>' +
             icon(item.rightIcon) +
@@ -721,16 +570,17 @@
       }).join('');
 
       boardEl.innerHTML =
-        '<svg class="pm-cn-svg" data-cn-svg aria-hidden="true"></svg>' +
+        '<canvas class="pm-cn-cv" data-cn-cv aria-hidden="true"></canvas>' +
         '<div class="pm-cn-col">' + leftHtml + '</div>' +
         '<div class="pm-cn-col">' + rightHtml + '</div>';
 
       boardEl.querySelectorAll('[data-cn-node]').forEach(function (btn) {
         const parts = btn.getAttribute('data-cn-node').split(':');
-        bindNodePointer(btn, parts[0], parts[1]);
+        btn.addEventListener('click', function (ev) { if (ev.detail === 0) tapNode(parts[0], parts[1]); }); // klaviatuur
       });
+      delete boardEl.dataset.wire;
 
-      syncNodeClasses();
+      syncNodeClasses(); measure();
     }
 
     function buildBoardRows() {
@@ -741,12 +591,6 @@
         return (a.timeSec || 0) - (b.timeSec || 0);
       });
       return merged.slice(0, 5);
-    }
-
-    // Hajutatud tähed taustal (kliendi nimest või sõnast KINO).
-    function noise() {
-      const t = String(opts.letters || 'KINO').toUpperCase().replace(/[^A-ZÕÄÖÜŠŽ0-9]/g, '') || 'KINO';
-      return '<div class="pm-cn-noise" aria-hidden="true">' + [[4, 14, -18], [33, 52, 12], [63, 4, -8], [94, 40, 20], [10, 92, 14], [58, 98, -22], [92, 104, 6]].map(function (p, i) { return '<b style="--x:' + p[0] + '%;--y:' + p[1] + '%;--r:' + p[2] + 'deg">' + t[i % t.length] + '</b>'; }).join('') + '</div>';
     }
 
     function renderEndOverlay() {
@@ -865,7 +709,7 @@
       }).join('');
 
       containerEl.innerHTML =
-        '<div class="pm-cn-root">' + noise() +
+        '<div class="pm-cn-root">' +
           '<div class="gu-head">' +
             '<h3 class="gu-title">' + escHtml(opts.title || 'Ühenda paarid') + '</h3>' +
             '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-cn-score-wrap><strong data-cn-score>0 pt</strong></span><span data-cn-time>00:00</span></span>' +
@@ -891,7 +735,6 @@
             clearTimeout(roundTimer);
             roundTimer = null;
           }
-          if (typeof cleanupDragFn === 'function') cleanupDragFn();
           prepareRound(nextIdx);
           renderBoard();
         });
@@ -907,6 +750,8 @@
         });
       }
 
+      board().addEventListener('pointerdown', onDown);
+
       const restBtn = containerEl.querySelector('[data-cn-restart]');
       if (restBtn) restBtn.addEventListener('click', reset);
 
@@ -919,7 +764,7 @@
       prepareRound(ROUNDS.length - 1);
       renderBoard();
       ROUNDS[ROUNDS.length - 1].pairs.forEach(function (p) {
-        matchedMap[p.id] = true;
+        matchedMap[p.id] = { pts: 0, col: WIRES[0], from: 'left', t: 1, p: null };
       });
       totalMatches = Math.max(totalMatches, 25);
       elapsedSec = Math.max(elapsedSec, 28);
@@ -957,7 +802,7 @@
       destroyed = true;
       sessionSeq += 1;
       clearTimers();
-      clearTimeout(freshTimer);
+      window.cancelAnimationFrame(frameId); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', onKey);
       clearTimeout(hintTimer);
       if (resizeHandler) {
         window.removeEventListener('resize', resizeHandler);
@@ -968,13 +813,16 @@
     }
 
     resizeHandler = function () {
-      if (!destroyed && endPhase === 'play') redrawSvg();
+      if (!destroyed && endPhase === 'play') measure();
     };
     window.addEventListener('resize', resizeHandler);
 
 
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp); window.addEventListener('keydown', onKey);
     prepareRound(0);
     renderShell();
+    frameId = window.requestAnimationFrame(frame);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!destroyed && endPhase === 'play') measure(); });
 
     return {
       forceWin: forceWin,
