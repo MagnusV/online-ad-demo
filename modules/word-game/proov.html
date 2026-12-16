@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Päeva sõna proovileht</title>
+  <link rel="stylesheet" href="word-game.css">
+  <style>
+    html, body, #app {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="../core/core.js"></script>
+  <script src="word-engine.js"></script>
+  <script src="word-list.js"></script>
+  <script src="word-game.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      window.__wordGame = window.AdModules.WordGame.mount('#app', {
+        title: 'Päeva sõna',
+        brand: 'Näidisbränd',
+        codePrefix: 'SONA',
+        onComplete: function (res) {
+          window.__lastComplete = res;
+        },
+        onSubmit: function (res) {
+          window.__lastSubmit = res;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
