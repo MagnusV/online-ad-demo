@@ -354,6 +354,64 @@
       },
       backLabel: '← Mäleahel'
     },
+    slide: {
+      id: 'slide',
+      label: 'Liugpusle',
+      module: 'LiugpusleGame',
+      optionsKey: 'slideOptions',
+      resultKey: 'slideResult',
+      defaultResult: { module: 'liugpusle-game', score: 0, moves: 180, solved: false, label: 'Tubli katse', prize: '−5% soodustus', code: 'LIUGPUSLE5', rewardCode: 'LIUGPUSLE5', completed: false },
+      adaptResult: function (res) {
+        if (!res) return res;
+        const moves = Number(res.moves);
+        const pts = res.solved && isFinite(moves) ? Math.max(1, 200 - moves) : 0;
+        return Object.assign({}, res, { score: pts });
+      },
+      panelClass: 'pm-gm-panel--slide',
+      leaderboard: [
+        { name: 'Liis K.', score: 152 },
+        { name: 'Marko T.', score: 128 },
+        { name: 'Helen P.', score: 104 },
+        { name: 'Jaan S.', score: 79 },
+        { name: 'Kaisa R.', score: 0 }
+      ],
+      badge: 'LIUGPUSLE',
+      rightStat: function (res) { return res && res.solved ? ('Käike: ' + res.moves) : 'Käike: ' + (res ? res.moves : 0); },
+      captureHeading: function (res) {
+        return res ? ('Liugpusle: ' + Core.escapeHtml(res.prize) + ' (kood ' + Core.escapeHtml(res.rewardCode) + '), jäta kontakt') : 'Liugpusle, jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const ec = res || { prize: '5% soodustus', rewardCode: 'LIUGPUSLE5' };
+        return 'Sinu auhind <strong>' + Core.escapeHtml(ec.prize) + '</strong> (kood <strong>' + Core.escapeHtml(ec.rewardCode) + '</strong>) on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Liugpusle'
+    },
+    td: {
+      id: 'td',
+      label: 'Kaitseliin',
+      module: 'TdGame',
+      optionsKey: 'tdOptions',
+      resultKey: 'tdResult',
+      defaultResult: { module: 'td-game', score: 0, waves: 0, wavesTotal: 10, lives: 0, solved: false, label: 'Tubli katse', prize: '−5% soodustus', code: 'TD5', rewardCode: 'TD5', completed: false },
+      panelClass: 'pm-gm-panel--td',
+      leaderboard: [
+        { name: 'Liis K.', score: 10 },
+        { name: 'Marko T.', score: 8 },
+        { name: 'Helen P.', score: 7 },
+        { name: 'Jaan S.', score: 5 },
+        { name: 'Kaisa R.', score: 3 }
+      ],
+      badge: 'KAITSELIIN',
+      rightStat: function (res) { return 'Lained: ' + (res ? res.waves : 0) + ' / ' + (res ? res.wavesTotal : 10); },
+      captureHeading: function (res) {
+        return res ? ('Kaitseliin: ' + Core.escapeHtml(res.prize) + ' (kood ' + Core.escapeHtml(res.rewardCode) + '), jäta kontakt') : 'Kaitseliin, jäta kontakt';
+      },
+      doneSummary: function (res, email) {
+        const ec = res || { prize: '5% soodustus', rewardCode: 'TD5' };
+        return 'Sinu auhind <strong>' + Core.escapeHtml(ec.prize) + '</strong> (kood <strong>' + Core.escapeHtml(ec.rewardCode) + '</strong>) on saadetud aadressile <strong>' + email + '</strong>.';
+      },
+      backLabel: '← Kaitseliin'
+    },
     aare: {
       id: 'aare',
       label: 'Aardejaht',
@@ -705,6 +763,8 @@
     { id: 'kuul', label: 'Kolm kuuli' },
     { id: 'aare', label: 'Aardejaht' },
     { id: 'echo', label: 'Mäleahel' },
+    { id: 'slide', label: 'Liugpusle' },
+    { id: 'td', label: 'Kaitseliin' },
     { id: 'twin', label: 'Kaksikmärk' },
     { id: 'checkers', label: 'Suhkruvaba kabe' },
     { id: 'memory', label: 'Mälu / Brändikaardid' },
@@ -3091,7 +3151,7 @@
               }
             },
             onContinue: function (result) {
-              state[mod.resultKey] = result;
+              state[mod.resultKey] = mod.adaptResult ? mod.adaptResult(result) : result;
               state.step = 'capture';
               render(false);
             }

@@ -35,6 +35,28 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "liugpusle",
+  "n": "Liugpusle",
+  "t": "Liiguta numbriplaadid järjekorda 1 kuni 15. Mida vähem käike, seda suurem soodustus.",
+  "w": 1,
+  "time": "paar minutit",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "käikude piirid, auhinnatasemed, koodid, soovi korral oma pilt plaatidele",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "kaitseliin",
+  "n": "Kaitseliin",
+  "t": "Ehita tornid, vasta ülesannetele ja tõrju kümme lainet. Mida rohkem laineid kaitsed, seda suurem soodustus.",
+  "w": 1,
+  "time": "mõni minut",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "kaardid, tornid, vaenlased, ülesannete sisu (matemaatika või brändiviktoriin), tasemed, auhinnad",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "aardejaht",
   "n": "Aardejaht",
   "t": "Ava ruute, leia kolm aaret ja väldi lõkse. Numbrid näitavad, mitu lõksu on kõrval.",

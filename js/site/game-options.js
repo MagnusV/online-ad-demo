@@ -99,6 +99,18 @@
         { min: 9, label: 'Terav tähelepanu', prize: '−15% soodustus', code: 'KAJA15', note: 'Üheksa sammu veatult korratud.' },
         { min: 14, label: 'Meisterlik mälu', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Neliteist sammu tippkiirusel.' }
       ] },
+      slideOptions: { title: 'Liugpusle', prizes: [
+        { min: 0, label: 'Tubli katse', prize: '−5% soodustus', code: 'LIUGPUSLE5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 180, label: 'Kindel lahendaja', prize: '−10% soodustus', code: 'LIUGPUSLE10', note: 'Lahendasid pusle kuni 180 käiguga.' },
+        { min: 130, label: 'Kiire taipaja', prize: '−15% soodustus', code: 'LIUGPUSLE15', note: 'Lahendasid pusle kuni 130 käiguga.' },
+        { min: 90, label: 'Puslemeister', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Lahendasid pusle kuni 90 käiguga.' }
+      ] },
+      tdOptions: { title: 'Kaitseliin', prizes: [
+        { min: 0, label: 'Tubli katse', prize: '−5% soodustus', code: 'TD5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
+        { min: 4, label: 'Kindel kaitsja', prize: '−10% soodustus', code: 'TD10', note: 'Tõrjusid vähemalt neli lainet.' },
+        { min: 7, label: 'Kogenud kaitsja', prize: '−15% soodustus', code: 'TD15', note: 'Tõrjusid vähemalt seitse lainet.' },
+        { min: 10, label: 'Peakaitsja', prize: '−25% soodustus', code: 'PEAAUHIND', note: 'Kõik kümme lainet tõrjutud.' }
+      ] },
       aareOptions: { title: 'Aardejaht', prizes: [
         { min: 0, label: 'Algaja aardekütt', prize: '−5% soodustus', code: 'AARE5', note: 'Kehtib nädala lõpuni poes ja e-poes.' },
         { min: 1, label: 'Tähelepanelik otsija', prize: '−10% soodustus', code: 'AARE10', note: 'Kehtib nädala lõpuni poes ja e-poes.' },

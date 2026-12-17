@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaitseliin - Proovileht</title>
+  <link rel="stylesheet" href="./td-game.css">
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0e1c2f;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .demo-viewport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #td-host {
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      max-height: 100vh;
+      container-type: size;
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .demo-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background-color: #102036;
+      border: 2px solid #ffd166;
+      color: #f5f9ff;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .demo-toast[hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-viewport">
+    <div id="td-host"></div>
+  </div>
+  <div id="demo-toast" class="demo-toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (function (root) {
+      'use strict';
+
+      root.AdModules = root.AdModules || {};
+
+      if (!root.AdModules.Core) {
+        var soundEnabled = true;
+        var audioCtx = null;
+
+        function getAudioContext() {
+          var Ctx = root.AudioContext || root.webkitAudioContext;
+          if (!Ctx) {
+            return null;
+          }
+          if (!audioCtx) {
+            try {
+              audioCtx = new Ctx();
+            } catch (e) {
+              audioCtx = null;
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            try {
+              audioCtx.resume();
+            } catch (e2) {
+              /* Eirame */
+            }
+          }
+          return audioCtx;
+        }
+
+        function playTone(freq, durationSec, waveType, gainLevel) {
+          var ctx, osc, gain, now;
+          if (!soundEnabled) {
+            return;
+          }
+          ctx = getAudioContext();
+          if (!ctx) {
+            return;
+          }
+          try {
+            now = ctx.currentTime;
+            osc = ctx.createOscillator();
+            gain = ctx.createGain();
+            osc.type = waveType || 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(gainLevel || 0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + durationSec);
+          } catch (e) {
+            /* Eirame helivigu */
+          }
+        }
+
+        root.AdModules.Core = Object.freeze({
+          resolveContainer: function (target) {
+            if (typeof target === 'string') {
+              return root.document.querySelector(target);
+            }
+            if (target && target.nodeType === 1) {
+              return target;
+            }
+            return null;
+          },
+          escapeHtml: function (str) {
+            return String(str === undefined || str === null ? '' : str)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+          },
+          prefersReducedMotion: function () {
+            if (root.matchMedia) {
+              return Boolean(root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            }
+            return false;
+          },
+          emit: function (host, name, detail, callback) {
+            var evt;
+            if (host && typeof host.dispatchEvent === 'function') {
+              try {
+                evt = new root.CustomEvent(name, {
+                  bubbles: false,
+                  cancelable: false,
+                  detail: detail
+                });
+                host.dispatchEvent(evt);
+              } catch (e) {
+                /* Eirame */
+              }
+            }
+            if (typeof callback === 'function') {
+              callback(detail);
+            }
+          },
+          Sound: Object.freeze({
+            isEnabled: function () {
+              return soundEnabled;
+            },
+            toggle: function () {
+              soundEnabled = !soundEnabled;
+              return soundEnabled;
+            },
+            play: function (cue) {
+              if (!soundEnabled) {
+                return;
+              }
+              if (cue === 'build' || cue === 'click') {
+                playTone(520, 0.08, 'triangle', 0.05);
+              } else if (cue === 'upgrade' || cue === 'correct') {
+                playTone(680, 0.11, 'sine', 0.06);
+              } else if (cue === 'sell') {
+                playTone(360, 0.09, 'triangle', 0.05);
+              } else if (cue === 'wrong' || cue === 'error') {
+                playTone(210, 0.14, 'sawtooth', 0.05);
+              } else if (cue === 'wave') {
+                playTone(440, 0.12, 'sine', 0.05);
+              } else if (cue === 'win') {
+                playTone(784, 0.24, 'triangle', 0.07);
+              } else if (cue === 'lose') {
+                playTone(175, 0.25, 'sawtooth', 0.06);
+              }
+            }
+          })
+        });
+      }
+    })(window);
+  </script>
+  <script src="./td-engine.js"></script>
+  <script src="./td-game.js"></script>
+  <script>
+    (function (root) {
+      'use strict';
+
+      var hostEl = root.document.getElementById('td-host');
+      var toastEl = root.document.getElementById('demo-toast');
+      var toastTimer = null;
+
+      function parseQuery(searchStr) {
+        var out = {};
+        var clean = String(searchStr || '').replace(/^\?/, '');
+        var parts, i, kv, key, val;
+        if (!clean) {
+          return out;
+        }
+        parts = clean.split('&');
+        for (i = 0; i < parts.length; i += 1) {
+          if (!parts[i]) {
+            continue;
+          }
+          kv = parts[i].split('=');
+          key = decodeURIComponent(kv[0] || '');
+          val = decodeURIComponent(kv.slice(1).join('=') || '');
+          if (key) {
+            out[key] = val;
+          }
+        }
+        return out;
+      }
+
+      function showToast(text) {
+        if (!toastEl) {
+          return;
+        }
+        toastEl.textContent = text;
+        toastEl.hidden = false;
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          toastEl.hidden = true;
+        }, 4000);
+      }
+
+      var params = parseQuery(root.location ? root.location.search : '');
+
+      if (params.size) {
+        var sizeMatch = params.size.match(/^(\d+)x(\d+)$/i);
+        if (sizeMatch) {
+          hostEl.style.width = sizeMatch[1] + 'px';
+          hostEl.style.height = sizeMatch[2] + 'px';
+          hostEl.style.border = '1px solid rgba(255, 255, 255, 0.22)';
+          hostEl.style.borderRadius = '12px';
+        }
+      }
+
+      var Engine = root.AdModules.TdEngine;
+      var baseLevel = Engine.DEFAULT_LEVELS[0];
+      var secondDemoLevel = {
+        id: 'rannakaitse',
+        name: 'Rannakaitse',
+        grid: { w: 12, h: 8 },
+        path: [
+          { x: 0, y: 6 },
+          { x: 3, y: 6 },
+          { x: 3, y: 2 },
+          { x: 7, y: 2 },
+          { x: 7, y: 5 },
+          { x: 11, y: 5 }
+        ],
+        buildSpots: [
+          { x: 2, y: 5 },
+          { x: 2, y: 3 },
+          { x: 4, y: 3 },
+          { x: 5, y: 1 },
+          { x: 6, y: 3 },
+          { x: 6, y: 5 },
+          { x: 8, y: 4 },
+          { x: 8, y: 6 },
+          { x: 10, y: 4 },
+          { x: 10, y: 6 }
+        ],
+        startCoins: 120,
+        startLives: 10,
+        towerTypes: baseLevel.towerTypes,
+        enemyTypes: baseLevel.enemyTypes,
+        waves: baseLevel.waves
+      };
+
+      var demoLevels = [baseLevel, secondDemoLevel];
+      var parsedLevel = params.level !== undefined ? parseInt(params.level, 10) : 0;
+      var levelIndex = (!isNaN(parsedLevel) && parsedLevel >= 0) ? parsedLevel : 0;
+      var challengeDisabled = params.challenge === 'off' || params.challenge === '0' || params.challenge === 'false';
+
+      root.tdInstance = root.AdModules.TdGame.mount(hostEl, {
+        seed: params.seed || undefined,
+        levels: demoLevels,
+        levelIndex: levelIndex,
+        challenge: challengeDisabled ? { enabled: false } : undefined,
+        closable: params.closable === '1' || params.closable === 'true',
+        onContinue: function (payload) {
+          console.log('Sooduskood:', payload.code);
+          showToast('Sooduskood kinnitatud: ' + payload.code + ' (' + payload.prize + ')');
+        },
+        onClose: function (payload) {
+          showToast('Mäng suletud. Sinu kood: ' + payload.code);
+        }
+      });
+    })(window);
+  </script>
+</body>
+</html>
