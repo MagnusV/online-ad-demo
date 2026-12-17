@@ -50,3 +50,11 @@ export const BANNERS = [
   { s: 'banner-lai', n: 'Lai bänner', z: [970, 250], ...BF },
   { s: 'banner-ruut', n: 'Ruut', z: [300, 250], ...BF }
 ];
+
+// Erilahendused: bänneri ja video vahepealsed formaadid. s = aadress, o = variandid
+export const SPECIALS = [
+  { s: 'enne-ja-parast', mod: 'reveal', n: 'Enne ja pärast', t: 'Vaataja lohistab joont ja näeb muutust: kook enne ja pärast, sein enne ja pärast, maja enne ja pärast.', o: [['kook', 'Kook'], ['sein', 'Sein'], ['maja', 'Maja']], fit: 'remont, ehitus, pood, toit', sees: 'pildid, tekst, nupp', time: 'vaataja oma tempos' },
+  { s: 'kalkulaator', mod: 'calc', n: 'Kalkulaator', t: 'Vaataja liigutab liugureid ja näeb kohe oma summat: liising, kokkuhoid või kogumine.', o: [['liising', 'Liising'], ['kokkuhoid', 'Kokkuhoid'], ['kogumine', 'Kogumine']], fit: 'pangad, liising, päikesepaneelid, kindlustus', sees: 'valem, vaikeväärtused, tekst', time: 'vaataja oma tempos' },
+  { s: 'toode-3d', mod: 'product3d', n: '3D toode', t: 'Toode pöörleb ja seda saab lohistades keerata. Maitse või värvi valik muudab toodet kohe.', o: [['bottle', 'Pudel'], ['can', 'Purk']], fit: 'joogid, kosmeetika, väiksed tooted', sees: 'toote kuju, värvid, silt', time: 'vaataja oma tempos' },
+  { s: 'saatega-sunkroonis', mod: 'cuebanner', n: 'Saatega sünkroonis', t: 'Bänner reageerib saatele: algus, tipphetk, paus, tulemus. Märguande annab saatejuht või ajajoon.', fit: 'spordiülekanded, saated, otseülekanded', sees: 'tekst, märguanded, QR', time: 'kogu saate ajal' }
+];

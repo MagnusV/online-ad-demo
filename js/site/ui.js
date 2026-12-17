@@ -27,7 +27,7 @@
     $('[data-fn]').textContent = feed.n; $('[data-sm]').textContent = it().s === 'ostetav' ? 'Ostetava video punktid on joonistatud toodete küljes, seepärast ülekannet siin all ei ole.' : note; $('[data-snd]').setAttribute('aria-pressed', String(sound)); $('[data-snd]').textContent = sound ? 'Heli sees' : 'Heli väljas';
   }
 
-  function src() { const x = it(); return x.k === 'mang' ? 'mangud/' + x.s + SITE.ext + '?' + q() + '&ainult=mang' + lg() : x.k === 'video' ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&o=' + opt + '&' + q() + lg() : onair() ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&' + q() : 'vaade/banner' + SITE.ext; }
+  function src() { const x = it(); return x.k === 'mang' ? 'mangud/' + x.s + SITE.ext + '?' + q() + '&ainult=mang' + lg() : x.k === 'video' ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&o=' + opt + '&' + q() + lg() : x.k === 'special' ? 'vaade/' + x.s + SITE.ext + '?o=' + opt : onair() ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&' + q() : 'vaade/banner' + SITE.ext; }
   function load(swap) {
     const w = onair() && stageWin();
     if (w && frame.children.length === 1) { w.Stage.play(it().s, opt, Brand.get()); return; }   // ülekanne jookseb edasi
@@ -58,7 +58,7 @@
     const x = it(), g = group();
     $$('[data-n]').forEach(function (e) { e.textContent = x.n; }); $('[data-t]').textContent = x.t; $('[data-c]').textContent = (g.indexOf(x) + 1) + '/' + g.length;
     $$('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === x.k)); });
-    $('[data-view]').hidden = x.k !== 'mang'; $('[data-open="brand"]').hidden = x.k === 'banner'; $('[data-open="src"]').hidden = !onair(); paintFeed();
+    $('[data-view]').hidden = x.k !== 'mang'; $('[data-open="brand"]').hidden = x.k === 'banner' || x.k === 'special'; $('[data-open="src"]').hidden = !onair(); paintFeed();
     $('[data-vi]').innerHTML = phone ? '<rect x="3.5" y="5" width="17" height="11.500" rx="1.800"/><path d="M9 19.500h6"/>' : '<rect x="7" y="3.500" width="10" height="17" rx="2.200"/><path d="M11 17.500h2"/>';
     const vs = x.o ? x.o.map(function (o) { return '<button data-o="' + o[0] + '" aria-pressed="' + (o[0] === opt) + '">' + o[1] + '</button>'; }).join('') : '';
     $$('[data-vars]').forEach(function (e) { e.innerHTML = vs; e.hidden = !vs; });

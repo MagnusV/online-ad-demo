@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdModules.CueBanner proovileht</title>
+  <link rel="stylesheet" href="cuebanner.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .toolbar button {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage-wrap {
+      position: relative;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    .fake-video {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, #0f2027, #203a43, #2c5364, #1b3b4b);
+      background-size: 300% 300%;
+      animation: cbBgFlow 14s ease infinite;
+    }
+    @keyframes cbBgFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .fake-live-tag {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(220, 38, 38, 0.9);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      z-index: 2;
+    }
+    .info {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" role="toolbar" aria-label="Suuruse ja tegevuste valik">
+    <button type="button" id="btn-reset">Lähtesta</button>
+    <button type="button" id="btn-postmsg">Saada postMessage (tipphetk)</button>
+    <button type="button" data-size="1180x740">1180x740</button>
+    <button type="button" data-size="390x780">390x780</button>
+    <button type="button" data-size="360x640">360x640</button>
+    <button type="button" data-size="1920x1080">1920x1080</button>
+  </div>
+
+  <div id="cb-host" class="stage-wrap">
+    <div class="fake-video" aria-hidden="true"></div>
+    <div class="fake-live-tag">OTSE</div>
+  </div>
+  <div id="status" class="info"></div>
+
+  <script src="../../js/vendor/qrcode.js"></script>
+  <script src="cuebanner.js"></script>
+  <script>
+    (function () {
+      var host = document.getElementById('cb-host');
+      var statusEl = document.getElementById('status');
+      var params = new URLSearchParams(window.location.search);
+      var showDemo = params.get('demo') !== '0';
+
+      function parseSize() {
+        var raw = params.get('size') || '1180x740';
+        var parts = raw.toLowerCase().split('x');
+        return {
+          w: parseInt(parts[0], 10) || 1180,
+          h: parseInt(parts[1], 10) || 740
+        };
+      }
+
+      function applySize(w, h) {
+        host.style.width = w + 'px';
+        host.style.height = h + 'px';
+      }
+
+      var size = parseSize();
+      applySize(size.w, size.h);
+
+      var instance = AdModules.CueBanner.mount(host, {
+        demo: showDemo,
+        onCue: function (info) {
+          statusEl.textContent = 'Märguanne: ' + info.id;
+        },
+        onLayerShow: function (info) {
+          statusEl.textContent = 'Kuvatakse kiht: ' + info.id + ' (' + info.kind + ')';
+        },
+        onLayerHide: function (info) {
+          statusEl.textContent = 'Suleti kiht: ' + info.id;
+        }
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', function () {
+        instance.reset();
+      });
+
+      document.getElementById('btn-postmsg').addEventListener('click', function () {
+        window.postMessage({ type: 'cue', id: 'tipphetk' }, '*');
+      });
+
+      var sizeBtns = document.querySelectorAll('button[data-size]');
+      for (var i = 0; i < sizeBtns.length; i++) {
+        sizeBtns[i].addEventListener('click', function () {
+          var parts = this.getAttribute('data-size').split('x');
+          applySize(parseInt(parts[0], 10), parseInt(parts[1], 10));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

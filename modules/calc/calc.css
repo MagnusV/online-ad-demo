@@ -1,0 +1,355 @@
+.cl-root {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #f8fafc;
+  box-sizing: border-box;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cl-root *,
+.cl-root *::before,
+.cl-root *::after {
+  box-sizing: border-box;
+}
+
+.cl-layout {
+  width: 100%;
+  max-width: 1080px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.cl-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+.cl-brand {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 6px;
+}
+
+.cl-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.cl-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cl-field {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.cl-field-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cl-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.cl-field-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.2);
+  background-image: linear-gradient(90deg, #38bdf8, #2563eb);
+  background-repeat: no-repeat;
+  outline: none;
+  cursor: pointer;
+  margin: 10px 0;
+}
+
+.cl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 4px solid #2563eb;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.cl-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 4px solid #2563eb;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.cl-range:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 4px;
+}
+
+.cl-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.cl-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 20px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+}
+
+.cl-result-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cl-result-value {
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 900;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.cl-secondary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  font-size: 15px;
+}
+
+.cl-secondary-label {
+  color: #475569;
+  font-weight: 600;
+}
+
+.cl-secondary-value {
+  color: #0f172a;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 44px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.cl-cta:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.cl-cta:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.cl-note {
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+/* Kitsas vaade (390x780, 360x640) */
+.cl-root.cl-size-sm {
+  padding: 14px;
+  align-items: flex-start;
+}
+
+.cl-root.cl-size-sm .cl-layout {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.cl-root.cl-size-sm .cl-title {
+  font-size: 20px;
+}
+
+.cl-root.cl-size-sm .cl-sliders {
+  gap: 10px;
+}
+
+.cl-root.cl-size-sm .cl-field {
+  padding: 10px 12px;
+}
+
+.cl-root.cl-size-sm .cl-label {
+  font-size: 13px;
+}
+
+.cl-root.cl-size-sm .cl-field-value {
+  font-size: 15px;
+}
+
+.cl-root.cl-size-sm .cl-card {
+  padding: 16px;
+  gap: 10px;
+}
+
+.cl-root.cl-size-sm .cl-result-value {
+  font-size: 34px;
+}
+
+.cl-root.cl-size-sm .cl-secondary {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+/* Teleriskaala (1920x1080 konteiner) */
+.cl-root.cl-size-tv {
+  padding: 56px;
+}
+
+.cl-root.cl-size-tv .cl-layout {
+  max-width: 1760px;
+  gap: 56px;
+}
+
+.cl-root.cl-size-tv .cl-brand {
+  font-size: 26px;
+}
+
+.cl-root.cl-size-tv .cl-title {
+  font-size: 52px;
+}
+
+.cl-root.cl-size-tv .cl-sliders {
+  gap: 28px;
+}
+
+.cl-root.cl-size-tv .cl-field {
+  padding: 26px 30px;
+  border-radius: 22px;
+}
+
+.cl-root.cl-size-tv .cl-label {
+  font-size: 28px;
+}
+
+.cl-root.cl-size-tv .cl-field-value {
+  font-size: 34px;
+}
+
+.cl-root.cl-size-tv .cl-range {
+  height: 18px;
+  margin: 18px 0;
+}
+
+.cl-root.cl-size-tv .cl-range::-webkit-slider-thumb {
+  width: 48px;
+  height: 48px;
+  border-width: 6px;
+}
+
+.cl-root.cl-size-tv .cl-range::-moz-range-thumb {
+  width: 48px;
+  height: 48px;
+  border-width: 6px;
+}
+
+.cl-root.cl-size-tv .cl-bounds {
+  font-size: 22px;
+}
+
+.cl-root.cl-size-tv .cl-card {
+  padding: 48px 44px;
+  border-radius: 28px;
+  gap: 26px;
+}
+
+.cl-root.cl-size-tv .cl-result-label {
+  font-size: 28px;
+}
+
+.cl-root.cl-size-tv .cl-result-value {
+  font-size: 98px;
+}
+
+.cl-root.cl-size-tv .cl-secondary {
+  padding: 22px 26px;
+  font-size: 28px;
+}
+
+.cl-root.cl-size-tv .cl-cta {
+  min-height: 80px;
+  font-size: 30px;
+  border-radius: 18px;
+}
+
+.cl-root.cl-size-tv .cl-note {
+  font-size: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-cta {
+    transition: none;
+  }
+}

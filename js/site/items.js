@@ -539,5 +539,87 @@ window.ITEMS = [
   "fit": "uusarendused, kinnisvarabürood",
   "sees": "maja, korterid, hinnad, tekst",
   "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "enne-ja-parast",
+  "n": "Enne ja pärast",
+  "t": "Vaataja lohistab joont ja näeb muutust: kook enne ja pärast, sein enne ja pärast, maja enne ja pärast.",
+  "o": [
+   [
+    "kook",
+    "Kook"
+   ],
+   [
+    "sein",
+    "Sein"
+   ],
+   [
+    "maja",
+    "Maja"
+   ]
+  ],
+  "fit": "remont, ehitus, pood, toit",
+  "sees": "pildid, tekst, nupp",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "kalkulaator",
+  "n": "Kalkulaator",
+  "t": "Vaataja liigutab liugureid ja näeb kohe oma summat: liising, kokkuhoid või kogumine.",
+  "o": [
+   [
+    "liising",
+    "Liising"
+   ],
+   [
+    "kokkuhoid",
+    "Kokkuhoid"
+   ],
+   [
+    "kogumine",
+    "Kogumine"
+   ]
+  ],
+  "fit": "pangad, liising, päikesepaneelid, kindlustus",
+  "sees": "valem, vaikeväärtused, tekst",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "toode-3d",
+  "n": "3D toode",
+  "t": "Toode pöörleb ja seda saab lohistades keerata. Maitse või värvi valik muudab toodet kohe.",
+  "o": [
+   [
+    "bottle",
+    "Pudel"
+   ],
+   [
+    "can",
+    "Purk"
+   ]
+  ],
+  "fit": "joogid, kosmeetika, väiksed tooted",
+  "sees": "toote kuju, värvid, silt",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "saatega-sunkroonis",
+  "n": "Saatega sünkroonis",
+  "t": "Bänner reageerib saatele: algus, tipphetk, paus, tulemus. Märguande annab saatejuht või ajajoon.",
+  "fit": "spordiülekanded, saated, otseülekanded",
+  "sees": "tekst, märguanded, QR",
+  "time": "kogu saate ajal"
  }
 ];

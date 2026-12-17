@@ -2,7 +2,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GAMES, VIDEOS, BANNERS } from './games.mjs';
+import { GAMES, VIDEOS, BANNERS, SPECIALS } from './games.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const V = new Date().toISOString().slice(0, 16).replace(/\D/g, '');
@@ -30,7 +30,8 @@ ${body}
 const items = [
   ...GAMES.map(g => ({ k: 'mang', s: g.slug, n: g.name, t: g.short, w: g.wide ? 1 : 0, time: g.time, fit: g.fit, sees: g.sees, b: g.brand ? 1 : 0 })),
   ...VIDEOS.map(x => ({ k: 'video', w: 1, b: 1, ...x })),
-  ...BANNERS.map(x => ({ k: 'banner', w: 1, ...x }))
+  ...BANNERS.map(x => ({ k: 'banner', w: 1, ...x })),
+  ...SPECIALS.map(({ mod, ...x }) => ({ k: 'special', w: 1, b: 1, ...x }))
 ];
 out('js/site/items.js', `/* Loodud: tools/build.mjs. Muuda faili tools/games.mjs. */\nwindow.ITEMS = ${JSON.stringify(items, null, 1)};\n`);
 
@@ -41,7 +42,7 @@ const I = {
   share: svg('<path d="M12 15V4M8 7.5 12 4l4 3.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.500-1.500V13"/>'),
   full: svg('<path d="M4.5 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/>')
 };
-const seg = c => `<nav class="seg${c}" aria-label="Näidised"><button data-k="mang">Mängud</button><button data-k="video">Video</button><button data-k="banner">Bänner</button></nav>`;
+const seg = c => `<nav class="seg${c}" aria-label="Näidised"><button data-k="mang">Mängud</button><button data-k="video">Video</button><button data-k="banner">Bänner</button><button data-k="special">Erilahendused</button></nav>`;
 
 out('naidised.html', page({
   title: `Näidised | ${NAME}`, desc: `${GAMES.length} mängu, videoreklaam ja uusarenduse bänner sinu brändi värvides.`,
@@ -77,6 +78,23 @@ out('vaade/video.html', page({ title: 'Videoformaat', desc: 'Videoreklaami näid
 out('vaade/banner.html', page({ title: 'Uusarenduse bänner', desc: 'Pööratava majaga bänner', sub: true, hide: true,
   styles: [modCss('house-banner')], scripts: [modJs('house-banner'), js('js/site/house.js')], body: '<div data-house style="position:fixed;inset:0"></div>' }));
 
+// Erilahendused: iga moodul oma lehel, kest laeb need iframe'i
+const SPECIAL_MODS = { reveal: [], calc: [], product3d: ['js/vendor/three-r128.min.js'], cuebanner: ['js/vendor/qrcode.js'] };
+for (const s of SPECIALS) out(`vaade/${s.s}.html`, page({ title: `${s.n} | ${NAME}`, desc: s.t, sub: true, hide: true,
+  styles: [modCss(s.mod), css('css/special.css')], scripts: [...SPECIAL_MODS[s.mod].map(js), modJs(s.mod), js('js/site/special.js')],
+  body: `<div class="sp" data-sp="${s.mod}"></div>` }));
+
+// Telerirežiim: kõik näidised ise läbi, ilma klaviatuurita
+const tvItems = [
+  ...SPECIALS.map(s => ({ id: s.s, title: s.n, url: `vaade/${s.s}.html?tv=1&o=${s.o ? s.o[0][0] : ''}`, durationMs: 18000, interactive: s.mod !== 'cuebanner' })),
+  ...VIDEOS.filter(v => v.s !== 'ostetav').map(v => ({ id: v.s, title: v.n, url: `vaade/video.html?f=${v.s}&o=${v.o[0][0]}`, durationMs: 14000 })),
+  ...GAMES.slice(0, 6).map(g => ({ id: g.slug, title: g.name, url: `mangud/${g.slug}.html?ainult=mang`, durationMs: 25000, interactive: true }))
+];
+out('tv.html', page({ title: `Telerirežiim | ${NAME}`, desc: 'Näidised mängivad ise läbi. Sobib teleriekraanile.', hide: true,
+  styles: [modCss('tvmode'), css('css/special.css')], scripts: [modJs('tvmode')],
+  body: `<div id="tv-host" style="position:fixed;inset:0"></div>
+<script>document.addEventListener('DOMContentLoaded',function(){AdModules.TvMode.mount(document.getElementById('tv-host'),{title:'${NAME}',items:${JSON.stringify(tvItems)}});});</script>` }));
+
 // Jagatud link avab kesta; ?ainult=mang (QR-kood ja raam) näitab ainult mängu.
 const toShell = slug => `<script>if(!/[?&]ainult=mang/.test(location.search)&&top===self)location.replace('../naidised'+(/\\.html$/.test(location.pathname)?'.html':'')+'?n=${slug}'+location.search.replace('?','&')+location.hash)</script>\n`;
 for (const g of GAMES) out(`mangud/${g.slug}.html`, page({
@@ -86,4 +104,4 @@ for (const g of GAMES) out(`mangud/${g.slug}.html`, page({
   scripts: [js('modules/core/core.js'), ...(['block', 'bubble', 'match'].includes(g.id) ? [modJs('challenge')] : []), ...(g.three ? [js('js/vendor/three-r128.min.js')] : []), ...[].concat(g.extra || []).map(js), ...(g.mod ? [modJs(g.mod)] : []), js('modules/game/game.js'), js('js/site/game-options.js'), js('js/site/game-page.js')],
   body: `<div class="game game--${g.id}" data-game="${g.id}"></div>`
 }));
-console.log(`Valmis: ${4 + GAMES.length} lehte, ${items.length} näidist, versioon ${V}`);
+console.log(`Valmis: ${5 + GAMES.length + SPECIALS.length} lehte, ${items.length} näidist, versioon ${V}`);
