@@ -51,6 +51,8 @@
       font-weight: 600;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
       pointer-events: none;
+      max-width: calc(100vw - 24px);
+      text-align: center;
     }
 
     .demo-toast[hidden] {
@@ -178,7 +180,7 @@
               }
               if (cue === 'build' || cue === 'click') {
                 playTone(520, 0.08, 'triangle', 0.05);
-              } else if (cue === 'upgrade' || cue === 'correct') {
+              } else if (cue === 'upgrade' || cue === 'correct' || cue === 'achievement') {
                 playTone(680, 0.11, 'sine', 0.06);
               } else if (cue === 'sell') {
                 playTone(360, 0.09, 'triangle', 0.05);
@@ -198,6 +200,7 @@
     })(window);
   </script>
   <script src="./td-engine.js"></script>
+  <script src="./td-quiz.js"></script>
   <script src="./td-game.js"></script>
   <script>
     (function (root) {
@@ -240,7 +243,7 @@
         }
         toastTimer = setTimeout(function () {
           toastEl.hidden = true;
-        }, 4000);
+        }, 4200);
       }
 
       var params = parseQuery(root.location ? root.location.search : '');
@@ -256,57 +259,38 @@
       }
 
       var Engine = root.AdModules.TdEngine;
-      var baseLevel = Engine.DEFAULT_LEVELS[0];
-      var secondDemoLevel = {
-        id: 'rannakaitse',
-        name: 'Rannakaitse',
-        grid: { w: 12, h: 8 },
-        path: [
-          { x: 0, y: 6 },
-          { x: 3, y: 6 },
-          { x: 3, y: 2 },
-          { x: 7, y: 2 },
-          { x: 7, y: 5 },
-          { x: 11, y: 5 }
-        ],
-        buildSpots: [
-          { x: 2, y: 5 },
-          { x: 2, y: 3 },
-          { x: 4, y: 3 },
-          { x: 5, y: 1 },
-          { x: 6, y: 3 },
-          { x: 6, y: 5 },
-          { x: 8, y: 4 },
-          { x: 8, y: 6 },
-          { x: 10, y: 4 },
-          { x: 10, y: 6 }
-        ],
-        startCoins: 120,
-        startLives: 10,
-        towerTypes: baseLevel.towerTypes,
-        enemyTypes: baseLevel.enemyTypes,
-        waves: baseLevel.waves
-      };
+      var challengeOpt;
+      if (params.challenge === 'off' || params.challenge === '0' || params.challenge === 'false') {
+        challengeOpt = { enabled: false };
+      } else if (params.challenge === 'quiz' && root.AdModules.TdQuiz && typeof root.AdModules.TdQuiz.create === 'function') {
+        challengeOpt = root.AdModules.TdQuiz.create();
+      }
 
-      var demoLevels = [baseLevel, secondDemoLevel];
-      var parsedLevel = params.level !== undefined ? parseInt(params.level, 10) : 0;
-      var levelIndex = (!isNaN(parsedLevel) && parsedLevel >= 0) ? parsedLevel : 0;
-      var challengeDisabled = params.challenge === 'off' || params.challenge === '0' || params.challenge === 'false';
-
-      root.tdInstance = root.AdModules.TdGame.mount(hostEl, {
+      var closableFlag = !(params.closable === '0' || params.closable === 'false');
+      var mountOptions = {
         seed: params.seed || undefined,
-        levels: demoLevels,
-        levelIndex: levelIndex,
-        challenge: challengeDisabled ? { enabled: false } : undefined,
-        closable: params.closable === '1' || params.closable === 'true',
+        levels: Engine.DEFAULT_LEVELS,
+        challenge: challengeOpt,
+        closable: closableFlag,
         onContinue: function (payload) {
           console.log('Sooduskood:', payload.code);
           showToast('Sooduskood kinnitatud: ' + payload.code + ' (' + payload.prize + ')');
         },
         onClose: function (payload) {
-          showToast('Mäng suletud. Sinu kood: ' + payload.code);
+          console.log('Mäng suletud, kood:', payload.code);
+          showToast('Mäng suletud. Sooduskood: ' + payload.code);
         }
-      });
+      };
+
+      /* Kui ?level=N on määratud, hüpatakse otse tasemele N; muidu avaneb 5 taseme valikuekraan */
+      if (params.level !== undefined && params.level !== '') {
+        var parsedLevel = parseInt(params.level, 10);
+        if (!isNaN(parsedLevel) && parsedLevel >= 0 && parsedLevel < Engine.DEFAULT_LEVELS.length) {
+          mountOptions.levelIndex = parsedLevel;
+        }
+      }
+
+      root.tdInstance = root.AdModules.TdGame.mount(hostEl, mountOptions);
     })(window);
   </script>
 </body>

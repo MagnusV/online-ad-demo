@@ -220,7 +220,7 @@
         }
         if (cue === 'build' || cue === 'click') {
           beep(520, 0.08, 'triangle', 0.05);
-        } else if (cue === 'upgrade' || cue === 'correct') {
+        } else if (cue === 'upgrade' || cue === 'correct' || cue === 'achievement') {
           beep(660, 0.11, 'sine', 0.06);
         } else if (cue === 'sell') {
           beep(380, 0.09, 'triangle', 0.05);
@@ -291,7 +291,7 @@
   }
 
   function getTowerColor(theme, typeId, index) {
-    var fallbackPalette = ['#6ec6ff', '#f4a261', '#80ed99', '#e9c46a', '#cdb4db'];
+    var fallbackPalette = ['#6ec6ff', '#f4a261', '#80ed99', '#c77dff', '#aacc00', '#ff758f'];
     if (theme && theme.colors && theme.colors[typeId]) {
       return theme.colors[typeId];
     }
@@ -299,7 +299,7 @@
   }
 
   function getEnemyColor(theme, typeId, index) {
-    var fallbackPalette = ['#e76f51', '#ffd166', '#b5838d', '#f28482', '#84a59d'];
+    var fallbackPalette = ['#e76f51', '#ffd166', '#b5838d', '#90a4ae', '#2ec4b6', '#e0fbfc'];
     if (theme && theme.colors && theme.colors[typeId]) {
       return theme.colors[typeId];
     }
@@ -380,6 +380,28 @@
     done(fallbackCopy());
   }
 
+  function getLevelPathsList(level) {
+    if (level && Array.isArray(level.paths) && level.paths.length > 0) {
+      return level.paths;
+    }
+    if (level && Array.isArray(level.path) && level.path.length >= 2) {
+      return [level.path];
+    }
+    return [];
+  }
+
+  function formatDifficultyStars(diffValue) {
+    var d = (typeof diffValue === 'number' && isFinite(diffValue))
+      ? Math.max(1, Math.min(5, Math.floor(diffValue)))
+      : 1;
+    var out = '';
+    var i;
+    for (i = 0; i < 5; i += 1) {
+      out += i < d ? '\u2605' : '\u2606';
+    }
+    return out;
+  }
+
   function mount(containerInput, optionsInput) {
     var Engine = getEngine();
     var host = resolveContainer(containerInput);
@@ -395,14 +417,29 @@
     var sound = createFallbackSound();
     var reducedMotion = prefersReducedMotion();
 
+    var hasExplicitLevelIndex = opts.levelIndex !== undefined && opts.levelIndex !== null && opts.levelIndex !== '';
+    var sessionCompletedLevels = Array.isArray(opts.completedLevels) ? opts.completedLevels.slice() : [];
+
     var game = Engine.createGame({
       seed: opts.seed,
       levels: opts.levels,
-      levelIndex: opts.levelIndex,
+      levelIndex: hasExplicitLevelIndex ? Number(opts.levelIndex) : 0,
+      completedLevels: sessionCompletedLevels,
       prizes: opts.prizes,
       challenge: opts.challenge,
       snapshot: opts.snapshot
     });
+
+    if (Array.isArray(game.completedLevels)) {
+      for (var clIdx = 0; clIdx < game.completedLevels.length; clIdx += 1) {
+        if (sessionCompletedLevels.indexOf(game.completedLevels[clIdx]) === -1) {
+          sessionCompletedLevels.push(game.completedLevels[clIdx]);
+        }
+      }
+    }
+
+    var hasMultipleLevels = Array.isArray(game.levels) && game.levels.length > 1;
+    var showLevelSelectOnStart = hasMultipleLevels && !hasExplicitLevelIndex && !opts.snapshot;
 
     var selectedTowerType = game.level.towerTypes.length > 0 ? game.level.towerTypes[0].id : null;
     var selectedTowerId = null;
@@ -411,6 +448,7 @@
     var boardHasFocus = false;
     var speedMultiplier = 1;
     var paused = false;
+    var levelSelectOpen = false;
     var destroyed = false;
     var completionEmitted = false;
     var lastReportedScore = -1;
@@ -419,14 +457,21 @@
     var rafId = null;
     var fallbackTimerId = null;
     var copyFeedbackTimer = null;
+    var achievementToastTimer = null;
     var resizeObserver = null;
     var lastFrameTime = 0;
     var accumulatorMs = 0;
     var listeners = [];
     var towerButtons = [];
     var challengeChoiceButtons = [];
+    var branchButtons = [];
+    var levelCardButtons = [];
     var renderedChallengeRef = null;
     var renderedCooldownBucket = -1;
+    var renderedBranchTowerKey = '';
+    var seenAchievements = {};
+    var achievementToastQueue = [];
+    var toastActive = false;
 
     function listen(target, eventName, handler, capture) {
       if (!target || typeof target.addEventListener !== 'function') {
@@ -452,6 +497,39 @@
       return node;
     }
 
+    function syncSessionCompletedFromGame() {
+      var i, cid;
+      if (!game || !Array.isArray(game.completedLevels)) {
+        return;
+      }
+      for (i = 0; i < game.completedLevels.length; i += 1) {
+        cid = game.completedLevels[i];
+        if (sessionCompletedLevels.indexOf(cid) === -1) {
+          sessionCompletedLevels.push(cid);
+        }
+      }
+    }
+
+    function isLevelUnlockedInSession(levelIndexOrId) {
+      if (typeof Engine.isLevelUnlocked === 'function') {
+        return Engine.isLevelUnlocked(game.levels, levelIndexOrId, sessionCompletedLevels);
+      }
+      return true;
+    }
+
+    function findLevelNameById(levelId) {
+      var i;
+      if (!levelId || !Array.isArray(game.levels)) {
+        return '';
+      }
+      for (i = 0; i < game.levels.length; i += 1) {
+        if (game.levels[i].id === levelId) {
+          return game.levels[i].name || levelId;
+        }
+      }
+      return levelId;
+    }
+
     /* Juurelement ja paigutus */
     host.innerHTML = '';
     var rootEl = el('div', 'td-root' + (reducedMotion ? ' td-reduced-motion' : ''));
@@ -465,7 +543,11 @@
     var headerEl = el('header', 'td-header');
     var titleWrapEl = el('div', 'td-title-wrap');
     var titleEl = el('h1', 'td-title', titleText);
+    var levelBadgeEl = el('span', 'td-level-badge', game.level.name || '');
     titleWrapEl.appendChild(titleEl);
+    if (hasMultipleLevels) {
+      titleWrapEl.appendChild(levelBadgeEl);
+    }
 
     var statsBarEl = el('div', 'td-stats');
     statsBarEl.setAttribute('aria-label', 'Mängu seis');
@@ -493,6 +575,14 @@
     statsBarEl.appendChild(waveStatEl);
 
     var headerActionsEl = el('div', 'td-header-actions');
+
+    var levelsNavBtn = null;
+    if (hasMultipleLevels) {
+      levelsNavBtn = el('button', 'td-btn td-btn-icon td-btn-levels', 'Tasemed');
+      levelsNavBtn.type = 'button';
+      levelsNavBtn.setAttribute('aria-label', 'Ava tasemevalik');
+      headerActionsEl.appendChild(levelsNavBtn);
+    }
 
     var speedBtn = el('button', 'td-btn td-btn-icon td-btn-speed', 'x1');
     speedBtn.type = 'button';
@@ -543,6 +633,18 @@
     );
     boardStageEl.appendChild(canvasEl);
 
+    /* Saavutuse teade (toast) mängulaua kohal */
+    var achToastEl = el('div', 'td-ach-toast');
+    achToastEl.hidden = true;
+    achToastEl.setAttribute('role', 'status');
+    var achToastTagEl = el('span', 'td-ach-toast-tag', 'Saavutus avatud');
+    var achToastTitleEl = el('strong', 'td-ach-toast-title', '');
+    var achToastDescEl = el('span', 'td-ach-toast-desc', '');
+    achToastEl.appendChild(achToastTagEl);
+    achToastEl.appendChild(achToastTitleEl);
+    achToastEl.appendChild(achToastDescEl);
+    boardStageEl.appendChild(achToastEl);
+
     var panelEl = el('aside', 'td-panel');
     panelEl.setAttribute('aria-label', 'Juhtpaneel');
 
@@ -563,9 +665,17 @@
     towersSectionEl.appendChild(towerListEl);
     panelEl.appendChild(towersSectionEl);
 
-    /* Valitud torni täiendus ja müük */
+    /* Valitud torni täiendus, haruvalik (tier2) ja müük */
     var inspectorEl = el('section', 'td-section td-inspector');
     var inspectorInfoEl = el('div', 'td-inspector-info', 'Vali ehitusplats laual või klõpsa ehitatud tornil.');
+
+    var branchBoxEl = el('div', 'td-branch-box');
+    branchBoxEl.hidden = true;
+    var branchTitleEl = el('div', 'td-branch-heading', 'Vali eriharu (tase 4)');
+    var branchListEl = el('div', 'td-branch-list');
+    branchBoxEl.appendChild(branchTitleEl);
+    branchBoxEl.appendChild(branchListEl);
+
     var inspectorActionsEl = el('div', 'td-inspector-actions');
 
     var upgradeBtn = el('button', 'td-btn td-btn-secondary td-btn-upgrade', 'Täienda');
@@ -579,10 +689,11 @@
     inspectorActionsEl.appendChild(upgradeBtn);
     inspectorActionsEl.appendChild(sellBtn);
     inspectorEl.appendChild(inspectorInfoEl);
+    inspectorEl.appendChild(branchBoxEl);
     inspectorEl.appendChild(inspectorActionsEl);
     panelEl.appendChild(inspectorEl);
 
-    /* Lisaülesande kaart (ehitatakse ainult kui challenge on lubatud) */
+    /* Lisaülesande kaart */
     var challengeCardEl = el('section', 'td-section td-challenge-card');
     var challengeHeaderEl = el('div', 'td-challenge-header');
     var challengeTitleEl = el('h2', 'td-section-title', 'Lisaülesanne');
@@ -609,8 +720,38 @@
     mainEl.appendChild(boardStageEl);
     mainEl.appendChild(panelEl);
 
+    /* Tasemevaliku ekraan (ehitatakse kui tasemeid on rohkem kui üks) */
+    var levelOverlayEl = el('div', 'td-overlay td-level-overlay');
+    levelOverlayEl.hidden = true;
+    levelOverlayEl.setAttribute('role', 'dialog');
+    levelOverlayEl.setAttribute('aria-modal', 'true');
+    levelOverlayEl.setAttribute('aria-labelledby', 'td-level-select-title');
+
+    var levelCardShellEl = el('div', 'td-level-shell');
+    var levelHeaderRowEl = el('div', 'td-level-header');
+    var levelHeadingWrapEl = el('div', 'td-level-heading-wrap');
+    var levelSelectTitleEl = el('h2', 'td-level-title', titleText + ': vali tase');
+    levelSelectTitleEl.id = 'td-level-select-title';
+    var levelSelectSubEl = el('p', 'td-level-subtitle', 'Uued kaardid avanevad eelmise taseme läbimisel.');
+    levelHeadingWrapEl.appendChild(levelSelectTitleEl);
+    levelHeadingWrapEl.appendChild(levelSelectSubEl);
+    levelHeaderRowEl.appendChild(levelHeadingWrapEl);
+
+    var levelCloseBtn = null;
+    if (closable) {
+      levelCloseBtn = el('button', 'td-btn td-btn-ghost td-btn-level-close', 'Sulge');
+      levelCloseBtn.type = 'button';
+      levelCloseBtn.setAttribute('aria-label', 'Sulge mäng');
+      levelHeaderRowEl.appendChild(levelCloseBtn);
+    }
+
+    var levelGridEl = el('div', 'td-level-grid');
+    levelCardShellEl.appendChild(levelHeaderRowEl);
+    levelCardShellEl.appendChild(levelGridEl);
+    levelOverlayEl.appendChild(levelCardShellEl);
+
     /* Lõpukaart (peidetud kuni mängu lõpuni) */
-    var overlayEl = el('div', 'td-overlay');
+    var overlayEl = el('div', 'td-overlay td-end-overlay');
     overlayEl.hidden = true;
     overlayEl.setAttribute('role', 'dialog');
     overlayEl.setAttribute('aria-modal', 'true');
@@ -627,6 +768,13 @@
     endPrizeBoxEl.appendChild(endPrizeValueEl);
     endPrizeBoxEl.appendChild(endPrizeNoteEl);
 
+    var endAchBoxEl = el('div', 'td-end-achievements');
+    endAchBoxEl.hidden = true;
+    var endAchHeadingEl = el('div', 'td-end-ach-heading', 'Avatud saavutused');
+    var endAchListEl = el('ul', 'td-end-ach-list');
+    endAchBoxEl.appendChild(endAchHeadingEl);
+    endAchBoxEl.appendChild(endAchListEl);
+
     var codeRowEl = el('div', 'td-code-row');
     var codeValueEl = el('code', 'td-code-value', '');
     var copyCodeBtn = el('button', 'td-btn td-btn-secondary td-btn-copy', 'Kopeeri kood');
@@ -642,6 +790,13 @@
     endActionsEl.appendChild(continueBtn);
     endActionsEl.appendChild(againBtn);
 
+    var endLevelsBtn = null;
+    if (hasMultipleLevels) {
+      endLevelsBtn = el('button', 'td-btn td-btn-secondary td-btn-end-levels', 'Tasemed');
+      endLevelsBtn.type = 'button';
+      endActionsEl.appendChild(endLevelsBtn);
+    }
+
     var endCloseBtn = null;
     if (closable) {
       endCloseBtn = el('button', 'td-btn td-btn-ghost td-btn-end-close', 'Sulge');
@@ -653,6 +808,7 @@
     endCardEl.appendChild(endTitleEl);
     endCardEl.appendChild(endSummaryEl);
     endCardEl.appendChild(endPrizeBoxEl);
+    endCardEl.appendChild(endAchBoxEl);
     endCardEl.appendChild(codeRowEl);
     endCardEl.appendChild(endActionsEl);
     overlayEl.appendChild(endCardEl);
@@ -661,6 +817,7 @@
     shellEl.appendChild(mainEl);
     shellEl.appendChild(liveEl);
     rootEl.appendChild(shellEl);
+    rootEl.appendChild(levelOverlayEl);
     rootEl.appendChild(overlayEl);
     host.appendChild(rootEl);
 
@@ -670,6 +827,160 @@
       }
       liveEl.textContent = '';
       liveEl.textContent = message;
+    }
+
+    /* Saavutuste kontroll ja toast-järjekord */
+    function resetAchievementTracking() {
+      var list, i;
+      seenAchievements = {};
+      achievementToastQueue = [];
+      toastActive = false;
+      if (achievementToastTimer) {
+        clearTimeout(achievementToastTimer);
+        achievementToastTimer = null;
+      }
+      achToastEl.hidden = true;
+      if (typeof Engine.getAchievements === 'function') {
+        list = Engine.getAchievements(game);
+        for (i = 0; i < list.length; i += 1) {
+          if (list[i].unlocked) {
+            seenAchievements[list[i].id] = true;
+          }
+        }
+      }
+    }
+
+    function showNextAchievementToast() {
+      var item;
+      if (destroyed) {
+        return;
+      }
+      if (achievementToastQueue.length === 0) {
+        toastActive = false;
+        achToastEl.hidden = true;
+        return;
+      }
+      toastActive = true;
+      item = achievementToastQueue.shift();
+      achToastTitleEl.textContent = item.name;
+      achToastDescEl.textContent = item.description;
+      achToastEl.hidden = false;
+      sound.play('achievement');
+      announce('Saavutus avatud: ' + item.name + '. ' + item.description);
+
+      if (achievementToastTimer) {
+        clearTimeout(achievementToastTimer);
+      }
+      achievementToastTimer = setTimeout(function () {
+        achievementToastTimer = null;
+        showNextAchievementToast();
+      }, 3000);
+    }
+
+    function checkNewAchievements() {
+      var list, i, item;
+      if (typeof Engine.getAchievements !== 'function') {
+        return;
+      }
+      list = Engine.getAchievements(game);
+      for (i = 0; i < list.length; i += 1) {
+        item = list[i];
+        if (item.unlocked && !seenAchievements[item.id]) {
+          seenAchievements[item.id] = true;
+          achievementToastQueue.push(item);
+        }
+      }
+      if (!toastActive && achievementToastQueue.length > 0) {
+        showNextAchievementToast();
+      }
+    }
+
+    /* Tasemevaliku kaartide joonistamine */
+    function renderLevelSelect() {
+      var i, lv, unlocked, completed, card, topRow, numEl, diffEl, nameEl, statusEl, reqName;
+      if (!hasMultipleLevels) {
+        return;
+      }
+      levelGridEl.innerHTML = '';
+      levelCardButtons = [];
+
+      for (i = 0; i < game.levels.length; i += 1) {
+        lv = game.levels[i];
+        unlocked = isLevelUnlockedInSession(i);
+        completed = sessionCompletedLevels.indexOf(lv.id) !== -1;
+
+        card = el('button', 'td-btn td-level-card' + (unlocked ? '' : ' td-level-locked') + (completed ? ' td-level-done' : ''));
+        card.type = 'button';
+        card.disabled = !unlocked;
+        card.setAttribute('data-level-index', String(i));
+
+        topRow = el('div', 'td-level-card-top');
+        numEl = el('span', 'td-level-num', 'Tase ' + String(i + 1));
+        diffEl = el('span', 'td-level-diff', formatDifficultyStars(lv.difficulty || (i + 1)));
+        diffEl.setAttribute('aria-label', 'Raskus ' + String(lv.difficulty || (i + 1)) + ' viiest');
+        topRow.appendChild(numEl);
+        topRow.appendChild(diffEl);
+
+        nameEl = el('strong', 'td-level-name', lv.name || ('Tase ' + String(i + 1)));
+
+        if (!unlocked) {
+          reqName = findLevelNameById(lv.unlockAfter);
+          statusEl = el('span', 'td-level-status', 'Lukus: läbi ' + reqName);
+        } else if (completed) {
+          statusEl = el('span', 'td-level-status td-status-done', 'Läbitud');
+        } else {
+          statusEl = el('span', 'td-level-status td-status-open', 'Avatud');
+        }
+
+        card.appendChild(topRow);
+        card.appendChild(nameEl);
+        card.appendChild(statusEl);
+
+        (function (targetIdx, targetName) {
+          listen(card, 'click', function () {
+            if (!isLevelUnlockedInSession(targetIdx)) {
+              sound.play('error');
+              return;
+            }
+            sound.play('click');
+            startSelectedLevel(targetIdx);
+            announce('Valitud tase: ' + targetName);
+          });
+        })(i, lv.name || ('Tase ' + String(i + 1)));
+
+        levelGridEl.appendChild(card);
+        levelCardButtons.push(card);
+      }
+    }
+
+    function openLevelSelect() {
+      if (!hasMultipleLevels) {
+        return;
+      }
+      syncSessionCompletedFromGame();
+      levelSelectOpen = true;
+      paused = true;
+      overlayEl.hidden = true;
+      renderLevelSelect();
+      levelOverlayEl.hidden = false;
+      syncUi();
+      if (levelCardButtons.length > 0) {
+        try {
+          levelCardButtons[0].focus();
+        } catch (e) {
+          /* Eirame fookusviga */
+        }
+      }
+    }
+
+    function closeLevelSelectOverlay() {
+      levelSelectOpen = false;
+      levelOverlayEl.hidden = true;
+    }
+
+    function startSelectedLevel(levelIdx) {
+      closeLevelSelectOverlay();
+      apiReset({ levelIndex: levelIdx });
     }
 
     function buildTowerPickerButtons() {
@@ -704,12 +1015,8 @@
             if (game.completed) {
               return;
             }
-            if (selectedTowerType === typeId && !selectedTowerId) {
-              selectedTowerType = typeId;
-            } else {
-              selectedTowerType = typeId;
-              selectedTowerId = null;
-            }
+            selectedTowerType = typeId;
+            selectedTowerId = null;
             sound.play('click');
             announce('Valitud torn: ' + displayName);
             syncUi();
@@ -772,11 +1079,43 @@
       });
     }
 
+    function renderEndCardAchievements() {
+      var allAch, unlocked, i, li, titleStrong, descSpan;
+      endAchListEl.innerHTML = '';
+      if (typeof Engine.getAchievements !== 'function') {
+        endAchBoxEl.hidden = true;
+        return;
+      }
+      allAch = Engine.getAchievements(game);
+      unlocked = [];
+      for (i = 0; i < allAch.length; i += 1) {
+        if (allAch[i].unlocked) {
+          unlocked.push(allAch[i]);
+        }
+      }
+      if (unlocked.length === 0) {
+        endAchBoxEl.hidden = true;
+        return;
+      }
+      endAchHeadingEl.textContent = 'Avatud saavutused (' + String(unlocked.length) + ')';
+      for (i = 0; i < unlocked.length; i += 1) {
+        li = el('li', 'td-end-ach-item');
+        titleStrong = el('strong', 'td-end-ach-name', unlocked[i].name);
+        descSpan = el('span', 'td-end-ach-desc', unlocked[i].description);
+        li.appendChild(titleStrong);
+        li.appendChild(descSpan);
+        endAchListEl.appendChild(li);
+      }
+      endAchBoxEl.hidden = false;
+    }
+
     function triggerCompletionIfNeeded() {
       if (!game.completed || completionEmitted) {
         return;
       }
       completionEmitted = true;
+      syncSessionCompletedFromGame();
+      checkNewAchievements();
       maybeEmitScoreChange(true);
       var outcome = Engine.getOutcome(game);
       sound.play(game.won ? 'win' : 'lose');
@@ -790,15 +1129,18 @@
     }
 
     function renderEndCard(outcome) {
+      closeLevelSelectOverlay();
       endBadgeEl.textContent = outcome.label;
       endTitleEl.textContent = outcome.solved ? 'Kõik lained kaitstud!' : 'Kaitseliin murti läbi';
       endSummaryEl.textContent =
+        (game.level.name ? (game.level.name + ' | ') : '') +
         'Kaitstud lained: ' + String(outcome.waves) + ' / ' + String(outcome.wavesTotal) +
-        ' | Allesjäänud elud: ' + String(outcome.lives);
+        ' | Elud: ' + String(outcome.lives);
       endPrizeValueEl.textContent = outcome.prize;
       endPrizeNoteEl.textContent = outcome.note;
       codeValueEl.textContent = outcome.code;
       copyCodeBtn.textContent = 'Kopeeri kood';
+      renderEndCardAchievements();
       overlayEl.hidden = false;
       try {
         continueBtn.focus();
@@ -867,32 +1209,135 @@
       }
     }
 
+    function handleBranchClick(towerId, branchId) {
+      var check, updatedTower;
+      if (!towerId || !branchId || game.completed || typeof Engine.canBranch !== 'function') {
+        return;
+      }
+      check = Engine.canBranch(game, towerId, branchId);
+      if (!check.ok) {
+        sound.play('error');
+        if (check.reason === 'not_enough_coins') {
+          announce('Eriharu valimiseks napib münte.');
+        }
+        return;
+      }
+      game = Engine.branch(game, towerId, branchId);
+      updatedTower = findTowerById(game, towerId);
+      renderedBranchTowerKey = '';
+      sound.play('upgrade');
+      announce('Valitud eriharu: ' + (updatedTower && updatedTower.branchName ? updatedTower.branchName : branchId) + '.');
+      checkNewAchievements();
+      syncUi();
+      drawBoard();
+    }
+
+    function syncBranchUi(selectedTower) {
+      var branchCheck, branches, key, i, br, btn, topLine, nameSpan, costSpan, descSpan, itemCheck;
+      if (!selectedTower || typeof Engine.canBranch !== 'function') {
+        branchBoxEl.hidden = true;
+        renderedBranchTowerKey = '';
+        return;
+      }
+      branchCheck = Engine.canBranch(game, selectedTower.id);
+      branches = (branchCheck && Array.isArray(branchCheck.branches)) ? branchCheck.branches : [];
+
+      if (branches.length === 0 || (!branchCheck.ok && branchCheck.reason !== 'not_enough_coins')) {
+        branchBoxEl.hidden = true;
+        renderedBranchTowerKey = '';
+        return;
+      }
+
+      branchBoxEl.hidden = false;
+      key = selectedTower.id + ':' + String(selectedTower.level) + ':' + String(branches.length);
+
+      if (renderedBranchTowerKey !== key) {
+        renderedBranchTowerKey = key;
+        branchListEl.innerHTML = '';
+        branchButtons = [];
+        for (i = 0; i < branches.length; i += 1) {
+          br = branches[i];
+          btn = el('button', 'td-btn td-branch-btn');
+          btn.type = 'button';
+          btn.setAttribute('data-branch-id', br.id);
+
+          topLine = el('span', 'td-branch-top');
+          nameSpan = el('strong', 'td-branch-name', (br.slot ? (br.slot + ': ') : '') + br.name);
+          costSpan = el('span', 'td-branch-cost', String(br.cost));
+          topLine.appendChild(nameSpan);
+          topLine.appendChild(costSpan);
+
+          descSpan = el('span', 'td-branch-desc', br.description || '');
+          btn.appendChild(topLine);
+          if (br.description) {
+            btn.appendChild(descSpan);
+          }
+
+          (function (tid, bid) {
+            listen(btn, 'click', function () {
+              handleBranchClick(tid, bid);
+            });
+          })(selectedTower.id, br.id);
+
+          branchListEl.appendChild(btn);
+          branchButtons.push({
+            id: br.id,
+            btn: btn
+          });
+        }
+      }
+
+      for (i = 0; i < branchButtons.length; i += 1) {
+        itemCheck = Engine.canBranch(game, selectedTower.id, branchButtons[i].id);
+        branchButtons[i].btn.disabled = !itemCheck.ok;
+      }
+    }
+
     function syncInspectorUi() {
       var selectedTower = findTowerById(game, selectedTowerId);
-      var upgCheck, refund, towerTypeObj, towerTitle, activeTypeObj;
+      var upgCheck, branchCheck, refund, towerTypeObj, towerTitle, activeTypeObj, i, j, hasBranchesReady;
 
       if (selectedTower) {
         towerTypeObj = null;
-        for (var i = 0; i < game.level.towerTypes.length; i += 1) {
+        for (i = 0; i < game.level.towerTypes.length; i += 1) {
           if (game.level.towerTypes[i].id === selectedTower.type) {
             towerTypeObj = game.level.towerTypes[i];
             break;
           }
         }
-        towerTitle = towerTypeObj ? getTowerDisplayName(theme, towerTypeObj) : selectedTower.name;
+        towerTitle = selectedTower.branchName
+          ? selectedTower.branchName
+          : (towerTypeObj ? getTowerDisplayName(theme, towerTypeObj) : selectedTower.name);
         upgCheck = Engine.canUpgrade(game, selectedTower.id);
+        branchCheck = (typeof Engine.canBranch === 'function')
+          ? Engine.canBranch(game, selectedTower.id)
+          : { ok: false, branches: [] };
+        hasBranchesReady = Boolean(
+          branchCheck &&
+          Array.isArray(branchCheck.branches) &&
+          branchCheck.branches.length > 0 &&
+          (branchCheck.ok || branchCheck.reason === 'not_enough_coins')
+        );
         refund = Engine.getSellRefund(game, selectedTower.id);
 
         inspectorInfoEl.textContent =
-          towerTitle + ' (tase ' + String(selectedTower.level) + '/' + String(selectedTower.maxLevel) +
+          towerTitle + ' (tase ' + String(selectedTower.level) +
+          (selectedTower.branchSlot ? (', haru ' + selectedTower.branchSlot) : ('/' + String(selectedTower.maxLevel))) +
           ') | Kahju ' + String(selectedTower.damage) + ' | Ulatus ' + String(selectedTower.range);
 
-        if (upgCheck.reason === 'max_level') {
-          upgradeBtn.textContent = 'Maksimum';
-          upgradeBtn.disabled = true;
+        syncBranchUi(selectedTower);
+
+        if (hasBranchesReady) {
+          upgradeBtn.hidden = true;
         } else {
-          upgradeBtn.textContent = 'Täienda (' + String(upgCheck.cost) + ')';
-          upgradeBtn.disabled = !upgCheck.ok;
+          upgradeBtn.hidden = false;
+          if (upgCheck.reason === 'max_level') {
+            upgradeBtn.textContent = 'Maksimum';
+            upgradeBtn.disabled = true;
+          } else {
+            upgradeBtn.textContent = 'Täienda (' + String(upgCheck.cost) + ')';
+            upgradeBtn.disabled = !upgCheck.ok;
+          }
         }
 
         sellBtn.textContent = 'Müü (+' + String(refund) + ')';
@@ -901,13 +1346,15 @@
       }
 
       selectedTowerId = null;
+      syncBranchUi(null);
+      upgradeBtn.hidden = false;
       upgradeBtn.textContent = 'Täienda';
       upgradeBtn.disabled = true;
       sellBtn.textContent = 'Müü';
       sellBtn.disabled = true;
 
       activeTypeObj = null;
-      for (var j = 0; j < game.level.towerTypes.length; j += 1) {
+      for (j = 0; j < game.level.towerTypes.length; j += 1) {
         if (game.level.towerTypes[j].id === selectedTowerType) {
           activeTypeObj = game.level.towerTypes[j];
           break;
@@ -917,7 +1364,8 @@
       if (activeTypeObj) {
         inspectorInfoEl.textContent =
           'Ehitamiseks: ' + getTowerDisplayName(theme, activeTypeObj) +
-          ' (' + String(activeTypeObj.cost) + ' münti). Klõpsa rohelisel platsil.';
+          ' (' + String(activeTypeObj.cost) + ' münti). ' +
+          (activeTypeObj.description || 'Klõpsa rohelisel platsil.');
       } else {
         inspectorInfoEl.textContent = 'Vali torn või klõpsa ehitatud tornil täiendamiseks.';
       }
@@ -929,6 +1377,9 @@
       coinsValueEl.textContent = String(game.coins);
       shownWave = game.waveActive ? game.wave : game.wavesCleared;
       waveValueEl.textContent = String(shownWave) + '/' + String(game.wavesTotal);
+      if (hasMultipleLevels) {
+        levelBadgeEl.textContent = game.level.name || '';
+      }
 
       if (game.completed) {
         startWaveBtn.textContent = 'Mäng lõppenud';
@@ -1019,6 +1470,292 @@
       drawBoard();
     }
 
+    function drawTowerGlyph(ctx, tower, tx, ty, cs, tColor, tIndex) {
+      ctx.fillStyle = tColor;
+      if (tower.type === 'rapid' || (!tower.type && tIndex % 6 === 0)) {
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - cs * 0.24);
+        ctx.lineTo(tx + cs * 0.21, ty + cs * 0.18);
+        ctx.lineTo(tx, ty + cs * 0.10);
+        ctx.lineTo(tx - cs * 0.21, ty + cs * 0.18);
+        ctx.closePath();
+        ctx.fill();
+      } else if (tower.type === 'heavy') {
+        ctx.fillRect(tx - cs * 0.20, ty - cs * 0.10, cs * 0.40, cs * 0.26);
+        ctx.fillRect(tx - cs * 0.08, ty - cs * 0.27, cs * 0.16, cs * 0.20);
+      } else if (tower.type === 'frost') {
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - cs * 0.25);
+        ctx.lineTo(tx + cs * 0.25, ty);
+        ctx.lineTo(tx, ty + cs * 0.25);
+        ctx.lineTo(tx - cs * 0.25, ty);
+        ctx.closePath();
+        ctx.fill();
+      } else if (tower.type === 'arc') {
+        ctx.beginPath();
+        ctx.moveTo(tx + cs * 0.04, ty - cs * 0.26);
+        ctx.lineTo(tx - cs * 0.18, ty + cs * 0.03);
+        ctx.lineTo(tx - cs * 0.01, ty + cs * 0.03);
+        ctx.lineTo(tx - cs * 0.06, ty + cs * 0.26);
+        ctx.lineTo(tx + cs * 0.18, ty - cs * 0.04);
+        ctx.lineTo(tx + cs * 0.01, ty - cs * 0.04);
+        ctx.closePath();
+        ctx.fill();
+      } else if (tower.type === 'toxin') {
+        ctx.beginPath();
+        ctx.arc(tx, ty + cs * 0.05, cs * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - cs * 0.24);
+        ctx.lineTo(tx + cs * 0.15, ty + cs * 0.02);
+        ctx.lineTo(tx - cs * 0.15, ty + cs * 0.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f1f33';
+        ctx.beginPath();
+        ctx.arc(tx - cs * 0.05, ty + cs * 0.07, cs * 0.045, 0, Math.PI * 2);
+        ctx.arc(tx + cs * 0.06, ty + cs * 0.03, cs * 0.035, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tower.type === 'lance') {
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - cs * 0.29);
+        ctx.lineTo(tx + cs * 0.14, ty - cs * 0.05);
+        ctx.lineTo(tx + cs * 0.06, ty - cs * 0.05);
+        ctx.lineTo(tx + cs * 0.06, ty + cs * 0.24);
+        ctx.lineTo(tx - cs * 0.06, ty + cs * 0.24);
+        ctx.lineTo(tx - cs * 0.06, ty - cs * 0.05);
+        ctx.lineTo(tx - cs * 0.14, ty - cs * 0.05);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(tx, ty, cs * 0.20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawShotEffect(ctx, shot, cs, colors) {
+      var fx = (shot.fromX + 0.5) * cs;
+      var fy = (shot.fromY + 0.5) * cs;
+      var tx = (shot.toX + 0.5) * cs;
+      var ty = (shot.toY + 0.5) * cs;
+      var baseColor = getTowerColor(theme, shot.type, 0);
+      var k, p0, p1, mx, my, dx, dy, len, nx, ny, jitter;
+
+      if (shot.effect === 'chain' && Array.isArray(shot.points) && shot.points.length >= 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(199, 125, 255, 0.45)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        for (k = 0; k < shot.points.length - 1; k += 1) {
+          p0 = shot.points[k];
+          p1 = shot.points[k + 1];
+          dx = (p1.x - p0.x) * cs;
+          dy = (p1.y - p0.y) * cs;
+          len = Math.sqrt(dx * dx + dy * dy) || 1;
+          nx = -dy / len;
+          ny = dx / len;
+          jitter = ((k % 2 === 0) ? 1 : -1) * cs * 0.14;
+          mx = ((p0.x + p1.x) * 0.5 + 0.5) * cs + nx * jitter;
+          my = ((p0.y + p1.y) * 0.5 + 0.5) * cs + ny * jitter;
+          if (k === 0) {
+            ctx.moveTo((p0.x + 0.5) * cs, (p0.y + 0.5) * cs);
+          }
+          ctx.lineTo(mx, my);
+          ctx.lineTo((p1.x + 0.5) * cs, (p1.y + 0.5) * cs);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f3d9ff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      } else if (shot.effect === 'poison') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(170, 204, 0, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(130, 210, 40, 0.34)';
+        ctx.beginPath();
+        ctx.arc(tx, ty, cs * 0.38, 0, Math.PI * 2);
+        ctx.arc(tx - cs * 0.16, ty + cs * 0.10, cs * 0.24, 0, Math.PI * 2);
+        ctx.arc(tx + cs * 0.18, ty - cs * 0.08, cs * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(190, 245, 70, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(tx, ty, cs * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (shot.effect === 'pierce') {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255, 117, 143, 0.42)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffe5ec';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.strokeStyle = baseColor;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        if (shot.effect === 'splash') {
+          ctx.strokeStyle = colors.rangeStroke || 'rgba(255, 209, 102, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(tx, ty, cs * 0.36, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawSingleEnemy(ctx, enemy, cs, colors) {
+      var ex = (enemy.x + 0.5) * cs;
+      var baseEy = (enemy.y + 0.5) * cs;
+      var isFlying = enemy.flying === true;
+      var ey = isFlying ? (baseEy - cs * 0.16) : baseEy;
+      var eIndex = 0;
+      var j, eColor, isSlowed, isPoisoned, isStunned, isBoss, rSize, barW, barH, barX, barY, hpRatio;
+
+      for (j = 0; j < game.level.enemyTypes.length; j += 1) {
+        if (game.level.enemyTypes[j].id === enemy.type) {
+          eIndex = j;
+          break;
+        }
+      }
+      eColor = getEnemyColor(theme, enemy.type, eIndex);
+
+      isSlowed = false;
+      isPoisoned = false;
+      isStunned = false;
+      for (j = 0; j < enemy.effects.length; j += 1) {
+        if (enemy.effects[j].type === 'slow') {
+          isSlowed = true;
+        } else if (enemy.effects[j].type === 'poison') {
+          isPoisoned = true;
+        } else if (enemy.effects[j].type === 'stun') {
+          isStunned = true;
+        }
+      }
+
+      /* Lendava vaenlase vari maapinnal */
+      if (isFlying) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(ex, baseEy + cs * 0.16, cs * 0.24, cs * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isPoisoned) {
+        ctx.fillStyle = 'rgba(130, 215, 40, 0.32)';
+        ctx.beginPath();
+        ctx.arc(ex, ey, cs * 0.31, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (isSlowed) {
+        ctx.strokeStyle = '#80ed99';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ex, ey, cs * 0.28, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (isStunned) {
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ex, ey, cs * 0.33, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      isBoss = enemy.maxHp >= 1500;
+      ctx.fillStyle = eColor;
+      ctx.strokeStyle = isBoss ? '#ffd166' : '#101d2e';
+      ctx.lineWidth = isBoss ? 2.5 : 1.5;
+
+      if (isFlying || enemy.type === 'glider') {
+        ctx.beginPath();
+        ctx.moveTo(ex + cs * 0.26, ey);
+        ctx.lineTo(ex - cs * 0.16, ey - cs * 0.24);
+        ctx.lineTo(ex - cs * 0.06, ey);
+        ctx.lineTo(ex - cs * 0.16, ey + cs * 0.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (enemy.type === 'plated' || enemy.armor > 0) {
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - cs * 0.24);
+        ctx.lineTo(ex + cs * 0.22, ey - cs * 0.10);
+        ctx.lineTo(ex + cs * 0.20, ey + cs * 0.14);
+        ctx.lineTo(ex, ey + cs * 0.25);
+        ctx.lineTo(ex - cs * 0.20, ey + cs * 0.14);
+        ctx.lineTo(ex - cs * 0.22, ey - cs * 0.10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#e2edf5';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (enemy.type === 'mender' || enemy.regen > 0) {
+        ctx.beginPath();
+        ctx.arc(ex, ey, cs * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ex - cs * 0.04, ey - cs * 0.13, cs * 0.08, cs * 0.26);
+        ctx.fillRect(ex - cs * 0.13, ey - cs * 0.04, cs * 0.26, cs * 0.08);
+      } else if (enemy.type === 'scout') {
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - cs * 0.21);
+        ctx.lineTo(ex + cs * 0.21, ey);
+        ctx.lineTo(ex, ey + cs * 0.21);
+        ctx.lineTo(ex - cs * 0.21, ey);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (enemy.type === 'tank') {
+        rSize = isBoss ? (cs * 0.58) : (cs * 0.44);
+        ctx.fillRect(ex - rSize / 2, ey - rSize / 2, rSize, rSize);
+        ctx.strokeRect(ex - rSize / 2, ey - rSize / 2, rSize, rSize);
+      } else {
+        ctx.beginPath();
+        ctx.arc(ex, ey, cs * 0.21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      barW = isBoss ? (cs * 0.78) : (cs * 0.56);
+      barH = Math.max(3, cs * (isBoss ? 0.12 : 0.09));
+      barX = ex - barW / 2;
+      barY = ey - cs * (isBoss ? 0.44 : 0.36);
+      hpRatio = enemy.maxHp > 0 ? Math.max(0, Math.min(1, enemy.hp / enemy.maxHp)) : 0;
+
+      ctx.fillStyle = colors.hpBg || '#2b1924';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = hpRatio > 0.35 ? (colors.hpFill || '#5ad18a') : (colors.hpLow || '#ef6461');
+      ctx.fillRect(barX, barY, barW * hpRatio, barH);
+    }
+
     function drawBoard() {
       if (!canvasEl || typeof canvasEl.getContext !== 'function') {
         return;
@@ -1035,7 +1772,8 @@
       var gridW = game.level.grid.w;
       var gridH = game.level.grid.h;
       var colors = theme.colors;
-      var i, j, pt, spot, tower, enemy, shot;
+      var i, j, p, pathsList, path, spot, tower, shot;
+      var startMarkers, endMarkers, keyStr, groundEnemies, flyingEnemies;
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1060,51 +1798,69 @@
         ctx.stroke();
       }
 
-      /* Rada */
-      var path = game.level.path;
-      if (path.length >= 2) {
+      /* Kõik rajad (ühe- ja mitmerajalised tasemed) */
+      pathsList = getLevelPathsList(game.level);
+      if (pathsList.length > 0) {
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
         ctx.strokeStyle = colors.pathOuter || '#354f6e';
         ctx.lineWidth = cs * 0.72;
-        ctx.beginPath();
-        ctx.moveTo((path[0].x + 0.5) * cs, (path[0].y + 0.5) * cs);
-        for (i = 1; i < path.length; i += 1) {
-          ctx.lineTo((path[i].x + 0.5) * cs, (path[i].y + 0.5) * cs);
+        for (p = 0; p < pathsList.length; p += 1) {
+          path = pathsList[p];
+          if (path.length < 2) { continue; }
+          ctx.beginPath();
+          ctx.moveTo((path[0].x + 0.5) * cs, (path[0].y + 0.5) * cs);
+          for (i = 1; i < path.length; i += 1) {
+            ctx.lineTo((path[i].x + 0.5) * cs, (path[i].y + 0.5) * cs);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
 
         ctx.strokeStyle = colors.pathInner || '#4b6b8f';
         ctx.lineWidth = cs * 0.52;
-        ctx.beginPath();
-        ctx.moveTo((path[0].x + 0.5) * cs, (path[0].y + 0.5) * cs);
-        for (i = 1; i < path.length; i += 1) {
-          ctx.lineTo((path[i].x + 0.5) * cs, (path[i].y + 0.5) * cs);
+        for (p = 0; p < pathsList.length; p += 1) {
+          path = pathsList[p];
+          if (path.length < 2) { continue; }
+          ctx.beginPath();
+          ctx.moveTo((path[0].x + 0.5) * cs, (path[0].y + 0.5) * cs);
+          for (i = 1; i < path.length; i += 1) {
+            ctx.lineTo((path[i].x + 0.5) * cs, (path[i].y + 0.5) * cs);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
 
-        /* Alguse ja baasi tähised */
-        var startX = (path[0].x + 0.5) * cs;
-        var startY = (path[0].y + 0.5) * cs;
-        ctx.fillStyle = '#5ad18a';
-        ctx.beginPath();
-        ctx.arc(startX, startY, cs * 0.24, 0, Math.PI * 2);
-        ctx.fill();
-
-        var endPt = path[path.length - 1];
-        var endX = (endPt.x + 0.5) * cs;
-        var endY = (endPt.y + 0.5) * cs;
-        ctx.fillStyle = '#ffd166';
-        ctx.beginPath();
-        ctx.moveTo(endX, endY - cs * 0.28);
-        ctx.lineTo(endX + cs * 0.24, endY - cs * 0.12);
-        ctx.lineTo(endX + cs * 0.18, endY + cs * 0.22);
-        ctx.lineTo(endX, endY + cs * 0.30);
-        ctx.lineTo(endX - cs * 0.18, endY + cs * 0.22);
-        ctx.lineTo(endX - cs * 0.24, endY - cs * 0.12);
-        ctx.closePath();
-        ctx.fill();
+        startMarkers = {};
+        endMarkers = {};
+        for (p = 0; p < pathsList.length; p += 1) {
+          path = pathsList[p];
+          if (path.length < 2) { continue; }
+          keyStr = String(path[0].x) + ',' + String(path[0].y);
+          if (!startMarkers[keyStr]) {
+            startMarkers[keyStr] = true;
+            ctx.fillStyle = '#5ad18a';
+            ctx.beginPath();
+            ctx.arc((path[0].x + 0.5) * cs, (path[0].y + 0.5) * cs, cs * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          var endPt = path[path.length - 1];
+          keyStr = String(endPt.x) + ',' + String(endPt.y);
+          if (!endMarkers[keyStr]) {
+            endMarkers[keyStr] = true;
+            var endX = (endPt.x + 0.5) * cs;
+            var endY = (endPt.y + 0.5) * cs;
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.moveTo(endX, endY - cs * 0.28);
+            ctx.lineTo(endX + cs * 0.24, endY - cs * 0.12);
+            ctx.lineTo(endX + cs * 0.18, endY + cs * 0.22);
+            ctx.lineTo(endX, endY + cs * 0.30);
+            ctx.lineTo(endX - cs * 0.18, endY + cs * 0.22);
+            ctx.lineTo(endX - cs * 0.24, endY - cs * 0.12);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
       }
 
       /* Ehitusplatsid */
@@ -1134,7 +1890,7 @@
         }
       }
 
-      /* Laskeulatuse ring valitud tornile või kursoris olevale platsile */
+      /* Laskeulatuse ring */
       var activeTower = findTowerById(game, selectedTowerId);
       var previewRange = 0;
       var rangeCenterX = 0;
@@ -1179,133 +1935,55 @@
         }
         var tColor = getTowerColor(theme, tower.type, tIndex);
 
-        /* Alusplaat */
-        ctx.fillStyle = '#0f1f33';
+        ctx.fillStyle = tower.branch ? '#162c47' : '#0f1f33';
         ctx.beginPath();
-        ctx.arc(tx, ty, cs * 0.36, 0, Math.PI * 2);
+        ctx.arc(tx, ty, cs * 0.37, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = (selectedTowerId === tower.id) ? (colors.spotFocus || '#ffd166') : tColor;
-        ctx.lineWidth = (selectedTowerId === tower.id) ? 2.5 : 1.5;
+        ctx.strokeStyle = (selectedTowerId === tower.id)
+          ? (colors.spotFocus || '#ffd166')
+          : (tower.branch ? '#ffd166' : tColor);
+        ctx.lineWidth = (selectedTowerId === tower.id || tower.branch) ? 2.5 : 1.5;
         ctx.stroke();
 
-        /* Torni kuju vastavalt järjekorrale/tüübile */
-        ctx.fillStyle = tColor;
-        if (tIndex % 3 === 0) {
-          ctx.beginPath();
-          ctx.moveTo(tx, ty - cs * 0.24);
-          ctx.lineTo(tx + cs * 0.21, ty + cs * 0.18);
-          ctx.lineTo(tx, ty + cs * 0.10);
-          ctx.lineTo(tx - cs * 0.21, ty + cs * 0.18);
-          ctx.closePath();
-          ctx.fill();
-        } else if (tIndex % 3 === 1) {
-          ctx.fillRect(tx - cs * 0.20, ty - cs * 0.10, cs * 0.40, cs * 0.28);
-          ctx.fillRect(tx - cs * 0.08, ty - cs * 0.26, cs * 0.16, cs * 0.20);
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(tx, ty - cs * 0.25);
-          ctx.lineTo(tx + cs * 0.25, ty);
-          ctx.lineTo(tx, ty + cs * 0.25);
-          ctx.lineTo(tx - cs * 0.25, ty);
-          ctx.closePath();
-          ctx.fill();
-        }
+        drawTowerGlyph(ctx, tower, tx, ty, cs, tColor, tIndex);
 
-        /* Taseme täpid */
         for (j = 0; j < tower.level; j += 1) {
-          var pipX = tx - ((tower.level - 1) * cs * 0.12) / 2 + j * cs * 0.12;
-          var pipY = ty + cs * 0.29;
-          ctx.fillStyle = '#ffffff';
+          var pipX = tx - ((tower.level - 1) * cs * 0.11) / 2 + j * cs * 0.11;
+          var pipY = ty + cs * 0.30;
+          ctx.fillStyle = (j >= 3) ? '#ffd166' : '#ffffff';
           ctx.beginPath();
-          ctx.arc(pipX, pipY, Math.max(1.8, cs * 0.045), 0, Math.PI * 2);
+          ctx.arc(pipX, pipY, Math.max(1.8, cs * 0.042), 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      /* Lasud (ainult kui liikumise vähendamine pole aktiivne) */
+      /* Maapealsed ja lendavad vaenlased eraldi kihtidena */
+      groundEnemies = [];
+      flyingEnemies = [];
+      for (i = 0; i < game.enemies.length; i += 1) {
+        if (game.enemies[i].flying) {
+          flyingEnemies.push(game.enemies[i]);
+        } else {
+          groundEnemies.push(game.enemies[i]);
+        }
+      }
+
+      for (i = 0; i < groundEnemies.length; i += 1) {
+        drawSingleEnemy(ctx, groundEnemies[i], cs, colors);
+      }
+
       if (!reducedMotion) {
         for (i = 0; i < game.shots.length; i += 1) {
           shot = game.shots[i];
-          ctx.strokeStyle = getTowerColor(theme, shot.type, 0);
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo((shot.fromX + 0.5) * cs, (shot.fromY + 0.5) * cs);
-          ctx.lineTo((shot.toX + 0.5) * cs, (shot.toY + 0.5) * cs);
-          ctx.stroke();
+          drawShotEffect(ctx, shot, cs, colors);
         }
       }
 
-      /* Vaenlased */
-      for (i = 0; i < game.enemies.length; i += 1) {
-        enemy = game.enemies[i];
-        var ex = (enemy.x + 0.5) * cs;
-        var ey = (enemy.y + 0.5) * cs;
-        var eIndex = 0;
-        for (j = 0; j < game.level.enemyTypes.length; j += 1) {
-          if (game.level.enemyTypes[j].id === enemy.type) {
-            eIndex = j;
-            break;
-          }
-        }
-        var eColor = getEnemyColor(theme, enemy.type, eIndex);
-        var isSlowed = false;
-        for (j = 0; j < enemy.effects.length; j += 1) {
-          if (enemy.effects[j].type === 'slow') {
-            isSlowed = true;
-            break;
-          }
-        }
-
-        if (isSlowed) {
-          ctx.strokeStyle = '#80ed99';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(ex, ey, cs * 0.28, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = eColor;
-        ctx.strokeStyle = '#101d2e';
-        ctx.lineWidth = 1.5;
-
-        if (eIndex % 3 === 1) {
-          /* Kiire vaenlane: romb */
-          ctx.beginPath();
-          ctx.moveTo(ex, ey - cs * 0.21);
-          ctx.lineTo(ex + cs * 0.21, ey);
-          ctx.lineTo(ex, ey + cs * 0.21);
-          ctx.lineTo(ex - cs * 0.21, ey);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        } else if (eIndex % 3 === 2) {
-          /* Vastupidav vaenlane: soomusruut */
-          var rSize = cs * 0.44;
-          ctx.fillRect(ex - rSize / 2, ey - rSize / 2, rSize, rSize);
-          ctx.strokeRect(ex - rSize / 2, ey - rSize / 2, rSize, rSize);
-        } else {
-          /* Tavaline vaenlane: ring */
-          ctx.beginPath();
-          ctx.arc(ex, ey, cs * 0.21, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        /* Eluriba */
-        var barW = cs * 0.56;
-        var barH = Math.max(3, cs * 0.09);
-        var barX = ex - barW / 2;
-        var barY = ey - cs * 0.36;
-        var hpRatio = enemy.maxHp > 0 ? Math.max(0, Math.min(1, enemy.hp / enemy.maxHp)) : 0;
-
-        ctx.fillStyle = colors.hpBg || '#2b1924';
-        ctx.fillRect(barX, barY, barW, barH);
-        ctx.fillStyle = hpRatio > 0.35 ? (colors.hpFill || '#5ad18a') : (colors.hpLow || '#ef6461');
-        ctx.fillRect(barX, barY, barW * hpRatio, barH);
+      for (i = 0; i < flyingEnemies.length; i += 1) {
+        drawSingleEnemy(ctx, flyingEnemies[i], cs, colors);
       }
 
-      /* Klaviatuuri kursori raam */
       if (boardHasFocus) {
         ctx.strokeStyle = colors.spotFocus || '#ffd166';
         ctx.lineWidth = 2.5;
@@ -1317,7 +1995,7 @@
 
     /* Mängija tegevused */
     function interactWithCell(gx, gy) {
-      if (game.completed) {
+      if (game.completed || levelSelectOpen) {
         return;
       }
       cursorX = gx;
@@ -1327,7 +2005,7 @@
       if (existing) {
         selectedTowerId = existing.id;
         sound.play('click');
-        announce('Valitud torn ' + existing.name + ', tase ' + String(existing.level));
+        announce('Valitud torn ' + (existing.branchName || existing.name) + ', tase ' + String(existing.level));
         syncUi();
         drawBoard();
         return;
@@ -1363,6 +2041,7 @@
       selectedTowerId = built ? built.id : null;
       sound.play('build');
       announce('Ehitati ' + (built ? getTowerDisplayName(theme, check.towerType) : 'torn') + '.');
+      checkNewAchievements();
       syncUi();
       drawBoard();
     }
@@ -1383,6 +2062,7 @@
       var upgTower = findTowerById(game, selectedTowerId);
       sound.play('upgrade');
       announce('Torn täiendatud tasemele ' + String(upgTower ? upgTower.level : '') + '.');
+      checkNewAchievements();
       syncUi();
       drawBoard();
     }
@@ -1394,6 +2074,7 @@
       var refund = Engine.getSellRefund(game, selectedTowerId);
       game = Engine.sell(game, selectedTowerId);
       selectedTowerId = null;
+      renderedBranchTowerKey = '';
       sound.play('sell');
       announce('Torn müüdud, tagastati ' + String(refund) + ' münti.');
       syncUi();
@@ -1401,7 +2082,7 @@
     }
 
     function handleStartWave() {
-      if (game.completed || game.waveActive) {
+      if (game.completed || game.waveActive || levelSelectOpen) {
         return;
       }
       if (paused) {
@@ -1415,7 +2096,7 @@
     }
 
     function handleChallengeAnswer(choiceIndex) {
-      if (game.completed || !game.challenge || !game.challenge.enabled || !game.challenge.current) {
+      if (game.completed || levelSelectOpen || !game.challenge || !game.challenge.enabled || !game.challenge.current) {
         return;
       }
       var prevCorrect = game.challenge.answeredCorrect;
@@ -1428,6 +2109,7 @@
         sound.play('wrong');
         announce('Vale vastus. Uus ülesanne kolme sekundi pärast.');
       }
+      checkNewAchievements();
       syncUi();
     }
 
@@ -1486,7 +2168,7 @@
         evt.preventDefault();
         var tAt = findTowerAt(game, cursorX, cursorY);
         if (tAt) {
-          announce('Ruut ' + String(cursorX + 1) + ', ' + String(cursorY + 1) + ': ' + tAt.name);
+          announce('Ruut ' + String(cursorX + 1) + ', ' + String(cursorY + 1) + ': ' + (tAt.branchName || tAt.name));
         } else if (isSpotBuildable(game.level, cursorX, cursorY)) {
           announce('Ruut ' + String(cursorX + 1) + ', ' + String(cursorY + 1) + ': vaba ehitusplats');
         }
@@ -1495,7 +2177,7 @@
     });
 
     listen(rootEl, 'keydown', function (evt) {
-      if (evt.key === 'Escape' && !game.completed) {
+      if (evt.key === 'Escape' && !game.completed && !levelSelectOpen) {
         selectedTowerId = null;
         syncUi();
         drawBoard();
@@ -1506,6 +2188,20 @@
     listen(upgradeBtn, 'click', handleUpgradeClick);
     listen(sellBtn, 'click', handleSellClick);
 
+    if (levelsNavBtn) {
+      listen(levelsNavBtn, 'click', function () {
+        sound.play('click');
+        openLevelSelect();
+      });
+    }
+
+    if (endLevelsBtn) {
+      listen(endLevelsBtn, 'click', function () {
+        sound.play('click');
+        openLevelSelect();
+      });
+    }
+
     listen(speedBtn, 'click', function () {
       speedMultiplier = speedMultiplier === 1 ? 2 : 1;
       sound.play('click');
@@ -1514,7 +2210,7 @@
     });
 
     listen(pauseBtn, 'click', function () {
-      if (game.completed) {
+      if (game.completed || levelSelectOpen) {
         return;
       }
       paused = !paused;
@@ -1576,6 +2272,9 @@
     if (endCloseBtn) {
       listen(endCloseBtn, 'click', handleCloseAction);
     }
+    if (levelCloseBtn) {
+      listen(levelCloseBtn, 'click', handleCloseAction);
+    }
 
     listen(root, 'resize', resizeCanvas);
     if (typeof root.ResizeObserver === 'function') {
@@ -1614,7 +2313,7 @@
     }
 
     function shouldTickSimulation() {
-      if (paused || game.completed) {
+      if (paused || levelSelectOpen || game.completed) {
         return false;
       }
       if (game.waveActive) {
@@ -1655,6 +2354,7 @@
           if (game.wavesCleared > prevWavesCleared && !game.completed) {
             announce('Laine ' + String(game.wavesCleared) + ' edukalt kaitstud!');
           }
+          checkNewAchievements();
           maybeEmitScoreChange(false);
           syncUi();
           drawBoard();
@@ -1673,13 +2373,21 @@
         return;
       }
       var rOpts = (resetOptions && typeof resetOptions === 'object') ? resetOptions : {};
+      var targetLevelIndex = rOpts.levelIndex !== undefined
+        ? rOpts.levelIndex
+        : game.levelIndex;
+
+      syncSessionCompletedFromGame();
+
       game = Engine.createGame({
         seed: rOpts.seed !== undefined ? rOpts.seed : opts.seed,
         levels: rOpts.levels !== undefined ? rOpts.levels : opts.levels,
-        levelIndex: rOpts.levelIndex !== undefined ? rOpts.levelIndex : opts.levelIndex,
+        levelIndex: targetLevelIndex,
+        completedLevels: sessionCompletedLevels,
         prizes: rOpts.prizes !== undefined ? rOpts.prizes : opts.prizes,
         challenge: rOpts.challenge !== undefined ? rOpts.challenge : opts.challenge
       });
+
       selectedTowerType = game.level.towerTypes.length > 0 ? game.level.towerTypes[0].id : null;
       selectedTowerId = null;
       cursorX = game.level.buildSpots.length > 0 ? game.level.buildSpots[0].x : 0;
@@ -1689,7 +2397,10 @@
       accumulatorMs = 0;
       renderedChallengeRef = null;
       renderedCooldownBucket = -1;
+      renderedBranchTowerKey = '';
       overlayEl.hidden = true;
+      closeLevelSelectOverlay();
+      resetAchievementTracking();
 
       buildTowerPickerButtons();
       syncUi();
@@ -1702,7 +2413,9 @@
       if (destroyed) {
         return Engine.getOutcome(game);
       }
+      closeLevelSelectOverlay();
       game = Engine.forceWin(game);
+      syncSessionCompletedFromGame();
       paused = false;
       syncUi();
       drawBoard();
@@ -1725,6 +2438,10 @@
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer = null;
       }
+      if (achievementToastTimer) {
+        clearTimeout(achievementToastTimer);
+        achievementToastTimer = null;
+      }
       if (resizeObserver) {
         try {
           resizeObserver.disconnect();
@@ -1746,11 +2463,14 @@
     }
 
     /* Algkäivitus */
+    resetAchievementTracking();
     syncUi();
     resizeCanvas();
     maybeEmitScoreChange(true);
     if (game.completed) {
       triggerCompletionIfNeeded();
+    } else if (showLevelSelectOnStart) {
+      openLevelSelect();
     }
     scheduleNextFrame(onAnimationFrame);
 
