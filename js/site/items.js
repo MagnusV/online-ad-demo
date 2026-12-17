@@ -615,6 +615,31 @@ window.ITEMS = [
   "k": "special",
   "w": 1,
   "b": 1,
+  "s": "toas",
+  "n": "Vaata oma toas (AR)",
+  "t": "Toode 3D-vaates. Telefonis paned selle kaameraga päris ruumi, arvutis skaneerid QR-koodi. Värvi saab vahetada.",
+  "o": [
+   [
+    "diivan",
+    "Diivan"
+   ],
+   [
+    "tool",
+    "Tool"
+   ],
+   [
+    "laud",
+    "Laud"
+   ]
+  ],
+  "fit": "mööbel, kodutarbed, tehnika, autod",
+  "sees": "3D-mudel (Blenderist), värvid, hind",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
   "s": "saatega-sunkroonis",
   "n": "Saatega sünkroonis",
   "t": "Bänner reageerib saatele: algus, tipphetk, paus, tulemus. Märguande annab saatejuht või ajajoon.",

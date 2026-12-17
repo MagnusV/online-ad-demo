@@ -79,9 +79,9 @@ out('vaade/banner.html', page({ title: 'Uusarenduse bänner', desc: 'Pööratava
   styles: [modCss('house-banner')], scripts: [modJs('house-banner'), js('js/site/house.js')], body: '<div data-house style="position:fixed;inset:0"></div>' }));
 
 // Erilahendused: iga moodul oma lehel, kest laeb need iframe'i
-const SPECIAL_MODS = { reveal: [], calc: [], product3d: ['js/vendor/three-r128.min.js'], cuebanner: ['js/vendor/qrcode.js'] };
+const SPECIAL_MODS = { reveal: [], calc: [], product3d: ['js/vendor/three-r128.min.js'], cuebanner: ['js/vendor/qrcode.js'], arview: ['<script type="module" src="js/vendor/model-viewer.min.js"></script>', js('js/vendor/qrcode.js')] };
 for (const s of SPECIALS) out(`vaade/${s.s}.html`, page({ title: `${s.n} | ${NAME}`, desc: s.t, sub: true, hide: true,
-  styles: [modCss(s.mod), css('css/special.css')], scripts: [...SPECIAL_MODS[s.mod].map(js), modJs(s.mod), js('js/site/special.js')],
+  styles: [modCss(s.mod), css('css/special.css')], scripts: [...SPECIAL_MODS[s.mod].map(x => x.startsWith('<') ? x : js(x)), modJs(s.mod), js('js/site/special.js')],
   body: `<div class="sp" data-sp="${s.mod}"></div>` }));
 
 // Telerirežiim: kõik näidised ise läbi, ilma klaviatuurita
