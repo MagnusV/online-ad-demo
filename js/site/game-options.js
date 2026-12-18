@@ -138,7 +138,7 @@
           : { coat: Brand.stage().accent, mark: '<text x="42" y="42" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (Brand.initials().length > 1 ? 38 : 50) + '" fill="' + Brand.inkOn(Brand.stage().accent) + '">' + Brand.esc(Brand.initials()) + '</text>' } },
         brandSymbol: { label: b.name, icon: Brand.markSvg(80, 80).replace('<svg ', '<svg class="pm-sdk-sym-svg pm-sdk-sym-svg--mark" aria-hidden="true" ') } },
       bookquoteOptions: { title: 'Vanasõnapusle', codePrefix: 'RAAMAT', rounds: SAYINGS, mark: Brand.cardBack() },
-      mergeOptions: { title: 'Palliralli', codePrefix: 'PALL', brand: b.name, names: ['Pingpong', 'Golfipall', 'Tennisepall', 'Käsipall', 'Võimlemispall', 'Jalgpall', 'Võrkpall', 'Korvpall', 'Rannapall', 'Hiigelpall'], gloss: [1, 0, 0, 1, 1, 0, 0, 0, 1, 1], ball: { c1: Brand.stage().bg, c2: b.c2, mark: Brand.uri(Brand.markSvg(240, 240)) } },
+      mergeOptions: { title: 'Palliralli', codePrefix: 'PALL', brand: b.name, goals: [{ score: 250, pct: 10 }, { score: 900, pct: 15 }, { score: 2200, pct: 20 }], names: ['Pingpong', 'Golfipall', 'Tennisepall', 'Käsipall', 'Võimlemispall', 'Jalgpall', 'Võrkpall', 'Korvpall', 'Rannapall', 'Hiigelpall'], gloss: [1, 0, 0, 1, 1, 0, 0, 0, 1, 1], ball: { c1: Brand.stage().bg, c2: b.c2, mark: Brand.uri(Brand.markSvg(240, 240)) } },
       towerOptions: { title: 'Lao torn', codePrefix: 'KORRUS', brand: b.name, color: Brand.stage().bg, ink: '#ffffff', mark: Brand.uri(Brand.markSvg(240, 240)) },
       wordOptions: { title: 'Päeva sõna', codePrefix: 'SONA', brand: b.name },
       blockOptions: { title: 'Täida ruudustik', codePrefix: 'RUUT', brand: b.name, goals: [{ score: 250, pct: 10 }, { score: 500, pct: 15 }, { score: 850, pct: 20 }] },

@@ -946,5 +946,117 @@ import { fileURLToPath } from 'node:url';
 
   assert.strictEqual(totalRandomTop, 0, 'Juhuslik ehitaja ei tohi saada peaauhinda (' + String(totalRandomGames) + ' mängust)');
   console.log('[KORRAS] 9. Robotite testid kõigil viiel tasemel');
+
+  /* 10. Lainete eelvaade: ainult lugemine, ei muuda olekut */
+  var gPrev = E.createGame({ seed: 'eelvaade', challenge: { enabled: false } });
+  var prevBefore = JSON.stringify(gPrev);
+  var pv3 = E.getWavePreview(gPrev, 3);
+  assert.strictEqual(JSON.stringify(gPrev), prevBefore, 'getWavePreview ei tohi olekut muuta');
+  assert.strictEqual(pv3.length, 3, 'eelvaade annab küsitud arvu laineid');
+  assert.strictEqual(pv3.map(function (w) { return w.waveIndex; }).join(','), '0,1,2');
+  assert.ok(Array.isArray(pv3[0].groups) && pv3[0].groups.length > 0, 'laine peab sisaldama gruppe');
+  assert.ok(pv3[0].groups.every(function (grp) { return typeof grp.type === 'string' && grp.count > 0; }));
+  assert.ok(Array.isArray(pv3[0].traits));
+  assert.strictEqual(E.getWavePreview(gPrev, 0).length, 0);
+  assert.strictEqual(E.getWavePreview(gPrev, 999).length, gPrev.wavesTotal, 'eelvaade ei lähe üle viimase laine');
+  assert.strictEqual(E.getWavePreview(null, 3).length, 0);
+  var gPrevRun = E.startWave(gPrev);
+  assert.strictEqual(E.getWavePreview(gPrevRun, 2)[0].waveIndex, 1, 'käimasoleva laine järel algab eelvaade järgmisest');
+  var gBossPrev = E.createGame({ seed: 'boss-eelvaade', levelIndex: 4, challenge: { enabled: false } });
+  var pvAll = E.getWavePreview(gBossPrev, 99);
+  var pvLast = pvAll[pvAll.length - 1];
+  ['flying', 'armor', 'regen', 'boss'].forEach(function (tr) {
+    assert.ok(pvLast.traits.indexOf(tr) !== -1, 'viimasel lainel peab olema omadus ' + tr);
+  });
+  assert.strictEqual(pvAll[0].traits.indexOf('boss'), -1, 'esimesel lainel pole bossi');
+  console.log('[KORRAS] 10. Lainete eelvaade');
+
+  /* 11. Sünergia: arc vs aeglustatud +40%, frost vs mürgitatud +25% */
+  function synergyHit(towerId, effectOrNull) {
+    var lv = makeCustomTestLevel({
+      id: 'sun-test',
+      buildSpots: [{ x: 2, y: 1 }],
+      towerTypes: [{ id: towerId, name: 'Test', cost: 50, damage: 100, range: 6.0, rate: 0.05, effects: [], upgrades: [] }],
+      enemyTypes: [{ id: 'e', name: 'Sihtmärk', hp: 1000, speed: 0.5, reward: 5, damage: 1 }],
+      waves: [{ hpMultiplier: 1, groups: [{ enemy: 'e', count: 1, gap: 500, delay: 0 }] }]
+    });
+    var g = E.createGame({ seed: 'sun', levels: [lv], challenge: { enabled: false } });
+    g = E.startWave(g);
+    g = E.step(g, 2);
+    assert.strictEqual(g.enemies.length, 1);
+    if (effectOrNull) {
+      g.enemies[0].effects.push(effectOrNull);
+    }
+    g = E.build(g, 2, 1, towerId);
+    g = E.step(g, 1);
+    return 1000 - g.enemies[0].hp;
+  }
+  var slowEff = function () { return { type: 'slow', factor: 0.5, remainingMs: 5000 }; };
+  var poisEff = function () { return { type: 'poison', remainingMs: 5000, tickMs: 500, elapsedMs: 0, damagePerTick: 0, stacks: 1 }; };
+  assert.strictEqual(synergyHit('arc', null), 100, 'arc ilma aeglustuseta: tavakahju');
+  assert.strictEqual(synergyHit('arc', slowEff()), 140, 'arc vs aeglustatud: +40%');
+  assert.strictEqual(synergyHit('arc', poisEff()), 100, 'arc vs mürgitatud: bonust pole');
+  assert.strictEqual(synergyHit('frost', null), 100, 'frost ilma mürgita: tavakahju');
+  assert.strictEqual(synergyHit('frost', poisEff()), 125, 'frost vs mürgitatud: +25%');
+  assert.strictEqual(synergyHit('frost', slowEff()), 100, 'frost vs aeglustatud: bonust pole');
+  assert.strictEqual(synergyHit('rapid', slowEff()), 100, 'teised tornid sünergiat ei saa');
+  var slowExpired = { type: 'slow', factor: 0.5, remainingMs: 0 };
+  assert.strictEqual(synergyHit('arc', slowExpired), 100, 'lõppenud aeglustus ei anna bonust');
+  assert.ok(Array.isArray(E.BALANCE_DATA.synergy) && E.BALANCE_DATA.synergy.length === 2, 'sünergia on andmetes');
+  console.log('[KORRAS] 11. Sünergia (arc vs aeglustatud, frost vs mürgitatud)');
+
+  /* 12. Tähed: 0 kuni 3 */
+  var gSt = E.createGame({ seed: 'tahed', challenge: { enabled: false } });
+  assert.strictEqual(E.getOutcome(gSt).stars, 0, 'läbimata tase: 0 tähte');
+  assert.strictEqual(E.getOutcome(gSt).bestStars, 0);
+  var winWith = function (lives, sell) {
+    var g = E.createGame({ seed: 'tahed', challenge: { enabled: false } });
+    if (sell) {
+      g.coins = 500;
+      g = E.build(g, g.level.buildSpots[0].x, g.level.buildSpots[0].y, 'rapid');
+      g = E.sell(g, g.towers[0].id);
+    }
+    g.lives = lives;
+    return E.forceWin(g);
+  };
+  assert.strictEqual(E.getOutcome(winWith(10, false)).stars, 3, 'läbitud, 100% elusid, müümata: 3 tähte');
+  assert.strictEqual(E.getOutcome(winWith(7, false)).stars, 3, 'täpselt 70% elusid, müümata: 3 tähte');
+  assert.strictEqual(E.getOutcome(winWith(10, true)).stars, 2, 'müüdud torn: kuni 2 tähte');
+  assert.strictEqual(E.getOutcome(winWith(6, false)).stars, 1, 'alla 70% elusid: 1 täht');
+  assert.strictEqual(E.getOutcome(winWith(6, true)).stars, 1, 'alla 70% ja müüdud: 1 täht');
+  var gLost = E.createGame({ seed: 'kaotus', challenge: { enabled: false } });
+  gLost.lost = true;
+  gLost.completed = true;
+  assert.strictEqual(E.getOutcome(gLost).stars, 0, 'kaotatud tase: 0 tähte');
+
+  /* Parimad tähed tasemeti: säilivad serialize, changeLevel ja uue võidu korral (ainult kasvavad) */
+  var gBest = winWith(10, false);
+  assert.strictEqual(gBest.levelStars.piiripost, 3);
+  assert.strictEqual(E.getOutcome(gBest).bestStars, 3);
+  var snapBest = JSON.parse(JSON.stringify(E.serialize(gBest)));
+  assert.strictEqual(snapBest.levelStars.piiripost, 3, 'serialize säilitab tähed');
+  var gRest = E.createGame({ snapshot: snapBest });
+  assert.strictEqual(gRest.levelStars.piiripost, 3, 'taastatud snapshot säilitab tähed');
+  var gNext = E.changeLevel(gBest, 0);
+  assert.strictEqual(gNext.levelStars.piiripost, 3, 'changeLevel kannab tähed edasi');
+  gNext.lives = 6;
+  gNext = E.forceWin(gNext);
+  assert.strictEqual(E.getOutcome(gNext).stars, 1, 'selle mängu tulemus on 1 täht');
+  assert.strictEqual(gNext.levelStars.piiripost, 3, 'parim tulemus ei vähene');
+  var gLow = E.createGame({ seed: 'madal', challenge: { enabled: false }, levelStars: { piiripost: 1 } });
+  gLow.lives = 10;
+  gLow = E.forceWin(gLow);
+  assert.strictEqual(gLow.levelStars.piiripost, 3, 'parem tulemus kirjutab madalama üle');
+  assert.strictEqual(E.createGame({ seed: 'x', challenge: { enabled: false }, levelStars: { piiripost: 99, a: 'x' } }).levelStars.piiripost, 3, 'tähed piiratakse 0..3');
+  console.log('[KORRAS] 12. Tähed ja parimad tähed tasemeti');
+
+  /* 13. Tagasiühilduvus: vana snapshot ilma levelStars väljata */
+  var oldSnap = JSON.parse(JSON.stringify(E.serialize(E.createGame({ seed: 'vana', challenge: { enabled: false } }))));
+  delete oldSnap.levelStars;
+  var gOld = E.createGame({ snapshot: oldSnap });
+  assert.strictEqual(JSON.stringify(gOld.levelStars), '{}', 'puuduv levelStars annab tühja objekti');
+  assert.strictEqual(JSON.stringify(E.serialize(gOld).levelStars), '{}');
+  console.log('[KORRAS] 13. Vana snapshot ilma tähtedeta');
+
   console.log('\nKõik testid läbisid edukalt.');
 })();

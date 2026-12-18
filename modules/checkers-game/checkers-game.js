@@ -18,10 +18,61 @@
     hint: svg('M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z'),
     sound: function (on) { return svg('M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5')); }
   };
+  const HINTS = 3, HINT_COST = 15;
+  const CLAIMS = ['0% lisatud suhkrut', 'Kreemine ilma magustamata', 'Maitse ilma suhkruta', 'Üks suhkrutükk vähem', 'Loomulik maitse', 'Jogurt võtab, suhkur kaob'];
+  // Pusled: 6x6, c = tops, s = suhkur. Igaühe võib lahendada `max` käiguga, hoolimata suhkru vastustest (kontrollib E.solve).
+  const PUZZLES = [
+    { b: '.s....s.c.c....s.........s......c...', need: 2, max: 1 },
+    { b: '......s......s...cs.c.c....s.s..c.c.', need: 2, max: 2 },
+    { b: '......s.s.s..s....c.c.c.........c...', need: 3, max: 2 }
+  ].map(function (p) { return { board: p.b.split('').map(function (ch) { return ch === 'c' ? 1 : ch === 's' ? -1 : 0; }), need: p.need, max: p.max }; });
+  const THINK = ['Suhkur mõtleb', 'Hmm...', 'Suhkur kaalub käiku', 'Suhkur ei anna alla'], GRUMBLE = ['Mu suhkur!', 'Hei, see oli mu tükk!', 'Kuidas sa seda tegid?'];
+  const pickOne = function (l) { return l[Math.floor(Math.random() * l.length)]; };
+  // Oma väike helisüntesaator: Core.Sound'i lüliti (heli nupp) kehtib ka siin. Core.Sound'i ennast ei muudeta.
+  const SND = (function () {
+    let ac = null;
+    const on = function () { return !Core.Sound || Core.Sound.isEnabled(); };
+    function ctx() {
+      if (!on()) return null;
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      try { if (!ac || ac.state === 'closed') ac = new A(); if (ac.state === 'suspended' && ac.resume) ac.resume().catch(function () {}); return ac; } catch (_) { return null; }
+    }
+    function tone(a, f, d, type, v, at, to) {
+      try {
+        const t0 = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + d);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.05, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+        o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + d + 0.02);
+      } catch (_) {}
+    }
+    function noise(a, d, v, hp, at) {
+      try {
+        const t0 = a.currentTime + (at || 0), len = Math.max(1, Math.floor(a.sampleRate * d)), buf = a.createBuffer(1, len, a.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+        src.buffer = buf; f.type = 'highpass'; f.frequency.value = hp || 1500; g.gain.value = v || 0.05;
+        src.connect(f); f.connect(g); g.connect(a.destination); src.start(t0);
+      } catch (_) {}
+    }
+    function play(kind, n) {
+      const a = ctx();
+      if (!a) return;
+      if (kind === 'pick') { tone(a, 620, 0.05, 'sine', 0.04); tone(a, 880, 0.06, 'sine', 0.03, 0.04); }
+      else if (kind === 'land') { tone(a, 190, 0.08, 'sine', 0.07, 0, 110); noise(a, 0.04, 0.025, 2500); }
+      else if (kind === 'take') { const f = 480 * Math.pow(1.122, Math.min(8, (n || 1) - 1)); noise(a, 0.14, 0.05, 1400); tone(a, f, 0.1, 'triangle', 0.05, 0.02); tone(a, f * 1.5, 0.14, 'triangle', 0.04, 0.09); }
+      else if (kind === 'lost') { noise(a, 0.1, 0.03, 800); tone(a, 300, 0.2, 'sawtooth', 0.025, 0, 150); }
+      else if (kind === 'crown') { [523, 659, 784, 1047].forEach(function (f, i) { tone(a, f, 0.14, 'triangle', 0.05, i * 0.07); }); }
+      else if (kind === 'miss') { tone(a, 200, 0.14, 'square', 0.022, 0, 140); }
+      else if (kind === 'solve') { [659, 784, 988, 1319].forEach(function (f, i) { tone(a, f, 0.2, 'triangle', 0.055, i * 0.09); }); }
+      else if (kind === 'fail') { [392, 330, 262].forEach(function (f, i) { tone(a, f, 0.22, 'sine', 0.045, i * 0.12); }); }
+      else if (kind === 'win') { if (Core.Sound) Core.Sound.play('win'); }
+    }
+    return { on: on, play: play };
+  })();
   const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']];
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   const ease = function (u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(2 - 2 * u, 2) / 2; };
-  const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
 
   // ---- kaamera: tasandi z punkt (x, y) -> pilt. Ühik on laua laius, pildiühik on lauapildi laius. ----
   function camera(thDeg, yaw, pitch) {
@@ -80,28 +131,29 @@
     const small = window.innerWidth < 620;
     let n = opts.boardSize === 6 || opts.boardSize === 8 ? opts.boardSize : 8;
     if (small && !opts.keepSize) n = 6;
+    if (opts.puzzle) n = 6;
     let mode = opts.opponent === '2p' ? '2p' : 'ai', level = opts.level || 'kerge';
-    let b, turn, legal, sel, step, chosen, winner, reason, score, caps, lost, kings, count, quiet, past, sec, hint, last, busy, must;
+    let idleT = 0, chain = 0, lastCaps = 0, kbd = false, pzStars = [], pzHint = 0, pzUndo = 0, pzRetry = 0, dotsHtml = '', tipT = 0, tipsDone = {}, hov = null, hovKind = '', puz = opts.puzzle ? PUZZLES[0] : null, pzIdx = 0, pzScore = 0, pzCaps = 0, pzSec = 0, pzTries = 0, used = 0, hints, claimAt = 0, tipSeen = false, b, turn, legal, sel, step, chosen, winner, reason, score, caps, lost, kings, count, quiet, past, sec, hint, last, busy, must;
     let pieces = [], nextId = 1, kind = 'd', W = 0, dead = false, run = 0, raf = 0, urls = {}, drag = null, ready = false;
     let cam = camera(40, 0, 0), base = cam, yaw = 0, pitch = 0, toYaw = 0, toPitch = 0, tweens = [], bits = [], timers = [], clock = 0, skipTap = false;
 
     host.innerHTML =
       '<div class="kb-root">' +
-        '<header class="kb-head"><h3 class="kb-title">' + Core.escapeHtml(opts.title || 'Suhkruvaba kabe') + '</h3><div class="kb-stat"><span><strong data-kb-score>0</strong> pt</span><span data-kb-time>0:00</span></div></header>' +
+        '<header class="kb-head"><h3 class="kb-title">' + Core.escapeHtml(opts.title || 'Suhkruvaba kabe') + '</h3><div class="kb-stat"><span class="kb-dots" data-kb-dots hidden aria-hidden="true"></span><span><strong data-kb-score>0</strong> pt</span><span data-kb-time>0:00</span></div></header>' +
         '<div class="kb-vs"><span class="kb-team" data-kb-a><i class="kb-pic"></i><b></b></span><p class="kb-say" data-kb-say aria-live="polite"></p><span class="kb-team kb-team--b" data-kb-b><b></b><i class="kb-pic"></i></span></div>' +
-        '<div class="kb-stage" data-kb-stage><div class="kb-world" data-kb-world>' +
+        '<div class="kb-stage" data-kb-stage><p class="kb-tip" data-kb-tip role="status" hidden></p><p class="kb-load" data-kb-load>Katan lauda...</p><div class="kb-world" data-kb-world>' +
           '<i class="kb-cloth"></i><i class="kb-prop kb-prop--a"></i><i class="kb-prop kb-prop--b"></i><i class="kb-board"></i>' +
           '<svg class="kb-marks" data-kb-marks aria-hidden="true"></svg><div class="kb-shadows" data-kb-shadows></div><div class="kb-pieces" data-kb-pieces></div>' +
         '</div></div>' +
         '<div class="kb-bar"><button type="button" class="kb-main" data-kb-menu>Uus mäng</button><span class="kb-tools">' +
           '<button type="button" class="kb-btn" data-kb-undo aria-label="Võta käik tagasi" title="Võta käik tagasi">' + ICON.undo + '</button>' +
-          '<button type="button" class="kb-btn" data-kb-hint aria-label="Näita käiku" title="Näita käiku">' + ICON.hint + '</button>' +
+          '<button type="button" class="kb-btn kb-btn--hint" data-kb-hint aria-label="Näita käiku" title="Näita käiku">' + ICON.hint + '<b class="kb-badge" data-kb-hints></b></button>' +
           '<button type="button" class="kb-btn" data-kb-sound aria-label="Heli" title="Heli">' + ICON.sound(!Core.Sound || Core.Sound.isEnabled()) + '</button></span></div>' +
         '<div class="kb-over" data-kb-over hidden></div>' +
       '</div>';
     const root = host.firstElementChild, q = function (s) { return root.querySelector(s); };
     const stage = q('[data-kb-stage]'), world = q('[data-kb-world]'), marks = q('[data-kb-marks]'), layer = q('[data-kb-pieces]'), shades = q('[data-kb-shadows]'), over = q('[data-kb-over]');
-    const cloth = q('.kb-cloth'), boardEl = q('.kb-board'), propA = q('.kb-prop--a'), propB = q('.kb-prop--b');
+    const tipEl = q('[data-kb-tip]'), cloth = q('.kb-cloth'), boardEl = q('.kb-board'), propA = q('.kb-prop--a'), propB = q('.kb-prop--b');
 
     // ---- ruut <-> ruum ----
     const X = function (i) { return (i % n + 0.5) / n - 0.5; }, Y = function (i) { return 0.5 - (Math.floor(i / n) + 0.5) / n; };
@@ -128,7 +180,7 @@
     }
     function paintArt() {
       const k = kind;
-      const use = function (u) { if (dead) return; root.style.setProperty('--kb-art', 'url("' + u + '")'); if (!ready) { ready = true; enter(); } };
+      const use = function (u) { if (dead) return; q('[data-kb-load]').hidden = true; root.style.setProperty('--kb-art', 'url("' + u + '")'); if (!ready) { ready = true; enter(); } };
       if (urls[k]) { use(urls[k]); return; }
       const color = opts.color || getComputedStyle(root).getPropertyValue('--qg-bg').trim() || '#1d46ad';
       tintPieces(k, color, function (u) { if (dead) { URL.revokeObjectURL(u); return; } urls[k] = u; if (k === kind) use(u); });
@@ -173,7 +225,14 @@
       if (last) last.forEach(function (i) { poly('kb-m-last', quad(i, 0.96)); });
       if (human() && !busy && !winner) {
         if (sel == null) movable().forEach(function (i) { poly(must ? 'kb-m-must' : 'kb-m-can', quad(i, 0.90)); });
-        else { poly('kb-m-sel', quad(sel, 0.94)); goals().forEach(function (i) { poly('kb-m-goal', disc(i, 0.20)); poly('kb-m-ring', disc(i, 0.36)); }); }
+        else { poly('kb-m-sel', quad(sel, 0.94)); goals().forEach(function (i) { poly('kb-m-goal', disc(i, 0.20)); poly('kb-m-ring', disc(i, 0.36)); });
+          if (kbd) goals().forEach(function (i, k) { const c = px(cam.at(X(i), Y(i), 0)); h.push('<text class="kb-m-num" x="' + c.x.toFixed(1) + '" y="' + c.y.toFixed(1) + '" style="font-size:' + (W / n * 0.36).toFixed(1) + 'px">' + (k + 1) + '</text>'); }); }
+        if (hov != null) {
+          if (hovKind === 'goal') {
+            poly('kb-m-hover', quad(hov, 0.98));
+            chosen.filter(function (m) { return m.path[step + 1] === hov; }).forEach(function (m) { m.caps.forEach(function (c) { poly('kb-m-take', quad(c, 0.80)); }); });
+          } else poly('kb-m-hover', quad(hov, 0.98));
+        }
         if (hint) { poly('kb-m-hint', quad(hint.path[0], 0.94)); poly('kb-m-hint', quad(hint.path[1], 0.94)); }
       }
       marks.innerHTML = h.join('');
@@ -232,7 +291,7 @@
     function enter() {
       if (calm) { draw(); return; }
       const r = run; busy = true;
-      yaw = -0.42; pitch = 0.16; toYaw = toPitch = 0;
+      yaw = pitch = toYaw = toPitch = 0;
       pieces.forEach(function (o) {
         const row = Math.floor(o.i / n), order = (o.v > 0 ? n - 1 - row : row) * 2 + (o.i % n) / n * 2;
         o.z = 2.6; o.a = 0; o.live = true;
@@ -246,6 +305,25 @@
     const movable = function () { return Array.from(new Set(legal.map(function (m) { return m.path[0]; }))); };
     const goals = function () { return Array.from(new Set(chosen.map(function (m) { return m.path[step + 1]; }))); };
     function left(side) { return b.filter(function (v) { return v * side > 0; }).length; }
+    // Jooksev õpetus: iga nõuanne tuleb ainult üks kord, täpselt siis kui seda vaja on, ja kaob ise.
+    function tip(key, text, ms) {
+      if (tipsDone[key] || dead) return;
+      tipsDone[key] = true; clearTimeout(tipT);
+      tipEl.textContent = text; tipEl.hidden = false;
+      tipT = setTimeout(function () { tipEl.hidden = true; }, ms || 4800);
+    }
+    function armIdle() {
+      clearTimeout(idleT); root.classList.remove('is-nudge');
+      if (dead || winner || busy || !human() || !over.hidden) return;
+      idleT = setTimeout(function () {
+        if (dead || winner || busy || !human() || !over.hidden) return;
+        root.classList.add('is-nudge');
+        tip('idle', hints > 0 ? 'Ei tea, kuhu käia? Vajuta lambinuppu.' : 'Vali helendav nupp ja siis ruut.');
+      }, 8000);
+    }
+    function untip() { clearTimeout(tipT); tipEl.hidden = true; }
+    const vib = function (p) { if (calm || !SND.on() || !navigator.vibrate) return; try { navigator.vibrate(p); } catch (_) {} };
+    const pzReset = function () { pzHint = pzUndo = pzRetry = 0; };
     function say(t, k) { const e = q('[data-kb-say]'); e.textContent = t; e.className = 'kb-say' + (k ? ' is-' + k : ''); }
     function hud() {
       q('[data-kb-score]').textContent = score;
@@ -255,30 +333,45 @@
         e.classList.toggle('is-turn', !winner && turn === x[1]);
       });
       q('[data-kb-undo]').disabled = !past.length || busy || Boolean(winner);
-      q('[data-kb-hint]').disabled = busy || Boolean(winner) || !human();
+      q('[data-kb-hint]').disabled = busy || Boolean(winner) || !human() || hints <= 0;
+      q('[data-kb-hints]').textContent = hints; q('[data-kb-hint]').title = hints ? 'Näita käiku (' + hints + ' jäänud, -' + HINT_COST + ' pt)' : 'Vihjed said otsa';
+      if (puz) { const d = PUZZLES.map(function (_, k) { return '<i class="' + (pzStars[k] ? 'is-done' : k === pzIdx ? 'is-now' : '') + '"></i>'; }).join(''); if (d !== dotsHtml) { dotsHtml = d; q('[data-kb-dots]').innerHTML = d; } }
+      q('[data-kb-dots]').hidden = !puz;
+      root.classList.toggle('is-first', !count && !winner && human() && !busy && sel == null);
       const on = human() && !busy && !winner ? movable() : [];
       pieces.forEach(function (o) { const c = on.indexOf(o.i) >= 0; o.el.classList.toggle('can', c); o.el.tabIndex = c ? 0 : -1; o.el.classList.toggle('is-up', o.i === sel); });
     }
     function prompt() {
+      armIdle();
+      if (human() && must && !busy && !winner) tip('must', 'Võtmine on kohustuslik. Vali helendav nupp, mis saab võtta.');
+      if (puz) {
+        const need = Math.max(0, puz.need - caps);
+        say(turn > 0 ? (must ? 'Pead võtma. ' : '') + 'Võta veel ' + need + (need === 1 ? ' suhkrutükk' : ' suhkrutükki') + ', käike ' + (puz.max - used) : pickOne(lastCaps ? GRUMBLE : THINK), turn > 0 && must ? 'must' : '');
+        return;
+      }
       if (mode === '2p') say((turn > 0 ? 'Jogurti kord' : 'Suhkru kord') + (must ? ', pead võtma' : ''), must ? 'must' : '');
-      else if (turn > 0) say(must ? 'Pead võtma' : 'Sinu kord', must ? 'must' : '');
-      else say('Suhkur mõtleb');
+      else if (turn > 0) say(must ? 'Pead võtma' : !count && !tipSeen ? 'Vali helendav nupp, siis ruut' : lastCaps ? 'Suhkur võttis nupu. Sinu kord' : 'Sinu kord', must ? 'must' : '');
+      else say(pickOne(lastCaps ? GRUMBLE : THINK));
     }
     function emitScore(d) { Core.emit(host, 'scorechange', { module: 'checkers-game', score: score, delta: d || 0, captures: caps, kings: kings }, opts.onScoreChange); }
     function result() {
       const left1 = left(1);
-      return { module: 'checkers-game', side: 'coffee', winner: winner, endReason: reason, score: score, boardSize: n, opponent: mode, level: level, captures: caps, opponentCaptures: lost, kings: kings, moves: count, coffeeLeft: left1, candyLeft: left(-1), elapsedSec: sec, rewardCode: code + (winner === 'coffee' ? '25' : winner === 'draw' ? '15' : '10') };
+      return { module: 'checkers-game', side: 'coffee', winner: winner, endReason: reason, score: score, boardSize: n, opponent: mode, level: level, captures: caps, opponentCaptures: lost, kings: kings, moves: count, coffeeLeft: left1, candyLeft: left(-1), elapsedSec: sec, puzzle: Boolean(puz), tries: pzTries, stars: starsSum(), rewardCode: code + (winner === 'coffee' ? '25' : winner === 'draw' ? '15' : '10') };
     }
-    function snap() { return { b: b.slice(), score: score, caps: caps, lost: lost, kings: kings, quiet: quiet, last: last, turn: turn, count: count }; }
+    function snap() { return { b: b.slice(), score: score, caps: caps, lost: lost, kings: kings, quiet: quiet, last: last, turn: turn, count: count, used: used }; }
 
     function start(quietStart) {
       run += 1; timers.forEach(clearTimeout); timers = []; tweens = []; bits.forEach(function (s) { s.el.remove(); }); bits = [];
       clearInterval(clock);
-      b = E.initial(n); turn = 1; sel = null; hint = null; last = null; winner = null; reason = ''; score = caps = lost = kings = count = quiet = sec = 0; past = []; busy = false; chosen = []; step = 0; drag = null;
+      if (puz) n = 6;
+      hints = puz ? 1 : HINTS; used = 0; b = puz ? puz.board.slice() : E.initial(n); turn = 1; sel = null; hint = null; last = null; winner = null; reason = ''; score = caps = lost = kings = count = quiet = sec = 0; past = []; busy = false; chosen = []; step = 0; drag = null;
       legal = E.moves(b, n, turn); must = false;
       over.hidden = true; root.classList.remove('is-over');
       q('[data-kb-time]').textContent = '0:00';
       clock = setInterval(function () { if (winner || document.hidden || !count) return; sec += 1; q('[data-kb-time]').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }, 1000);
+      untip();
+      if (puz) score = pzScore;
+      if (puz && !pzIdx) later(function () { tip('puz', 'Võta suhkur ettenähtud käikudega. Pärast iga käiku vastab suhkur.', 5600); }, calm ? 80 : 1300);
       layout(); rebuild(); hud(); prompt();
       if (ready && !quietStart) enter();
       emitScore(0);
@@ -290,7 +383,7 @@
       const old = sel != null && find(sel);
       if (old && sel !== i) rise(old, 0);
       sel = i; chosen = mine; step = 0; hint = null;
-      rise(find(i), 0.30); sound('flip'); hud(); draw();
+      tipSeen = true; rise(find(i), 0.30); SND.play('pick'); vib(6); if (kbd) tip('keys', 'Vali sihtruut numbriga 1, 2... Esc tühistab.'); hud(); draw();
       return true;
     }
     function rise(o, z) { const a = o.z; o.live = true; tween(130, function (u) { o.z = a + (z - a) * ease(u); }, function () { o.live = false; place(o); }); }
@@ -303,8 +396,8 @@
       if (i === sel) { unpick(); return; }
       if (b[i] * turn > 0) {
         if (pick(i)) return;
-        const o = find(i); sound('miss');
-        say(must ? 'Pead võtma. Vaata märgitud nuppe' : 'See nupp ei saa praegu käia', 'must');
+        const o = find(i); SND.play('miss'); vib(40);
+        say(must ? 'Pead võtma. Vaata märgitud nuppe' : 'See nupp ei saa praegu käia', 'must'); if (!must) tip('blocked', 'Tavaline nupp käib ainult edasi diagonaalis tühja ruutu. Vali helendav nupp.');
         o.live = true; tween(260, function (u) { o.rot = Math.sin(u * 18) * 6 * (1 - u); }, function () { o.rot = 0; o.live = false; place(o); });
         return;
       }
@@ -321,7 +414,7 @@
       hop(m, step, function () {
         step += 1;
         const on = full.filter(function (x) { return x.path.length > step + 1; });
-        if (on.length) { chosen = on; sel = to; busy = false; find(to).z = 0.30; say('Võta edasi', 'must'); hud(); draw(); }
+        if (on.length) { chosen = on; sel = to; busy = false; find(to).z = 0.30; say('Võta edasi', 'must'); tip('jump', 'Sama nupp võtab veel ühe. Vali helendav ruut.'); hud(); draw(); }
         else finish(m);
       }, free);
     }
@@ -345,7 +438,7 @@
         o.x = x1; o.y = y1; o.z = 0; o.rot = 0;
         if (victim != null && !hit) take(victim, o.v > 0);
         b[to] = b[from]; b[from] = 0;
-        sound('flip');
+        SND.play('land'); vib(8);
         const row = Math.floor(to / n), up = Math.abs(o.v) === 1 && row === (o.v > 0 ? 0 : n - 1);
         if (up) crown(o, to);
         tween(150, function (u) { const s = Math.sin(u * Math.PI); o.sy = 1 - 0.10 * s; o.sx = 1 + 0.05 * s; }, function () { o.sx = o.sy = 1; o.live = false; place(o); done(); });
@@ -359,7 +452,8 @@
     function crown(o, i) {
       b[i] = o.v > 0 ? 2 : -2; o.v = b[i]; dress(o);
       if (o.v > 0) { kings += 1; add(180, o); }
-      sound('match', 3); burst(o, o.v > 0 ? 'berry' : 'sugar', 14);
+      tip('king', 'Tamm liigub ükskõik kui kaugele, edasi ja tagasi.');
+      SND.play('crown'); vib([20, 40, 20]); burst(o, o.v > 0 ? 'berry' : 'sugar', 14);
       const z = 0.8; tween(340, function (u) { o.z = z * Math.sin(u * Math.PI); }, null);
     }
     // Suhkur pudeneb teradeks, tops lendab laualt ära. Ruut jääb käigu lõpuni kinni, nagu reegel ütleb.
@@ -367,8 +461,8 @@
       const o = find(i);
       if (!o) return;
       o.i = -1; o.live = true; o.el.disabled = true;
-      if (byCup) { caps += 1; add(140, o); } else lost += 1;
-      sound('match', byCup ? 2 : 1);
+      if (byCup) { caps += 1; add(140, o); claim(o); } else lost += 1;
+      if (byCup) { chain += 1; SND.play('take', chain); vib(16); } else { SND.play('lost'); vib(30); }
       if (o.v < 0) {
         burst(o, 'sugar', calm ? 0 : 22);
         tween(230, function (u) { o.sy = 1 - 0.85 * u; o.sx = 1 + 0.25 * u; o.a = 1 - u * u; }, function () { drop(o); });
@@ -377,6 +471,12 @@
         tween(560, function (u) { o.x = x + s * 0.55 * u; o.y = y - 0.10 * u; o.z = 3.2 * u * (1.35 - u); o.rot = s * 260 * u; o.a = 1 - Math.pow(u, 4); }, function () { drop(o); });
       }
       hud();
+    }
+    function claim(o) {
+      if (calm) return;
+      const list = Array.isArray(opts.claims) && opts.claims.length ? opts.claims : CLAIMS, p = px(cam.at(o.x, o.y, 1.5 / n)), e = document.createElement('span'), lim = stage.clientWidth / 2 - 96;
+      e.className = 'kb-claim'; e.textContent = list[claimAt % list.length]; claimAt += 1;
+      e.style.left = clamp(p.x, -lim, lim) + 'px'; e.style.top = (p.y - 40) + 'px'; world.appendChild(e); setTimeout(function () { e.remove(); }, 1700);
     }
     function burst(o, type, num) {
       if (calm) return;
@@ -396,57 +496,82 @@
 
     function finish(m) {
       m.caps.forEach(function (i) { b[i] = 0; });
-      count += 1; quiet = m.caps.length || m.crown ? 0 : quiet + 1;
+      count += 1; chain = 0; lastCaps = m.caps.length; quiet = m.caps.length || m.crown ? 0 : quiet + 1;
       if (turn > 0 && !m.caps.length) add(5);
       last = [m.path[0], m.path[m.path.length - 1]];
       pieces.forEach(function (o) { if (o.i >= 0) dress(o); });
       sel = null; chosen = []; step = 0; hint = null; turn = -turn;
+      if (puz && turn < 0) { used += 1; if (caps >= puz.need) { solved(); return; } if (used >= puz.max) { failed(); return; } }
       legal = E.moves(b, n, turn); must = Boolean(legal.length && legal[0].caps.length);
+      if (puz && !legal.length) { if (turn < 0) solved(); else failed(); return; }
       if (!legal.length) { end(turn > 0 ? 'candy' : 'coffee', left(turn) ? 'stalemate' : 'capture-all'); return; }
       if (quiet >= 40) { end('draw', 'draw-40'); return; }
       busy = !human();
       hud(); prompt(); draw();
       Core.emit(host, 'statechange', state(), opts.onStateChange);
-      if (busy) later(function () { const x = E.think(b, n, turn, level); if (x) playWhole(x); }, calm ? 80 : 420);
+      if (busy) later(function () { const x = E.think(b, n, turn, puz ? 'kerge' : level); if (x) playWhole(x); }, calm ? 80 : 420);
+    }
+    function solved() {
+      winner = 'coffee'; reason = 'puzzle'; busy = false; hint = null; sel = null; chosen = [];
+      const stars = pzRetry ? 1 : (pzHint || pzUndo) ? 2 : 3, bonus = 100 + stars * 50;
+      pzStars[pzIdx] = stars; score += bonus; pzScore = score; pzCaps += caps; pzSec += sec;
+      hud(); draw(); emitScore(bonus); SND.play('solve'); vib([20, 30, 20, 30, 60]); rain();
+      const last = pzIdx >= PUZZLES.length - 1;
+      if (last) { sec = pzSec; caps = pzCaps; say('Kõik pusled lahendatud!'); Core.emit(host, 'complete', result(), opts.onComplete); later(endCard, calm ? 60 : 1100); }
+      else { say('Lahendatud!'); later(puzzleCard, calm ? 60 : 1000); }
+    }
+    function failed() {
+      winner = 'fail'; reason = 'puzzle-fail'; busy = false; hint = null; sel = null; chosen = [];
+      hud(); draw(); SND.play('fail'); vib([30, 50, 30]); say('Ei õnnestunud');
+      later(puzzleCard, calm ? 60 : 800);
+    }
+    function starsHtml(k) { let h = ''; for (let i = 1; i <= 3; i += 1) h += '<i class="' + (i <= k ? 'is-on' : '') + '"></i>'; return '<p class="kb-stars" role="img" aria-label="' + k + ' tärni 3-st">' + h + '</p>'; }
+    function starsSum() { return pzStars.reduce(function (a, v) { return a + (v || 0); }, 0); }
+    function puzzleCard() {
+      const ok = winner === 'coffee', list = Array.isArray(opts.claims) && opts.claims.length ? opts.claims : CLAIMS;
+      root.classList.add('is-over'); over.hidden = false;
+      over.innerHTML = '<div class="kb-card" role="dialog" aria-label="Pusle"><div class="kb-card__pic ' + (ok ? '' : 'is-sugar') + '"><i></i><i></i><i></i></div><h3>' + (ok ? 'Pusle ' + (pzIdx + 1) + ' / ' + PUZZLES.length + ' lahendatud' : 'Ei õnnestunud') + '</h3><p class="kb-card__sub">' +
+        (ok ? Core.escapeHtml(list[pzIdx % list.length]) : 'Proovi uuesti. Vihje näitab esimest käiku.') + '</p>' + (ok ? starsHtml(pzStars[pzIdx]) + '<p class="kb-card__score">' + score + ' pt</p>' : '') +
+        '<div class="kb-card__row">' + (ok ? '<button type="button" class="kb-main" data-kb-pnext>Järgmine pusle</button>' : '<button type="button" class="kb-main" data-kb-pretry>Proovi uuesti</button><button type="button" class="kb-alt" data-kb-menu>Uus mäng</button>') + '</div></div>';
     }
     function end(who, why) {
       winner = who; reason = why; busy = false;
       if (who === 'coffee') score += 500 + left(1) * 40; else if (who === 'draw') score += 200;
       hud(); draw(); emitScore(0);
       say(who === 'coffee' ? 'Suhkur on laualt läinud!' : who === 'draw' ? 'Viik' : 'Seekord jäi suhkur peale');
-      sound(who === 'candy' && mode === 'ai' ? 'miss' : 'win');
-      if (!calm && who === 'coffee') { toYaw = 0.22; pieces.forEach(function (o, k) { o.live = true; tween(520, function (u) { o.z = 0.9 * Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u * 0.5); }, function () { o.z = 0; o.live = false; place(o); }, k * 70); }); }
+      SND.play(who === 'candy' && mode === 'ai' ? 'miss' : 'win'); if (who === 'coffee') { rain(); vib([20, 30, 20, 30, 60]); }
+      if (!calm && who === 'coffee') { pieces.forEach(function (o, k) { o.live = true; tween(520, function (u) { o.z = 0.9 * Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u * 0.5); }, function () { o.z = 0; o.live = false; place(o); }, k * 70); }); }
       Core.emit(host, 'complete', result(), opts.onComplete);
-      later(endCard, calm ? 60 : 1150);
+      later(endCard, calm ? 60 : who === 'coffee' ? 1700 : 1150);
     }
 
     // ---- aknad ----
     function endCard() {
       const r = result(), m = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-      const t = winner === 'coffee' ? ['Suhkruvaba võitis!', why(r.captures)] : winner === 'draw' ? ['Viik', 'Kumbki ei andnud järele'] : mode === '2p' ? ['Suhkur võitis', 'Revanš?'] : ['Suhkur jäi peale', 'Proovi uuesti, kaotus ei loe'];
+      const t = puz ? ['Kõik pusled lahendatud!', 'Tärne ' + starsSum() + ' / ' + PUZZLES.length * 3] : winner === 'coffee' ? ['Suhkruvaba võitis!', why(r.captures)] : winner === 'draw' ? ['Viik', 'Kumbki ei andnud järele'] : mode === '2p' ? ['Suhkur võitis', 'Revanš?'] : ['Suhkur jäi peale', 'Proovi uuesti, kaotus ei loe'];
       root.classList.add('is-over'); over.hidden = false;
-      over.innerHTML = '<div class="kb-card" role="dialog" aria-label="Tulemus"><div class="kb-card__pic ' + (winner === 'candy' ? 'is-sugar' : '') + '"><i></i><i></i><i></i></div><h3>' + t[0] + '</h3><p class="kb-card__sub">' + t[1] + '</p><p class="kb-card__score">' + r.score + ' pt</p><p class="kb-card__sub">' + m + ', ' + r.moves + ' käiku</p><p class="kb-card__code">Sinu kood <strong>' + Core.escapeHtml(r.rewardCode) + '</strong></p><div class="kb-card__row"><button type="button" class="kb-main" data-kb-continue>Edetabel</button><button type="button" class="kb-alt" data-kb-again>Mängi uuesti</button></div></div>';
+      over.innerHTML = '<div class="kb-card" role="dialog" aria-label="Tulemus"><div class="kb-card__pic ' + (winner === 'candy' ? 'is-sugar' : '') + '"><i></i><i></i><i></i></div><h3>' + t[0] + '</h3><p class="kb-card__sub">' + t[1] + '</p><p class="kb-card__score">' + r.score + ' pt</p><p class="kb-card__sub">' + m + ', ' + r.moves + ' käiku</p><p class="kb-card__code">Sinu kood <strong>' + Core.escapeHtml(r.rewardCode) + '</strong> <button type="button" class="kb-copy" data-kb-copy>Kopeeri</button></p><div class="kb-card__row"><button type="button" class="kb-main" data-kb-continue>Edetabel</button><button type="button" class="kb-alt" data-kb-again>Mängi uuesti</button></div></div>';
     }
     function why(c) { return 'Laualt kadus ' + c + (c === 1 ? ' suhkrutükk' : ' suhkrutükki'); }
     function menu() {
       const seg = function (key, name, list, now) { return '<div class="kb-row"><span>' + name + '</span><div class="kb-seg" role="group" aria-label="' + name + '">' + list.map(function (x) { return '<button type="button" data-set="' + key + '" data-val="' + x[0] + '" aria-pressed="' + (String(x[0]) === String(now)) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
-      const set = { mode: mode, level: level, n: n };
+      const set = { mode: puz ? 'puz' : mode, level: level, n: n };
       const paint = function () {
-        over.innerHTML = '<div class="kb-card kb-card--menu" role="dialog" aria-label="Uus mäng"><h3>Uus mäng</h3>' + seg('mode', 'Vastane', [['ai', 'Arvuti'], ['2p', 'Sõber']], set.mode) + (set.mode === 'ai' ? seg('level', 'Raskus', LEVELS, set.level) : '') + seg('n', 'Laud', [[6, '6 × 6'], [8, '8 × 8']], set.n) +
+        over.innerHTML = '<div class="kb-card kb-card--menu" role="dialog" aria-label="Uus mäng"><h3>Uus mäng</h3>' + seg('mode', 'Mäng', [['ai', 'Arvuti'], ['2p', 'Sõber'], ['puz', 'Pusled']], set.mode) + (set.mode === 'ai' ? seg('level', 'Raskus', LEVELS, set.level) : '') + (set.mode === 'puz' ? '' : seg('n', 'Laud', [[6, '6 × 6'], [8, '8 × 8']], set.n)) +
           '<div class="kb-card__row"><button type="button" class="kb-main" data-kb-go>Alusta</button><button type="button" class="kb-alt" data-kb-close>Tagasi</button></div></div>';
       };
       paint(); over.hidden = false;
       over.onclick = function (ev) {
         const s = ev.target.closest('[data-set]');
         if (s) { set[s.dataset.set] = s.dataset.set === 'n' ? Number(s.dataset.val) : s.dataset.val; paint(); return; }
-        if (ev.target.closest('[data-kb-go]')) { over.onclick = null; mode = set.mode; level = set.level; n = set.n; start(); } else if (ev.target.closest('[data-kb-close]') || ev.target === over) { over.onclick = null; over.hidden = true; }
+        if (ev.target.closest('[data-kb-go]')) { over.onclick = null; if (set.mode === 'puz') { puz = PUZZLES[0]; pzIdx = 0; pzScore = pzCaps = pzSec = pzTries = 0; pzStars = []; pzReset(); mode = 'ai'; n = 6; } else { puz = null; mode = set.mode; level = set.level; n = set.n; } start(); } else if (ev.target.closest('[data-kb-close]') || ev.target === over) { over.onclick = null; over.hidden = true; }
       };
     }
 
     function undo() {
       if (busy || winner || !past.length) return;
-      const s = past.pop();
-      run += 1; b = s.b; score = Math.max(0, s.score - 20); caps = s.caps; lost = s.lost; kings = s.kings; quiet = s.quiet; last = s.last; turn = s.turn; count = s.count;
+      const s = past.pop(); if (puz) pzUndo += 1;
+      run += 1; b = s.b; score = Math.max(0, s.score - 20); caps = s.caps; lost = s.lost; kings = s.kings; quiet = s.quiet; last = s.last; turn = s.turn; count = s.count; used = s.used || 0;
       sel = null; chosen = []; step = 0; hint = null; tweens = []; legal = E.moves(b, n, turn); must = Boolean(legal[0] && legal[0].caps.length);
       rebuild(); hud(); prompt(); emitScore(0);
     }
@@ -454,8 +579,10 @@
       if (busy || winner || !human()) return;
       if (sel != null && !step) unpick();
       if (step) { say('Võta edasi', 'must'); return; }
-      hint = E.think(b, n, turn, 'tavaline');
-      say('Proovi seda käiku'); drawMarks();
+      if (puz) { const w = E.solve(b, n, puz.need, puz.max - used, caps); if (!w.length) { say('Siit enam ei lahene. Võta käik tagasi või proovi uuesti', 'must'); return; } hint = w[0]; }
+      else hint = E.think(b, n, turn, 'tavaline');
+      hints -= 1; if (puz) pzHint += 1; score = Math.max(0, score - HINT_COST); emitScore(-HINT_COST);
+      say(hints ? 'Proovi seda käiku (vihjeid ' + hints + ')' : 'Proovi seda käiku (viimane vihje)'); hud(); drawMarks();
     }
 
     // ---- puudutus ja lohistamine ----
@@ -466,6 +593,8 @@
       return best;
     }
     function down(ev) {
+      if (kbd) { kbd = false; drawMarks(); }
+      armIdle();
       if (busy || winner || !human() || ev.button > 0) return;
       const p = where(ev); let i = null;
       if (sel != null) i = near(p, goals(), 0.05, 0.62);
@@ -481,20 +610,43 @@
       else tap(i);
     }
     function ground(p, z) { const m = inv(cam.plane(z)), w = m[6] * p.x + m[7] * p.y + m[8]; return { x: (m[0] * p.x + m[1] * p.y + m[2]) / w, y: (m[3] * p.x + m[4] * p.y + m[5]) / w }; }
+    // Hiire all: ruut helendab, tops tõuseb veidi, kursor ütleb, mis on lubatud. Puudutusel ei tee midagi.
+    function setHover(i, kind) {
+      if (i === hov && kind === hovKind) return;
+      const was = hov != null && hovKind === 'piece' ? find(hov) : null;
+      if (was && was.i !== sel && !drag && !busy && !calm) rise(was, 0);
+      hov = i; hovKind = i == null ? '' : kind;
+      const o = hov != null && hovKind === 'piece' ? find(hov) : null;
+      if (o && o.i !== sel && !drag && !busy && !calm) rise(o, 0.14);
+      drawMarks();
+    }
+    function cursor(c) { if (stage.style.cursor !== c) stage.style.cursor = c; }
+    function hoverAt(ev) {
+      if (busy || winner || !human()) { setHover(null); cursor(''); return; }
+      const p = where(ev); let i = null, kind = '';
+      if (sel != null) { i = near(p, goals(), 0.05, 0.62); if (i != null) kind = 'goal'; }
+      if (i == null && !step) { i = near(p, movable(), 0.36, 0.56); if (i != null) kind = 'piece'; }
+      setHover(i, kind);
+      if (i != null) { cursor(kind === 'piece' ? 'grab' : 'pointer'); return; }
+      const own = pieces.map(function (o) { return o.i; }).filter(function (k) { return k >= 0 && b[k] * turn > 0; });
+      cursor(near(p, own, 0.36, 0.5) != null ? 'not-allowed' : '');
+    }
     function move(ev) {
       if (drag && ev.pointerId === drag.id) {
         if (!drag.on && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 7) drag.on = true;
         const o = drag.on && find(drag.i);
-        if (o) { const g = ground(where(ev), 0.75 / n); o.x = clamp(g.x, -0.6, 0.6); o.y = clamp(g.y, -0.6, 0.6); o.z = 0.45; place(o); }
+        if (o) {
+          const g = ground(where(ev), 0.75 / n); o.x = clamp(g.x, -0.6, 0.6); o.y = clamp(g.y, -0.6, 0.6); o.z = 0.45; place(o); cursor('grabbing');
+          let best = null, d0 = 0.75 / n; goals().forEach(function (i) { const k = Math.hypot(X(i) - g.x, Y(i) - g.y); if (k < d0) { d0 = k; best = i; } });
+          setHover(best, 'goal');
+        }
         return;
       }
-      if (ev.pointerType !== 'mouse' || calm) return;
-      const r = stage.getBoundingClientRect();
-      toYaw = -clamp((ev.clientX - r.left) / r.width - 0.5, -0.5, 0.5) * 0.15; toPitch = -clamp((ev.clientY - r.top) / r.height - 0.5, -0.5, 0.5) * 0.07; kick();
+      if (ev.pointerType === 'mouse') { hoverAt(ev); armIdle(); }
     }
     function up(ev) {
       if (!drag || ev.pointerId !== drag.id) return;
-      const d = drag; drag = null;
+      const d = drag; drag = null; setHover(null); cursor('');
       if (!d.on) { if (d.again) unpick(); return; }
       const o = find(d.i), g = ground(where(ev), 0.4 / n);
       let best = null, d0 = 0.75 / n;
@@ -503,15 +655,31 @@
       const x = o.x, y = o.y, z = o.z; o.live = true;
       tween(180, function (u) { const e = ease(u); o.x = x + (X(d.i) - x) * e; o.y = y + (Y(d.i) - y) * e; o.z = z + (0.30 - z) * e; }, function () { o.live = false; place(o); });
     }
+    function copyCode(btn) {
+      const t = result().rewardCode, ok = function () { btn.textContent = 'Kopeeritud'; };
+      const old = function () { try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const done = document.execCommand('copy'); a.remove(); if (done) ok(); } catch (_) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+    }
+    function rain() {
+      if (calm) return;
+      const box = document.createElement('div'); box.className = 'kb-rain'; box.style.setProperty('--h', root.clientHeight + 40 + 'px');
+      for (let k = 0; k < 30; k += 1) { const e = document.createElement('i'); e.style.left = Math.random() * 100 + '%'; e.style.animationDelay = Math.random() * 0.9 + 's'; e.style.setProperty('--s', 8 + Math.random() * 10 + 'px'); box.appendChild(e); }
+      root.appendChild(box); setTimeout(function () { box.remove(); }, 2900);
+    }
     function click(ev) {
       if (ev.target.closest('[data-kb-menu]')) menu();
       else if (ev.target.closest('[data-kb-undo]')) undo();
       else if (ev.target.closest('[data-kb-hint]')) showHint();
       else if (ev.target.closest('[data-kb-sound]')) { if (Core.Sound) q('[data-kb-sound]').innerHTML = ICON.sound(Core.Sound.toggle()); }
-      else if (ev.target.closest('[data-kb-again]')) { toYaw = 0; start(); }
+      else if (ev.target.closest('[data-kb-copy]')) copyCode(ev.target.closest('[data-kb-copy]'));
+      else if (ev.target.closest('[data-kb-pnext]')) { pzIdx += 1; puz = PUZZLES[pzIdx]; pzReset(); start(); }
+      else if (ev.target.closest('[data-kb-pretry]')) { pzTries += 1; pzRetry += 1; start(); }
+      else if (ev.target.closest('[data-kb-again]')) { toYaw = 0; if (puz) { pzIdx = 0; puz = PUZZLES[0]; pzScore = pzCaps = pzSec = pzTries = 0; pzStars = []; pzReset(); } start(); }
       else if (ev.target.closest('[data-kb-continue]')) { const r = result(); if (typeof opts.onContinue === 'function') opts.onContinue(r); Core.emit(host, 'continue', { module: 'checkers-game', result: r }); }
     }
     function key(ev) { // nooled ja Enter: sihtruudu valik klaviatuurilt
+      if ((ev.key === 'Tab' || ev.key === 'Enter' || ev.key === ' ' || /^[1-9]$/.test(ev.key)) && !kbd) { kbd = true; drawMarks(); }
+      armIdle();
       if (sel == null || busy || !human()) return;
       const g = goals(), o = 'abcdefgh';
       if (ev.key === 'Escape') { unpick(); return; }
@@ -520,21 +688,22 @@
       if (ev.type === 'keydown' && ev.key === 'Tab') say('Sihtruudud: ' + g.map(function (i, x) { return (x + 1) + ' = ' + o[i % n] + (n - Math.floor(i / n)); }).join(', '));
     }
     root.addEventListener('click', click); root.addEventListener('keydown', key);
-    stage.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    stage.addEventListener('pointerleave', function () { if (!drag) { setHover(null); cursor(''); } }); stage.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     const ro = window.ResizeObserver ? new ResizeObserver(function () { if (!dead) layout(); }) : null;
     if (ro) ro.observe(stage);
 
     function state() { return { module: 'checkers-game', boardSize: n, opponent: mode, level: level, turn: turn > 0 ? 'coffee' : 'candy', winner: winner, score: score, coffeeLeft: left(1), candyLeft: left(-1), legalMoveCount: winner ? 0 : legal.length }; }
     start(true);
     return {
-      setBoardSize: function (v) { if (v === 6 || v === 8) { n = v; start(); } },
-      setOpponent: function (v) { mode = v === '2p' ? '2p' : 'ai'; start(); },
+      setBoardSize: function (v) { if (v === 6 || v === 8) { puz = null; n = v; start(); } },
+      setPuzzles: function (on) { puz = on ? PUZZLES[0] : null; pzIdx = 0; pzScore = pzCaps = pzSec = pzTries = 0; pzStars = []; pzReset(); start(); },
+      setOpponent: function (v) { puz = null; mode = v === '2p' ? '2p' : 'ai'; start(); },
       setLevel: function (v) { level = v; start(); },
       forceWin: function () { if (winner || dead) return; run += 1; tweens = []; pieces.slice().forEach(function (o) { if (o.v < 0) drop(o); }); b = b.map(function (v) { return v > 0 ? v : 0; }); caps = Math.max(caps, 6); score = Math.max(score, 840); end('coffee', 'capture-all'); },
       reset: function () { start(); },
       destroy: function () {
         if (dead) return;
-        dead = true; timers.forEach(clearTimeout); clearInterval(clock); cancelAnimationFrame(raf); if (ro) ro.disconnect();
+        dead = true; clearTimeout(tipT); clearTimeout(idleT); timers.forEach(clearTimeout); clearInterval(clock); cancelAnimationFrame(raf); if (ro) ro.disconnect();
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         Object.keys(urls).forEach(function (k) { if (/^blob:/.test(urls[k])) URL.revokeObjectURL(urls[k]); });
         host.innerHTML = ''; Core.emit(host, 'close', { module: 'checkers-game' }, opts.onClose);

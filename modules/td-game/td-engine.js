@@ -435,6 +435,23 @@
       glider: { hp: 72, speed: 1.55, reward: 8, damage: 1, armor: 0, regen: 0, flying: true }
     },
 
+    /* Sünergia: kui vaenlasel on nõutud olekuefekt (requires) aktiivne, saab selle torni (tower) kahju kordajaga.
+       arc vs aeglustatud: +40%, frost vs mürgitatud: +25%. Ainult andmed, loogika loeb seda nimekirja. */
+    synergy: [
+      { tower: 'arc', requires: 'slow', multiplier: 1.4 },
+      { tower: 'frost', requires: 'poison', multiplier: 1.25 }
+    ],
+
+    /* Tähed: 1 = tase läbitud, 2 = elusid alles vähemalt livesRatio, 3 = lisaks ühtegi torni pole müüdud */
+    stars: {
+      livesRatio: 0.7
+    },
+
+    /* Lainete eelvaade: millised vaenlase omadused saavad märke */
+    preview: {
+      defaultCount: 3
+    },
+
     /* 1. taseme majandus- ja ruudustikuparameetrid (arvud muutmata) */
     level1: {
       gridW: 12,
@@ -1708,7 +1725,7 @@
             { enemy: 'mender', count: 3, gap: 1350, delay: 2400, hpMultiplier: 2.2 },
             { enemy: 'glider', count: 6, gap: 880, delay: 3400, hpMultiplier: 2.2 },
             { enemy: 'scout', count: 8, gap: 500, delay: 4800, hpMultiplier: 2.4 },
-            { enemy: 'tank', count: 1, gap: 1000, delay: 5200, hpMultiplier: BALANCE_DATA.levels.raudkants.bossHpMultiplier }
+            { enemy: 'tank', count: 1, gap: 1000, delay: 5200, hpMultiplier: BALANCE_DATA.levels.raudkants.bossHpMultiplier, boss: true }
           ]
         }
       ]
@@ -2303,6 +2320,54 @@
     return out;
   }
 
+  /* Parimad tähed tasemeti: {tasemeId: 0..3}. Puuduv või vigane sisend annab {} */
+  function normalizeLevelStars(raw) {
+    var out = {};
+    var keys, i, v;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return out;
+    }
+    keys = Object.keys(raw);
+    for (i = 0; i < keys.length; i += 1) {
+      v = raw[keys[i]];
+      if (isFiniteNumber(v)) {
+        out[keys[i]] = clamp(Math.floor(v), 0, 3);
+      }
+    }
+    return out;
+  }
+
+  /* Tähtede arvutus: 0 = pole läbitud, 1 = läbitud, 2 = elusid >= livesRatio, 3 = lisaks ühtegi torni pole müüdud */
+  function computeStars(game) {
+    var maxLives, ratio, sold;
+    if (!game || game.won !== true) {
+      return 0;
+    }
+    maxLives = isFiniteNumber(game.maxLives) && game.maxLives > 0
+      ? game.maxLives
+      : ((game.level && isFiniteNumber(game.level.startLives) && game.level.startLives > 0) ? game.level.startLives : 1);
+    ratio = (isFiniteNumber(game.lives) ? game.lives : 0) / maxLives;
+    if (ratio + 1e-9 < BALANCE_DATA.stars.livesRatio) {
+      return 1;
+    }
+    sold = (game.stats && isFiniteNumber(game.stats.towersSold)) ? game.stats.towersSold : 0;
+    return sold === 0 ? 3 : 2;
+  }
+
+  function recordLevelStars(game) {
+    var stars, id, prev;
+    if (!game || !game.level || !game.level.id) {
+      return;
+    }
+    stars = computeStars(game);
+    game.levelStars = normalizeLevelStars(game.levelStars);
+    id = game.level.id;
+    prev = isFiniteNumber(game.levelStars[id]) ? game.levelStars[id] : 0;
+    if (stars > prev) {
+      game.levelStars[id] = stars;
+    }
+  }
+
   function recordCompletedLevel(game) {
     if (!game || !game.level || !game.level.id) {
       return;
@@ -2494,6 +2559,7 @@
     snap.schemaVersion = SCHEMA_VERSION;
     snap.completedLevels = normalizeStringList(snap.completedLevels);
     snap.waveLeaks = isFiniteNumber(snap.waveLeaks) ? Math.max(0, Math.floor(snap.waveLeaks)) : 0;
+    snap.levelStars = normalizeLevelStars(snap.levelStars);
 
     if (Array.isArray(snap.levels) && snap.levels.length > 0) {
       snap.levels = normalizeLevels(snap.levels);
@@ -2529,6 +2595,9 @@
       snapshot = normalizeGameSnapshot(opts.snapshot);
       if (opts.completedLevels !== undefined) {
         snapshot.completedLevels = normalizeStringList(opts.completedLevels);
+      }
+      if (opts.levelStars !== undefined) {
+        snapshot.levelStars = normalizeLevelStars(opts.levelStars);
       }
       if (opts.challenge !== undefined) {
         provider = registerChallengeProvider(opts.challenge);
@@ -2595,6 +2664,7 @@
       levelIndex: levelIndex,
       level: level,
       completedLevels: completedLevels,
+      levelStars: normalizeLevelStars(opts.levelStars),
       prizes: prizes,
       tick: 0,
       tickMs: TICK_MS,
@@ -2641,6 +2711,7 @@
       levels: levels,
       levelIndex: idx,
       completedLevels: game ? game.completedLevels : [],
+      levelStars: game ? game.levelStars : {},
       prizes: game ? game.prizes : DEFAULT_PRIZES,
       challenge: game && game.challenge && !game.challenge.enabled ? { enabled: false } : challengeOpt
     });
@@ -3062,11 +3133,38 @@
   }
 
   /* Lameda soomuse (armor) arvestamine igal tabamusel, minimaalselt 1 kahju */
-  function computeHitDamage(rawDamage, enemy) {
+  function getSynergyMultiplier(tower, enemy) {
+    var list = BALANCE_DATA.synergy;
+    var mult = 1;
+    var i, j, rule, eff;
+    if (!tower || !enemy || !Array.isArray(enemy.effects) || enemy.effects.length === 0) {
+      return 1;
+    }
+    for (i = 0; i < list.length; i += 1) {
+      rule = list[i];
+      if (tower.type !== rule.tower) {
+        continue;
+      }
+      for (j = 0; j < enemy.effects.length; j += 1) {
+        eff = enemy.effects[j];
+        if (eff && eff.type === rule.requires && eff.remainingMs > 0) {
+          mult *= rule.multiplier;
+          break;
+        }
+      }
+    }
+    return mult;
+  }
+
+  /* tower on valikuline: kui antud, arvestatakse sünergiat (BALANCE_DATA.synergy) */
+  function computeHitDamage(rawDamage, enemy, tower) {
     var dmg = isFiniteNumber(rawDamage) ? rawDamage : 0;
     var armor;
     if (dmg <= 0) {
       return 0;
+    }
+    if (tower) {
+      dmg = dmg * getSynergyMultiplier(tower, enemy);
     }
     armor = (enemy && isFiniteNumber(enemy.armor) && enemy.armor > 0) ? enemy.armor : 0;
     if (armor > 0) {
@@ -3240,7 +3338,7 @@
     var prevTarget = bestTarget;
     var j, cand, dx, dy, distSq, nearest, nearestDistSq;
 
-    bestTarget.hp -= computeHitDamage(currentRawDmg, bestTarget);
+    bestTarget.hp -= computeHitDamage(currentRawDmg, bestTarget, tower);
     applyStatusEffectsToEnemy(bestTarget, tower.effects);
 
     while (hitIds.length < maxTargets) {
@@ -3271,7 +3369,7 @@
       }
 
       currentRawDmg = currentRawDmg * hopFactor;
-      nearest.hp -= computeHitDamage(currentRawDmg, nearest);
+      nearest.hp -= computeHitDamage(currentRawDmg, nearest, tower);
       applyStatusEffectsToEnemy(nearest, tower.effects);
       hitIds.push(nearest.id);
       points.push({ x: nearest.x, y: nearest.y });
@@ -3337,7 +3435,7 @@
     for (j = 0; j < hitCount; j += 1) {
       cand = candidates[j].enemy;
       rawDmg = falloff > 0 ? (tower.damage * Math.pow(1 - falloff, j)) : tower.damage;
-      cand.hp -= computeHitDamage(rawDmg, cand);
+      cand.hp -= computeHitDamage(rawDmg, cand, tower);
       applyStatusEffectsToEnemy(cand, tower.effects);
     }
 
@@ -3571,7 +3669,7 @@
           ttlMs: 150
         });
 
-        bestTarget.hp -= computeHitDamage(tower.damage, bestTarget);
+        bestTarget.hp -= computeHitDamage(tower.damage, bestTarget, tower);
         applyStatusEffectsToEnemy(bestTarget, tower.effects);
 
         if (splash && isFiniteNumber(splash.radius) && splash.radius > 0) {
@@ -3588,7 +3686,7 @@
             dx = other.x - bestTarget.x;
             dy = other.y - bestTarget.y;
             if (dx * dx + dy * dy <= splashRadiusSq + 1e-9) {
-              other.hp -= computeHitDamage(tower.damage * splashFactor, other);
+              other.hp -= computeHitDamage(tower.damage * splashFactor, other, tower);
               applyStatusEffectsToEnemy(other, tower.effects);
             }
           }
@@ -3623,6 +3721,7 @@
         next.lost = false;
         next.status = 'won';
         recordCompletedLevel(next);
+        recordLevelStars(next);
       } else {
         next.status = 'between_waves';
       }
@@ -3664,6 +3763,7 @@
     next.lost = false;
     next.status = 'won';
     recordCompletedLevel(next);
+    recordLevelStars(next);
     return next;
   }
 
@@ -3740,7 +3840,67 @@
     }
 
     outcome.achievements = unlockedIds;
+    outcome.stars = computeStars(game);
+    outcome.bestStars = (game && game.level && game.levelStars && isFiniteNumber(game.levelStars[game.level.id]))
+      ? clamp(Math.floor(game.levelStars[game.level.id]), 0, 3)
+      : 0;
     return outcome;
+  }
+
+  /* Lainete eelvaade (ainult lugemine): järgmised count lainet, mida pole veel alustatud.
+     waveIndex on 0-põhine. groups koondab vaenlasetüübi järgi, traits: flying, armor, regen, boss. */
+  function getWavePreview(game, count) {
+    var out = [];
+    var level, waves, from, n, wi, wave, groups, g, grp, et, byType, order, k, traits, t, c;
+    if (!game || !game.level || !Array.isArray(game.level.waves)) {
+      return out;
+    }
+    level = game.level;
+    waves = level.waves;
+    n = isFiniteNumber(count) ? Math.max(0, Math.floor(count)) : BALANCE_DATA.preview.defaultCount;
+    from = isFiniteNumber(game.wavesCleared) ? Math.max(0, Math.floor(game.wavesCleared)) : 0;
+    if (game.waveActive) {
+      from += 1;
+    }
+    for (wi = from; wi < waves.length && out.length < n; wi += 1) {
+      wave = waves[wi];
+      groups = (wave && Array.isArray(wave.groups)) ? wave.groups : [];
+      byType = {};
+      order = [];
+      traits = [];
+      for (g = 0; g < groups.length; g += 1) {
+        grp = groups[g];
+        et = grp ? findById(level.enemyTypes, grp.enemy) : null;
+        if (!et) {
+          continue;
+        }
+        c = isFiniteNumber(grp.count) ? Math.max(0, Math.floor(grp.count)) : 0;
+        if (c <= 0) {
+          continue;
+        }
+        if (!byType[et.id]) {
+          byType[et.id] = { type: et.id, count: 0 };
+          order.push(et.id);
+        }
+        byType[et.id].count += c;
+        if (et.flying === true) { traits.push('flying'); }
+        if (isFiniteNumber(et.armor) && et.armor > 0) { traits.push('armor'); }
+        if (isFiniteNumber(et.regen) && et.regen > 0) { traits.push('regen'); }
+        if (grp.boss === true) { traits.push('boss'); }
+      }
+      t = [];
+      for (k = 0; k < traits.length; k += 1) {
+        if (t.indexOf(traits[k]) === -1) {
+          t.push(traits[k]);
+        }
+      }
+      out.push({
+        waveIndex: wi,
+        groups: order.map(function (id) { return byType[id]; }),
+        traits: t
+      });
+    }
+    return out;
   }
 
   function serialize(game) {
@@ -3782,6 +3942,7 @@
     forceWin: forceWin,
     getAchievements: getAchievements,
     getOutcome: getOutcome,
+    getWavePreview: getWavePreview,
     serialize: serialize
   });
 
