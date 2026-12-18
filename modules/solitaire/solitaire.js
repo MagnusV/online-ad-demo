@@ -166,22 +166,25 @@
     }
   }
 
-  // Mängib jagamise vihjete järgi läbi. Tõene, kui vihjeid järgides jõuab lõpuni.
-  function isWinnable(dealt) {
-    const st = cloneBoard(dealt);
-    st.spec = dealt.spec;
-    let idle = 0;
+  // Mängib seisu vihjete järgi edasi. onMove(kaardid, siht, mitmes käik) võib tagastada false ja sellega lõpetada.
+  // Tõene, kui vihjeid järgides jõuab lõpuni.
+  function playOut(src, onMove) {
+    const st = cloneBoard(src);
+    st.spec = src.spec;
+    let idle = 0, taps = 0;
     for (let n = 0; n < 900; n += 1) {
       const h = hintFor(st);
       if (!h) return false;
+      taps += 1;
       if (h.from.zone === 'stock') {
-        turnPack(st, dealt.drawCount);
+        turnPack(st, src.drawCount);
         idle += 1;
-        if (idle > (st.stock.length + st.waste.length) / dealt.drawCount + 3) return false;
+        if (idle > (st.stock.length + st.waste.length) / src.drawCount + 3) return false;
         continue;
       }
       idle = 0;
       const moved = h.from.zone === 'waste' ? [st.waste.pop()] : st.tableau[h.from.col].splice(h.from.index);
+      if (onMove && onMove(moved, h.to, taps) === false) return false;
       const dst = h.to.zone === 'foundation' ? st.foundations[h.to.suit] : st.tableau[h.to.col];
       moved.forEach(function (c) { dst.push(c); });
       if (h.from.zone === 'tableau') { const left = st.tableau[h.from.col]; if (left.length) left[left.length - 1].faceUp = true; }
@@ -189,11 +192,27 @@
     }
     return false;
   }
+  function isWinnable(src) { return playOut(src); }
+
+  // Hea algus: üks äss on kohe lahti ja enne pakini jõudmist on vähemalt kolm käiku.
+  function startsWell(dealt) {
+    if (!dealt.tableau.some(function (col) { return col[col.length - 1].rank === 1; })) return false;
+    let moves = 0;
+    playOut(dealt, function (c, to, taps) { if (taps !== moves + 1) return false; moves += 1; return moves < 3; });
+    return moves >= 3;
+  }
 
   function dealWinnable(modeId) {
-    let dealt = null;
-    for (let i = 0; i < 600; i += 1) { dealt = dealKlondike(modeId); if (isWinnable(dealt)) break; }
-    return dealt;
+    let dealt = null, spare = null;
+    for (let i = 0; i < 1500; i += 1) {
+      dealt = dealKlondike(modeId);
+      const good = startsWell(dealt);
+      if (!good && (spare || i < 300)) continue;
+      if (!isWinnable(dealt)) continue;
+      if (good) return dealt;
+      spare = dealt;
+    }
+    return spare || dealt;
   }
 
   function dealKlondike(modeId) {
@@ -286,7 +305,12 @@
       score: st.score,
       moves: st.moves,
       streak: st.streak,
-      recycles: st.recycles
+      recycles: st.recycles,
+      paid: Object.assign({}, st.paid),
+      order: st.order,
+      served: st.served,
+      orderedProducts: Object.assign({}, st.orderedProducts),
+      lastOrder: st.lastOrder
     };
   }
 
@@ -354,13 +378,160 @@
     sound: function (on) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (on ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a7.800 7.800 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5') + '"/></svg>'; }
   };
   const RULE = 'Kohv käib saiakese peale, saiake kohvi peale';
-  const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
+  // Auhinnaastmed: done = mitu protsenti kaartidest on üleval oma masti juures, pct = soodustus.
+  const GOALS = Object.freeze([{ done: 25, pct: 10 }, { done: 60, pct: 15 }, { done: 100, pct: 20 }]);
+  // Tellimused. Pildikaardi nimi on sama mis pildil. many = mitu tükki tellitakse.
+  const PRODUCTS = Object.freeze({
+    'bean-J': 'Espresso', 'bean-Q': 'Cappuccino', 'bean-K': 'Latte', 'cup-J': 'Filtrikohv', 'cup-Q': 'Frapee', 'cup-K': 'Jäälatte',
+    'croissant-J': 'Mandlisai', 'croissant-Q': 'Šokolaadisai', 'croissant-K': 'Marjasai', 'roll-J': 'Kaneelirull', 'roll-Q': 'Mustikamuffin', 'roll-K': 'Šokolaadikook'
+  });
+  const MANY = Object.freeze({ bean: 'pakki kohviube', cup: 'topsikohvi', croissant: 'sarvesaia', roll: 'kaneelirulli' });
+  const ORDER_BONUS = 50;
+  const ORDER_PATIENCE = 40; // nii mitme käigu järel tuleb uus klient
+  const IDLE_HINT_SEC = 8;
+
+  function readGoals(list) {
+    const ok = (Array.isArray(list) ? list : []).map(function (g) { return { done: Math.max(1, Math.min(100, Number(g && g.done))), pct: Number(g && g.pct) }; })
+      .filter(function (g) { return g.done > 0 && g.pct > 0; }).sort(function (a, b) { return a.done - b.done; });
+    return ok.length ? ok : GOALS;
+  }
+
+  // Helid arvutatakse koodis, iga heli tehakse valmis esimesel kasutusel.
+  // Salvestatud helid: options.sounds = { dir: 'assets/mangud/heli/', files: { slide: ['slide-1.mp3', 'slide-2.mp3'], bell: ['bell.mp3'] } }.
+  // Failiga heli asendab koodis tehtud heli. Kui fail ei tule kohale, jääb koodis tehtud heli.
+  // Sisse ja välja lülitab sama nupp mis teistes mängudes (Core.Sound).
+  const SFX = (function () {
+    const TAU = Math.PI * 2;
+    // Ribafiltriga müra. cut ja width võivad ajas muutuda (t = 0..1).
+    function hiss(out, sr, o) {
+      const n0 = Math.floor((o.at || 0) * sr), n = Math.floor(o.len * sr);
+      let low = 0, band = 0;
+      for (let i = 0; i < n && n0 + i < out.length; i += 1) {
+        const t = i / n, f = 2 * Math.sin(Math.PI * Math.min(0.16, o.cut(t) / sr)), q = o.width || 0.9;
+        const high = (Math.random() * 2 - 1) - low - q * band;
+        band += f * high; low += f * band;
+        out[n0 + i] += band * o.env(t) * o.vol;
+      }
+    }
+    // Helisev osa: sumbuvad siinused. list = [sagedus, tugevus, sumbumine sekundites]
+    function ring(out, sr, at, list, vol) {
+      const n0 = Math.floor(at * sr);
+      list.forEach(function (p) {
+        for (let i = 0; n0 + i < out.length; i += 1) {
+          const t = i / sr, e = Math.exp(-t / p[2]);
+          if (e < 0.0008) break;
+          out[n0 + i] += Math.sin(TAU * p[0] * t) * e * Math.min(1, t * 900) * p[1] * vol;
+        }
+      });
+    }
+    const fall = function (k) { return function (t) { return Math.exp(-t * k) * (1 - t); }; };
+    const swell = function (t) { return Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 1.5); };
+    const flat = function (f) { return function () { return f; }; };
+    function tap(out, sr, at, vol) {
+      const j = 0.92 + Math.random() * 0.16;
+      hiss(out, sr, { at: at, len: 0.012, cut: flat(5200 * j), env: fall(5), vol: 0.75 * vol });
+      hiss(out, sr, { at: at, len: 0.055, cut: flat(1350 * j), env: fall(6), vol: 0.55 * vol });
+      ring(out, sr, at, [[205 * j, 0.5, 0.022], [420 * j, 0.22, 0.013]], vol);
+    }
+    function bell(out, sr, at, f, vol, long) {
+      ring(out, sr, at, [[f, 0.5, 0.34 * long], [f * 2.004, 0.2, 0.2 * long], [f * 2.76, 0.2, 0.13 * long], [f * 5.4, 0.1, 0.05 * long]], vol);
+    }
+    // [pikkus sekundites, mitu varianti, joonistaja]
+    const KIT = {
+      slide: [0.16, 3, function (o, sr) { const a = 2300 + Math.random() * 500; hiss(o, sr, { len: 0.15, cut: function (t) { return a + t * 2600; }, env: swell, vol: 0.34, width: 0.8 }); }],
+      flick: [0.09, 2, function (o, sr) { hiss(o, sr, { len: 0.08, cut: function (t) { return 3000 + t * 2400; }, env: swell, vol: 0.3 }); hiss(o, sr, { at: 0.052, len: 0.012, cut: flat(5000), env: fall(5), vol: 0.5 }); }],
+      place: [0.11, 4, function (o, sr) { tap(o, sr, 0, 0.8); }],
+      pick: [0.07, 2, function (o, sr) { hiss(o, sr, { len: 0.06, cut: function (t) { return 2600 + t * 1600; }, env: swell, vol: 0.26 }); }],
+      riffle: [0.62, 2, function (o, sr) { for (let i = 0, t = 0; i < 26; i += 1) { tap(o, sr, t, 0.2 + 0.22 * Math.sin(i / 26 * Math.PI)); t += 0.013 + 0.012 * Math.abs(i / 13 - 1) + Math.random() * 0.005; } }],
+      up: [0.6, 1, function (o, sr) { bell(o, sr, 0.004, 1046.5, 0.2, 0.45); }],
+      stamp: [1.1, 1, function (o, sr) { ring(o, sr, 0, [[84, 0.9, 0.07], [168, 0.4, 0.035]], 0.8); hiss(o, sr, { len: 0.09, cut: flat(900), env: fall(5), vol: 0.7 }); [1046.5, 1318.5, 1568].forEach(function (f, i) { bell(o, sr, 0.1 + i * 0.075, f, 0.2, 0.8); }); }],
+      bell: [1.3, 1, function (o, sr) { hiss(o, sr, { len: 0.008, cut: flat(5000), env: fall(4), vol: 0.35 }); bell(o, sr, 0, 2093, 0.2, 0.9); bell(o, sr, 0.15, 2093, 0.26, 1.1); }],
+      code: [1.3, 1, function (o, sr) { [784, 1046.5, 1318.5, 1568].forEach(function (f, i) { bell(o, sr, i * 0.085, f, 0.2, 0.9); }); }],
+      miss: [0.22, 1, function (o, sr) { [0, 0.085].forEach(function (t) { ring(o, sr, t, [[150, 0.6, 0.03], [236, 0.25, 0.018]], 0.6); hiss(o, sr, { at: t, len: 0.03, cut: flat(600), env: fall(5), vol: 0.35 }); }); }],
+      win: [2.6, 1, function (o, sr) { [523.25, 659.25, 784, 1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { bell(o, sr, i * 0.1, f, 0.2, 1.2); }); [1046.5, 1318.5, 1568].forEach(function (f) { bell(o, sr, 0.86, f, 0.17, 2); }); }]
+    };
+    const on = function () { return !Core.Sound || Core.Sound.isEnabled(); };
+
+    function create(rec) {
+      let ac = null, master = null, failed = false;
+      const bank = {};
+      function wake() {
+        if (failed || !on()) return null;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        try {
+          if (!ac) {
+            ac = new Ctx();
+            load();
+            master = ac.createGain();
+            const limit = ac.createDynamicsCompressor();
+            limit.threshold.value = -12; limit.ratio.value = 6; limit.attack.value = 0.002; limit.release.value = 0.12;
+            master.connect(limit); limit.connect(ac.destination);
+          }
+          if (ac.state === 'suspended') ac.resume().catch(function () {});
+          master.gain.value = 0.9;
+          return ac;
+        } catch (_) { failed = true; return null; }
+      }
+      function load() {
+        const files = rec && rec.files;
+        if (!files || !window.fetch) return;
+        Object.keys(files).forEach(function (name) {
+          if (!KIT[name]) return;
+          const got = [];
+          [].concat(files[name]).forEach(function (f) {
+            fetch((rec.dir || '') + f).then(function (x) { if (!x.ok) throw new Error(f); return x.arrayBuffer(); })
+              .then(function (b) { return new Promise(function (ok, no) { if (ac) ac.decodeAudioData(b, ok, no); }); })
+              .then(function (b) { got.push(b); bank[name] = got; }).catch(function () {});
+          });
+        });
+      }
+      function buffers(name) {
+        if (!bank[name]) {
+          const k = KIT[name];
+          bank[name] = [];
+          for (let v = 0; v < k[1]; v += 1) {
+            const b = ac.createBuffer(1, Math.ceil(k[0] * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), tail = Math.min(d.length, Math.floor(ac.sampleRate * 0.012));
+            k[2](d, ac.sampleRate);
+            for (let i = 0; i < tail; i += 1) d[d.length - 1 - i] *= i / tail;
+            bank[name].push(b);
+          }
+        }
+        return bank[name];
+      }
+      return {
+        wake: wake,
+        // delayMs: millal kõlab, vol: 0..1, semi: pooltoone üles
+        play: function (name, delayMs, vol, semi) {
+          // Enne esimest puudet brauser heli ei luba. Siis ei jää ka midagi järjekorda.
+          if (!KIT[name] || document.hidden || !ac || !wake()) return;
+          try {
+            const list = buffers(name), src = ac.createBufferSource(), g = ac.createGain();
+            src.buffer = list[Math.floor(Math.random() * list.length)];
+            src.playbackRate.value = semi === undefined ? 0.95 + Math.random() * 0.1 : Math.pow(2, semi / 12);
+            g.gain.value = vol === undefined ? 1 : vol;
+            src.connect(g); g.connect(master);
+            src.start(ac.currentTime + (delayMs || 0) / 1000);
+          } catch (_) {}
+        },
+        mute: function () { if (master) master.gain.value = 0; },
+        close: function () { if (ac && ac.state !== 'closed') ac.close().catch(function () {}); ac = null; }
+      };
+    }
+    return { create: create, KIT: KIT, on: on };
+  })();
+  // Üles viidud kaartide helirida: iga järgmine kõlab kõrgemalt.
+  const STEPS = Object.freeze([0, 2, 4, 7, 9, 12, 14, 16]);
   const esc = Core.escapeHtml;
 
   function mount(target, options) {
     const container = Core.resolveContainer(target);
     if (!container) return null;
     const opts = options || {};
+    const goals = readGoals(opts.goals);
+    const orderOpts = opts.orders === false ? null : Object.assign({ bonus: ORDER_BONUS }, opts.orders);
+    const products = Object.assign({}, PRODUCTS, orderOpts && orderOpts.products);
+    const idleHint = opts.idleHintSec === undefined ? IDLE_HINT_SEC : Number(opts.idleHintSec) || 0;
 
     let destroyed = false;
     let modeId = opts.mode && GAME_MODES[opts.mode] ? opts.mode : (window.innerWidth < 560 ? 'quick' : 'draw1');
@@ -377,6 +548,7 @@
     let autoTimer = null;
     let snapBackTimer = null;
     let isBusy = false;
+    let paused = false; // koodi aken on lahti, mäng ootab
     let dragState = null;
     let resizeObs = null;
     let panelExitObs = null;
@@ -387,6 +559,13 @@
     let winParticles = [];
     let winLastTs = 0;
     let fxTimers = [];
+    let earnedPct = 0;
+    let idleSec = 0;
+    const sfx = SFX.create(opts.sounds);
+    let touch = false;
+    const buzz = function (ms) { if (touch && SFX.on() && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} } };
+    let thanks = false; // piletil on tänusõna, uus tellimus ootab
+    let shownOrder = '';
 
     const soundOn = !Core.Sound || Core.Sound.isEnabled();
     const btn = function (key, label, icon, extra) { return '<button type="button" class="pm-sol-btn" data-sol-' + key + (extra || '') + ' aria-label="' + label + '" title="' + label + '">' + icon + '</button>'; };
@@ -397,7 +576,9 @@
           '<h3 class="pm-sol-title">' + esc(opts.title || 'Kohvipasjanss') + '</h3>' +
           '<div class="pm-sol-bill"><span><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span class="pm-sol-bill__moves"><span data-sol-moves>0</span> käiku</span><span data-sol-time>0:00</span></div>' +
         '</header>' +
-        '<div class="pm-sol-club"><p class="pm-sol-say" data-sol-say aria-live="polite"></p><div class="pm-sol-stamps" data-sol-stamps role="img"></div></div>' +
+        '<div class="pm-sol-club"><p class="pm-sol-say" data-sol-say aria-live="polite"></p>' +
+          '<div class="pm-sol-order" data-sol-order aria-live="polite" hidden></div>' +
+          '<button type="button" class="pm-sol-stamps" data-sol-card-open disabled><span class="pm-sol-stamps__row" data-sol-stamps></span><strong class="pm-sol-stamps__code" data-sol-code hidden></strong></button></div>' +
         '<div class="pm-sol-stage" data-sol-stage>' +
           '<div class="pm-sol-board" data-sol-board>' +
             '<div class="pm-sol-upper">' +
@@ -420,12 +601,13 @@
           '</div>' +
           '<button type="button" class="pm-sol-call" data-sol-autocomplete hidden>Lõpeta automaatselt</button>' +
           '<button type="button" class="pm-sol-call" data-sol-shuffle hidden>Sega kinnised kaardid</button>' +
+          '<button type="button" class="pm-sol-call" data-sol-finish hidden>Lõpeta mäng</button>' +
           '<div class="pm-sol-actions">' + btn('undo', 'Võta käik tagasi', ICON.undo, ' disabled') + btn('hint', 'Näita käiku', ICON.hint) + btn('new', 'Jaga uued kaardid', ICON.fresh) + btn('sound', 'Heli', ICON.sound(soundOn)) + '</div>' +
         '</div>' +
         '<div class="pm-sol-win" data-sol-win hidden>' +
           '<div class="pm-sol-win-cascade" data-sol-win-cascade aria-hidden="true"></div>' +
           '<div class="pm-sol-win__card" role="dialog" aria-label="Tulemus"><div data-sol-win-meta></div>' +
-            '<div class="pm-sol-win__actions"><button type="button" class="pm-sol-win__primary" data-sol-continue>Edetabel</button><button type="button" class="pm-sol-win__secondary" data-sol-play-again>Mängi uuesti</button></div>' +
+            '<div class="pm-sol-win__actions"><button type="button" class="pm-sol-win__primary" data-sol-continue>Võta kood</button><button type="button" class="pm-sol-win__secondary" data-sol-play-again>Mängi uuesti</button></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -451,7 +633,13 @@
     const winCascadeEl = container.querySelector('[data-sol-win-cascade]');
     const winMetaEl = container.querySelector('[data-sol-win-meta]');
     const sayEl = container.querySelector('[data-sol-say]');
+    const orderEl = container.querySelector('[data-sol-order]');
     const stampsEl = container.querySelector('[data-sol-stamps]');
+    const cardBtn = container.querySelector('[data-sol-card-open]');
+    const codeEl = container.querySelector('[data-sol-code]');
+    const finishBtn = container.querySelector('[data-sol-finish]');
+    const continueBtn = container.querySelector('[data-sol-continue]');
+    const againBtn = container.querySelector('[data-sol-play-again]');
     const dragLayerEl = container.querySelector('[data-sol-drag-layer]');
 
     function stopWinCascade() {
@@ -507,6 +695,125 @@
     function getFoundationsCount() {
       if (!state) return 0;
       return SUITS.reduce(function (n, x) { return n + state.foundations[x.id].length; }, 0);
+    }
+
+    function cardsFor(goal) { return Math.ceil(state.spec.totalCards * goal.done / 100); }
+    // Saavutatud aste loetakse parima seisu järgi: kaardi tagasi võtmine koodi ära ei võta.
+    function earnedGoal() {
+      if (!state) return null;
+      const n = Math.max(state.bestCount || 0, getFoundationsCount());
+      const got = goals.filter(function (g) { return n >= cardsFor(g); });
+      return got.length ? got[got.length - 1] : (state.completed ? goals[0] : null);
+    }
+    function goalText() {
+      const n = getFoundationsCount(), next = goals.find(function (g) { return Math.max(n, state.bestCount) < cardsFor(g); });
+      if (!next) return RULE;
+      const left = cardsFor(next) - n;
+      return 'Veel ' + left + (left === 1 ? ' kaart' : ' kaarti') + ' üles ja kood −' + next.pct + '% on sinu';
+    }
+    // Uus aste käes: ütle välja. Tagastab tõese, kui teade läks ekraanile.
+    function noteGoal() {
+      const before = earnedPct;
+      state.bestCount = Math.max(state.bestCount, getFoundationsCount());
+      const g = earnedGoal();
+      earnedPct = g ? g.pct : 0;
+      if (!g || earnedPct === before || state.completed) return false;
+      sfx.play('code', 700, 0.9);
+      say('Kood −' + g.pct + '% on sinu. Vajuta kaardile', 'good');
+      return true;
+    }
+    // Ummik: vihjeloogika ei leia ühtegi kasulikku käiku ega aita ka pakk.
+    function checkStuck() {
+      if (state.completed || autoTimer) return;
+      state.stuck = !findHint();
+      if (!state.stuck) return;
+      state.canRescue = true;
+      say(state.shuffleUsed ? 'Kasulikku käiku enam ei leia. Lõpeta mäng või võta käik tagasi' : 'Kasulikku käiku enam ei leia. Sega kinnised kaardid');
+    }
+    // Uus tellimus võetakse käikudest, mis vihjeteed pidi ees ootavad. Nii saab iga tellimuse päriselt täita.
+    function nextOrder() {
+      if (!orderOpts || !state || state.completed || autoTimer) return null;
+      const list = [], ups = {}, first = !state.served, last = state.lastOrder;
+      playOut(state, function (cards, to, taps) {
+        if (taps > 26) return false;
+        cards.forEach(function (c) {
+          const key = c.suit + '-' + c.label;
+          if (products[key] && !state.orderedProducts[key] && !list.some(function (o) { return o.id === c.id; })) list.push({ kind: 'product', id: c.id, suit: c.suit, label: c.label, need: 1, at: taps });
+          if (to.zone === 'foundation' && !state.paid[c.id]) {
+            const n = ups[c.suit] = (ups[c.suit] || 0) + 1;
+            if (n === 2 || n === 3) list.push({ kind: 'suit', suit: c.suit, need: n, at: taps });
+          }
+        });
+        return true;
+      });
+      let fit = list.filter(function (o) { return o.at >= (first ? 2 : 4) && (o.kind + o.suit) !== last; });
+      if (!fit.length) fit = list;
+      if (!fit.length) return null;
+      // Esimese kliendi tellimus on kõige lähem, edasi valib juhus. Tooted tulevad ette sagedamini.
+      if (first) fit = fit.slice().sort(function (a, b) { return a.at - b.at; }).slice(0, 1);
+      else { const p = fit.filter(function (o) { return o.kind === 'product'; }); if (p.length && Math.random() < 0.65) fit = p; }
+      const o = fit[Math.floor(Math.random() * fit.length)];
+      return { no: (state.orderNo += 1), kind: o.kind, id: o.id || '', suit: o.suit, label: o.label || '', need: o.need, got: 0, since: state.moves };
+    }
+    function placeOrder() {
+      state.order = nextOrder();
+      if (!state.order) return;
+      state.lastOrder = state.order.kind + state.order.suit;
+      if (state.order.kind === 'product') state.orderedProducts[state.order.suit + '-' + state.order.label] = true;
+    }
+    // Kutsutakse pärast iga õnnestunud kaardikäiku. fresh = kaart läks üles esimest korda.
+    function serveOrder(cards, up, fresh) {
+      const o = state.order;
+      if (!o) return;
+      const hit = o.kind === 'product' ? cards.some(function (c) { return c.id === o.id; }) : up && fresh && cards[0].suit === o.suit;
+      if (!hit) return;
+      // Uus objekt, et tagasivõtt saaks vana seisu tagasi.
+      state.order = Object.assign({}, o, { got: o.got + 1 });
+      if (state.order.got < o.need) return;
+      const bonus = Math.min(orderOpts.bonus * 2, orderOpts.bonus + state.served * 10);
+      state.served += 1;
+      state.score += bonus;
+      animateScoreTo(state.score);
+      Core.emit(container, 'scorechange', { module: 'solitaire', score: state.score, delta: bonus }, opts.onScoreChange);
+      placeOrder();
+      thanks = true;
+      sfx.play('bell', 420, 0.8);
+      orderEl.innerHTML = '<i class="pm-sol-order__pic is-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg></i><span class="pm-sol-order__text"><strong>Aitäh!</strong><small>+' + bonus + ' punkti</small></span>';
+      orderEl.hidden = false;
+      orderEl.classList.add('is-thanks');
+      pop(orderEl, [{ transform: 'none' }, { transform: 'scale(1.12) rotate(-2deg)' }, { transform: 'none' }], 380);
+      later(1100, function () { thanks = false; shownOrder = ''; drawOrder(); });
+    }
+    function orderTick() {
+      if (!orderOpts || state.completed || autoTimer) return;
+      if (!state.order || state.moves - state.order.since > ORDER_PATIENCE) placeOrder();
+    }
+    function drawOrder() {
+      if (!orderEl || thanks) return;
+      const o = state.completed || autoTimer ? null : state.order;
+      const key = o ? o.no + ':' + o.got : '';
+      orderEl.classList.remove('is-thanks');
+      orderEl.hidden = !o;
+      if (key === shownOrder) return;
+      const isNew = !o || shownOrder.split(':')[0] !== String(o.no);
+      shownOrder = key;
+      if (!o) return;
+      const product = o.kind === 'product', left = o.need - o.got;
+      orderEl.innerHTML =
+        '<i class="pm-sol-order__pic is-' + SUIT_MAP[o.suit].color + '">' + (product ? '<i class="pm-sol-face" style="' + facePos(o.suit, o.label) + '"></i>' : suitIconSvg(o.suit)) + '</i>' +
+        '<span class="pm-sol-order__text"><strong>' + esc(product ? products[o.suit + '-' + o.label] : o.need + ' ' + MANY[o.suit]) + ', palun!</strong>' +
+        '<small>' + (product ? 'Leia ja tõsta see kaart' : 'Vii üles ' + (o.got ? 'veel ' : '') + left + (left === 1 ? ' kaart' : ' kaarti')) + '</small></span>';
+      if (isNew) pop(orderEl, [{ transform: 'translateY(-14px) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380);
+      else pop(orderEl.firstElementChild, [{ transform: 'none' }, { transform: 'scale(1.3)' }, { transform: 'none' }], 300);
+    }
+    function facePos(suit, label) { return 'background-position:' + (COL.indexOf(label) / 12 * 100).toFixed(3) + '% ' + (ROW[suit] / 3 * 100).toFixed(3) + '%'; }
+    function orderedCls(card) { const o = state.order; return o && !thanks && o.kind === 'product' && o.id === card.id ? ' is-ordered' : ''; }
+
+    function setPaused(on) {
+      if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+      if (invalidTimer) { clearTimeout(invalidTimer); invalidTimer = null; invalidCardId = null; }
+      paused = on; selected = null; hintPair = null;
+      render(true);
     }
 
     function getComboMultiplier() {
@@ -570,7 +877,7 @@
         x = r.left - stageRect.left + r.width * 0.5;
         y = r.top - stageRect.top + r.height * 0.3;
       }
-      x = Math.max(36, Math.min(stageRect.width - 36, x));
+      x = Math.max(58, Math.min(stageRect.width - 58, x));
       y = Math.max(20, Math.min(stageRect.height - 28, y));
 
       const node = document.createElement('span');
@@ -592,7 +899,8 @@
       const fCount = getFoundationsCount();
       const score = state ? state.score : 0;
       const total = state ? state.spec.totalCards : 52;
-      const rewardCode = (opts.codePrefix || 'KOHV') + (score >= total * 75 ? '20' : (score >= total * 50 ? '15' : '10'));
+      const goal = earnedGoal();
+      const rewardCode = goal ? (opts.codePrefix || 'KOHV') + goal.pct : '';
       return {
         module: 'solitaire',
         mode: modeId,
@@ -601,6 +909,7 @@
         moves: state ? state.moves : 0,
         elapsedSec: state ? state.elapsedSec : 0,
         foundationsCount: fCount,
+        ordersServed: state ? state.served : 0,
         totalCards: total,
         completed: Boolean(state && state.completed),
         rewardCode: rewardCode
@@ -656,8 +965,8 @@
     }
 
     function cardHtml(card, extraCls, dataAttrs) {
-      const cls = (card.faceUp ? 'is-face-up is-' + card.color : 'is-face-down') + (extraCls ? ' ' + extraCls : '') +
-        (card.faceUp && animCardIds.flipped.has(card.id) ? ' is-just-flipped' : '') + (invalidCardId && invalidCardId === card.id ? ' is-invalid' : '');
+      const cls = (card.faceUp ? 'is-face-up is-' + card.color + orderedCls(card) : 'is-face-down') + (extraCls ? ' ' + extraCls : '') +
+        (invalidCardId && invalidCardId === card.id ? ' is-invalid' : '');
       const face = card.faceUp
         ? '<i class="pm-sol-face" role="img" aria-label="' + SUIT_MAP[card.suit].name + ' ' + card.label + '" style="background-position:' + (COL.indexOf(card.label) / 12 * 100).toFixed(3) + '% ' + (ROW[card.suit] / 3 * 100).toFixed(3) + '%"></i>'
         : '<i class="pm-sol-back"></i>';
@@ -667,7 +976,9 @@
     function say(text, kind) {
       if (!sayEl) return;
       sayEl.className = 'pm-sol-say' + (kind ? ' is-' + kind : '');
-      if (sayEl.textContent !== text) sayEl.textContent = text;
+      if (sayEl.textContent === text) return;
+      sayEl.textContent = text;
+      pop(sayEl, [{ transform: 'translateY(7px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260);
     }
 
     // Kliendikaart: iga mast on üks tempel, rõngas näitab, kui palju on koos.
@@ -682,29 +993,167 @@
     function readSpots() {
       const m = {};
       if (Core.prefersReducedMotion()) return m;
-      boardEl.querySelectorAll('[data-card-id]').forEach(function (e) { if (e.style.visibility !== 'hidden') m[e.dataset.cardId] = e.getBoundingClientRect(); });
-      dragLayerEl.querySelectorAll('[data-ghost-id]').forEach(function (e) { m[e.dataset.ghostId] = e.getBoundingClientRect(); });
+      boardEl.querySelectorAll('[data-card-id],[data-fly-id]').forEach(function (e) { if (e.style.visibility !== 'hidden') m[e.dataset.cardId || e.dataset.flyId] = spot(e); });
+      dragLayerEl.querySelectorAll('[data-ghost-id]').forEach(function (e) { const q = spot(e); q.drag = true; m[e.dataset.ghostId] = q; });
       return m;
     }
-    function fly(spots, deal) {
+    function spot(e) { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
+    function cssNum(name, fallback) { return parseFloat(stageEl.style.getPropertyValue(name)) || fallback; }
+    function later(ms, fn) {
+      const id = setTimeout(function () { fxTimers = fxTimers.filter(function (x) { return x !== id; }); if (!destroyed) fn(); }, ms);
+      fxTimers.push(id);
+    }
+    function pop(el, frames, ms, delay) {
+      if (el && el.animate && !Core.prefersReducedMotion()) el.animate(frames, { duration: ms, delay: delay || 0, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    }
+
+    // Üks kaart liigub kaarega oma kohale. o.flip: 'up' keerab selja pealt näoks, 'down' näo pealt seljaks.
+    // o.flipAt: millal pööre algab (0..1), o.lift: kui kõrgele tõuseb, o.ms, o.delay.
+    function glide(e, dx, dy, o) {
+      const N = 28, land = 0.8, card = [], back = [], w = cssNum('--sol-card-w', 60);
+      const flipAt = o.flipAt || 0, dir = dx > 0 ? 1 : -1;
+      const smooth = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+      for (let i = 0; i <= N; i += 1) {
+        const t = i / N, q = Math.min(1, t / land), go = o.flip ? smooth(q) : 1 - Math.pow(1 - q, 3), up = Math.sin(Math.PI * q);
+        const settle = t > land ? Math.sin((t - land) / (1 - land) * Math.PI) : 0;
+        const f = smooth(Math.max(0, Math.min(1, (q - flipAt) / (1 - flipAt))));
+        const deg = o.flip === 'up' ? 180 * (1 - f) : o.flip === 'down' ? 180 * f : 0;
+        card.push({ offset: t, transform: 'translate(' + (dx * (1 - go)).toFixed(1) + 'px,' + (dy * (1 - go) - up * o.lift).toFixed(1) + 'px) perspective(' + Math.round(w * 7) + 'px) rotateZ(' + (dir * -up * (o.tilt || 0) + settle * dir * 0.8).toFixed(2) + 'deg) rotateY(' + (dir * deg).toFixed(1) + 'deg) scale(' + (1 + up * (o.grow || 0) - settle * 0.03).toFixed(3) + ')' });
+        back.push({ offset: t, opacity: deg > 90 ? 1 : 0 });
+      }
+      const time = { duration: o.ms, delay: o.delay || 0, fill: 'both' };
+      if (o.flip) {
+        const b = document.createElement('i');
+        b.className = 'pm-sol-back pm-sol-back--turn';
+        e.appendChild(b);
+        b.animate(back, time);
+      }
+      const an = e.animate(card, time);
+      an.onfinish = function () {
+        if (o.ghost) { e.remove(); return; }
+        const b = e.querySelector('.pm-sol-back--turn');
+        if (b) b.remove();
+        an.cancel();
+      };
+      return an;
+    }
+
+    // Kaart, mida laual enam ei ole (läks tagasi pakki): lendab efektikihil.
+    function ghostTo(card, from, toEl, o) {
+      const R = stageEl.getBoundingClientRect(), to = spot(toEl), w = cssNum('--sol-card-w', 60), h = cssNum('--sol-card-h', 85), box = document.createElement('div');
+      box.className = 'pm-sol-fly';
+      box.style.cssText = 'left:' + (to.x - R.left - w / 2).toFixed(1) + 'px;top:' + (to.y - R.top - h / 2).toFixed(1) + 'px';
+      box.innerHTML = cardHtml(card, '');
+      fxLayerEl.appendChild(box);
+      const an = glide(box.firstElementChild, from.x - to.x, from.y - to.y, Object.assign({ ghost: true }, o)), done = an.onfinish;
+      an.onfinish = function () { done(); box.remove(); };
+    }
+
+    // Masti kild lendab laiali, kui kaart jõuab üles.
+    function burst(at, suitId, many) {
       if (Core.prefersReducedMotion()) return;
-      const from = stockEl.getBoundingClientRect();
-      let n = 0;
-      boardEl.querySelectorAll('[data-card-id]').forEach(function (e) {
-        const a = deal ? from : (spots[e.dataset.cardId] || (e.dataset.solCard === 'waste' && animCardIds.flipped.has(e.dataset.cardId) ? from : null));
-        if (!a || !e.animate) return;
-        const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
-        if (Math.abs(dx) + Math.abs(dy) < 2) return;
-        const item = e.parentNode, z = item.style.zIndex, dist = Math.hypot(dx, dy), delay = deal ? n * 24 : 0;
-        n += 1;
-        item.style.zIndex = String(60 + (Number(z) || 0));
-        const an = e.animate([
-          { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
-          { transform: 'translate(' + dx * 0.4 + 'px,' + dy * 0.4 + 'px) rotate(' + (dx > 0 ? -2.5 : 2.5) + 'deg) scale(1.05)', offset: 0.45 },
-          { transform: 'none' }
-        ], { duration: Math.min(380, 190 + dist * 0.35), delay: delay, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' });
-        an.onfinish = an.oncancel = function () { item.style.zIndex = z; };
+      const R = stageEl.getBoundingClientRect(), w = cssNum('--sol-card-w', 60), ring = document.createElement('i');
+      ring.className = 'pm-sol-ring';
+      ring.style.left = (at.x - R.left) + 'px'; ring.style.top = (at.y - R.top) + 'px';
+      fxLayerEl.appendChild(ring);
+      ring.animate([{ transform: 'translate(-50%,-50%) scale(.82)', opacity: 0.95 }, { transform: 'translate(-50%,-50%) scale(' + (many ? 1.7 : 1.25) + ')', opacity: 0 }], { duration: many ? 620 : 380, easing: 'ease-out', fill: 'both' }).onfinish = function () { ring.remove(); };
+      for (let i = 0, n = many ? 18 : 7; i < n; i += 1) {
+        const bit = document.createElement('i'), a = (i + Math.random() * 0.7) / n * Math.PI * 2, d = w * (many ? 1 : 0.62) * (0.8 + Math.random() * 0.6);
+        bit.className = 'pm-sol-bit is-' + SUIT_MAP[suitId].color;
+        bit.innerHTML = suitIconSvg(suitId);
+        bit.style.left = ring.style.left; bit.style.top = ring.style.top;
+        fxLayerEl.appendChild(bit);
+        const x = Math.cos(a) * d, y = Math.sin(a) * d, turn = (Math.random() * 360 - 180).toFixed(0);
+        bit.animate([
+          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
+          { transform: 'translate(calc(-50% + ' + x.toFixed(0) + 'px),calc(-50% + ' + y.toFixed(0) + 'px)) rotate(' + turn + 'deg) scale(1)', opacity: 1, offset: 0.55 },
+          { transform: 'translate(calc(-50% + ' + (x * 1.15).toFixed(0) + 'px),calc(-50% + ' + (y * 1.15 + w * 0.5).toFixed(0) + 'px)) rotate(' + turn * 1.6 + 'deg) scale(.5)', opacity: 0 }
+        ], { duration: 560 + Math.random() * 240, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'both' }).onfinish = function () { bit.remove(); };
+      }
+    }
+
+    function landUp(suit, at) {
+      const full = state.foundations[suit].length === state.spec.topRank;
+      if (!full) sfx.play('place', at, 0.7);
+      sfx.play(full ? 'stamp' : 'up', at, full ? 1 : 0.85, full ? 0 : STEPS[Math.min(STEPS.length - 1, Math.max(0, state.streak - 1))]);
+      later(at, function () { buzz(full ? [18, 40, 34] : 12); });
+    }
+    function fly(spots, deal) {
+      if (Core.prefersReducedMotion()) {
+        // Liikumiseta kõlab ainult maandumine.
+        const up = foundationsEl.querySelector('[data-card-id]') && Array.from(foundationsEl.querySelectorAll('[data-card-id]')).find(function (e) { return animCardIds.landed.has(e.dataset.cardId); });
+        if (up) landUp(up.dataset.suit, 0);
+        else if (deal) sfx.play('riffle');
+        else if (animCardIds.landed.size || animCardIds.flipped.size) sfx.play('place');
+        animCardIds.flipped.clear();
+        animCardIds.landed.clear();
+        return;
+      }
+      const pack = spot(stockEl), h = cssNum('--sol-card-h', 85);
+      let nDeal = 0, nDraw = 0, nRun = 0;
+      boardEl.querySelectorAll('[data-card-id],[data-fly-id]').forEach(function (e) {
+        if (!e.animate) return;
+        const id = e.dataset.cardId || e.dataset.flyId, flipped = animCardIds.flipped.has(id), landed = animCardIds.landed.has(id);
+        const inWaste = wasteEl.contains(e), here = spot(e), item = e.parentNode, faceUp = e.classList.contains('is-face-up');
+        const raise = function (an, ms) { const z = item.style.zIndex; item.style.zIndex = String(60 + (Number(z) || 0)); later(ms, function () { item.style.zIndex = z; }); return an; };
+        if (deal) {
+          const delay = nDeal * 30;
+          nDeal += 1;
+          sfx.play('place', delay + (faceUp ? 560 : 360) * 0.78, 0.28 + (faceUp ? 0.2 : 0));
+          raise(glide(e, pack.x - here.x, pack.y - here.y, { ms: faceUp ? 560 : 360, delay: delay, lift: h * 0.12, tilt: 5, flip: faceUp ? 'up' : '', flipAt: 0.5 }), delay + (faceUp ? 560 : 360));
+          return;
+        }
+        if (inWaste && flipped) {
+          const delay = nDraw * 95;
+          nDraw += 1;
+          sfx.play('slide', delay, 0.8);
+          sfx.play('place', delay + 365, 0.9);
+          raise(glide(e, pack.x - here.x, pack.y - here.y, { ms: 460, delay: delay, lift: h * 0.2, tilt: 7, grow: 0.14, flip: 'up' }), delay + 460);
+          // Pakk vajub maandumisel korra kokku.
+          wasteEl.querySelectorAll('.pm-sol-ply').forEach(function (p) { if (p.animate) p.animate([{ translate: '0 0' }, { translate: '0 -2px' }, { translate: '0 0' }], { duration: 170, delay: delay + 350, easing: 'ease-out' }); });
+          return;
+        }
+        if (flipped) { sfx.play('flick', 190, 0.7); sfx.play('place', 450, 0.4); raise(glide(e, 0, 0, { ms: 430, delay: 110, lift: h * 0.13, grow: 0.07, flip: 'up' }), 540); return; }
+        const a = spots[id];
+        if (!a) return;
+        const dx = a.x - here.x, dy = a.y - here.y, dist = Math.hypot(dx, dy);
+        if (dist < 2) return;
+        if (!landed) { e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.3,1)' }); return; }
+        const ms = a.drag ? 220 : Math.min(470, 290 + dist * 0.35), delay = a.drag ? 0 : nRun * 34;
+        nRun += 1;
+        if (nRun === 1 && !a.drag) sfx.play('slide', 0, 0.6);
+        if (e.dataset.solCard === 'foundation') landUp(e.dataset.suit, ms * 0.78);
+        else if (nRun < 5) sfx.play('place', delay + ms * 0.78, nRun === 1 ? 0.85 : 0.4);
+        raise(glide(e, dx, dy, { ms: ms, delay: delay, lift: a.drag ? 0 : Math.min(h * 0.3, dist * 0.16), tilt: a.drag ? 0 : 5, grow: a.drag ? 0.03 : 0.08 }), ms + delay);
+        if (e.dataset.solCard === 'foundation') {
+          const suit = e.dataset.suit, full = state.foundations[suit].length === state.spec.topRank;
+          later(ms * 0.8, function () {
+            burst(here, suit, full);
+            const st = stampsEl.children[SUITS.findIndex(function (x) { return x.id === suit; })];
+            pop(st, full ? [{ transform: 'scale(2.4) rotate(14deg)', opacity: 0 }, { transform: 'scale(.88) rotate(-9deg)', opacity: 1, offset: 0.6 }, { transform: 'rotate(-9deg)' }] : [{ transform: 'none' }, { transform: 'scale(1.28)' }, { transform: 'none' }], full ? 460 : 300);
+          });
+        } else if (nRun === 1 && item.previousElementSibling) {
+          // Alumine kaart annab maandumisel järele.
+          const under = item.previousElementSibling.firstElementChild;
+          if (under && under.animate) under.animate([{ transform: 'none' }, { transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 170, delay: ms * 0.78, easing: 'ease-out' });
+        }
       });
+      animCardIds.flipped.clear();
+      animCardIds.landed.clear();
+    }
+
+    // Kaardi enda väike nihe ja pööre, et pakk ei oleks joonlauaga laotud. Sama kaart lebab alati samamoodi.
+    function rest(id, k) {
+      let n = 7;
+      for (let i = 0; i < id.length; i += 1) n = (n * 31 + id.charCodeAt(i)) % 9973;
+      return 'translate(' + (((n % 7) - 3) * 0.5 * k).toFixed(1) + 'px,' + (((n % 5) - 2) * 0.4 * k).toFixed(1) + 'px) rotate(' + (((n % 11) - 5) * 0.34 * k).toFixed(2) + 'deg)';
+    }
+    // Paki paksus: iga kaart tõstab pealmist natuke. count = kaarte pealmise all, inner = pealmised kaardid.
+    function heap(count, k, inner) {
+      const small = rootEl.classList.contains('is-small'), high = Math.min(small ? 10 : 18, count * (small ? 0.5 : 0.8)), n = Math.ceil(high / 1.5);
+      let out = '';
+      for (let i = n; i > 0; i -= 1) out += '<i class="pm-sol-ply' + (i === n ? ' is-base' : '') + '" style="transform:translateY(' + (i / n * high).toFixed(1) + 'px) ' + rest('kiht' + (n - i) * 5, k) + '"></i>';
+      return '<div class="pm-sol-heap" style="top:' + (-high * 0.7).toFixed(1) + 'px">' + out + inner + '</div>';
     }
 
     function scheduleClearAnimFlags() {
@@ -720,7 +1169,7 @@
     function triggerInvalidFeedback(cardId) {
       if (invalidTimer) clearTimeout(invalidTimer);
       invalidCardId = cardId || null;
-      sound('miss');
+      sfx.play('miss');
       const bad = boardEl.querySelector('.pm-sol-card[data-card-id="' + cardId + '"]');
       if (bad) say(bad.classList.contains('is-dark') ? 'Selle alla on vaja ühe võrra suuremat saiakest' : 'Selle alla on vaja ühe võrra suuremat kohvi');
       render();
@@ -844,8 +1293,10 @@
       const mult = getComboMultiplier();
       if (comboEl) {
         if (mult > 1 && !state.completed) {
+          const isNew = comboEl.hidden || comboEl.textContent !== '×' + mult;
           comboEl.textContent = '×' + mult;
           comboEl.hidden = false;
+          if (isNew) pop(comboEl, [{ transform: 'scale(0)' }, { transform: 'scale(1.4)' }, { transform: 'none' }], 360);
         } else {
           comboEl.hidden = true;
         }
@@ -859,12 +1310,13 @@
         if (state.recycles >= 2) state.canRescue = true;
         shuffleBtn.hidden = !state.canRescue || !canShuf;
       }
+      finishBtn.hidden = !state.stuck || !shuffleBtn.hidden || state.completed;
 
       // Varupakk (Stock)
       const stockHintCls = hintCls('stock');
       if (state.stock.length > 0) {
         stockEl.className = 'pm-sol-slot pm-sol-slot--stock has-cards' + stockHintCls;
-        stockEl.innerHTML = '<div class="pm-sol-card is-face-down' + (state.stock.length > 2 ? ' is-thick' : '') + '"><i class="pm-sol-back"></i></div><span class="pm-sol-stock-count">' + state.stock.length + '</span>';
+        stockEl.innerHTML = heap(state.stock.length - 1, 0.35, '<div class="pm-sol-card is-face-down"><i class="pm-sol-back"></i></div>') + '<span class="pm-sol-stock-count">' + state.stock.length + '</span>';
       } else {
         stockEl.className = 'pm-sol-slot pm-sol-slot--stock is-empty' + stockHintCls;
         stockEl.innerHTML = state.waste.length ? '<span class="pm-sol-recycle">' + ICON.fresh + '</span>' : '';
@@ -873,7 +1325,7 @@
       // Avatud pakk (Waste)
       if (state.waste.length > 0) {
         const visibleCount = state.drawCount === 3 ? Math.min(3, state.waste.length) : 1;
-        const under = state.waste[state.waste.length - visibleCount - 1];
+        const below = state.waste.slice(0, state.waste.length - visibleCount), lay = rootEl.classList.contains('is-small') ? 0.7 : 1;
         const startIdx = state.waste.length - visibleCount;
         const fanStep = parseFloat(stageEl.style.getPropertyValue('--sol-waste-fan')) || 12;
         let wHtml = '';
@@ -883,14 +1335,14 @@
           const offsetX = (wi - startIdx) * fanStep;
           const isSel = isTop && Boolean(selected && selected.zone === 'waste');
           const extra = 'pm-sol-waste-card' + (isTop ? '' : ' is-waste-under') + (isSel ? ' is-selected' : '') + (isTop ? hintCls('waste') : '');
-          const attrs = isTop ? ('data-sol-card="waste" data-card-id="' + card.id + '"') : 'aria-hidden="true"';
+          const attrs = isTop ? ('data-sol-card="waste" data-card-id="' + card.id + '"') : 'aria-hidden="true" data-fly-id="' + card.id + '"';
           wHtml +=
-            '<div class="pm-sol-waste-item" style="transform:translate3d(' + offsetX + 'px,0,0);z-index:' + (wi - startIdx + 2) + '">' +
+            '<div class="pm-sol-waste-item" style="transform:translateX(' + offsetX + 'px) ' + rest(card.id, lay) + ';z-index:' + (wi - startIdx + 4) + '">' +
               cardHtml(card, extra, attrs) +
             '</div>';
         }
         // Eelmine kaart jääb lendava kaardi alla näha.
-        wasteEl.innerHTML = (under ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(under, 'is-waste-under') + '</div>' : '') + wHtml;
+        wasteEl.innerHTML = heap(below.length, lay, below.slice(-2).map(function (c) { return '<div class="pm-sol-waste-item" aria-hidden="true" style="transform:' + rest(c.id, lay) + ';z-index:1">' + cardHtml(c, 'is-waste-under', 'data-fly-id="' + c.id + '"') + '</div>'; }).join('') + wHtml);
       } else {
         wasteEl.innerHTML = '';
       }
@@ -904,8 +1356,8 @@
           const isSel = Boolean(selected && selected.zone === 'foundation' && selected.suit === suit.id);
           return (
             '<div class="pm-sol-slot pm-sol-slot--foundation is-' + suit.color + mark + '" data-sol-foundation="' + suit.id + '" aria-label="Aluspakk ' + suit.name + '">' +
-              (pile.length > 1 ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(pile[pile.length - 2]) + '</div>' : '') +
-              '<div class="pm-sol-waste-item" style="z-index:2">' + cardHtml(topCard, isSel ? 'is-selected' : '', 'data-sol-card="foundation" data-suit="' + suit.id + '" data-card-id="' + topCard.id + '"') + '</div>' +
+              heap(pile.length - 1, 0.5, (pile.length > 1 ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(pile[pile.length - 2], '', 'data-fly-id="' + pile[pile.length - 2].id + '"') + '</div>' : '') +
+              '<div class="pm-sol-waste-item" style="z-index:2">' + cardHtml(topCard, isSel ? 'is-selected' : '', 'data-sol-card="foundation" data-suit="' + suit.id + '" data-card-id="' + topCard.id + '"') + '</div>') +
             '</div>'
           );
         }
@@ -945,23 +1397,36 @@
 
       const auto = canAutoComplete();
       if (autoBtn) autoBtn.hidden = !auto || Boolean(autoTimer);
-      if (auto && shuffleBtn) shuffleBtn.hidden = true;
-      rootEl.classList.toggle('has-call', auto || !shuffleBtn.hidden);
+      if (auto) { shuffleBtn.hidden = true; finishBtn.hidden = true; }
+      rootEl.classList.toggle('has-call', auto || !shuffleBtn.hidden || !finishBtn.hidden);
+      drawOrder();
       stampsEl.innerHTML = stampsHtml();
-      stampsEl.setAttribute('aria-label', 'Kliendikaart: ' + SUITS.filter(function (x) { return state.foundations[x.id].length === state.spec.topRank; }).length + ' templit neljast');
+      const goal = earnedGoal();
+      cardBtn.disabled = !goal || state.completed;
+      codeEl.hidden = !goal;
+      const codeText = goal ? '−' + goal.pct + '%' : '';
+      if (codeText && codeEl.textContent !== codeText) {
+        pop(codeEl, [{ transform: 'scale(0) rotate(-25deg)' }, { transform: 'scale(1.35) rotate(6deg)', offset: 0.6 }, { transform: 'none' }], 520, 260);
+        pop(cardBtn, [{ transform: 'none' }, { transform: 'rotate(-2deg) scale(1.06)' }, { transform: 'rotate(2deg) scale(1.06)' }, { transform: 'none' }], 480, 380);
+      }
+      codeEl.textContent = codeText;
+      cardBtn.setAttribute('aria-label', 'Kliendikaart: ' + SUITS.filter(function (x) { return state.foundations[x.id].length === state.spec.topRank; }).length + ' templit neljast' + (goal ? '. Võta kood −' + goal.pct + '%' : ''));
       if (!still) fly(spots, deal);
 
       if (winEl) {
-        if (state.completed) {
-          const payload = buildResultPayload();
+        if (state.completed || paused) {
+          const payload = buildResultPayload(), stuck = paused && state.stuck;
           if (winMetaEl) {
             winMetaEl.innerHTML =
-              '<h3 class="pm-sol-win__title">Kliendikaart on täis!</h3>' +
-              '<div class="pm-sol-win__stamps">' + SUITS.map(function (x, i) { return '<span class="pm-sol-win__stamp" style="--i:' + i + '">' + suitIconSvg(x.id) + '</span>'; }).join('') + '</div>' +
+              '<h3 class="pm-sol-win__title">' + (state.completed ? 'Kliendikaart on täis' : stuck ? 'Mäng läbi' : 'Kood on sinu') + '</h3>' +
+              '<div class="pm-sol-win__stamps">' + SUITS.map(function (x, i) { return '<span class="pm-sol-win__stamp' + (state.foundations[x.id].length === state.spec.topRank ? '' : ' is-part') + '" style="--i:' + i + '">' + suitIconSvg(x.id) + '</span>'; }).join('') + '</div>' +
               '<p class="pm-sol-win__score">' + payload.score + ' pt</p>' +
-              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + (payload.moves === 1 ? ' käik' : ' käiku') + '</p>' +
-              '<p class="pm-sol-win__code">Sinu kood <strong>' + esc(payload.rewardCode) + '</strong></p>';
+              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + (payload.moves === 1 ? ' käik' : ' käiku') + (payload.ordersServed ? '<br>Teenindasid ' + payload.ordersServed + (payload.ordersServed === 1 ? ' kliendi' : ' klienti') : '') + '</p>' +
+              (payload.rewardCode ? '<p class="pm-sol-win__code">Sinu kood <strong>' + esc(payload.rewardCode) + '</strong></p>' : '<p class="pm-sol-win__code">' + goalText() + '</p>') +
+              (!state.completed && !stuck && payload.rewardCode ? '<p class="pm-sol-win__more">' + goalText() + '</p>' : '');
           }
+          continueBtn.hidden = !payload.rewardCode;
+          againBtn.textContent = paused && !stuck ? 'Mängi edasi' : 'Mängi uuesti';
           winEl.hidden = false;
         } else {
           winEl.hidden = true;
@@ -983,6 +1448,11 @@
       state.moves = snap.moves;
       state.streak = snap.streak;
       state.recycles = snap.recycles;
+      state.paid = snap.paid;
+      state.order = snap.order;
+      state.served = snap.served;
+      state.orderedProducts = snap.orderedProducts;
+      state.lastOrder = snap.lastOrder;
     }
 
     function applyScoreAndNotify(action, rawDelta, fxPos, useCombo) {
@@ -994,6 +1464,7 @@
       animateScoreTo(state.score);
       if (actualDelta !== 0) {
         spawnFloatScore(actualDelta, fxPos, mult);
+        if (actualDelta > 0) pop(scoreEl, [{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'none' }], 260);
       }
       Core.emit(container, 'move', {
         module: 'solitaire',
@@ -1018,6 +1489,9 @@
       if (!state || state.completed) return false;
       if (getFoundationsCount() === state.spec.totalCards && verifyDeckIntegrity(state)) {
         state.completed = true;
+        paused = false;
+        state.bestCount = state.spec.totalCards;
+        say('Kliendikaart on täis', 'good');
         if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
         if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
         const timeBonus = Math.max(80, (modeId === 'quick' ? 360 : 520) - state.elapsedSec * 2);
@@ -1025,7 +1499,7 @@
         animateScoreTo(state.score);
         const payload = buildResultPayload();
         render();
-        sound('win');
+        sfx.play('win', 320);
         startWinCascade();
         Core.emit(container, 'scorechange', { module: 'solitaire', score: payload.score, delta: timeBonus }, opts.onScoreChange);
         Core.emit(container, 'complete', payload, opts.onComplete);
@@ -1045,7 +1519,7 @@
     }
 
     function drawFromStock() {
-      if (!state || state.completed || isBusy) return;
+      if (!state || state.completed || isBusy || paused) return;
       selected = null;
       hintPair = null;
       animCardIds.flipped.clear();
@@ -1068,13 +1542,15 @@
           history.pop();
           return;
         }
-        sound('flip');
-        if (state.moves > 3) say(RULE);
+        if (state.moves > 3) say(goalText());
         applyScoreAndNotify('draw', 0, stockEl, false);
         scheduleClearAnimFlags();
+        orderTick();
+        checkStuck();
         render();
       } else if (state.waste.length > 0) {
         pushHistory();
+        const back = state.waste.slice(-7), from = spot(wasteEl);
         while (state.waste.length > 0) {
           const c = state.waste.pop();
           c.faceUp = false;
@@ -1091,12 +1567,19 @@
         // Väike miinus korduva varupaki lappamise eest (skoor ei lange alla 0)
         const penalty = state.recycles >= 1 ? (state.drawCount === 1 ? -15 : (state.recycles >= 2 ? -10 : 0)) : 0;
         applyScoreAndNotify('recycle', penalty, stockEl, false);
+        checkStuck();
+        sfx.play('riffle', 60, 0.9);
         render();
+        if (!Core.prefersReducedMotion()) {
+          const lift = cssNum('--sol-card-h', 85) * 0.22;
+          back.reverse().forEach(function (c, i) { ghostTo(Object.assign({}, c, { faceUp: true }), from, stockEl, { flip: 'down', ms: 400, delay: i * 42, lift: lift, tilt: 6, grow: 0.06 }); });
+          stockEl.querySelectorAll('.pm-sol-card, .pm-sol-ply, .pm-sol-stock-count').forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay: 290, fill: 'backwards' }); });
+        }
       }
     }
 
     function useShuffleLifeline() {
-      if (!state || state.completed || isBusy || state.shuffleUsed) return;
+      if (!state || state.completed || isBusy || paused || state.shuffleUsed) return;
       selected = null;
       hintPair = null;
       pushHistory();
@@ -1124,20 +1607,13 @@
         history.pop();
         return;
       }
-      const mixed = shuffleArray(pool);
-      let mIdx = 0;
-      for (let h = 0; h < hiddenSlots.length; h += 1) {
-        const slot = hiddenSlots[h];
-        const card = mixed[mIdx];
-        mIdx += 1;
-        card.faceUp = false;
-        state.tableau[slot.col][slot.idx] = card;
-      }
-      while (mIdx < mixed.length) {
-        const card = mixed[mIdx];
-        mIdx += 1;
-        card.faceUp = false;
-        state.stock.push(card);
+      // Segab seni, kuni seis on jälle lahenduv (kuni 400 katset, muidu jääb viimane segu).
+      pool.forEach(function (c) { c.faceUp = false; });
+      for (let t = 0; t < 400; t += 1) {
+        const mixed = shuffleArray(pool);
+        hiddenSlots.forEach(function (slot, i) { state.tableau[slot.col][slot.idx] = mixed[i]; });
+        state.stock = mixed.slice(hiddenSlots.length);
+        if (isWinnable(state)) break;
       }
 
       if (!verifyDeckIntegrity(state)) {
@@ -1149,10 +1625,19 @@
       state.streak = 0;
       state.moves += 1;
       state.canRescue = false;
+      state.stuck = false;
+      history = []; // segamist tagasi ei võeta
       say('Kinnised kaardid on segatud');
-      sound('flip');
+      placeOrder();
+      sfx.play('riffle', 0, 1);
+      sfx.play('riffle', 420, 0.8);
       applyScoreAndNotify('shuffle', 0, stockEl, false);
+      checkStuck();
       render();
+      if (Core.prefersReducedMotion()) return;
+      const pack = spot(stockEl), h = cssNum('--sol-card-h', 85);
+      pop(stockEl, [{ transform: 'none' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], 420);
+      tableauEl.querySelectorAll('.is-face-down').forEach(function (e, i) { const me = spot(e); glide(e, pack.x - me.x, pack.y - me.y, { ms: 420, delay: 160 + i * 32, lift: h * 0.25, tilt: 10 }); });
     }
 
     function getSourceCards(src) {
@@ -1174,7 +1659,7 @@
     }
 
     function executeMove(src, dst, fxPos) {
-      if (!state || state.completed || isBusy || !src || !dst) return false;
+      if (!state || state.completed || isBusy || paused || !src || !dst) return false;
       const cards = getSourceCards(src);
       if (cards.length === 0) return false;
       const backup = cloneBoard(state);
@@ -1215,11 +1700,19 @@
         hintPair = null;
         const anchor = fxPos || foundationsEl.querySelector('[data-sol-foundation="' + targetSuit + '"]');
         const full = pile.length === state.spec.topRank;
-        sound('match', full ? 4 : Math.min(4, state.streak));
-        if (full) say(SUIT_MAP[targetSuit].full + ' koos. Tempel kirjas!', 'good');
+        if (noteGoal()) { /* teade on juba ees */ }
+        else if (full) say(SUIT_MAP[targetSuit].full + ' koos. Tempel kirjas!', 'good');
         else if (state.streak > 1) say(state.streak + ' järjest! Punktid ×' + getComboMultiplier(), 'good');
+        else say(goalText());
+        // Sama kaart annab üles tõstmise punktid ühe korra.
+        const fresh = !state.paid[card.id];
+        if (!fresh) bonus -= 30;
+        state.paid[card.id] = true;
         applyScoreAndNotify('to-foundation', bonus, anchor, true);
+        serveOrder(cards, true, fresh);
+        orderTick();
         scheduleClearAnimFlags();
+        checkStuck();
         if (!checkWin()) render();
         return true;
       }
@@ -1232,7 +1725,8 @@
 
         pushHistory();
         let flippedBonus = 0;
-        let baseBonus = src.zone === 'waste' ? 15 : (src.zone === 'foundation' ? -15 : 5);
+        // Veerust veergu tõstmine annab punkte ainult siis, kui avaneb kaart. Muidu saaks kahe kaardiga lõputult koguda.
+        let baseBonus = src.zone === 'waste' ? 15 : (src.zone === 'foundation' ? -15 : 0);
         if (src.zone === 'waste') {
           state.waste.pop();
         } else if (src.zone === 'foundation') {
@@ -1240,6 +1734,7 @@
         } else if (src.zone === 'tableau') {
           state.tableau[src.col].splice(src.index, cards.length);
           flippedBonus = flipTopIfNeeded(src.col);
+          if (flippedBonus) baseBonus = 5;
         }
         for (let i = 0; i < cards.length; i += 1) {
           targetCol.push(cards[i]);
@@ -1261,9 +1756,11 @@
         hintPair = null;
         const totalDelta = baseBonus + flippedBonus;
         const anchor = fxPos || tableauEl.querySelector('[data-sol-col="' + dst.col + '"]');
-        sound('flip');
         applyScoreAndNotify('to-tableau', totalDelta, anchor, totalDelta > 0);
+        serveOrder(cards, false, false);
+        orderTick();
         scheduleClearAnimFlags();
+        checkStuck();
         render();
         return true;
       }
@@ -1301,15 +1798,26 @@
       return h && h.from.zone === 'stock' && !packHelps(state) ? null : h;
     }
 
+    function leanHint() {
+      if (Core.prefersReducedMotion()) return;
+      const f = hintPair.from, to = boardEl.querySelector('.is-hint-to');
+      const els = f.zone === 'tableau' ? Array.from(tableauEl.querySelectorAll('[data-col="' + f.col + '"]')).filter(function (e) { return Number(e.dataset.idx) >= f.index; }) : [f.zone === 'waste' ? wasteEl.querySelector('[data-card-id]') : stockEl.querySelector('.pm-sol-card')];
+      const a = els[0] && spot(els[0]), b = to ? spot(to) : (a && { x: a.x + 60, y: a.y });
+      if (!a || !b) return;
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, go = cssNum('--sol-card-w', 60) * 0.2, x = (b.x - a.x) / d * go, y = (b.y - a.y) / d * go;
+      els.forEach(function (e, i) { e.animate([{ transform: 'none' }, { transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(1.03)' }, { transform: 'none' }], { duration: 480, iterations: 3, delay: i * 25, easing: 'ease-in-out' }); });
+    }
+
     function showHint() {
-      if (isBusy || !state || state.completed) return;
+      if (isBusy || paused || !state || state.completed) return;
       if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
       hintPair = findHint();
-      if (!hintPair) { state.canRescue = true; say('Käike enam ei ole. Sega kaardid või alusta uuesti'); }
+      if (!hintPair) checkStuck();
       else if (hintPair.from.zone === 'stock') say(state.stock.length ? 'Võta pakist kaart' : 'Keera pakk uuesti ringi');
       else if (hintPair.to.zone === 'foundation') say('See kaart sobib üles oma masti juurde');
       else say('Tõsta kaart märgitud kohta');
       render();
+      if (hintPair) leanHint();
       if (hintPair) {
         hintTimer = setTimeout(function () {
           hintTimer = null;
@@ -1320,15 +1828,27 @@
     }
 
     function undoMove() {
-      if (!history.length || !state || state.completed || isBusy) return;
-      const prev = history.pop();
+      if (!history.length || !state || state.completed || isBusy || paused || autoTimer) return;
+      const prev = history.pop(), gone = state.waste.slice(prev.waste.length), from = spot(wasteEl);
+      const unDraw = prev.stock.length > state.stock.length && gone.length > 0;
+      const wasAt = {};
+      SUITS.forEach(function (x) { state.foundations[x.id].forEach(function (c) { wasAt[c.id] = 'f' + x.id; }); });
+      state.tableau.forEach(function (col, n) { col.forEach(function (c) { wasAt[c.id] = 't' + n; }); });
       restoreSnapshot(prev);
+      state.canRescue = false;
       state.streak = 0;
       selected = null;
       hintPair = null;
       // Väike miinus tagasivõtu eest (skoor ei lange alla 0)
       applyScoreAndNotify('undo', -10, scoreEl, false);
+      say(goalText());
+      checkStuck();
+      // Tagasi lendavad ainult need kaardid, mis vahetasid pesa.
+      state.waste.forEach(function (c) { if (wasAt[c.id]) animCardIds.landed.add(c.id); });
+      state.tableau.forEach(function (col, n) { col.forEach(function (c) { if (c.faceUp && wasAt[c.id] !== 't' + n) animCardIds.landed.add(c.id); }); });
       render();
+      if (unDraw) sfx.play('slide', 0, 0.7);
+      if (unDraw && !Core.prefersReducedMotion()) gone.reverse().forEach(function (c, i) { ghostTo(c, from, stockEl, { flip: 'down', ms: 340, delay: i * 60, lift: cssNum('--sol-card-h', 85) * 0.16, tilt: 5, grow: 0.06 }); });
     }
 
     function runAutoCompleteStep() {
@@ -1341,7 +1861,7 @@
       if (h && h.from.zone === 'stock') drawFromStock();
       else if (h) moved = executeMove(h.from, h.to);
       if (moved && !state.completed) {
-        autoTimer = setTimeout(runAutoCompleteStep, 95);
+        autoTimer = setTimeout(runAutoCompleteStep, 120);
       } else {
         autoTimer = null;
       }
@@ -1380,6 +1900,8 @@
       selected = null;
       hintPair = null;
       invalidCardId = null;
+      paused = false;
+      earnedPct = 0;
       history = [];
       const dealt = dealWinnable(modeId);
       state = {
@@ -1395,6 +1917,14 @@
         streak: 0,
         recycles: 0,
         shuffleUsed: false,
+        stuck: false,
+        bestCount: 0,
+        paid: {},
+        order: null,
+        orderNo: 0,
+        served: 0,
+        orderedProducts: {},
+        lastOrder: '',
         elapsedSec: 0,
         completed: false
       };
@@ -1404,11 +1934,18 @@
       animCardIds.landed.clear();
       animCardIds.dealAnim = true;
       say(RULE);
+      thanks = false;
+      shownOrder = '';
+      idleSec = 0;
+      placeOrder();
       scheduleClearAnimFlags();
 
       clockInterval = setInterval(function () {
-        if (destroyed || !state || state.completed || document.hidden || isPanelExiting()) return;
+        if (destroyed || !state || state.completed || paused || document.hidden || isPanelExiting()) return;
         state.elapsedSec += 1;
+        idleSec += 1;
+        // Üks vihje iga pausi kohta. Pärast algust annab mängijale kaks korda rohkem mõtlemisaega.
+        if (idleHint && idleSec === (state.moves < 8 ? idleHint : idleHint * 2) && !dragState && !isBusy && !autoTimer && !state.stuck) showHint();
         if (timeEl) timeEl.textContent = formatClock(state.elapsedSec);
       }, 1000);
       render();
@@ -1448,7 +1985,7 @@
     }
 
     function onPointerDown(ev) {
-      if (destroyed || !state || state.completed || isBusy || dragState) return;
+      if (destroyed || !state || state.completed || isBusy || paused || autoTimer || dragState) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       const cardEl = ev.target.closest('[data-sol-card]');
       if (!cardEl || !boardEl.contains(cardEl)) return;
@@ -1486,6 +2023,32 @@
       };
     }
 
+    function paintDrag(ds) {
+      ds.ghostEl.style.transform = 'translate3d(' + ds.x + 'px,' + ds.y + 'px,0) rotate(' + ds.lean.toFixed(2) + 'deg) scale(1.05)';
+      const step = cssNum('--sol-step-up', 16);
+      for (let i = 1; i < ds.ghostEl.children.length; i += 1) ds.ghostEl.children[i].style.transform = 'translate3d(' + (ds.lean * -i * 0.9).toFixed(1) + 'px,' + (i * step) + 'px,0)';
+    }
+    function dragTick() {
+      const ds = dragState;
+      if (destroyed || !ds || !ds.dragging || ds.released || !ds.ghostEl || Core.prefersReducedMotion()) return;
+      const v = ds.x - ds.lastX;
+      ds.lastX = ds.x;
+      ds.lean += (Math.max(-11, Math.min(11, v * 0.8)) - ds.lean) * 0.18;
+      paintDrag(ds);
+      window.requestAnimationFrame(dragTick);
+    }
+    function markDrop(t) {
+      let el = null;
+      const cards = dragState.cards;
+      if (t && t.zone === 'foundation' && cards.length === 1 && canMoveToFoundation(cards[0], state.foundations[t.suit], t.suit)) el = foundationsEl.querySelector('[data-sol-foundation="' + t.suit + '"]');
+      else if (t && t.zone === 'tableau' && t.col !== dragState.src.col && canMoveToTableau(cards, state.tableau[t.col], state.spec.topRank)) {
+        const col = tableauEl.querySelector('[data-sol-col="' + t.col + '"]');
+        el = col.lastElementChild.querySelector('.pm-sol-card') || col.lastElementChild;
+      }
+      boardEl.querySelectorAll('.is-drop').forEach(function (e) { if (e !== el) e.classList.remove('is-drop'); });
+      if (el) el.classList.add('is-drop');
+    }
+
     function onPointerMove(ev) {
       if (!dragState || ev.pointerId !== dragState.pointerId) return;
       const dx = ev.clientX - dragState.startX;
@@ -1502,6 +2065,14 @@
         dragLayerEl.innerHTML = '';
         dragLayerEl.appendChild(ghost);
         dragState.ghostEl = ghost;
+        ghost.style.width = cssNum('--sol-card-w', 60) + 'px';
+        ghost.style.height = cssNum('--sol-card-h', 85) + 'px';
+        dragState.cards = cards;
+        dragState.lean = 0;
+        sfx.play('pick', 0, 0.8);
+        dragState.x = dragState.lastX = dragState.originX;
+        dragState.y = dragState.originY;
+        window.requestAnimationFrame(dragTick);
 
         if (dragState.src.zone === 'waste') {
           const wCard = wasteEl.querySelector('[data-sol-card="waste"]');
@@ -1524,7 +2095,10 @@
       if (dragState.dragging && dragState.ghostEl) {
         const gx = ev.clientX - dragState.stageLeft - dragState.offsetX;
         const gy = ev.clientY - dragState.stageTop - dragState.offsetY;
-        dragState.ghostEl.style.transform = 'translate3d(' + gx + 'px,' + gy + 'px,0) scale(1.04)';
+        dragState.x = gx;
+        dragState.y = gy;
+        paintDrag(dragState);
+        markDrop(findDropTarget(ev.clientX, ev.clientY));
       }
     }
 
@@ -1532,7 +2106,11 @@
       if (!dragState || ev.pointerId !== dragState.pointerId) return;
       const ds = dragState;
       const wasDragging = ds.dragging;
+      ds.released = true;
+      boardEl.querySelectorAll('.is-drop').forEach(function (e) { e.classList.remove('is-drop'); });
       const tapPos = { x: ev.clientX, y: ev.clientY };
+      // Telefon katkestas puute (teade, kerimine): see ei ole käik.
+      if (ev.type === 'pointercancel') { clearDrag(); render(true); return; }
 
       if (wasDragging) {
         const drop = findDropTarget(ev.clientX, ev.clientY);
@@ -1567,7 +2145,7 @@
     }
 
     function onBoardClick(ev) {
-      if (destroyed || !state || state.completed || isBusy) return;
+      if (destroyed || !state || state.completed || isBusy || autoTimer) return;
       if (ev.target.closest('[data-sol-stock]')) {
         drawFromStock();
       }
@@ -1591,10 +2169,12 @@
         return;
       }
       const snd = ev.target.closest('[data-sol-sound]');
-      if (snd) { if (Core.Sound) snd.innerHTML = ICON.sound(Core.Sound.toggle()); return; }
+      if (snd) { if (Core.Sound) { const live = Core.Sound.toggle(); snd.innerHTML = ICON.sound(live); if (live) { sfx.wake(); sfx.play('place'); } else sfx.mute(); } return; }
       if (ev.target.closest('[data-sol-undo]')) { undoMove(); return; }
       if (ev.target.closest('[data-sol-hint]')) { showHint(); return; }
       if (ev.target.closest('[data-sol-shuffle]')) { useShuffleLifeline(); return; }
+      if (ev.target.closest('[data-sol-card-open]') || ev.target.closest('[data-sol-finish]')) { if (!isBusy && !autoTimer && !state.completed) setPaused(true); return; }
+      if (paused && !state.stuck && ev.target.closest('[data-sol-play-again]')) { setPaused(false); return; }
       if (ev.target.closest('[data-sol-new]') || ev.target.closest('[data-sol-play-again]')) { startNewGame(modeId); return; }
       if (ev.target.closest('[data-sol-autocomplete]')) {
         if (!autoTimer) { runAutoCompleteStep(); ev.target.closest('[data-sol-autocomplete]').hidden = true; }
@@ -1613,6 +2193,10 @@
       const c = ev.pointerType === 'mouse' && ev.target.closest('.pm-sol-card.is-face-up');
       if (c && !c.contains(ev.relatedTarget)) c.style.setProperty('--hr', ((Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 1.3)).toFixed(2) + 'deg');
     }
+    const awake = function (ev) { idleSec = 0; if (ev.pointerType) touch = ev.pointerType === 'touch'; sfx.wake(); };
+    rootEl.addEventListener('pointerdown', awake);
+    rootEl.addEventListener('pointerup', awake); // iPhone lubab heli alles sõrme tõstmisel
+    rootEl.addEventListener('keydown', awake);
     boardEl.addEventListener('pointerover', onOver);
     rootEl.addEventListener('click', onRootClick);
     boardEl.addEventListener('click', onBoardClick);
@@ -1668,6 +2252,10 @@
           panelExitObs = null;
         }
         rootEl.removeEventListener('click', onRootClick);
+        rootEl.removeEventListener('pointerdown', awake);
+        rootEl.removeEventListener('pointerup', awake);
+        rootEl.removeEventListener('keydown', awake);
+        sfx.close();
         boardEl.removeEventListener('click', onBoardClick);
         boardEl.removeEventListener('pointerover', onOver);
         boardEl.removeEventListener('pointerdown', onPointerDown);
@@ -1684,6 +2272,7 @@
     mount: mount,
     SUITS: SUITS,
     MODES: GAME_MODES,
+    SFX: SFX,
     deal: dealWinnable
   };
   AdModules.SolitaireGame = AdModules.Solitaire;
