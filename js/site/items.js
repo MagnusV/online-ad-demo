@@ -167,6 +167,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "uhenda-vanasonad",
+  "n": "Ühenda vanasõnad",
+  "t": "Ühenda vanasõna algus õige lõpuga. Osa lõppe on välja mõeldud.",
+  "w": 0,
+  "time": "1–3 minutit",
+  "fit": "raamatupood, kirjastus, meediamaja, kool, muuseum",
+  "sees": "laused, liigsed lõpud, tähendused, voorude arv, auhinnapiirid",
+  "b": 0
+ },
+ {
+  "k": "mang",
   "s": "joogibaar",
   "n": "Joogibaar",
   "t": "Jäta tellimus meelde, viska koostisosad blenderisse ja sega täpselt parajaks.",
