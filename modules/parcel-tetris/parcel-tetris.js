@@ -494,6 +494,10 @@
     const vanImg = load(base + 'pakk-kaubik.webp');
     const maskImg = load(base + 'pakk-kaubik-kere.webp');
     const packImg = load(base + 'pakk-pakid-v2.webp');
+    // Bränd: kliendi logo (andmelink) või tühi. Uksekleebisel kasutatakse logo puudumisel markUri märki.
+    const logoImg = opts.logo ? load(opts.logo) : null;
+    const markImg = (!opts.logo && opts.markUri) ? load(opts.markUri) : null;
+    let logoLum = 0.5;
     // Taustapildid laetakse laisalt: ainult praegune ja järgmine kellaaeg
     const bgImgs = [null, null, null];
     function ensureBg(t) {
@@ -590,6 +594,65 @@
       }
     }
 
+    function logoReady() { return Boolean(logoImg && logoImg.img.naturalWidth); }
+    function stickerImg() {
+      const im = logoReady() ? logoImg : markImg;
+      return im && im.img.naturalWidth ? im.img : null;
+    }
+    function hexLum(hex) {
+      const n = parseInt(String(hex).replace('#', ''), 16) || 0;
+      return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+    }
+    // Logo keskmine heledus (ühe korra), et valida kontuur või plaat
+    function measureLogo() {
+      if (!logoReady()) return;
+      try {
+        const t = document.createElement('canvas');
+        t.width = t.height = 24;
+        const tc = t.getContext('2d', { willReadFrequently: true });
+        tc.drawImage(logoImg.img, 0, 0, 24, 24);
+        const d = tc.getImageData(0, 0, 24, 24).data;
+        let sum = 0; let n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 128) continue;
+          sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+          n += 1;
+        }
+        logoLum = n ? sum / n : 0.5;
+      } catch (_) { logoLum = 0.5; }
+    }
+    // Logo säilitab kuvasuhte ja mahub kasti
+    function fitSize(img, maxW, maxH) {
+      const r = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+      return { w: img.naturalWidth * r, h: img.naturalHeight * r };
+    }
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    // Kliendivärvi pakile: logo 62 % laiusest, kontrasti järgi kas halo või valge plaat
+    function drawLogoOnPack(c, x, y, packColor) {
+      const sz = fitSize(logoImg.img, PX * 0.62, PX * 0.62);
+      const lp = hexLum(packColor);
+      if (Math.abs(lp - logoLum) < 0.3) {
+        const pad = 8 * PU;
+        c.fillStyle = 'rgba(255, 255, 255, .94)';
+        roundRectPath(c, x - sz.w / 2 - pad, y - sz.h / 2 - pad, sz.w + pad * 2, sz.h + pad * 2, 8 * PU);
+        c.fill();
+      } else {
+        c.shadowColor = logoLum > lp ? 'rgba(20, 22, 26, .75)' : 'rgba(255, 255, 255, .95)';
+        c.shadowBlur = 5 * PU;
+      }
+      c.drawImage(logoImg.img, x - sz.w / 2, y - sz.h / 2, sz.w, sz.h);
+      c.shadowColor = 'transparent';
+      c.shadowBlur = 0;
+    }
+
     function buildSheet() {
       if (!packImg.img.naturalWidth) return;
       sheet = document.createElement('canvas');
@@ -607,7 +670,9 @@
         for (let v = 0; v < 2; v += 1) {
           const x = (t[0] + .5) * PX;
           const y = (v + .5) * PX;
-          if (t[0] === 2) {
+          if (logoReady()) {
+            drawLogoOnPack(c, x, y, t[1]);
+          } else if (t[0] === 2) {
             c.fillStyle = t[2];
             c.font = '800 ' + Math.round(((opts.mark || '').length > 1 ? 58 : 74) * PU) + 'px Gabarito, sans-serif';
             c.fillText(opts.mark || '', x, y + 5 * PU);
@@ -619,6 +684,20 @@
           }
         }
       });
+      // Ekspresspakk: kliendi logo väike, tumeda kontuuriga
+      if (logoReady()) {
+        for (let v = 0; v < 2; v += 1) {
+          const sz = fitSize(logoImg.img, PX * 0.4, PX * 0.4);
+          const x = 7.5 * PX;
+          const y = (v + 0.5) * PX;
+          c.shadowColor = 'rgba(20, 22, 26, .95)';
+          c.shadowBlur = 3 * PU;
+          c.drawImage(logoImg.img, x - sz.w / 2, y - sz.h / 2, sz.w, sz.h);
+          c.drawImage(logoImg.img, x - sz.w / 2, y - sz.h / 2, sz.w, sz.h);
+          c.shadowColor = 'transparent';
+          c.shadowBlur = 0;
+        }
+      }
       buildSideTones();
       cargoDirty = true;
     }
@@ -658,6 +737,29 @@
         c.fillStyle = inks.a;
         c.font = '800 38px Gabarito, sans-serif';
         c.fillText(String(opts.brand).slice(0, 22), 572, 73, 440);
+      }
+      const st = stickerImg();
+      if (st) {
+        // Kleebis kummalgi uksepaneelil: valge ümar-nelinurk, pehme vari, -2 ja +2 kraadi, logo 62 % paneeli laiusest
+        const panelW = 165;
+        const sz = fitSize(st, panelW * 0.62, panelW * 0.62);
+        const pad = 10;
+        [[144, 760, -2], [992, 760, 2]].forEach(function (p) {
+          c.save();
+          c.translate(p[0], p[1]);
+          c.rotate(p[2] * Math.PI / 180);
+          c.shadowColor = 'rgba(0, 0, 0, .3)';
+          c.shadowBlur = 14;
+          c.shadowOffsetY = 4;
+          c.fillStyle = '#ffffff';
+          roundRectPath(c, -sz.w / 2 - pad, -sz.h / 2 - pad, sz.w + pad * 2, sz.h + pad * 2, 14);
+          c.fill();
+          c.shadowColor = 'transparent';
+          c.shadowBlur = 0;
+          c.shadowOffsetY = 0;
+          c.drawImage(st, -sz.w / 2, -sz.h / 2, sz.w, sz.h);
+          c.restore();
+        });
       }
     }
 
@@ -846,6 +948,10 @@
       }
     }
 
+    function logoHtml() {
+      return opts.logo ? '<img class="pt-logo" src="' + Core.escapeHtml(opts.logo) + '" alt="">' : '';
+    }
+
     function finalButtons(reason, res) {
       const codeBtn = '<button type="button" data-pt-continue>Saada kood endale</button>';
       if (modeName === 'tarne' && reason !== 'delivered' && reason !== 'force-win') {
@@ -873,7 +979,7 @@
       updateHudDom();
       const res = buildResultPayload();
       winEl.innerHTML =
-        '<div class="pt-card" role="dialog" aria-label="Tulemus"><h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik tasemed läbitud' : reason === 'time' ? (modeName === 'sprint' ? 'Sprint lõppes' : 'Aeg sai läbi') : 'Kaubik sai täis') + '</h4>' +
+        '<div class="pt-card" role="dialog" aria-label="Tulemus">' + logoHtml() + '<h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik tasemed läbitud' : reason === 'time' ? (modeName === 'sprint' ? 'Sprint lõppes' : 'Aeg sai läbi') : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
           (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks tase.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
@@ -1111,7 +1217,7 @@
       const pct = LEVEL_PCT[Math.min(3, stopsDone)];
       const code = pct ? (opts.codePrefix || 'PAKK') + pct : '';
       winEl.innerHTML =
-        '<div class="pt-card" role="dialog" aria-label="Taseme tulemus"><h4>Tase ' + (stopIdx + 1) + ' läbitud</h4>' +
+        '<div class="pt-card" role="dialog" aria-label="Taseme tulemus">' + logoHtml() + '<h4>Tase ' + (stopIdx + 1) + ' läbitud</h4>' +
           '<p class="pt-card__stat"><strong>' + score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + Core.escapeHtml(currentLevel().nimi) + (code ? '. Sooduskood ' + Core.escapeHtml(code) : '') + '</p>' +
           '<div class="pt-card__actions"><button type="button" class="is-def" data-pt-nextlvl>Järgmine tase</button>' + (code ? '<button type="button" data-pt-continue>Saada kood endale</button>' : '') + '</div></div>';
@@ -3110,8 +3216,9 @@
     }
 
     reset();
-    Promise.all([vanImg.done, maskImg.done, packImg.done, document.fonts ? document.fonts.load('800 38px Gabarito') : 0]).then(function () {
+    Promise.all([vanImg.done, maskImg.done, packImg.done, logoImg ? logoImg.done : 0, markImg ? markImg.done : 0, document.fonts ? document.fonts.load('800 38px Gabarito') : 0]).then(function () {
       if (destroyed) return;
+      measureLogo();
       buildSheet();
       drawOrderIcon();
       buildVan();
