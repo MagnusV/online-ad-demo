@@ -76,7 +76,10 @@
   const TIMER_COL = [];
   for (let ti = 0; ti <= 100; ti += 1) TIMER_COL.push('hsl(' + Math.round(118 * Math.pow(ti / 100, 1.25)) + ', 88%, 56%)');
   // Bonusvoor Droonipost: peatuste vahel, ainult kui selles peatuses ei purunenud klaasipakki
-  const BONUS = { seconds: 6, spawn: 0.45, vMin: 160, vMax: 240, catchPts: 50, goldPts: 200, trayW: 2.4, trayH: 0.4, max: 14, flatPts: 100, goldEvery: 6, glassEvery: 7, shakeSec: 0.35 };
+  // Droonipost: ennustatav. Droon liigub ühtlaselt, pakk visatakse kindla rütmiga ja sihtveerg näidatakse 0,7 s ette.
+  const BONUS = { seconds: 8, count: 6, first: 0.7, gap: 1.1, tele: 0.7, droneV: 90, fallV: 110, fallT: 1.7, trayW: 3, trayH: 0.4, trayV: 480, catchPts: 50, goldPts: 200, goldEvery: 5, glassEvery: 4, max: 8, flatPts: 100, shakeSec: 0.35 };
+  const TELE_DASH = [4, 5];
+  const NO_DASH = [];
   // Mängutempo ja tulu: tellimus, tarnerütm, kiirtarne, tempo peatuste kaupa, halastus
   const STOP_SPEED = [1, 0.82, 0.66];                   // langemisaja kordaja peatuse järgi (väiksem = kiirem)
   const RHYTHM = { seconds: 8, max: 4 };
@@ -188,6 +191,11 @@
     let bonusPending = false;     // peatus täideti ilma klaasi purunemiseta
     let glassBrokeStop = false;   // selles peatuses purunes klaasipakk
     let bonusT = 0;
+    let bonusRel = 0;             // järgmise viske aeg
+    let bonusTele = false;        // sihtveerg on näidatud
+    let bonusCol = 0;
+    let bonusTType = 0;
+    let bonusV = 110;             // kukkumiskiirus px/s
     let bonusSpawnT = 0;
     let bonusN = 0;
     let bonusCaught = 0;
@@ -984,7 +992,9 @@
     function startBonus() {
       mode = 'bonus';
       bonusT = 0;
-      bonusSpawnT = BONUS.spawn * 0.6;
+      bonusSpawnT = 0;
+      bonusRel = BONUS.first;
+      bonusTele = false;
       bonusN = 0;
       bonusCaught = 0;
       bonusPts = 0;
@@ -995,6 +1005,7 @@
       bonusRng = mulberry32((seedBase ^ Math.imul(stopIdx + 1, 0x9E3779B1)) >>> 0);
       for (let i = 0; i < BONUS.max; i += 1) iA[i] = 0;
       trayX = (COLS * cellSize - BONUS.trayW * cellSize) * 0.5;
+      bonusV = Math.max(BONUS.fallV, (ROWS * cellSize - cellSize * 1.45 - cellSize * 2.55) / BONUS.fallT);
       phaseT = STOP_SECONDS;
       heldDir = 0;
       softDropHeld = false;
@@ -1019,26 +1030,25 @@
       }
     }
 
-    function spawnBonusItem() {
+    // Droon liigub ühtlase kiirusega edasi-tagasi (kolmnurklaine), alustab keskelt
+    function droneRel(t) {
+      const dw = cellSize * 2.2;
+      const lo = dw * 0.5 + 2;
+      const len = Math.max(1, COLS * cellSize - dw - 4);
+      const per = 2 * len;
+      let p = (len * 0.5 + t * BONUS.droneV) % per;
+      if (p > len) p = per - p;
+      return lo + p;
+    }
+
+    function spawnBonusItem(col, type) {
       let slot = -1;
       for (let i = 0; i < BONUS.max; i += 1) { if (iA[i] === 0) { slot = i; break; } }
       if (slot < 0) return;
-      bonusN += 1;
-      let type;
-      if (bonusN % BONUS.goldEvery === 0) type = 3;
-      else if (bonusN % BONUS.glassEvery === 0) type = 4;
-      else {
-        const r = bonusRand();
-        type = r < 0.45 ? 0 : (r < 0.8 ? 1 : 2);
-      }
-      const size = type === 2 ? cellSize * 0.7 : cellSize;
-      const bwp = COLS * cellSize;
-      const dx = bwp * 0.5 + (bwp * 0.5 - cellSize * 1.4) * Math.sin(bonusT * 2.4);
-      let x = dx + (bonusRand() - 0.5) * cellSize * 3 - size * 0.5;
-      x = Math.max(0, Math.min(bwp - size, x));
-      iX[slot] = x;
+      const size = cellSize;
+      iX[slot] = (col + 0.5) * cellSize - size * 0.5;
       iY[slot] = cellSize * 1.55;
-      iV[slot] = BONUS.vMin + bonusRand() * (BONUS.vMax - BONUS.vMin);
+      iV[slot] = bonusV;
       iS[slot] = size;
       iT[slot] = type;
       iF[slot] = 0;
@@ -1051,16 +1061,33 @@
       const bwp = COLS * cellSize;
       const bhp = ROWS * cellSize;
       const trayW = BONUS.trayW * cellSize;
+      const trayStep = Math.max(BONUS.trayV, cellSize * 16) * dt;
       if (bonusDir !== 0) {
         trayTarget = -1;
-        trayX += bonusDir * cellSize * 14 * dt;
+        trayX += bonusDir * trayStep;
       } else if (trayTarget >= 0) {
-        trayX += (trayTarget - trayX) * Math.min(1, dt * 30);
+        const d = trayTarget - trayX;
+        trayX += Math.abs(d) <= trayStep ? d : (d > 0 ? trayStep : -trayStep);
       }
       trayX = Math.max(0, Math.min(bwp - trayW, trayX));
       if (bonusShake > 0) bonusShake = Math.max(0, bonusShake - dt);
-      bonusSpawnT += dt;
-      while (bonusSpawnT >= BONUS.spawn) { bonusSpawnT -= BONUS.spawn; spawnBonusItem(); }
+      // visked: kindel rütm, sihtveerg valitakse 0,7 s enne
+      if (bonusN < BONUS.count) {
+        if (!bonusTele && bonusT >= bonusRel - BONUS.tele) {
+          bonusTele = true;
+          bonusCol = Math.max(0, Math.min(COLS - 1, Math.floor(droneRel(bonusRel) / cellSize)));
+          const n = bonusN + 1;
+          if (n % BONUS.goldEvery === 0) bonusTType = 3;
+          else if (n % BONUS.glassEvery === 0) bonusTType = 4;
+          else { const r = bonusRand(); bonusTType = r < 0.5 ? 0 : 1; }
+        }
+        if (bonusTele && bonusT >= bonusRel) {
+          bonusTele = false;
+          bonusN += 1;
+          bonusRel += BONUS.gap;
+          spawnBonusItem(bonusCol, bonusTType);
+        }
+      }
       const trayTop = bhp - cellSize * 1.45;
       const floorY = bhp - cellSize * 0.35;
       const trayCx = trayX + trayW * 0.5;
@@ -1107,7 +1134,7 @@
       ctx.fillStyle = 'rgba(12, 14, 22, .34)';
       ctx.fillRect(bx, by, bw, bh);
       // droon
-      const dcx = bx + bw * 0.5 + (bw * 0.5 - s * 1.4) * Math.sin(bonusT * 2.4);
+      const dcx = bx + droneRel(bonusT);
       const dcy = by + s * 1.0 + Math.sin(bonusT * 7) * s * 0.06;
       const dw = s * 2.2;
       ctx.fillStyle = '#eef1f3';
@@ -1123,6 +1150,40 @@
       for (let r = 0; r < 2; r += 1) {
         const rx = dcx + (r === 0 ? -dw * 0.5 : dw * 0.5);
         ctx.fillRect(rx - s * (0.34 + 0.2 * rot), dcy - s * 0.3, s * (0.68 + 0.4 * rot), s * 0.07);
+      }
+      // sihtveerg: õhuke katkendjoon ja ring kaubiku põrandal
+      if (bonusTele) {
+        const p = Math.max(0, Math.min(1, 1 - (bonusRel - bonusT) / BONUS.tele));
+        const gl = bonusTType === 4;
+        const col = gl ? '#ff6b6b' : (bonusTType === 3 ? '#ffd24a' : '#ffffff');
+        const tx = Math.round(bx + (bonusCol + 0.5) * s);
+        const fy = Math.round(by + bh - s * 0.35);
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.45 + 0.4 * p;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash(TELE_DASH);
+        ctx.beginPath();
+        ctx.moveTo(tx + 0.5, Math.round(by + s * 1.6));
+        ctx.lineTo(tx + 0.5, fy);
+        ctx.stroke();
+        ctx.setLineDash(NO_DASH);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tx, fy - s * 0.1, s * (0.52 - 0.12 * p), 0, Math.PI * 2);
+        ctx.stroke();
+        if (gl) {
+          ctx.globalAlpha = 0.7;
+          const gs = s * 0.62;
+          drawPack(ctx, Math.round(tx - gs * 0.5), Math.round(fy - gs - s * 0.1), gs, 0, 0);
+          drawGlass(Math.round(tx - gs * 0.5), Math.round(fy - gs - s * 0.1), gs, false);
+          ctx.beginPath();
+          ctx.moveTo(tx - s * 0.3, fy - s * 0.4);
+          ctx.lineTo(tx + s * 0.3, fy + s * 0.2);
+          ctx.moveTo(tx + s * 0.3, fy - s * 0.4);
+          ctx.lineTo(tx - s * 0.3, fy + s * 0.2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
       }
       // pakid
       for (let i = 0; i < BONUS.max; i += 1) {
@@ -1142,6 +1203,9 @@
         } else if (t === 4) {
           drawPack(ctx, Math.round(px), Math.round(py), sz, 0, 0);
           drawGlass(Math.round(px), Math.round(py), sz, false);
+          ctx.strokeStyle = '#ff6b6b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(Math.round(px) + 1, Math.round(py) + 1, sz - 2, sz - 2);
         } else {
           drawPack(ctx, Math.round(px), Math.round(py), sz, t === 0 ? 0 : (t === 1 ? 1 : 6), 0);
         }
@@ -1166,7 +1230,7 @@
       const fs = Math.max(11, Math.round(s * 0.5));
       ctx.font = '800 ' + fs + 'px Gabarito, sans-serif';
       ctx.fillStyle = '#ffffff';
-      const head = bonusT < 2 ? 'Droonipost: püüa pakke kandikuga' : 'Püütud: ' + bonusCaught;
+      const head = bonusT < 2.5 ? 'Püüa pakid, klaasi ära püüa' : 'Püütud: ' + bonusCaught;
       ctx.fillText(head, bx + bw * 0.5, by + s * 2.5);
       ctx.restore();
     }
