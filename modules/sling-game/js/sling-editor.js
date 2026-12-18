@@ -20,6 +20,8 @@
     { id: 'frame', label: 'Raam', kind: 'block', w: 84, h: 84, shape: 'frame', t: 12 },
     { id: 'tnt', label: 'Lõhkekast', kind: 'block', w: 44, h: 44, mat: 'tnt' },
     { id: 'tv', label: 'Teler', kind: 'block', w: 52, h: 40, mat: 'tv' },
+    { id: 'sign', label: 'Silt', kind: 'block', w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
+    { id: 'facade', label: 'Maalitud müür', kind: 'block', w: 110, h: 92, mat: 'facade' },
     { id: 'cage', label: 'Puur', kind: 'block', w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
     { id: 'hill', label: 'Küngas', kind: 'terrain', pts: [[-200, 0], [-100, 110], [100, 110], [200, 0]] },
     { id: 'island', label: 'Saar', kind: 'terrain', pts: [[-90, -25], [90, -25], [120, 20], [-120, 20]] },
@@ -42,7 +44,7 @@
   function num(v) { return Math.round(v * 10) / 10; }
   function fmtBlock(b) {
     return '{ x: ' + num(b.x) + ', y: ' + num(b.y) + ', w: ' + num(b.w) + ', h: ' + num(b.h) + ", mat: '" + b.mat + "'" + (b.angle ? ', angle: ' + num(b.angle) : '') +
-      (b.shape && b.shape !== 'rect' ? ", shape: '" + b.shape + "'" : '') + (b.flip ? ', flip: true' : '') + (b.t ? ', t: ' + num(b.t) : '') + ' }';
+      (b.shape && b.shape !== 'rect' ? ", shape: '" + b.shape + "'" : '') + (b.flip ? ', flip: true' : '') + (b.t ? ', t: ' + num(b.t) : '') + (b.text ? ', text: ' + JSON.stringify(b.text).replace(/^"|"$/g, "'") : '') + ' }';
   }
   function fmtTarget(t) { return '{ x: ' + num(t.x) + ', y: ' + num(t.y) + (t.type && t.type !== 'basic' ? ", type: '" + t.type + "'" : '') + ' }'; }
   function toText(l) {
@@ -174,7 +176,7 @@
       input = el('select');
       opts.forEach(function (o) { var op = el('option', { value: o, text: o }); if (o === value) op.selected = true; input.appendChild(op); });
     } else input = el('input', { type: type || 'number', value: value == null ? '' : value, step: '1' });
-    input.addEventListener('change', function () { push(); onChange(opts ? input.value : parseFloat(input.value) || 0); refresh(); });
+    input.addEventListener('change', function () { push(); onChange(opts || type === 'text' ? input.value : parseFloat(input.value) || 0); refresh(); });
     return el('label', { text: label }, [input]);
   }
   function buildProps() {
@@ -192,6 +194,7 @@
       row.appendChild(field('materjal', it.mat, function (v) { it.mat = v; }, null, MATS));
       row.appendChild(field('kuju', it.shape || 'rect', function (v) { if (v === 'rect') delete it.shape; else it.shape = v; }, null, ['rect', 'tri', 'wedge', 'circle', 'frame']));
       if (it.shape === 'wedge') row.appendChild(field('peegel', it.flip ? 'jah' : 'ei', function (v) { if (v === 'jah') it.flip = true; else delete it.flip; }, null, ['ei', 'jah']));
+      if (it.mat === 'sign') row.appendChild(field('tekst', it.text || '', function (v) { if (v) it.text = v; else delete it.text; }, 'text'));
       if (it.shape === 'frame') row.appendChild(field('sein', it.t || 12, function (v) { it.t = Math.max(4, v); }));
     } else if (sel.kind === 'terrain') {
       row.appendChild(el('span', { 'class': 'hint', text: 'Maastik: lohista liigutamiseks, punkte saab muuta tekstikastis (pts).' }));
@@ -244,7 +247,7 @@
     }
     if (p.kind === 'block') {
       var b = { x: snap(wx), y: snap(wy), w: p.w, h: p.h, mat: p.mat || mat };
-      if (p.shape) b.shape = p.shape; if (p.t) b.t = p.t;
+      if (p.shape) b.shape = p.shape; if (p.t) b.t = p.t; if (p.text) b.text = p.text;
       clampItem(b, 'block'); level.blocks.push(b); return { kind: 'block', i: level.blocks.length - 1 };
     }
     var t = { x: snap(wx), y: snap(wy), type: p.type };

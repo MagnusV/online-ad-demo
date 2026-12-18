@@ -22,6 +22,11 @@
       'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 })      // bavovna
     };
   }
+  // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
+  function propsArt(o) {
+    ['sign', 'facade'].forEach(function (m) { o[m] = { states: [BASE + 'img/' + m + '-0.webp', BASE + 'img/' + m + '-1.webp'], fallen: BASE + 'img/' + m + '-fallen.webp' }; });
+    return o;
+  }
   function artFor(mats) {
     var o = {};
     mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', shards: BASE + 'img/' + m + '-shards.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
@@ -117,7 +122,7 @@
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0',
         sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp' }, onEvent: onEvent,
-        materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || artFor(['glass', 'wood', 'stone']))
+        materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
       window.__api = api;
     }
@@ -185,7 +190,7 @@
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row('Plokid', mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));

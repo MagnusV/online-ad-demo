@@ -236,7 +236,8 @@
         { x: 1150, y: 22, w: 44, h: 44, mat: 'tnt' },
         { x: 1150, y: 166, w: 44, h: 44, mat: 'tnt' },
         { x: 1100, y: 180, w: 24, h: 72, mat: 'glass' },
-        { x: 1200, y: 180, w: 24, h: 72, mat: 'glass' }
+        { x: 1200, y: 180, w: 24, h: 72, mat: 'glass' },
+        { x: 940, y: 45, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' }
       ],
       targets: [
         { x: 1095, y: 26 },
@@ -445,7 +446,9 @@
         { x: 1280, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1380, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1330, y: 112, w: 130, h: 24, mat: 'wood' },
-        { x: 1330, y: 144, w: 52, h: 40, mat: 'tv' }
+        { x: 1330, y: 144, w: 52, h: 40, mat: 'tv' },
+        { x: 930, y: 46, w: 110, h: 92, mat: 'facade' },
+        { x: 1490, y: 45, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' }
       ],
       targets: [
         { x: 1080, y: 26 },
@@ -464,7 +467,8 @@
         { x: 1245, y: 92, w: 130, h: 24, mat: 'stone' },
         { x: 1245, y: 149, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 1390, y: 50, w: 24, h: 100, mat: 'wood' },
-        { x: 1460, y: 45, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 }
+        { x: 1460, y: 45, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
+        { x: 930, y: 45, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' }
       ],
       targets: [
         { x: 1060, y: 32 },
@@ -491,7 +495,9 @@
         { x: 1390, y: 52, w: 120, h: 104, mat: 'stone', shape: 'frame', t: 16 },
         { x: 1390, y: 116, w: 140, h: 24, mat: 'stone' },
         { x: 1415, y: 173, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
-        { x: 1345, y: 150, w: 44, h: 44, mat: 'tnt' }
+        { x: 1345, y: 150, w: 44, h: 44, mat: 'tnt' },
+        { x: 860, y: 46, w: 110, h: 92, mat: 'facade' },
+        { x: 1530, y: 45, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' }
       ],
       targets: [
         { x: 1180, y: 26 },

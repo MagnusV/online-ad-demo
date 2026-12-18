@@ -67,6 +67,10 @@ Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi te
 
 ## Propaganda ja puurid
 
+- `sign` (papist silt, `text: '...'`): kuul lendab läbi ja kaotab veidi kiirust, esimene puudutus lõhestab, teine viskab pikali. Tekst mahutatakse kahele reale.
+- `facade` (maalitud kremlimüür): näeb välja nagu tellis, aga on vineer jalgadel: kaks tabamust ja pikali.
+- Mõlemal on kolm pilti `img/sign-0|1|fallen.webp`, `img/facade-0|1|fallen.webp` (lähtepilt ja lõikaja `art/props/`). Pikali pilt jääb 3 sekundiks maha.
+
 - `tv` (teler): ekraan puruneb kergesti (elu 16). Töötav teler saadab kaitselaine: vaenlased 230 px raadiuses saavad 0,55 korda kahju ja lendav kuul saab väikese tõuke telerist eemale. Sihtimisjoon seda ei näita.
 - `cage` (puur): kuul lendab läbi, kaotab poole kiirusest (raske kuul vähem) ja teeb puurile kahju. Vaenlased ja plokid puurist läbi ei lähe.
 
@@ -106,7 +110,7 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
 
 Elemendid:
-- `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
+- `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), sign (papist silt, `text`), facade (maalitud müür), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
 - `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
 - `terrain`: liikumatud kumerad hulknurgad: künkad, platood, nõlvad, õhus saared. Kõrgus on maast. Nõgusa kuju saab teha mitmest kumerast tükist.
 - Killud järgivad kuju: kolmnurgast, rattast ja raamist tulevad ainult kuju sees olevad tükid.
