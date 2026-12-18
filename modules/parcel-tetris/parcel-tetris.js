@@ -71,7 +71,7 @@
   const BG_H = 512;
   const BG_FADE = 0.4;        // kellaaegade vahe 400 ms (vähendatud liikumisel 200 ms)
   const BG_FADE_CALM = 0.2;
-  const BG_OUT = 0.3;         // taust hajub pärast sõitu
+  const BG_IDLE = 0.125;      // seisus liigub taust 1/8 sõidukiirusest
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
   const CARGO_TINT_A = [0, 0.10, 0.20, 0.30, 0.40];   // sügavuse tase 1..4: kuni 40 % tumedam, tagaseina värvi poole
@@ -348,6 +348,17 @@
     function ensureBg(t) {
       if (t < 0 || t >= BG_TODS.length || bgImgs[t]) return;
       bgImgs[t] = BG_LAYERS.map(function (name) { return load(base + 'taust/' + BG_TODS[t] + '_' + name + '.webp').img; });
+      // Soojendus: kui kõik neli on laetud, dekodeeri ja joonista iga kiht ühe korra mälus olevale lõuendile
+      const set = bgImgs[t];
+      Promise.all(set.map(function (im) { return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); })).then(function () {
+        if (destroyed) return;
+        bgWarm.width = Math.max(1, Math.round(cw));
+        bgWarm.height = Math.max(1, Math.round(ch));
+        const wc = bgWarm.getContext('2d');
+        for (let i = 0; i < set.length; i += 1) {
+          if (set[i].naturalWidth) wc.drawImage(set[i], 0, 0, bgWarm.width, bgWarm.height);
+        }
+      });
     }
     function bgReady(t) {
       const set = bgImgs[t];
@@ -356,8 +367,8 @@
       return true;
     }
     let bgScroll = 0;      // sõidu sekundid, kihtide nihe = kiirus * bgScroll
-    let bgOutT = 0;
-    let bgTo = 0;
+    let bgVis = 0;         // esimene ilmumine 0..1
+    const bgWarm = document.createElement('canvas');   // nähtamatu soojendus: pildid dekodeeritakse ja joonistatakse ühe korra
     const colors = opts.colors || { a: '#2563eb', b: '#f2b632' };
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
@@ -1508,20 +1519,18 @@
       ctx.restore();
       {
         const bgFloor = Math.max(8, Math.min(ch, fy));
-        if (phase === 'stop' && stopIdx > 0 && stopIdx < STOPS.length + 1) {
-          const toT = Math.min(BG_TODS.length - 1, stopIdx);
+        const curT = Math.min(BG_TODS.length - 1, stopIdx);
+        const driving = phase === 'stop' && stopIdx > 0;
+        if (!calmMotion) bgScroll += driving ? dt : dt * BG_IDLE;
+        if (bgReady(curT) && bgVis < 1) bgVis = Math.min(1, bgVis + dt / 0.4);
+        if (driving) {
           const fromT = Math.min(BG_TODS.length - 1, stopIdx - 1);
           const fade = calmMotion ? BG_FADE_CALM : BG_FADE;
-          const inA = Math.min(1, phaseT / 0.15);
           const x = Math.max(0, Math.min(1, (phaseT - (STOP_SECONDS - fade)) / fade));
-          if (!calmMotion) bgScroll += dt;
-          drawBgSet(fromT, inA, bgFloor, calmMotion);
-          drawBgSet(toT, inA * x, bgFloor, calmMotion);
-          bgTo = toT;
-          bgOutT = BG_OUT;
-        } else if (bgOutT > 0) {
-          bgOutT -= dt;
-          drawBgSet(bgTo, Math.max(0, bgOutT / BG_OUT), bgFloor, calmMotion);
+          drawBgSet(fromT, 1, bgFloor, calmMotion);
+          drawBgSet(curT, x, bgFloor, calmMotion);
+        } else {
+          drawBgSet(curT, bgVis, bgFloor, calmMotion);
         }
       }
       if (vanCache) ctx.drawImage(vanCache, bx - VAN.x * k, by - VAN.y * k, VAN.w * k, VAN.h * k);
@@ -1930,8 +1939,8 @@
       elapsedSec = 0;
       phase = 'play';
       phaseT = 0;
-      bgOutT = 0;
       bgScroll = 0;
+      bgVis = 0;
       stopIdx = 0;
       stopProgress = 0;
       stopsDone = 0;
