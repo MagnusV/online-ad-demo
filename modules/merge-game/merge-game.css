@@ -103,3 +103,6 @@
 @keyframes mg-alarm { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes mg-creak { 0%, 100% { transform: skewX(0); } 25% { transform: skewX(-.7deg); } 75% { transform: skewX(.7deg); } }
 .mg-bendc { display: none; } .mg-cart.is-bent .mg-bendc { display: block; } .mg-cart.is-bent img.mg-back, .mg-cart.is-bent img.mg-front { visibility: hidden; }
+.mg-cart:focus, .mg-cart:focus-visible { outline: none; }
+.is-windr .mg-cart { transform: rotate(.9deg); } .is-windl .mg-cart { transform: rotate(-.9deg); } .mg-cart { transition: transform .5s ease; }
+@media (prefers-reduced-motion: reduce) { .is-windr .mg-cart, .is-windl .mg-cart { transform: none; } }

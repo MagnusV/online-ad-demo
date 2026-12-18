@@ -35,7 +35,7 @@
     const skin = SKINS[opts0.skin || urlSkin()] || null, opts = skin ? Object.assign({}, opts0, { title: skin.title, names: skin.names, gloss: skin.gloss }) : opts0;
     const calm = Core.prefersReducedMotion(), names = opts.names || [], gloss = opts.gloss || [], prefix = opts.codePrefix || 'PALL', big = names[TOP] || 'Hiigelpall';
     const goals = opts.goals || [{ score: 250, pct: 10 }, { score: 900, pct: 15 }, { score: 2200, pct: 20 }], bb = opts.ball || { c1: '#2540D9', c2: '#FFC2DD' };
-    let give = 0, strainOn = false, sinceS = 0, feverT = 0, rescued = false, balls, held, next, next2, slowT = 0, tipSeen = {}, aim, quest, questsDone = 0, sinceJ = 0, qLeft = 0, cool, score, seen, drops, merges, chain, chainT, bestChain, over, phase, shakes, time, fx, acc, last = 0, raf = 0, dead = false, dirty = true, dpr = 1, U = 30, W = 0, H = 0, uid = 0, dragging = false;
+    let heldM = 0, heldB = 0, sinceB = 0, sinceW = 0, rainN = 0, rainT = 0, windS = 0, windT = 0, windDir = 1, hard = 0, give = 0, strainOn = false, sinceS = 0, feverT = 0, rescued = false, balls, held, next, next2, slowT = 0, tipSeen = {}, aim, quest, questsDone = 0, sinceJ = 0, qLeft = 0, cool, score, seen, drops, merges, chain, chainT, bestChain, over, phase, shakes, time, fx, acc, last = 0, raf = 0, dead = false, dirty = true, dpr = 1, U = 30, W = 0, H = 0, uid = 0, dragging = false;
     const BEST = 'ad_mod_merge_best'; let best = 0; try { best = Number(localStorage.getItem(BEST)) || 0; } catch (_) {}
 
     host.innerHTML =
@@ -164,7 +164,9 @@
     function merge(a, b) {
       const jk = a.l === JOK || b.l === JOK, lv = a.l === JOK ? b.l : a.l;
       a.gone = b.gone = true; merges += 1; chain = chainT > 0 ? chain + 1 : 1; chainT = 1.1; bestChain = Math.max(bestChain, chain);
-      const l = lv + 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, pts = Math.round((l + 1) * (l + 2) / 2 * (1 + 0.5 * (chain - 1))) * (feverT > 0 ? 2 : 1);
+      const l = lv + 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, pts = Math.round((l + 1) * (l + 2) / 2 * (1 + 0.5 * (chain - 1))) * (feverT > 0 ? 2 : 1) * (a.bon || b.bon ? 3 : 1);
+      if (a.bon || b.bon) { shout('Boonus ×3!'); sound('win'); buzz([20, 30, 20]); }
+      if (chain === 4 && balls.length < 24 && phase === 'play' && rainN <= 0) { rainN = 3; rainT = 0.5; shout('Pallivihm!'); }
       if (l <= TOP) {
         const c = ball(l, x, z); c.r = RAD[l] * 0.72; c.vx = (a.vx + b.vx) / 2; c.vz = (a.vz + b.vz) / 2 + 1.5; c.a = l === TOP ? 0 : (a.l === JOK ? b.a : a.a); c.age = 1; c.hot = 1; balls.push(c);
         if (jk) shout('Joker!');
@@ -232,7 +234,7 @@
     function drop(x) {
       if (phase !== 'play' || held == null) return false;
       if (x != null) aim = clampAim(x);
-      const b = ball(held, aim, HOLD); b.x += (Math.random() - 0.5) * 0.01; b.vz = -4; b.a = 0; balls.push(b); drops += 1; held = null; cool = 0.2; buzz(4); q('hint').classList.add('is-off'); dirty = true; return true;
+      const b = ball(held, aim, HOLD); b.x += (Math.random() - 0.5) * 0.01; b.vz = -4; b.a = 0; b.bon = heldB; b.myst = heldM; heldB = heldM = 0; balls.push(b); drops += 1; sinceW += 1; maybeWind(); held = null; cool = 0.2; buzz(4); q('hint').classList.add('is-off'); dirty = true; return true;
     }
     function shake() {
       if (phase !== 'play' || !shakes || balls.length < 3) return;
@@ -268,14 +270,17 @@
       time += dt; acc += dt;
       while (acc >= STEP) { acc -= STEP; if (phase === 'play') step(); }
       if (phase === 'play') specials(dt);
+      balls.forEach(function (b) { if (b.myst && b.age > 0.7) { b.myst = 0; b.hot = 1; if (!calm) fx.push({ k: 'ring', x: b.x, z: b.z, r: b.r, t: 0, d: 0.4 }); sound('match', 2); shout((names[b.l] || 'Pall') + '!'); } });
+      if (rainN > 0 && phase === 'play') { rainT -= dt; if (rainT <= 0) { rainT = 0.3; rainN -= 1; const rb = ball(Math.floor(Math.random() * 3), (Math.random() - 0.5) * 7, HOLD + 0.5); rb.vz = -3; rb.age = 0.4; balls.push(rb); sound('flip'); } }
+      if (windS && phase === 'play') { windT -= dt; if (windS === 2) balls.forEach(function (b) { if (b.age > 0.3) b.vx += windDir * 4.5 * dt; }); if (windT <= 0) { if (windS === 1) { windS = 2; windT = 1.8; } else { windS = 0; root.classList.remove('is-windl', 'is-windr'); } } }
       if (chainT > 0) chainT -= dt;
       if (feverT > 0) { feverT -= dt; if (feverT <= 2 && !root.classList.contains('is-fever-end')) root.classList.add('is-fever-end'); if (feverT <= 0 || phase !== 'play') { feverT = 0; root.classList.remove('is-fever', 'is-fever-end'); } }
       if (phase === 'play' && quest && quest.k === 'quick' && !quest.fin) { quest.left -= dt; if (quest.left <= 0) newQuest(); else if (Math.ceil(quest.left) !== qLeft) { qLeft = Math.ceil(quest.left); paintQuest(); } }
       if (phase === 'play') {
-        if (held == null) { cool -= dt; if (cool <= 0) { held = next; next = next2; next2 = pick(); aim = clampAim(aim); heldT = 0; paintNext(); if (held === JOK) { shout('Kuldpall!'); sound('match', 4); tip('joker', 'Kuldpall ühineb igaühega. Sihi suurele pallile.'); } else if (held === BOM) { shout('Pomm!'); sound('match', 2); tip('bomb', 'Pomm lõhub ümbruse. Sihi tihedasse kohta.'); } else if (held === MAG) { shout('Magnet!'); sound('match', 3); tip('magnet', 'Magnet tõmbab pallid kokku. Sihi sama värvi palle.'); } else if (drops === 3) tip('quest', 'Täida väljakutse ja saa boonuspunkte.'); } } else heldT += dt;
+        if (held == null) { cool -= dt; if (cool <= 0) { held = next; next = next2; next2 = pick(); aim = clampAim(aim); heldT = 0; paintNext(); heldM = 0; heldB = 0; if (held <= 4 && drops >= 5) { sinceB += 1; if (sinceB >= 22 && Math.random() < 0.25) { heldB = 1; sinceB = 0; shout('Boonuspall ×3!'); sound('match', 4); } else if (Math.random() < 0.035) { heldM = 1; held = Math.floor(Math.random() * 5); shout('Salapall?'); sound('match', 2); } } if (held === JOK) { shout('Kuldpall!'); sound('match', 4); tip('joker', 'Kuldpall ühineb igaühega. Sihi suurele pallile.'); } else if (held === BOM) { shout('Pomm!'); sound('match', 2); tip('bomb', 'Pomm lõhub ümbruse. Sihi tihedasse kohta.'); } else if (held === MAG) { shout('Magnet!'); sound('match', 3); tip('magnet', 'Magnet tõmbab pallid kokku. Sihi sama värvi palle.'); } else if (drops === 3) tip('quest', 'Täida väljakutse ja saa boonuspunkte.'); } } else heldT += dt;
         let high = 0, top = 0; balls.forEach(function (b) { if (b.age > 1.3) { const t = b.z + b.r; if (t > LIMIT) high = 1; if (t > top) top = t; } });
         const gt = BEND * Math.max(0, Math.min(1, (top - (LIMIT - 3.5)) / 3.5)); give += (gt - give) * Math.min(1, dt * 3); bend();
-        over = high ? over + dt : Math.max(0, over - dt * 2); if (over > 2.4) { if (!rescued) { rescued = true; over = 0.5; shout('Veel üks võimalus!'); sound('miss'); buzz([20, 30, 20]); balls.forEach(function (b) { b.vz += 6 + Math.random() * 5; b.vx += (Math.random() - 0.5) * 12; b.age = 0; }); } else end(); }
+        over = high ? over + dt : Math.max(0, over - dt * 2); hard = top > HOLD ? hard + dt : 0; if (hard > 1.2) over = Math.max(over, 2.45); if (over > 2.4) { if (!rescued) { rescued = true; over = 0.5; shout('Veel üks võimalus!'); sound('miss'); buzz([20, 30, 20]); balls.forEach(function (b) { b.vz += 6 + Math.random() * 5; b.vx += (Math.random() - 0.5) * 12; b.age = 0; }); } else end(); }
         const strain = over > 0.25 && phase === 'play'; if (strain !== strainOn) { strainOn = strain; root.classList.toggle('is-strain', strain); }
         const help = over > 0.6 && shakes > 0 && balls.length >= 3; if (help !== helpOn) { helpOn = help; q('shake').classList.toggle('is-help', help); }
       }
@@ -283,6 +288,7 @@
       balls.forEach(function (b) { if (b.hot > 0) b.hot -= dt * 3.2; });
     }
     let heldT = 0, helpOn = false;
+    function maybeWind() { if (windS || sinceW < 30 || balls.length < 8 || Math.random() > 0.35) return; sinceW = 0; windS = 1; windT = 1.6; windDir = Math.random() < 0.5 ? -1 : 1; root.classList.add(windDir > 0 ? 'is-windr' : 'is-windl'); shout(windDir > 0 ? 'Tuul paremale →' : '← Tuul vasakule'); sound('miss'); tip('wind', 'Tuul veeretab palle. Sihi nii, et need ei libiseks kokku.'); }
 
     // ---- joonis ----
     function put(l, x, y, r, a, hot) {
@@ -291,6 +297,9 @@
       if (hot > 0) { cx.globalAlpha = hot * 0.6; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, 0, s / 2 * 0.985, 0, 7); cx.fill(); }
       cx.restore();
     }
+    function mput(x, y, r) { const s = r * U * dpr, g = cx.createRadialGradient(x * dpr - s * 0.3, y * dpr - s * 0.35, s * 0.1, x * dpr, y * dpr, s); g.addColorStop(0, '#c8a2ff'); g.addColorStop(1, '#4b2bb8'); cx.fillStyle = g; cx.beginPath(); cx.arc(x * dpr, y * dpr, s, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.font = '800 ' + s * 1.15 + 'px Gabarito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('?', x * dpr, y * dpr + s * 0.06); }
+    function halo(x, y, r) { const s = r * U * dpr; cx.save(); cx.strokeStyle = 'hsl(' + ((time * 220) % 360) + ',95%,62%)'; cx.lineWidth = Math.max(2, s * 0.09); cx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 9); cx.beginPath(); cx.arc(x * dpr, y * dpr, s * 1.02, 0, 7); cx.stroke(); cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.strokeStyle = 'rgba(15,18,45,.8)'; cx.lineWidth = s * 0.14; cx.font = '800 ' + s * 0.7 + 'px Gabarito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.strokeText('×3', x * dpr, y * dpr); cx.fillText('×3', x * dpr, y * dpr); cx.restore(); }
+    function pp(l, x, y, r, a, hot, m, bo) { if (m) mput(x, y, r); else put(l, x, y, r, a, hot); if (bo) halo(x, y, r); }
     function draw() {
       cx.clearRect(0, 0, cv.width, cv.height);
       if (!tiles.length) return;
@@ -302,11 +311,11 @@
         if (held != null) {
           let z = RAD[held]; balls.forEach(function (b) { const d = Math.abs(b.x - aim), s = b.r + RAD[held]; if (d < s) z = Math.max(z, b.z + Math.sqrt(s * s - d * d)); });
           cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2.5 * dpr; cx.lineCap = 'round'; cx.setLineDash([1, 9 * dpr]); cx.beginPath(); cx.moveTo(px(aim) * dpr, py(HOLD - RAD[held] - 0.1) * dpr); cx.lineTo(px(aim) * dpr, py(Math.min(z, HOLD - 1)) * dpr); cx.stroke(); cx.setLineDash([]);
-          cx.globalAlpha = 0.28; put(held, px(aim), py(Math.min(z, HOLD - 1)), RAD[held], 0, 0); cx.globalAlpha = 1;
-          const pop = calm ? 1 : Math.min(1, heldT / 0.16); put(held, px(aim), py(HOLD), RAD[held] * (0.5 + 0.5 * pop * (1 + 0.25 * (1 - pop))), 0, 0);
+          cx.globalAlpha = 0.28; pp(held, px(aim), py(Math.min(z, HOLD - 1)), RAD[held], 0, 0, heldM, heldB); cx.globalAlpha = 1;
+          const pop = calm ? 1 : Math.min(1, heldT / 0.16); pp(held, px(aim), py(HOLD), RAD[held] * (0.5 + 0.5 * pop * (1 + 0.25 * (1 - pop))), 0, 0, heldM, heldB);
         }
       }
-      balls.forEach(function (b) { const bump = b.hot > 0 ? 1 + 0.10 * Math.sin(b.hot * 3.14) : 1; put(b.l, px(b.x), py(b.z), b.r * bump, b.a, b.hot); });
+      balls.forEach(function (b) { const bump = b.hot > 0 ? 1 + 0.10 * Math.sin(b.hot * 3.14) : 1; pp(b.l, px(b.x), py(b.z), b.r * bump, b.a, b.hot, b.myst, b.bon); });
       fx.forEach(function (f) {
         const k = f.t / f.d, x = px(f.x) * dpr, y = py(f.z) * dpr; cx.globalAlpha = f.k === 'txt' ? Math.min(1, (1 - k) * 3) : 1 - k * k;
         if (f.k === 'ring') { cx.strokeStyle = '#fff'; cx.lineWidth = (1 - k) * 7 * dpr; cx.beginPath(); cx.arc(x, y, f.r * U * dpr * (0.9 + k * 0.75), 0, 7); cx.stroke(); }
@@ -344,7 +353,7 @@
     }
     function start() {
       Core.emit(host, 'start', { module: 'merge-game', skin: skin ? opts0.skin || urlSkin() : '' }, opts.onStart);
-      balls = []; fx = []; give = 0; bend(); held = 0; next = 1; aim = 0; cool = 0; score = drops = merges = chain = chainT = bestChain = over = time = acc = 0; seen = 1; shakes = 2; shownPct = 0; phase = 'play'; heldT = 0; thudAt = 0; next2 = pick(); helpOn = false; rescued = false; sinceS = 0; feverT = 0; root.classList.remove('is-fever', 'is-fever-end'); sinceJ = 0; questsDone = 0; quest = null; newQuest(); q('shake').classList.remove('is-help');
+      balls = []; fx = []; give = 0; hard = 0; bend(); heldM = heldB = 0; sinceB = sinceW = rainN = windS = 0; root.classList.remove('is-windl', 'is-windr'); held = 0; next = 1; aim = 0; cool = 0; score = drops = merges = chain = chainT = bestChain = over = time = acc = 0; seen = 1; shakes = 2; shownPct = 0; phase = 'play'; heldT = 0; thudAt = 0; next2 = pick(); helpOn = false; rescued = false; sinceS = 0; feverT = 0; root.classList.remove('is-fever', 'is-fever-end'); sinceJ = 0; questsDone = 0; quest = null; newQuest(); q('shake').classList.remove('is-help');
       q('over').hidden = true; q('hint').classList.remove('is-off'); paintShake(); paintLine(); paintNext(); add(0); dirty = true;
     }
 
