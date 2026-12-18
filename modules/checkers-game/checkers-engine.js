@@ -136,5 +136,22 @@
     return good[Math.floor(Math.random() * good.length)].m;
   }
 
-  AdModules.CheckersEngine = Object.freeze({ initial: initial, moves: moves, apply: apply, think: think, value: value });
+  // Pusle: kas topsid (külg 1) saavad vähemalt `need` suhkrut võtta `left` oma käiguga, hoolimata suhkru vastustest.
+  // Tagastab käigud, millega pusle lahendub (tühi massiiv, kui ei lahendu). `got` on juba võetud suhkrute arv.
+  function wins(b, n, m, need, left, got) {
+    const nb = apply(b, m), g = got + m.caps.length;
+    if (g >= need) return true;
+    if (left <= 1) return false;
+    const replies = moves(nb, n, -1);
+    if (!replies.length) return true;
+    return replies.every(function (r) {
+      const rb = apply(nb, r);
+      return moves(rb, n, 1).some(function (m2) { return wins(rb, n, m2, need, left - 1, g); });
+    });
+  }
+  function solve(b, n, need, left, got) {
+    return moves(b, n, 1).filter(function (m) { return wins(b, n, m, need, left, got || 0); });
+  }
+
+  AdModules.CheckersEngine = Object.freeze({ initial: initial, moves: moves, apply: apply, think: think, value: value, solve: solve });
 })(typeof window === 'undefined' ? globalThis : window);
