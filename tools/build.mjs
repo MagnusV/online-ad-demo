@@ -10,15 +10,15 @@ const NAME = 'Mängitav reklaam';
 const css = f => `<link rel="stylesheet" href="${f}?v=${V}">`, js = f => `<script src="${f}?v=${V}" defer></script>`;
 const modCss = m => css(`modules/${m}/${m}.css`), modJs = m => js(`modules/${m}/${m}.js`);
 const out = (f, s) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), s); };
-const page = ({ title, desc, sub, first = '', styles, scripts, cls = '', body, hide }) => `<!DOCTYPE html>
+const page = ({ title, desc, sub, first = '', styles, scripts, cls = '', body, hide, solo }) => `<!DOCTYPE html>
 <html lang="et">
 <head>
 <meta charset="UTF-8">
 ${first}${sub ? '<base href="../">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title}</title>
 <meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website">
-${hide ? '<meta name="robots" content="noindex">\n' : ''}${[css('css/fonts.css'), ...styles].join('\n')}
-${[js('js/site/config.js'), js('js/site/brand.js'), ...scripts].join('\n')}
+${hide ? '<meta name="robots" content="noindex">\n' : ''}${solo ? `<meta name="lahendus" content="${solo.n}"${solo.names ? ` data-key="${solo.key}" data-names='${JSON.stringify(solo.names)}'` : ''}>\n` : ''}${[css('css/fonts.css'), ...styles].join('\n')}
+${[js('js/site/config.js'), js('js/site/brand.js'), ...(solo ? [js('js/site/solo.js')] : []), ...scripts].join('\n')}
 </head>
 <body${cls ? ` class="${cls}"` : ''}>
 ${body}
@@ -59,7 +59,7 @@ out('naidised.html', page({
 <section class="pop pop--brand" data-pop="brand" hidden aria-label="Bränd"><label class="nm"><span>Ettevõtte nimi</span><input type="text" maxlength="26" autocomplete="organization" placeholder="nt Kohvik Kaja" data-name></label><div class="sw" data-sw role="group" aria-label="Värvipaarid"></div><div class="row"><label class="col">Põhivärv<input type="color" data-c1></label><label class="col">Lisavärv<input type="color" data-c2></label></div><div class="row row--logo"><label class="lg"><span data-lt>Lisa logo</span><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo></label><button class="rs" data-reset>Taasta algne</button></div><p class="lm" data-lm role="status"></p></section>
 <section class="pop pop--src" data-pop="src" hidden aria-label="Ülekanne"><p class="srch">Mis video all jookseb?</p><div class="srcs" data-srcs role="group" aria-label="Ülekanded"></div><div class="own"><form data-url><input type="url" name="u" aria-label="Voo aadress" placeholder="Oma voog: .m3u8 või .mp4"><button>Näita</button></form><label class="lg"><span>Vali videofail</span><input type="file" accept="video/*" data-file></label><button class="lg" data-cap>Näita teist akent</button><button class="lg" data-snd aria-pressed="false"></button></div><p class="lm" data-sm role="status"></p></section>
 <section class="pop pop--info" data-pop="info" hidden aria-label="Info"><div class="vars" data-vars role="group" aria-label="Variant"></div><dl data-info></dl><button class="ask only-m" data-ask>Küsi pakkumist</button></section>
-<section class="pop pop--share" data-pop="share" hidden aria-label="Jaga"><div data-qr></div><div><p>Skaneeri ja proovi telefonis</p><button class="ask" data-copy>Kopeeri link</button></div></section>
+<section class="pop pop--share" data-pop="share" hidden aria-label="Jaga"><div data-qr></div><div><p>Skaneeri ja proovi telefonis</p><button class="ask" data-copy aria-live="polite">Kopeeri link</button></div></section>
 <section class="pop pop--list" data-pop="list" hidden aria-label="Kõik näidised">${seg(' only-m')}<div data-list></div></section>`
 }));
 
@@ -73,14 +73,14 @@ out('index.html', page({
 }));
 
 const FM = ['preroll', 'top-bottom', 'sidebar', 'squeezeback', 'promobug', 'shoppable'];
-out('vaade/video.html', page({ title: 'Videoformaat', desc: 'Videoreklaami näidis', sub: true, hide: true,
+out('vaade/video.html', page({ title: 'Videoformaat', desc: 'Videoreklaami näidis', sub: true, hide: true, solo: { n: 'Videoformaat', key: 'f', names: Object.fromEntries([...VIDEOS, ...BANNERS].map(x => [x.s, x.n])) },
   styles: [css('modules/core/core.css'), ...FM.map(modCss), css('css/site.css')], scripts: [js('modules/core/core.js'), ...FM.map(modJs), js('js/site/scene.js'), js('js/site/live.js'), js('js/site/formats.js')], body: '<div class="stage" data-stage></div>' }));
-out('vaade/banner.html', page({ title: 'Uusarenduse bänner', desc: 'Pööratava majaga bänner', sub: true, hide: true,
+out('vaade/banner.html', page({ title: 'Uusarenduse bänner', desc: 'Pööratava majaga bänner', sub: true, hide: true, solo: { n: 'Uusarenduse bänner' },
   styles: [modCss('house-banner')], scripts: [modJs('house-banner'), js('js/site/house.js')], body: '<div data-house style="position:fixed;inset:0"></div>' }));
 
 // Erilahendused: iga moodul oma lehel, kest laeb need iframe'i
 const SPECIAL_MODS = { reveal: [], calc: [], product3d: ['js/vendor/three-r128.min.js'], cuebanner: ['js/vendor/qrcode.js'], arview: ['<script type="module" src="js/vendor/model-viewer.min.js"></script>', js('js/vendor/qrcode.js')] };
-for (const s of SPECIALS) out(`vaade/${s.s}.html`, page({ title: `${s.n} | ${NAME}`, desc: s.t, sub: true, hide: true,
+for (const s of SPECIALS) out(`vaade/${s.s}.html`, page({ title: s.n, desc: s.t, sub: true, hide: true, solo: { n: s.n },
   styles: [modCss(s.mod), css('css/special.css')], scripts: [...SPECIAL_MODS[s.mod].map(x => x.startsWith('<') ? x : js(x)), modJs(s.mod), js('js/site/special.js')],
   body: `<div class="sp" data-sp="${s.mod}"></div>` }));
 
@@ -106,8 +106,9 @@ for (const g of GAMES.filter(x => x.standalone)) {
 <meta charset="UTF-8">
 ${toShell(g.slug)}<base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${g.name} | ${NAME}</title>
-<meta name="description" content="${g.short}"><meta property="og:title" content="${g.name} | ${NAME}"><meta property="og:description" content="${g.short}"><meta property="og:type" content="website">
+<title>${g.name}</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${g.short}"><meta property="og:title" content="${g.name}"><meta property="og:description" content="${g.short}"><meta property="og:type" content="website">
 <link rel="stylesheet" href="${f('css/sling-shell.css')}">
 </head>
 <body>
@@ -119,7 +120,7 @@ ${['vendor/matter.min.js', 'js/sling-engine.js', 'js/sling-audio.js', 'js/levels
 `);
 }
 for (const g of GAMES.filter(x => !x.standalone)) out(`mangud/${g.slug}.html`, page({
-  title: `${g.name} | ${NAME}`, desc: g.short, sub: true, first: toShell(g.slug),
+  title: g.name, desc: g.short, sub: true, hide: true, solo: { n: g.name }, first: toShell(g.slug),
   // Mälumängu stiilifailis on ka teiste mängude ühine võidukaart (pm-memo-end-*).
   styles: [css('modules/core/core.css'), ...(['block', 'bubble', 'match'].includes(g.id) ? [modCss('challenge')] : []), ...(g.endCard ? [modCss('memory-game')] : []), ...(g.card ? [modCss('quick-games')] : []), ...(g.mod ? [modCss(g.mod)] : []), css('modules/game/game-theme.css'), css('modules/game/game.css'), css('css/site.css'), css('css/game-ui.css'), ...(g.extraCss ? [css(g.extraCss)] : [])],
   scripts: [js('modules/core/core.js'), ...(['block', 'bubble', 'match'].includes(g.id) ? [modJs('challenge')] : []), ...(g.three ? [js('js/vendor/three-r128.min.js')] : []), ...[].concat(g.extra || []).map(js), ...(g.mod ? [modJs(g.mod)] : []), js('modules/game/game.js'), js('js/site/game-options.js'), js('js/site/game-page.js')],

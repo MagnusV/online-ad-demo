@@ -67,9 +67,17 @@
     const b = Brand.get(); $('[data-lt]').textContent = b.logo ? 'Vaheta logo' : 'Lisa logo'; $('[data-bn]').textContent = Brand.isCustom() ? b.name : 'Pane oma bränd'; $('[data-c1]').value = b.c1; $('[data-c2]').value = b.c2;
     if (document.activeElement !== $('[data-name]')) $('[data-name]').value = Brand.isCustom() ? b.name : '';
     $('[data-sw]').innerHTML = Brand.swatches();
-    const c = window.qrcode(0, 'M'); c.addData(link(true)); c.make(); $('[data-qr]').innerHTML = c.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    const c = window.qrcode(0, 'M'); c.addData(shareLink()); c.make(); $('[data-qr]').innerHTML = c.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   }
   function link(solo) { const x = it(); return LIVE + (x.k === 'mang' ? 'mangud/' + x.s + '?' : 'naidised?n=' + x.s + '&') + q() + (solo && x.k === 'mang' ? '&ainult=mang' : '') + (onair() && !feed.stream && feed.id !== 'fail' && feed !== SITE.streams[0] ? '&yle=' + encodeURIComponent(feed.id === 'oma' ? feed.u : feed.id) : ''); }
+  // Jagatav link on alati isoleeritud vaade: sama seis, mis kestas praegu, ilma kataloogita.
+  function shareLink() { const x = it(); return LIVE + src() + (onair() && !feed.stream && feed.id !== 'fail' && feed !== SITE.streams[0] && x.k !== 'mang' ? '&yle=' + encodeURIComponent(feed.id === 'oma' ? feed.u : feed.id) : ''); }
+  function shareTitle() { const b = Brand.get(); return (Brand.isCustom() ? b.name + ' | ' : '') + it().n; }
+  function shareDone(b, msg) { if (!b) return; b.textContent = msg; clearTimeout(b._t); b._t = setTimeout(function () { b.textContent = 'Kopeeri link'; }, 1800); }
+  function copy(b) {
+    const u = shareLink(), ok = function () { shareDone(b, 'Link kopeeritud'); }, no = function () { prompt('Kopeeri link:', u); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, no); else no();
+  }
   function go(n) { i = n; phone = !it().w; opt = it().o ? it().o[0][0] : ''; try { history.replaceState(null, '', location.pathname + '?n=' + it().s); } catch (_) {} document.title = it().n + ' | Mängitav reklaam'; fit(); paint(); load(true); }
   function step(d) { const g = group(), n = g[(g.indexOf(it()) + d + g.length) % g.length]; go(ITEMS.indexOf(n)); }
   function open(name) {
@@ -79,6 +87,7 @@
   }
   document.addEventListener('click', function (e) {
     const t = function (s) { return e.target.closest(s); }; let b;
+    if ((b = t('[data-open="share"]')) && small() && navigator.share) { open(''); navigator.share({ title: shareTitle(), url: shareLink() }).catch(function (err) { if (!err || err.name !== 'AbortError') open('share'); }); return; }
     if ((b = t('[data-open]'))) return open(b.dataset.open);
     if ((b = t('[data-go]'))) { open(''); return step(Number(b.dataset.go)); }
     if ((b = t('[data-i]'))) { open(''); return go(Number(b.dataset.i)); }
@@ -96,7 +105,7 @@
     if (t('[data-present]')) { open(''); return present(!document.body.classList.contains('is-present')); }
     if (t('[data-reset]')) { $('[data-name]').value = ''; return Brand.set(Object.assign({}, SITE.defaultBrand)); }
     if (t('[data-ask]')) { location.href = 'mailto:' + SITE.email + '?subject=' + encodeURIComponent('Pakkumise soov: ' + it().n) + '&body=' + encodeURIComponent('Tere!\n\nSoovin pakkumist: ' + it().n + '\nNäidis: ' + link()); return; }
-    if ((b = t('[data-copy]'))) { const done = function () { b.textContent = 'Kopeeritud'; setTimeout(function () { b.textContent = 'Kopeeri link'; }, 1600); }; if (navigator.clipboard) navigator.clipboard.writeText(link() + lg()).then(done, function () { prompt('Kopeeri link:', link()); }); else prompt('Kopeeri link:', link()); return; }
+    if ((b = t('[data-copy]'))) return copy(b);
     if (!t('[data-pop]')) open('');
   });
   let wake;
