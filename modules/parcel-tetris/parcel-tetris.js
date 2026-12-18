@@ -65,7 +65,7 @@
   // Kaubiku sügavusse kuhjuvad täis read: 8 kohta, 4 sügavust, kaks korrust. Ainult joonistus.
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
-  const CARGO_TINT_A = [0, 0.14, 0.27, 0.41, 0.55];   // sügavuse tase 1..4: kuni 55 % tumedam, tagaseina värvi poole
+  const CARGO_TINT_A = [0, 0.10, 0.20, 0.30, 0.40];   // sügavuse tase 1..4: kuni 40 % tumedam, tagaseina värvi poole
   const CARGO_TINT_RGB = 'rgba(50, 34, 24, ';
   const CARGO_TINT = CARGO_TINT_A.map(function (a) { return CARGO_TINT_RGB + a + ')'; });
   const CARGO_F = [1, 1, 1, 1, 1];                      // sügavuse taseme mõõtkava, arvutatakse PERSPECTIVE.depth põhjal
@@ -189,7 +189,11 @@
     let soundOn = true;
     let audioCtx = null;
 
+    // ?debug=1: iga helitüüp logitakse konsooli
+    const DEBUG_SFX = /[?&]debug=1(&|$)/.test(window.location.search || '');
+
     function playSfx(kind) {
+      if (DEBUG_SFX) console.log('[pakiladu] sfx ' + kind);
       if (!soundOn || destroyed || document.hidden || isPanelExiting()) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -937,7 +941,9 @@
       const calm = Core.prefersReducedMotion();
       const cx = boardX + COLS * cellSize * 0.5;
       const cy = boardY + (midRow + 0.5) * cellSize;
-      stamps.push({ x: cx, y: cy, life: 0, max: calm ? 1.2 : 1.5, big: rows >= 4, text: 'TARNITUD' });
+      // tempel on kuhjatud ridadest kõrgemal ja kestab 700 ms
+      const sy = Math.max(boardY + cellSize * 2.5, cy - cellSize * 5);
+      stamps.push({ x: cx, y: sy, life: 0, max: 0.7, big: rows >= 4, text: 'TARNITUD' });
       if (calm) return;
       for (let i = 0; i < 8 + rows * 4; i += 1) {
         const u = (i * 0.6180339) % 1;
@@ -1464,6 +1470,51 @@
       ctx.rect(bx, by, bw, bh);
       ctx.clip();
 
+      // Tolm ja tempel jäävad kuhjatud ridade alla ning ainult laua piirkonda
+      for (let i = puffs.length - 1; i >= 0; i -= 1) {
+        const pf = puffs[i];
+        pf.life += dt;
+        if (pf.life >= pf.max) { puffs.splice(i, 1); continue; }
+        pf.r += pf.vr * dt;
+        pf.x += pf.vx * dt;
+        pf.y += pf.vy * dt;
+        ctx.globalAlpha = (1 - pf.life / pf.max) * .5;
+        ctx.fillStyle = pf.col;
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Tempel TARNITUD
+      for (let i = stamps.length - 1; i >= 0; i -= 1) {
+        const sm = stamps[i];
+        sm.life += dt;
+        if (sm.life >= sm.max) { stamps.splice(i, 1); continue; }
+        const p = sm.life / sm.max;
+        const pop = calmMotion ? 1 : (p < .16 ? 1.5 - 0.5 * (p / .16) : 1);
+        const fs = Math.round(cellSize * (sm.big ? 1.15 : .8));
+        ctx.save();
+        ctx.translate(sm.x, sm.y);
+        if (!calmMotion) ctx.rotate(-.12);
+        ctx.scale(pop, pop);
+        ctx.globalAlpha = p < .1 ? p / .1 : Math.min(1, (1 - p) / .35);
+        ctx.font = '800 ' + fs + 'px Gabarito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(sm.text).width + fs * .7;
+        ctx.fillStyle = 'rgba(255, 255, 255, .9)';
+        ctx.fillRect(-tw / 2, -fs * .75, tw, fs * 1.5);
+        ctx.lineWidth = Math.max(2, fs * .1);
+        ctx.strokeStyle = colors.a;
+        ctx.strokeRect(-tw / 2, -fs * .75, tw, fs * 1.5);
+        ctx.fillStyle = '#16181a';
+        ctx.fillText(sm.text, 0, fs * .04);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
+
       // Kaubiku tagaosa: varem täis saanud read (eelrenderdatud), peatuse vahetusel libisevad välja
       let cargoOffX = 0;
       let cargoAlpha = 1;
@@ -1623,21 +1674,6 @@
       }
       ctx.restore();
 
-      for (let i = puffs.length - 1; i >= 0; i -= 1) {
-        const pf = puffs[i];
-        pf.life += dt;
-        if (pf.life >= pf.max) { puffs.splice(i, 1); continue; }
-        pf.r += pf.vr * dt;
-        pf.x += pf.vx * dt;
-        pf.y += pf.vy * dt;
-        ctx.globalAlpha = (1 - pf.life / pf.max) * .5;
-        ctx.fillStyle = pf.col;
-        ctx.beginPath();
-        ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
       for (let i = sparks.length - 1; i >= 0; i -= 1) {
         const sp = sparks[i];
         sp.life += dt;
@@ -1684,34 +1720,6 @@
           }
         }
       }
-
-      // Tempel TARNITUD
-      for (let i = stamps.length - 1; i >= 0; i -= 1) {
-        const sm = stamps[i];
-        sm.life += dt;
-        if (sm.life >= sm.max) { stamps.splice(i, 1); continue; }
-        const p = sm.life / sm.max;
-        const pop = calmMotion ? 1 : (p < .16 ? 1.5 - 0.5 * (p / .16) : 1);
-        const fs = Math.round(cellSize * (sm.big ? 1.15 : .8));
-        ctx.save();
-        ctx.translate(sm.x, sm.y);
-        if (!calmMotion) ctx.rotate(-.12);
-        ctx.scale(pop, pop);
-        ctx.globalAlpha = p < .1 ? p / .1 : Math.min(1, (1 - p) / .35);
-        ctx.font = '800 ' + fs + 'px Gabarito, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(sm.text).width + fs * .7;
-        ctx.fillStyle = 'rgba(255, 255, 255, .9)';
-        ctx.fillRect(-tw / 2, -fs * .75, tw, fs * 1.5);
-        ctx.lineWidth = Math.max(2, fs * .1);
-        ctx.strokeStyle = colors.a;
-        ctx.strokeRect(-tw / 2, -fs * .75, tw, fs * 1.5);
-        ctx.fillStyle = '#16181a';
-        ctx.fillText(sm.text, 0, fs * .04);
-        ctx.restore();
-      }
-      ctx.globalAlpha = 1;
 
       // Peatuse vahetus: teade ja kiirjooned, kui kaubik sõidab
       if (phase === 'stop') {
