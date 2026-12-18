@@ -48,3 +48,33 @@ for (const mat of ['glass', 'wood', 'stone']) {
   const bodies = Matter.Composite.allBodies(g.engine.world).length;
   console.log(`klaasplokk purunes: maailmas järel ${bodies} keha (maa + kuul), kilde ${bodies - 3 < 0 ? 0 : bodies - 3}`);
 }
+// 7) plahvatus massi järgi: pomm plahvatab puitposti ja kiviposti vahel võrdsel kaugusel
+{
+  const g = mk({ shots: ['bomb'], blocks: [{ x: 820, y: 40, w: 24, h: 80, mat: 'wood' }, { x: 980, y: 40, w: 24, h: 80, mat: 'stone' }] });
+  g.cfg.projectiles.bomb.blastDmg = 0;   // ainult tõuge
+  for (let i = 0; i < 90; i++) g.step();
+  g.launch(-150, 10); const bb = g.current.body;
+  Matter.Body.setPosition(bb, { x: 900, y: Sling.GROUND_Y - 40 }); Matter.Body.setVelocity(bb, { x: 0, y: 0 }); g.useAbility();
+  const [w, st] = g.blocks, w0 = { ...w.position }, s0 = { ...st.position };
+  for (let i = 0; i < 40; i++) g.step();
+  const dw = Math.hypot(w.position.x - w0.x, w.position.y - w0.y), ds = Math.hypot(st.position.x - s0.x, st.position.y - s0.y);
+  console.log(`plahvatus: puitpost lendas ${Math.round(dw)} px, kivipost ${Math.round(ds)} px (kivi ${(ds / dw).toFixed(2)}x)`);
+  g.cfg.projectiles.bomb.blastDmg = 130;
+}
+// 8) läbimurre: kuul lõhub klaasseina ja lendab edasi
+{
+  const g = mk({ blocks: [{ x: 700, y: 150, w: 20, h: 300, mat: 'glass' }] }); for (let i = 0; i < 90; i++) g.step();
+  g.launch(-150, 20); const pb = g.current.body; let n = 0, maxX = 0;
+  while (n++ < 240) { g.step(); maxX = Math.max(maxX, pb.position.x); }
+  console.log(`läbimurre: klaassein ${g.blocks.length ? 'püsib' : 'purunes'}, kuul jõudis ${Math.round(maxX - 700)} px seinast kaugemale`);
+}
+// 9) tugevused: sama vise klaas- ja kiviseina pihta, split vs heavy
+for (const sh of ['split', 'basic', 'heavy']) {
+  const res = [];
+  for (const mat of ['glass', 'wood', 'stone']) {
+    const g = mk({ shots: [sh], blocks: [{ x: 700, y: 150, w: 30, h: 300, mat }] }); for (let i = 0; i < 90; i++) g.step();
+    const b = g.blocks[0]; g.launch(-150, 20); for (let i = 0; i < 120; i++) g.step();
+    res.push(`${mat} ${b.sl.dead || !g.blocks.length ? 'purunes' : Math.round(100 - b.sl.hp / b.sl.maxHp * 100) + '%'}`);
+  }
+  console.log(`tugevus ${sh}: ${res.join(', ')}`);
+}
