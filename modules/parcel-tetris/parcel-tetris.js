@@ -15,6 +15,8 @@
   const ROWS = 16;
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
   const PX = 128;
+  // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
+  const PERSPECTIVE = { depth: 0.93, bottom: 0.55, side: 0.75, top: 0.9, fallback: '#c99a60', max: 200 };
   const BEST_STORAGE_KEY = 'ad_mod_parcel_tetris_best';
   const LOCK_DELAY = 0.3;      // 300 ms andestav lukustusviive
   const MAX_LOCK_RESETS = 6;
@@ -243,6 +245,49 @@
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
     let vanCache = null;
+    // Iga spritelehe ruudu külgede värvid (k * 2 + v), arvutatakse ühe korra
+    const sideTone = [];
+    // Kastide külgede joonistuse töömälu, kaadris uusi objekte ei tehta
+    const bxX = new Float32Array(PERSPECTIVE.max);
+    const bxY = new Float32Array(PERSPECTIVE.max);
+    const bxD = new Float32Array(PERSPECTIVE.max);
+    const bxK = new Int8Array(PERSPECTIVE.max);
+    const bxV = new Int8Array(PERSPECTIVE.max);
+    const bxG = new Float32Array(PERSPECTIVE.max);
+    const bxOrder = new Int16Array(PERSPECTIVE.max);
+    let bxN = 0;
+    let vpX = 0;
+    let vpY = 0;
+    const fbTone = { bottom: shade([201, 154, 96], PERSPECTIVE.bottom), side: shade([201, 154, 96], PERSPECTIVE.side), top: shade([201, 154, 96], PERSPECTIVE.top) };
+
+    function shade(rgb, f) {
+      return 'rgb(' + Math.round(rgb[0] * f) + ',' + Math.round(rgb[1] * f) + ',' + Math.round(rgb[2] * f) + ')';
+    }
+
+    function buildSideTones() {
+      sideTone.length = 0;
+      const probe = document.createElement('canvas');
+      probe.width = 1;
+      probe.height = 1;
+      const pc = probe.getContext('2d', { willReadFrequently: true });
+      pc.imageSmoothingQuality = 'high';
+      for (let k = 0; k < 8; k += 1) {
+        for (let v = 0; v < 2; v += 1) {
+          let rgb = null;
+          try {
+            pc.clearRect(0, 0, 1, 1);
+            pc.drawImage(sheet, k * PX + 1, v * PX + 1, PX - 2, PX - 2, 0, 0, 1, 1);
+            const d = pc.getImageData(0, 0, 1, 1).data;
+            if (d[3] > 40) rgb = [d[0], d[1], d[2]];
+          } catch (_) {}
+          sideTone[k * 2 + v] = rgb ? {
+            bottom: shade(rgb, PERSPECTIVE.bottom),
+            side: shade(rgb, PERSPECTIVE.side),
+            top: shade(rgb, PERSPECTIVE.top)
+          } : null;
+        }
+      }
+    }
 
     function buildSheet() {
       if (!packImg.img.naturalWidth) return;
@@ -273,6 +318,7 @@
           }
         }
       });
+      buildSideTones();
     }
 
     function buildVan() {
@@ -713,6 +759,67 @@
       }
     }
 
+    // Kast jõuab joonistusse kahes osas: kõigepealt kõik küljed (kaugeim kadumispunktist esimesena), siis kõik eesseinad
+    function queueBox(x, y, k, v, glow) {
+      if (bxN >= PERSPECTIVE.max) return;
+      bxX[bxN] = x;
+      bxY[bxN] = y;
+      bxK[bxN] = k;
+      bxV[bxN] = v;
+      bxG[bxN] = glow;
+      const dx = x + cellSize * .5 - vpX;
+      const dy = y + cellSize * .5 - vpY;
+      bxD[bxN] = dx * dx + dy * dy;
+      bxN += 1;
+    }
+
+    function drawQuad(a, b, c, d, e, f, g, h, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c, d);
+      ctx.lineTo(e, f);
+      ctx.lineTo(g, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBoxes() {
+      const n = bxN;
+      const dp = PERSPECTIVE.depth;
+      const s = cellSize;
+      for (let i = 0; i < n; i += 1) {
+        let j = i - 1;
+        while (j >= 0 && bxD[bxOrder[j]] < bxD[i]) { bxOrder[j + 1] = bxOrder[j]; j -= 1; }
+        bxOrder[j + 1] = i;
+      }
+      for (let o = 0; o < n; o += 1) {
+        const i = bxOrder[o];
+        const x0 = bxX[i];
+        const y0 = bxY[i];
+        const x1 = x0 + s;
+        const y1 = y0 + s;
+        const tone = sheet ? (sideTone[bxK[i] * 2 + bxV[i]] || fbTone) : fbTone;
+        // tagasein
+        const tx0 = vpX + (x0 - vpX) * dp;
+        const tx1 = vpX + (x1 - vpX) * dp;
+        const ty0 = vpY + (y0 - vpY) * dp;
+        const ty1 = vpY + (y1 - vpY) * dp;
+        if (vpX > x1 + .5) drawQuad(x1, y0, x1, y1, tx1, ty1, tx1, ty0, tone.side);
+        else if (vpX < x0 - .5) drawQuad(x0, y0, x0, y1, tx0, ty1, tx0, ty0, tone.side);
+        if (vpY > y1 + .5) drawQuad(x0, y1, x1, y1, tx1, ty1, tx0, ty1, tone.bottom);
+        else if (vpY < y0 - .5) drawQuad(x0, y0, x1, y0, tx1, ty0, tx0, ty0, tone.top);
+      }
+      for (let i = 0; i < n; i += 1) {
+        drawPack(ctx, bxX[i], bxY[i], s, bxK[i], bxV[i]);
+        if (bxG[i] > 0.04) {
+          ctx.fillStyle = 'rgba(255, 248, 230, ' + (bxG[i] * 0.28).toFixed(2) + ')';
+          ctx.fillRect(bxX[i], bxY[i], s, s);
+        }
+      }
+      bxN = 0;
+    }
+
     function drawGhost(x, y, size) {
       ctx.fillStyle = 'rgba(255, 255, 255, .20)';
       ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
@@ -774,6 +881,9 @@
       const by = boardY + boardBounceY;
       const bw = COLS * cellSize;
       const bh = ROWS * cellSize;
+      vpX = bx + bw * .5;
+      vpY = by + bh;
+      bxN = 0;
 
       ctx.save();
       // vari põrandal ja kaubik
@@ -797,7 +907,6 @@
       ctx.clip();
 
       // Täis read liiguvad sügavusse kadumispunkti poole
-      const vy = by + bh - 7.25 * cellSize;
       for (let i = pushed.length - 1; i >= 0; i -= 1) {
         const row = pushed[i];
         row.t += dt / .46;
@@ -806,8 +915,8 @@
         const f = 46 / (46 + z * 14);
         ctx.globalAlpha = row.t > .7 ? (1 - row.t) / .3 : 1;
         for (let c = 0; c < COLS; c += 1) {
-          const x = cw / 2 + (bx + c * cellSize - cw / 2) * f;
-          const y = vy + (by + row.y * cellSize - vy) * f;
+          const x = vpX + (bx + c * cellSize - vpX) * f;
+          const y = vpY + (by + row.y * cellSize - vpY) * f;
           drawPack(ctx, x, y, cellSize * f, row.cells[c].k, row.cells[c].v);
           ctx.fillStyle = 'rgba(15, 12, 10, ' + (z * .6).toFixed(2) + ')';
           ctx.fillRect(x, y, cellSize * f, cellSize * f);
@@ -841,7 +950,7 @@
         for (let c = 0; c < COLS; c += 1) {
           const cell = grid[r][c];
           if (cell) {
-            drawPack(ctx, bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cellSize, cell.k, cell.v);
+            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0);
           }
         }
       }
@@ -882,16 +991,13 @@
             if (current.y + r >= 0) {
               const cx = bx + (visualX + c) * cellSize;
               const cy = by + (visualY + r) * cellSize;
-              drawPack(ctx, cx, cy, cellSize, current.k, (r + c) % 2);
-              if (lockGlow > 0.04) {
-                ctx.fillStyle = 'rgba(255, 248, 230, ' + (lockGlow * 0.28).toFixed(2) + ')';
-                ctx.fillRect(cx, cy, cellSize, cellSize);
-              }
+              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow);
             }
           }
         }
       }
 
+      drawBoxes();
       ctx.restore();
 
       for (let i = sparks.length - 1; i >= 0; i -= 1) {
