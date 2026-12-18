@@ -28,7 +28,7 @@ ${body}
 
 // Kõik näidised ühes nimekirjas: kest liigub nende vahel ühtemoodi.
 const items = [
-  ...GAMES.map(g => ({ k: 'mang', s: g.slug, n: g.name, t: g.short, w: g.wide ? 1 : 0, time: g.time, fit: g.fit, sees: g.sees, b: g.brand ? 1 : 0, ...(g.o ? { o: g.o } : {}) })),
+  ...GAMES.map(g => ({ k: 'mang', s: g.slug, n: g.name, t: g.short, w: g.wide ? 1 : 0, time: g.time, fit: g.fit, sees: g.sees, b: g.brand ? 1 : 0, ...(g.o ? { o: g.o } : {}), ...(g.own ? { own: 1 } : {}) })),
   ...VIDEOS.map(x => ({ k: 'video', w: 1, b: 1, ...x })),
   ...BANNERS.map(x => ({ k: 'banner', w: 1, ...x })),
   ...SPECIALS.map(({ mod, ...x }) => ({ k: 'special', w: 1, b: 1, ...x }))

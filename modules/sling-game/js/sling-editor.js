@@ -14,6 +14,15 @@
     { id: 'beamS', label: 'Lühike tala', kind: 'block', w: 120, h: 24 },
     { id: 'cube', label: 'Kuubik', kind: 'block', w: 60, h: 60 },
     { id: 'slab', label: 'Plaat', kind: 'block', w: 120, h: 40 },
+    { id: 'tri', label: 'Kolmnurk', kind: 'block', w: 100, h: 60, shape: 'tri' },
+    { id: 'wedge', label: 'Kiil', kind: 'block', w: 50, h: 100, shape: 'wedge' },
+    { id: 'circle', label: 'Ratas / rahn', kind: 'block', w: 60, h: 60, shape: 'circle' },
+    { id: 'frame', label: 'Raam', kind: 'block', w: 84, h: 84, shape: 'frame', t: 12 },
+    { id: 'tnt', label: 'Lõhkekast', kind: 'block', w: 44, h: 44, mat: 'tnt' },
+    { id: 'tv', label: 'Teler', kind: 'block', w: 52, h: 40, mat: 'tv' },
+    { id: 'cage', label: 'Puur', kind: 'block', w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
+    { id: 'hill', label: 'Küngas', kind: 'terrain', pts: [[-200, 0], [-100, 110], [100, 110], [200, 0]] },
+    { id: 'island', label: 'Saar', kind: 'terrain', pts: [[-90, -25], [90, -25], [120, 20], [-120, 20]] },
     { id: 'tBasic', label: 'Sihtmärk', kind: 'target', type: 'basic' },
     { id: 'tTough', label: 'Sitke sihtm.', kind: 'target', type: 'tough' }
   ];
@@ -32,12 +41,14 @@
   /* ---------- väljund ---------- */
   function num(v) { return Math.round(v * 10) / 10; }
   function fmtBlock(b) {
-    return '{ x: ' + num(b.x) + ', y: ' + num(b.y) + ', w: ' + num(b.w) + ', h: ' + num(b.h) + ", mat: '" + b.mat + "'" + (b.angle ? ', angle: ' + num(b.angle) : '') + ' }';
+    return '{ x: ' + num(b.x) + ', y: ' + num(b.y) + ', w: ' + num(b.w) + ', h: ' + num(b.h) + ", mat: '" + b.mat + "'" + (b.angle ? ', angle: ' + num(b.angle) : '') +
+      (b.shape && b.shape !== 'rect' ? ", shape: '" + b.shape + "'" : '') + (b.flip ? ', flip: true' : '') + (b.t ? ', t: ' + num(b.t) : '') + ' }';
   }
   function fmtTarget(t) { return '{ x: ' + num(t.x) + ', y: ' + num(t.y) + (t.type && t.type !== 'basic' ? ", type: '" + t.type + "'" : '') + ' }'; }
   function toText(l) {
     var out = '{\n  name: ' + JSON.stringify(l.name || '') + ',\n  shots: [' + l.shots.map(function (x) { return "'" + x + "'"; }).join(', ') + '],\n';
     if (l.stars) out += '  stars: [' + l.stars.join(', ') + '],\n';
+    if (l.terrain && l.terrain.length) out += '  terrain: [\n' + l.terrain.map(function (t) { return '    { pts: [' + t.pts.map(function (p) { return '[' + num(p[0]) + ', ' + num(p[1]) + ']'; }).join(', ') + '] }'; }).join(',\n') + '\n  ],\n';
     out += '  blocks: [\n' + l.blocks.map(function (b) { return '    ' + fmtBlock(b); }).join(',\n') + '\n  ],\n';
     out += '  targets: [\n' + l.targets.map(function (t) { return '    ' + fmtTarget(t); }).join(',\n') + '\n  ]\n}';
     return out;
@@ -64,9 +75,17 @@
       lx = dx * Math.cos(a) + dy * Math.sin(a); ly = -dx * Math.sin(a) + dy * Math.cos(a);
       if (Math.abs(lx) <= b.w / 2 + 3 && Math.abs(ly) <= b.h / 2 + 3) return { kind: 'block', i: i };
     }
+    for (i = (level.terrain || []).length - 1; i >= 0; i--) {
+      var v = level.terrain[i].pts, ins = false;
+      for (var k = 0, j = v.length - 1; k < v.length; j = k++)
+        if ((v[k][1] > wy) !== (v[j][1] > wy) && wx < (v[j][0] - v[k][0]) * (wy - v[k][1]) / (v[j][1] - v[k][1]) + v[k][0]) ins = !ins;
+      if (ins) return { kind: 'terrain', i: i };
+    }
     return null;
   }
-  function item(r) { return r ? (r.kind === 'block' ? level.blocks[r.i] : level.targets[r.i]) : null; }
+  function listOf(kind) { if (kind === 'terrain') return level.terrain || (level.terrain = []); return kind === 'block' ? level.blocks : level.targets; }
+  function item(r) { return r ? listOf(r.kind)[r.i] : null; }
+  function moveTerrain(t, dx, dy) { t.pts.forEach(function (p) { p[0] += dx; p[1] = Math.max(0, p[1] + dy); }); }
   function toWorld(e) {
     var r = cv.getBoundingClientRect();
     return { x: (e.clientX - r.left) / (r.width / W), y: GY - (e.clientY - r.top) / (r.width / W) };
@@ -76,7 +95,7 @@
     var a = (it.angle || 0) * Math.PI / 180;
     return Math.abs(it.w / 2 * Math.sin(a)) + Math.abs(it.h / 2 * Math.cos(a));
   }
-  function clampItem(it, kind) { it.y = Math.max(halfH(it, kind), it.y); it.x = Math.max(0, Math.min(W, it.x)); }
+  function clampItem(it, kind) { if (kind === 'terrain') return; it.y = Math.max(halfH(it, kind), it.y); it.x = Math.max(0, Math.min(W, it.x)); }
 
   /* ---------- joonistamine ---------- */
   function resize() {
@@ -105,11 +124,22 @@
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     p.forEach(function (q) { ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, 7); ctx.fill(); });
 
+    (level.terrain || []).forEach(function (t, i) {
+      ctx.beginPath(); t.pts.forEach(function (p, k) { ctx[k ? 'lineTo' : 'moveTo'](p[0], GY - p[1]); }); ctx.closePath();
+      ctx.fillStyle = D.terrainColor; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = sel && sel.kind === 'terrain' && sel.i === i ? '#4f7cff' : D.terrainEdge; ctx.stroke();
+    });
     level.blocks.forEach(function (b, i) {
       var m = D.materials[b.mat] || D.materials.wood;
       ctx.save(); ctx.translate(b.x, GY - b.y); ctx.rotate((b.angle || 0) * Math.PI / 180);
-      ctx.fillStyle = m.color; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
-      ctx.lineWidth = 3; ctx.strokeStyle = m.edge; ctx.strokeRect(-b.w / 2 + 1.5, -b.h / 2 + 1.5, b.w - 3, b.h - 3);
+      ctx.beginPath();
+      if (b.shape === 'circle') ctx.arc(0, 0, b.w / 2, 0, 7);
+      else if (b.shape === 'tri') { ctx.moveTo(-b.w / 2, b.h / 2); ctx.lineTo(b.w / 2, b.h / 2); ctx.lineTo(0, -b.h / 2); ctx.closePath(); }
+      else if (b.shape === 'wedge') { var f = b.flip ? -1 : 1; ctx.moveTo(-b.w / 2 * f, -b.h / 2); ctx.lineTo(-b.w / 2 * f, b.h / 2); ctx.lineTo(b.w / 2 * f, b.h / 2); ctx.closePath(); }
+      else if (b.shape === 'frame') { var t = b.t || Math.round(Math.min(b.w, b.h) * 0.16); ctx.rect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.rect(-b.w / 2 + t, -b.h / 2 + t, b.w - 2 * t, b.h - 2 * t); }
+      else ctx.rect(-b.w / 2, -b.h / 2, b.w, b.h);
+      ctx.fillStyle = m.color; ctx.fill('evenodd');
+      ctx.lineWidth = 3; ctx.strokeStyle = m.edge; ctx.stroke();
+      if (b.mat === 'tnt') { ctx.fillStyle = '#fff'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TNT', 0, 1); }
       if (sel && sel.kind === 'block' && sel.i === i) { ctx.lineWidth = 4; ctx.strokeStyle = '#4f7cff'; ctx.strokeRect(-b.w / 2 - 4, -b.h / 2 - 4, b.w + 8, b.h + 8); }
       ctx.restore();
     });
@@ -151,13 +181,20 @@
     var row = $('propRow'); row.innerHTML = '';
     var it = item(sel);
     if (!it) { row.appendChild(el('span', { 'class': 'hint', text: 'Midagi pole valitud' })); return; }
-    row.appendChild(field('x', num(it.x), function (v) { it.x = v; }));
-    row.appendChild(field('y', num(it.y), function (v) { it.y = v; }));
+    if (sel.kind !== 'terrain') {
+      row.appendChild(field('x', num(it.x), function (v) { it.x = v; }));
+      row.appendChild(field('y', num(it.y), function (v) { it.y = v; }));
+    }
     if (sel.kind === 'block') {
       row.appendChild(field('laius', it.w, function (v) { it.w = Math.max(6, v); }));
       row.appendChild(field('kõrgus', it.h, function (v) { it.h = Math.max(6, v); }));
       row.appendChild(field('nurk', it.angle || 0, function (v) { it.angle = v; }));
       row.appendChild(field('materjal', it.mat, function (v) { it.mat = v; }, null, MATS));
+      row.appendChild(field('kuju', it.shape || 'rect', function (v) { if (v === 'rect') delete it.shape; else it.shape = v; }, null, ['rect', 'tri', 'wedge', 'circle', 'frame']));
+      if (it.shape === 'wedge') row.appendChild(field('peegel', it.flip ? 'jah' : 'ei', function (v) { if (v === 'jah') it.flip = true; else delete it.flip; }, null, ['ei', 'jah']));
+      if (it.shape === 'frame') row.appendChild(field('sein', it.t || 12, function (v) { it.t = Math.max(4, v); }));
+    } else if (sel.kind === 'terrain') {
+      row.appendChild(el('span', { 'class': 'hint', text: 'Maastik: lohista liigutamiseks, punkte saab muuta tekstikastis (pts).' }));
     } else {
       row.appendChild(field('tüüp', it.type || 'basic', function (v) { it.type = v; }, null, Object.keys(D.targets)));
     }
@@ -189,19 +226,25 @@
 
   /* ---------- tegevused ---------- */
   function rotate(d) { var it = item(sel); if (!it || sel.kind !== 'block') return; push(); it.angle = ((it.angle || 0) + d) % 360; clampItem(it, 'block'); refresh(); }
-  function del() { if (!sel) return; push(); (sel.kind === 'block' ? level.blocks : level.targets).splice(sel.i, 1); sel = null; refresh(); }
+  function del() { if (!sel) return; push(); listOf(sel.kind).splice(sel.i, 1); sel = null; refresh(); }
   function dup() {
     var it = item(sel); if (!it) return; push();
-    var c = clone(it); c.x = Math.min(W, c.x + 30);
-    var list = sel.kind === 'block' ? level.blocks : level.targets;
+    var c = clone(it);
+    if (sel.kind === 'terrain') moveTerrain(c, 30, 0); else c.x = Math.min(W, c.x + 30);
+    var list = listOf(sel.kind);
     list.push(c); sel = { kind: sel.kind, i: list.length - 1 }; refresh();
   }
   function place(wx, wy) {
     var p = PRESETS.filter(function (x) { return x.id === tool; })[0];
     if (!p || !p.kind) return null;
     push();
+    if (p.kind === 'terrain') {
+      var tr = { pts: p.pts.map(function (q) { return [snap(wx) + q[0], Math.max(0, (p.id === 'hill' ? 0 : snap(wy)) + q[1])]; }) };
+      listOf('terrain').push(tr); return { kind: 'terrain', i: level.terrain.length - 1 };
+    }
     if (p.kind === 'block') {
-      var b = { x: snap(wx), y: snap(wy), w: p.w, h: p.h, mat: mat };
+      var b = { x: snap(wx), y: snap(wy), w: p.w, h: p.h, mat: p.mat || mat };
+      if (p.shape) b.shape = p.shape; if (p.t) b.t = p.t;
       clampItem(b, 'block'); level.blocks.push(b); return { kind: 'block', i: level.blocks.length - 1 };
     }
     var t = { x: snap(wx), y: snap(wy), type: p.type };
@@ -215,7 +258,7 @@
     sel = h;
     if (h) {
       var it = item(h);
-      drag = { dx: it.x - w.x, dy: it.y - w.y };
+      drag = h.kind === 'terrain' ? { lx: snap(w.x), ly: snap(w.y) } : { dx: it.x - w.x, dy: it.y - w.y };
       cv.setPointerCapture(e.pointerId);
     }
     refresh();
@@ -223,6 +266,7 @@
   cv.addEventListener('pointermove', function (e) {
     if (!drag || !sel) return;
     var w = toWorld(e), it = item(sel);
+    if (sel.kind === 'terrain') { var nx = snap(w.x), ny = snap(w.y); moveTerrain(it, nx - drag.lx, ny - drag.ly); drag.lx = nx; drag.ly = ny; draw(); return; }
     it.x = snap(w.x + drag.dx); it.y = snap(w.y + drag.dy); clampItem(it, sel.kind);
     draw();
   });
@@ -240,6 +284,7 @@
     else if (e.key === 'Escape') { sel = null; tool = 'select'; buildTools(); refresh(); }
     else if (it && e.key.indexOf('Arrow') === 0) {
       push(); var st = e.shiftKey ? 10 : 1;
+      if (sel.kind === 'terrain') { moveTerrain(it, e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, e.key === 'ArrowUp' ? st : e.key === 'ArrowDown' ? -st : 0); refresh(); e.preventDefault(); return; }
       if (e.key === 'ArrowLeft') it.x -= st; if (e.key === 'ArrowRight') it.x += st;
       if (e.key === 'ArrowUp') it.y += st; if (e.key === 'ArrowDown') it.y -= st;
       clampItem(it, sel.kind); refresh(); e.preventDefault();
