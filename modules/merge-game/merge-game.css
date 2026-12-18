@@ -94,3 +94,12 @@
 .mg-card .mg-card__code { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .mg-copy { min-height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font: 700 14px/1 var(--gu-font); box-shadow: inset 0 0 0 2px #cfd3e6; cursor: pointer; } .mg-copy.is-ok { background: #12a594; color: #fff; box-shadow: none; }
 .mg-shop { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: -6px 0 12px; border-radius: 16px; background: #ffd21f; color: #2b1e00; font: 800 17px/1 var(--gu-font); text-decoration: none; }
+
+/* tausta reaktsioon: oht (punane) ja kuumus (soe), korv väändub ohus */
+.mg-root::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse at 50% 60%, rgba(255, 60, 50, 0) 38%, rgba(255, 40, 40, .6) 100%); }
+.mg-root.is-strain::after { opacity: 1; animation: mg-alarm 1.1s ease-in-out infinite; }
+.mg-root.is-fever::after { opacity: 1; background: radial-gradient(ellipse at 50% 60%, rgba(255, 190, 40, 0) 40%, rgba(255, 150, 20, .32) 100%); }
+.mg-root.is-strain .mg-cart { transform-origin: 50% 100%; animation: mg-creak .7s ease-in-out infinite; }
+@keyframes mg-alarm { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes mg-creak { 0%, 100% { transform: skewX(0); } 25% { transform: skewX(-.7deg); } 75% { transform: skewX(.7deg); } }
+.mg-back, .mg-front { transform: scaleX(var(--bulge, 1)); transform-origin: 50% 100%; }
