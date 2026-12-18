@@ -75,6 +75,8 @@
   // Ajanäidu värvid: 0 % punane, 100 % roheline (HSL), eelarvutatud
   const TIMER_COL = [];
   for (let ti = 0; ti <= 100; ti += 1) TIMER_COL.push('hsl(' + Math.round(118 * Math.pow(ti / 100, 1.25)) + ', 88%, 56%)');
+  // Bonusvoor Droonipost: peatuste vahel, ainult kui selles peatuses ei purunenud klaasipakki
+  const BONUS = { seconds: 6, spawn: 0.45, vMin: 160, vMax: 240, catchPts: 50, goldPts: 200, trayW: 2.4, trayH: 0.4, max: 14, flatPts: 100, goldEvery: 6, glassEvery: 7, shakeSec: 0.35 };
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
   const CARGO_TINT_A = [0, 0.18, 0.36, 0.54, 0.72];   // sügavuse tase 1..4: kuni 72 % tumedam, tagaseina värvi poole
@@ -162,6 +164,28 @@
     let xidCounted = new Set();
     let puffs = [];           // tolmupahvakud
     let stamps = [];          // tempel TARNITUD
+    // Bonusvoor: mode 'play' | 'bonus'. Põhimäng on bonuse ajal külmutatud, kõik sisend läheb bonusvoorule.
+    let mode = 'play';
+    let bonusPending = false;     // peatus täideti ilma klaasi purunemiseta
+    let glassBrokeStop = false;   // selles peatuses purunes klaasipakk
+    let bonusT = 0;
+    let bonusSpawnT = 0;
+    let bonusN = 0;
+    let bonusCaught = 0;
+    let bonusPts = 0;
+    let bonusSeed = 1;
+    let bonusDir = 0;             // -1 | 0 | 1 klaviatuur ja nupud
+    let bonusPtr = -1;            // sõrme või hiire id
+    let trayX = 0;                // kandiku vasak serv laua sees (px)
+    let trayTarget = -1;          // sõrmega pühkimise sihtkoht (px) või -1
+    let bonusShake = 0;
+    const iX = new Float32Array(BONUS.max);   // pakkide töömälu, kaadris uusi objekte ei looda
+    const iY = new Float32Array(BONUS.max);
+    const iV = new Float32Array(BONUS.max);
+    const iS = new Float32Array(BONUS.max);
+    const iF = new Float32Array(BONUS.max);
+    const iT = new Int8Array(BONUS.max);      // 0 kraft, 1 käepidemega, 2 puit, 3 kuldne ekspress, 4 klaas
+    const iA = new Int8Array(BONUS.max);      // 0 vaba, 1 langeb, 2 põrandal hajub
     let lastTimeShown = -1;
     let stopBanner = '';
     let heldPiece = null;
@@ -307,6 +331,7 @@
           '<div class="pt-slot"><span>Järgmine</span><canvas data-pt-next width="208" height="176" style="aspect-ratio: 208 / 176"></canvas></div>' +
         '</div>' +
         '<button type="button" class="pt-sound" data-pt-sound aria-label="Heli" title="Heli"></button>' +
+        '<button type="button" class="pt-skip" data-pt-skip hidden>Jäta vahele</button>' +
         '<div class="pt-stage" data-pt-stage></div>' +
         '<div class="pt-controls" data-pt-controls>' +
           '<div class="pt-goal" data-pt-goal aria-label="Sooduse sammud: 1. peatus 10 %, 2. peatus 15 %, 3. peatus 20 %" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: 20px; font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
@@ -342,6 +367,7 @@
     const levelEl = container.querySelector('[data-pt-level]');
     const winEl = container.querySelector('[data-pt-win]');
     const soundBtnEl = container.querySelector('[data-pt-sound]');
+    const skipEl = container.querySelector('[data-pt-skip]');
 
     // Pildid: kaubiku kere ja kaks pakki võetakse kliendi värvi
     const base = opts.assetBase || 'assets/mangud/';
@@ -856,13 +882,210 @@
       } else {
         phase = 'stop';
         stopBanner = 'Peatus ' + stopIdx + ' täidetud';
+        bonusPending = !glassBrokeStop;
         if (cargoCount > 0 || pushed.length > 0) cargoOut = { t: 0 };
       }
+      glassBrokeStop = false;
       heldDir = 0;
       softDropHeld = false;
       playSfx('levelup');
       buzz(30);
       updateStopHud();
+    }
+
+    // Oma juhuarvude generaator, et põhimängu juhuarvud ei muutuks
+    function bonusRand() {
+      bonusSeed = (Math.imul(bonusSeed, 1664525) + 1013904223) >>> 0;
+      return bonusSeed / 4294967296;
+    }
+
+    function startBonus() {
+      mode = 'bonus';
+      bonusT = 0;
+      bonusSpawnT = BONUS.spawn * 0.6;
+      bonusN = 0;
+      bonusCaught = 0;
+      bonusPts = 0;
+      bonusShake = 0;
+      bonusDir = 0;
+      bonusPtr = -1;
+      trayTarget = -1;
+      bonusSeed = (Math.imul(score + 17, 2654435761) ^ Math.imul(stopIdx + 3, 40503)) >>> 0;
+      for (let i = 0; i < BONUS.max; i += 1) iA[i] = 0;
+      trayX = (COLS * cellSize - BONUS.trayW * cellSize) * 0.5;
+      phaseT = STOP_SECONDS;
+      heldDir = 0;
+      softDropHeld = false;
+      if (skipEl) skipEl.hidden = false;
+      playSfx('express');
+    }
+
+    function endBonus(skipped) {
+      if (mode !== 'bonus') return;
+      mode = 'play';
+      phase = 'play';
+      phaseT = 0;
+      bonusDir = 0;
+      bonusPtr = -1;
+      trayTarget = -1;
+      for (let i = 0; i < BONUS.max; i += 1) iA[i] = 0;
+      if (skipEl) skipEl.hidden = true;
+      if (!skipped) {
+        stamps.push({ x: boardX + COLS * cellSize * 0.5, y: boardY + cellSize * 7, life: 0, max: 1.6, big: false, small: true, text: 'Bonus: ' + bonusCaught + ' püütud, +' + bonusPts + ' punkti' });
+        playSfx('clear');
+      }
+    }
+
+    function spawnBonusItem() {
+      let slot = -1;
+      for (let i = 0; i < BONUS.max; i += 1) { if (iA[i] === 0) { slot = i; break; } }
+      if (slot < 0) return;
+      bonusN += 1;
+      let type;
+      if (bonusN % BONUS.goldEvery === 0) type = 3;
+      else if (bonusN % BONUS.glassEvery === 0) type = 4;
+      else {
+        const r = bonusRand();
+        type = r < 0.45 ? 0 : (r < 0.8 ? 1 : 2);
+      }
+      const size = type === 2 ? cellSize * 0.7 : cellSize;
+      const bwp = COLS * cellSize;
+      const dx = bwp * 0.5 + (bwp * 0.5 - cellSize * 1.4) * Math.sin(bonusT * 2.4);
+      let x = dx + (bonusRand() - 0.5) * cellSize * 3 - size * 0.5;
+      x = Math.max(0, Math.min(bwp - size, x));
+      iX[slot] = x;
+      iY[slot] = cellSize * 1.55;
+      iV[slot] = BONUS.vMin + bonusRand() * (BONUS.vMax - BONUS.vMin);
+      iS[slot] = size;
+      iT[slot] = type;
+      iF[slot] = 0;
+      iA[slot] = 1;
+    }
+
+    function updateBonus(dt) {
+      bonusT += dt;
+      if (bonusT >= BONUS.seconds) { endBonus(false); return; }
+      const bwp = COLS * cellSize;
+      const bhp = ROWS * cellSize;
+      const trayW = BONUS.trayW * cellSize;
+      if (bonusDir !== 0) {
+        trayTarget = -1;
+        trayX += bonusDir * cellSize * 14 * dt;
+      } else if (trayTarget >= 0) {
+        trayX += (trayTarget - trayX) * Math.min(1, dt * 30);
+      }
+      trayX = Math.max(0, Math.min(bwp - trayW, trayX));
+      if (bonusShake > 0) bonusShake = Math.max(0, bonusShake - dt);
+      bonusSpawnT += dt;
+      while (bonusSpawnT >= BONUS.spawn) { bonusSpawnT -= BONUS.spawn; spawnBonusItem(); }
+      const trayTop = bhp - cellSize * 1.45;
+      const floorY = bhp - cellSize * 0.35;
+      const trayCx = trayX + trayW * 0.5;
+      for (let i = 0; i < BONUS.max; i += 1) {
+        if (iA[i] === 1) {
+          iY[i] += iV[i] * dt;
+          const bottom = iY[i] + iS[i];
+          if (bottom >= trayTop) {
+            const cx = iX[i] + iS[i] * 0.5;
+            if (Math.abs(cx - trayCx) <= trayW * 0.5 + iS[i] * 0.2) {
+              const ax = boardX + cx;
+              const ay = boardY + trayTop;
+              const t = iT[i];
+              if (t === 4) {
+                bonusShake = BONUS.shakeSec;
+                spawnSparks(ax, ay, '#cfeaff', 8);
+                playSfx('slam');
+              } else {
+                const pts = t === 3 ? BONUS.goldPts : BONUS.catchPts;
+                bonusCaught += 1;
+                bonusPts += pts;
+                addScore(pts, ax, ay - cellSize, '+' + pts);
+                spawnSparks(ax, ay, t === 3 ? '#ffd24a' : '#f3e2b8', t === 3 ? 12 : 7);
+                playSfx(t === 3 ? 'express' : 'lock');
+              }
+              iA[i] = 0;
+            } else if (bottom >= floorY) {
+              iY[i] = floorY - iS[i];
+              iA[i] = 2;
+              iF[i] = 0;
+            }
+          }
+        } else if (iA[i] === 2) {
+          iF[i] += dt / 0.5;
+          if (iF[i] >= 1) iA[i] = 0;
+        }
+      }
+    }
+
+    function drawBonus(bx, by, bw, bh) {
+      const s = cellSize;
+      ctx.save();
+      if (bonusShake > 0) ctx.translate(Math.sin(bonusT * 90) * s * 0.12 * (bonusShake / BONUS.shakeSec), 0);
+      ctx.fillStyle = 'rgba(12, 14, 22, .34)';
+      ctx.fillRect(bx, by, bw, bh);
+      // droon
+      const dcx = bx + bw * 0.5 + (bw * 0.5 - s * 1.4) * Math.sin(bonusT * 2.4);
+      const dcy = by + s * 1.0 + Math.sin(bonusT * 7) * s * 0.06;
+      const dw = s * 2.2;
+      ctx.fillStyle = '#eef1f3';
+      ctx.fillRect(dcx - dw * 0.5, dcy - s * 0.18, dw, s * 0.36);
+      ctx.fillStyle = '#2a2f36';
+      ctx.fillRect(dcx - dw * 0.5, dcy + s * 0.08, dw, s * 0.1);
+      ctx.fillStyle = colors.a;
+      ctx.fillRect(dcx - dw * 0.28, dcy - s * 0.3, dw * 0.56, s * 0.18);
+      ctx.fillStyle = '#16181a';
+      ctx.fillRect(dcx - s * 0.5, dcy + s * 0.18, s, s * 0.16);
+      const rot = Math.abs(Math.sin(bonusT * 38));
+      ctx.fillStyle = 'rgba(230, 236, 240, .8)';
+      for (let r = 0; r < 2; r += 1) {
+        const rx = dcx + (r === 0 ? -dw * 0.5 : dw * 0.5);
+        ctx.fillRect(rx - s * (0.34 + 0.2 * rot), dcy - s * 0.3, s * (0.68 + 0.4 * rot), s * 0.07);
+      }
+      // pakid
+      for (let i = 0; i < BONUS.max; i += 1) {
+        if (!iA[i]) continue;
+        let px = bx + iX[i];
+        const py = by + iY[i];
+        const sz = iS[i];
+        const t = iT[i];
+        if (iA[i] === 2) {
+          ctx.globalAlpha = 1 - iF[i];
+          px += Math.sin(iF[i] * 22) * s * 0.08;
+        }
+        if (t === 3) {
+          ctx.fillStyle = 'rgba(255, 214, 90, .35)';
+          ctx.fillRect(px - 3, py - 3, sz + 6, sz + 6);
+          drawPack(ctx, Math.round(px), Math.round(py), sz, 7, 0);
+        } else if (t === 4) {
+          drawPack(ctx, Math.round(px), Math.round(py), sz, 0, 0);
+          drawGlass(Math.round(px), Math.round(py), sz, false);
+        } else {
+          drawPack(ctx, Math.round(px), Math.round(py), sz, t === 0 ? 0 : (t === 1 ? 1 : 6), 0);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // kandik
+      const trayW = BONUS.trayW * s;
+      const trayY = by + bh - s * 1.45;
+      const tx = bx + trayX;
+      ctx.fillStyle = '#f2f0ea';
+      ctx.fillRect(Math.round(tx), Math.round(trayY), Math.round(trayW), Math.max(4, Math.round(BONUS.trayH * s)));
+      ctx.fillStyle = colors.a;
+      ctx.fillRect(Math.round(tx), Math.round(trayY), Math.round(trayW), 3);
+      ctx.fillStyle = '#d6d2c8';
+      ctx.fillRect(Math.round(tx), Math.round(trayY + BONUS.trayH * s) - 3, Math.round(trayW), 3);
+      // ülaosa: pealkiri ja aeg
+      const left = Math.max(0, BONUS.seconds - bonusT);
+      ctx.fillStyle = 'rgba(255, 255, 255, .9)';
+      ctx.fillRect(bx, by, bw * (left / BONUS.seconds), Math.max(3, s * 0.12));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const fs = Math.max(11, Math.round(s * 0.5));
+      ctx.font = '800 ' + fs + 'px Gabarito, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      const head = bonusT < 2 ? 'Droonipost: püüa pakke kandikuga' : 'Püütud: ' + bonusCaught;
+      ctx.fillText(head, bx + bw * 0.5, by + s * 2.5);
+      ctx.restore();
     }
 
     function addPuff(x, y, r, vr, vx, vy, max, col) {
@@ -1038,6 +1261,7 @@
       const dropPts = broke ? 0 : (15 + (hardDroppedDist || 0) * 3) * (p.isExpress ? 2 : 1);
       addScore(dropPts, cx, cy, '');
       if (broke) {
+        glassBrokeStop = true;
         spawnSparks(cx, cy, '#cfeaff', 22);
         spawnSparks(cx, cy, '#ffffff', 10);
         playSfx('gameover');
@@ -1485,6 +1709,10 @@
       boardX = Math.round(rect.left - all.left + (rect.width - cellSize * COLS) * .5);
       boardY = Math.round(top + cellSize * 1.75);
       rootEl.style.setProperty('--floor', Math.round(boardY + cellSize * 17.1) + 'px');
+      if (skipEl) {
+        skipEl.style.left = (boardX + COLS * cellSize - 6) + 'px';
+        skipEl.style.top = Math.round(boardY + cellSize * 3.2) + 'px';
+      }
       cargoDpr = dpr;
       cargoCanvas.width = Math.round(COLS * cellSize * dpr);
       cargoCanvas.height = Math.round(ROWS * cellSize * dpr);
@@ -1596,7 +1824,7 @@
         if (sm.life >= sm.max) { stamps.splice(i, 1); continue; }
         const p = sm.life / sm.max;
         const pop = calmMotion ? 1 : (p < .16 ? 1.5 - 0.5 * (p / .16) : 1);
-        const fs = Math.round(cellSize * (sm.big ? 1.15 : .8));
+        const fs = Math.round(cellSize * (sm.big ? 1.15 : (sm.small ? .55 : .8)));
         ctx.save();
         ctx.translate(sm.x, sm.y);
         if (!calmMotion) ctx.rotate(-.12);
@@ -1838,6 +2066,8 @@
         }
       }
 
+      if (mode === 'bonus') drawBonus(bx, by, bw, bh);
+
       // Peatuse vahetus: ainult teade, kaubik jääb paigale
       if (phase === 'stop') {
         const pr = Math.min(1, phaseT / STOP_SECONDS);
@@ -1876,9 +2106,24 @@
       lastTs = ts;
       animClock += dt;
 
-      if (!finished && phase === 'stop') {
+      if (!finished && mode === 'bonus') {
+        updateBonus(dt);
+      } else if (!finished && phase === 'stop') {
         phaseT += dt;
-        if (phaseT >= STOP_SECONDS) { phase = 'play'; phaseT = 0; }
+        if (phaseT >= STOP_SECONDS) {
+          if (bonusPending && !Core.prefersReducedMotion()) {
+            bonusPending = false;
+            startBonus();
+          } else {
+            if (bonusPending) {
+              bonusPending = false;
+              addScore(BONUS.flatPts, boardX + COLS * cellSize * 0.5, boardY + cellSize * 7, '');
+              stamps.push({ x: boardX + COLS * cellSize * 0.5, y: boardY + cellSize * 7, life: 0, max: 1.2, big: false, small: true, text: 'Bonus +' + BONUS.flatPts });
+            }
+            phase = 'play';
+            phaseT = 0;
+          }
+        }
       } else if (!finished && phase === 'ending') {
         phaseT += dt;
         if (phaseT >= END_SECONDS) finishGame(endReason);
@@ -1974,6 +2219,14 @@
       elapsedSec = 0;
       phase = 'play';
       phaseT = 0;
+      mode = 'play';
+      bonusPending = false;
+      glassBrokeStop = false;
+      bonusDir = 0;
+      bonusPtr = -1;
+      trayTarget = -1;
+      for (let bi = 0; bi < BONUS.max; bi += 1) iA[bi] = 0;
+      if (skipEl) skipEl.hidden = true;
       bgVis = 0;
       stopIdx = 0;
       stopProgress = 0;
@@ -2023,6 +2276,13 @@
       if (destroyed || finished || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (mode === 'bonus') {
+        if (ev.key === 'Escape') { ev.preventDefault(); endBonus(true); return; }
+        if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); bonusDir = -1; }
+        else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { ev.preventDefault(); bonusDir = 1; }
+        else if (ev.key.indexOf('Arrow') === 0 || ev.key === ' ') ev.preventDefault();
+        return;
+      }
       if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') {
         ev.preventDefault();
         if (!ev.repeat) {
@@ -2057,6 +2317,7 @@
 
     // Aken kaotab fookuse: hoitud klahvid ei jää "kinni"
     function releaseHeldInput() {
+      bonusDir = 0;
       heldDir = 0;
       softDropHeld = false;
       dasAccum = 0;
@@ -2068,6 +2329,8 @@
     }
 
     function onKeyUp(ev) {
+      if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { if (bonusDir === -1) bonusDir = 0; }
+      else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { if (bonusDir === 1) bonusDir = 0; }
       if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') {
         if (heldDir === -1) heldDir = 0;
       } else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') {
@@ -2077,12 +2340,19 @@
       }
     }
 
+    function bonusPointerX(ev) {
+      const rect = canvas.getBoundingClientRect();
+      return ev.clientX - rect.left - boardX - BONUS.trayW * cellSize * 0.5;
+    }
+
     function onCanvasPointerDown(ev) {
       if (destroyed || finished) return;
+      if (mode === 'bonus') { bonusPtr = ev.pointerId; trayTarget = Math.max(0, bonusPointerX(ev)); return; }
       swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, lastStepX: ev.clientX, moved: false };
     }
 
     function onCanvasPointerMove(ev) {
+      if (mode === 'bonus') { if (ev.pointerId === bonusPtr) trayTarget = Math.max(0, bonusPointerX(ev)); return; }
       if (!swipeState || ev.pointerId !== swipeState.id || finished) return;
       const dxStep = ev.clientX - swipeState.lastStepX;
       const stepPx = Math.max(16, cellSize * 0.82);
@@ -2094,6 +2364,11 @@
     }
 
     function onCanvasPointerUp(ev) {
+      if (mode === 'bonus' || bonusDir !== 0) {
+        bonusDir = 0;
+        if (ev.pointerId === bonusPtr) bonusPtr = -1;
+        if (mode === 'bonus') return;
+      }
       if (heldDir !== 0 && !ev.key) heldDir = 0;
       softDropHeld = false;
       if (!swipeState || ev.pointerId !== swipeState.id) return;
@@ -2111,6 +2386,16 @@
     // Viivituseta pointerdown juhtimine nuppudele (vasak/parem toetab ka allhoidmist!)
     function onRootPointerDown(ev) {
       if (destroyed || finished) return;
+      if (mode === 'bonus') {
+        const ba = ev.target.closest('[data-pt-act]');
+        if (ba) {
+          ev.preventDefault();
+          const bact = ba.getAttribute('data-pt-act');
+          if (bact === 'left') bonusDir = -1;
+          else if (bact === 'right') bonusDir = 1;
+        } else if (ev.target.closest('[data-pt-hold-btn]')) ev.preventDefault();
+        return;
+      }
       if (ev.target.closest('[data-pt-hold-btn]')) {
         ev.preventDefault();
         holdCurrentPiece();
@@ -2147,6 +2432,7 @@
         drawSoundBtn();
         return;
       }
+      if (ev.target.closest('[data-pt-skip]')) { endBonus(true); return; }
       if (ev.target.closest('[data-pt-restart]')) { reset(); return; }
       if (ev.target.closest('[data-pt-continue]')) {
         const payload = buildResultPayload();
