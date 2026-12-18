@@ -1,7 +1,7 @@
 /**
  * AdModules.MatchEngine: mängu "Kolm ritta" (match-3) puhas loogika (ei puutu DOM-i).
  * Laud: 7 veergu x 8 rida, 6 liiki (kind 1..6), erikommid (h, v, bomb, rainbow), 8 taset.
- * Liides: createLevel(level, seed), swap, findHint, hasMoves, isWon, isLost, calcLevelScore, shuffle.
+ * Liides: createLevel(level, seed, levels), swap, finale, findHint, hasMoves, isWon, isLost, calcLevelScore, shuffle.
  */
 (function (root) {
   'use strict';
@@ -85,6 +85,34 @@
     })
   ]);
 
+  // Lühike kampaania: kolm taset, kuldpaber juba teisel.
+  const SHORT_LEVELS = Object.freeze([
+    Object.freeze({
+      level: 1,
+      moves: 14,
+      targets: Object.freeze([{ kind: 2, count: 8 }]),
+      jelly: Object.freeze([])
+    }),
+    Object.freeze({
+      level: 2,
+      moves: 17,
+      targets: Object.freeze([{ kind: 2, count: 10 }]),
+      jelly: Object.freeze([
+        [3, 2], [3, 3], [3, 4],
+        [4, 2], [4, 3], [4, 4]
+      ])
+    }),
+    Object.freeze({
+      level: 3,
+      moves: 18,
+      targets: Object.freeze([{ kind: 2, count: 12 }, { kind: 3, count: 12 }]),
+      jelly: Object.freeze([
+        [3, 1], [3, 2], [3, 3], [3, 4], [3, 5],
+        [4, 2], [4, 3], [4, 4]
+      ])
+    })
+  ]);
+
   function hashSeed(seed) {
     if (seed == null || seed === '') {
       return ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 1;
@@ -134,9 +162,10 @@
     return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
   }
 
-  function getLevelConfig(level) {
-    const idx = Math.max(0, Math.min(LEVELS.length - 1, (Math.floor(Number(level)) || 1) - 1));
-    return LEVELS[idx];
+  function getLevelConfig(level, levels) {
+    const list = Array.isArray(levels) && levels.length ? levels : LEVELS;
+    const idx = Math.max(0, Math.min(list.length - 1, (Math.floor(Number(level)) || 1) - 1));
+    return list[idx];
   }
 
   /**
@@ -476,8 +505,8 @@
     return true;
   }
 
-  function createLevel(level, seed) {
-    const cfg = getLevelConfig(level);
+  function createLevel(level, seed, levels) {
+    const cfg = getLevelConfig(level, levels);
     const seedNum = hashSeed(seed);
     const jelly = new Array(ROWS);
     for (let r = 0; r < ROWS; r += 1) {
@@ -913,12 +942,72 @@
     return applyStep(state, removeSet, createdList, baseScore, chain, effects);
   }
 
+  /**
+   * Võidetud taseme lõpp: iga alles jäänud käik muudab ühe kommi triibuliseks ja need plahvatavad ükshaaval.
+   * Punkte tuleb täpselt MOVE_BONUS käigu kohta, sammude kuju on sama mis swap() omadel.
+   * Tagastab { converted: [{ r, c, kind, type }], steps, bonus }.
+   */
+  function finale(state) {
+    const out = { converted: [], steps: [], bonus: 0 };
+    if (!state || !isWon(state) || state.moves <= 0) return out;
+    const b = state.board;
+
+    const plain = [];
+    for (let r = 0; r < ROWS; r += 1) {
+      for (let c = 0; c < COLS; c += 1) {
+        if (b[r][c] && !b[r][c].type) plain.push([r, c]);
+      }
+    }
+    const count = Math.min(state.moves, plain.length);
+    for (let i = 0; i < count; i += 1) {
+      const rc = plain.splice(randInt(state, plain.length), 1)[0];
+      const piece = makePiece(b[rc[0]][rc[1]].kind, randInt(state, 2) ? 'h' : 'v');
+      piece.bonus = true;
+      b[rc[0]][rc[1]] = piece;
+      out.converted.push({ r: rc[0], c: rc[1], kind: piece.kind, type: piece.type });
+    }
+    // Kui käike on rohkem kui komme, läheb ülejääk esimese plahvatuse punktidesse
+    let extra = (state.moves - count) * MOVE_BONUS;
+    state.moves = 0;
+
+    const bestChain = state.bestChain;
+    function pay(removeSet) {
+      let sum = extra;
+      extra = 0;
+      for (const k in removeSet) {
+        const p = b[Math.floor(Number(k) / COLS)][Number(k) % COLS];
+        if (p && p.bonus) sum += MOVE_BONUS;
+      }
+      out.bonus += sum;
+      return sum;
+    }
+
+    for (let guard = 0; guard < 200; guard += 1) {
+      let at = null;
+      for (let r = 0; r < ROWS && !at; r += 1) {
+        for (let c = 0; c < COLS && !at; c += 1) {
+          if (b[r][c] && b[r][c].bonus) at = [r, c];
+        }
+      }
+      if (!at) break;
+      const removeSet = Object.create(null);
+      const effects = [];
+      removeSet[cellKey(at[0], at[1])] = true;
+      expandSpecials(state, removeSet, effects, 0);
+      out.steps.push(applyStep(state, removeSet, [], pay(removeSet), 1, effects));
+    }
+    state.bestChain = bestChain;
+    return out;
+  }
+
   AdModules.MatchEngine = Object.freeze({
     COLS: COLS,
     ROWS: ROWS,
     KINDS: KINDS,
     MOVE_BONUS: MOVE_BONUS,
     LEVELS: LEVELS,
+    SHORT_LEVELS: SHORT_LEVELS,
+    finale: finale,
     createLevel: createLevel,
     swap: swap,
     findHint: findHint,

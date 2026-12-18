@@ -1,7 +1,8 @@
 /**
- * AdModules.MatchThemeKomm: kommid piimašokolaadi tahvlil mängule "Kolm ritta".
- * create({ base }) -> { ready, drawBack, drawCell, drawPiece, drawEffect }.
- * Pilt kolm-sokolaad.webp: 4 veergu (tavaline, h, v, pomm) x 6 liiki, viimases reas vahvel, šokolaad ja foolium.
+ * AdModules.MatchThemeKomm: maalitud kommid heledal laual mängule "Kolm ritta".
+ * create({ base, sheet }) -> { ready, sheetUrl, drawBack, drawCell, drawPiece, drawEffect }.
+ * Pilt kolm-maal.webp: 4 veergu (tavaline, h, v, pomm) x 6 liiki, viimases reas vahvel, hele ruut, kuldpaber ja tume ruut.
+ * Kliendi oma pilt: opts.sheet või aadressis ?klient=1 (fail assets/klient/kolm-ritta.webp, avalikku reposse ei lähe).
  */
 (function (window) {
   'use strict';
@@ -10,10 +11,28 @@
   const TINT = ['#fff', '#ff4a55', '#4d7dff', '#ff5fa6', '#ffb52e', '#ff7a1c', '#86cf3a'];
   const COL = { h: 1, v: 2, bomb: 3 };
 
+  function wantsClient() {
+    try { if (new URLSearchParams(window.location.search).get('klient')) return true; } catch (_) {}
+    try { return Boolean(new URLSearchParams(window.top.location.search).get('klient')); } catch (_) { return false; }
+  }
+
   function create(options) {
+    const opt = options || {};
+    const common = (opt.base || 'assets/mangud/') + 'kolm-maal.webp';
+    const own = opt.sheet || (wantsClient() ? 'assets/klient/kolm-ritta.webp' : '');
+    const abs = function (url) { try { return new URL(url, document.baseURI).href; } catch (_) { return url; } };
     const img = new Image();
-    const ready = new Promise(function (resolve) { img.onload = img.onerror = resolve; });
-    img.src = ((options && options.base) || 'assets/mangud/') + 'kolm-sokolaad.webp';
+    const api = { sheetUrl: abs(own || common) };
+    api.ready = new Promise(function (resolve) {
+      img.onload = function () { resolve(api.sheetUrl); };
+      img.onerror = function () {
+        // Kliendi pilti pole: kasuta tavalist
+        if (api.sheetUrl === abs(common)) { resolve(api.sheetUrl); return; }
+        api.sheetUrl = abs(common);
+        img.src = api.sheetUrl;
+      };
+    });
+    img.src = api.sheetUrl;
 
     // Pilt skaleeritakse üks kord täpselt ruudu suuruseks
     let cache = null;
@@ -42,18 +61,18 @@
       ctx._mtScale = ctx.getTransform().a;
       const p = Math.max(4, Math.min(box.size * .12, box.y - 1));
       ctx.save();
-      ctx.shadowColor = 'rgba(20, 5, 0, .5)';
+      ctx.shadowColor = 'rgba(0, 6, 24, .6)';
       ctx.shadowBlur = p * 2;
       ctx.shadowOffsetY = p;
-      ctx.fillStyle = '#e3b457';
+      ctx.fillStyle = '#c8963e';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(box.x - p, box.y - p, box.cols * box.size + p * 2, box.rows * box.size + p * 2, p * 1.6);
       else ctx.rect(box.x - p, box.y - p, box.cols * box.size + p * 2, box.rows * box.size + p * 2);
       ctx.fill();
       ctx.restore();
-      // Kuldse serva sees on šokolaad
+      // Kuldse serva sees on tumedam joon
       const q = p - Math.max(2, p * .28);
-      ctx.fillStyle = '#4a2411';
+      ctx.fillStyle = '#8a5d2b';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(box.x - q, box.y - q, box.cols * box.size + q * 2, box.rows * box.size + q * 2, q * 1.5);
       else ctx.rect(box.x - q, box.y - q, box.cols * box.size + q * 2, box.rows * box.size + q * 2);
@@ -62,8 +81,9 @@
 
     function drawCell(ctx, x, y, size, info) {
       const h = size / 2;
-      if (!tile(ctx, 1, 6, x - h, y - h, size)) {
-        ctx.fillStyle = '#74401f';
+      const dark = (info.r + info.c) % 2 === 1;
+      if (!tile(ctx, dark ? 3 : 1, 6, x - h, y - h, size)) {
+        ctx.fillStyle = dark ? '#dcbc91' : '#eedbb8';
         ctx.fillRect(x - h + 1, y - h + 1, size - 2, size - 2);
       }
       if (info.jelly > 0) tile(ctx, 2, 6, x - h, y - h, size);
@@ -76,8 +96,8 @@
       ctx.translate(x, y);
       if (st.selected || st.hint) {
         const g = ctx.createRadialGradient(0, 0, size * .12, 0, 0, size * .62);
-        g.addColorStop(0, 'rgba(255, 244, 200, ' + (st.selected ? .95 : .6) + ')');
-        g.addColorStop(1, 'rgba(255, 220, 130, 0)');
+        g.addColorStop(0, 'rgba(255, 186, 40, ' + (st.selected ? .95 : .65) + ')');
+        g.addColorStop(1, 'rgba(255, 170, 30, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(-size * .62, -size * .62, size * 1.24, size * 1.24);
       }
@@ -155,7 +175,7 @@
       ctx.restore();
     }
 
-    return { ready: ready, drawBack: drawBack, drawCell: drawCell, drawPiece: drawPiece, drawEffect: drawEffect };
+    return Object.assign(api, { drawBack: drawBack, drawCell: drawCell, drawPiece: drawPiece, drawEffect: drawEffect });
   }
 
   AdModules.MatchThemeKomm = Object.freeze({ create: create });

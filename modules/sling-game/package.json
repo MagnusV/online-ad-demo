@@ -1,0 +1,24 @@
+{
+  "name": "angry-kremlins",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes http-server -p 8125 -c-1",
+    "test": "node tools/test.mjs",
+    "test:browser": "node tools/browser.mjs",
+    "test:editor": "node tools/editor-test.mjs",
+    "test:flow": "node tools/flow-test.mjs",
+    "test:all": "node tools/test.mjs && node tools/browser.mjs && node tools/flow-test.mjs && node tools/editor-test.mjs && node tools/chars-test.mjs && node tools/cam-test.mjs && node tools/settings-test.mjs",
+    "measure": "node tools/measure.mjs",
+    "perf": "node tools/perf.mjs",
+    "feel": "node tools/feel.mjs",
+    "test:chars": "node tools/chars-test.mjs",
+    "world": "node tools/world.mjs",
+    "test:cam": "node tools/cam-test.mjs",
+    "test:settings": "node tools/settings-test.mjs",
+    "stars": "node tools/stars.mjs"
+  },
+  "devDependencies": {
+    "matter-js": "0.20.0",
+    "playwright": "1.63.0"
+  }
+}

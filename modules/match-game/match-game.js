@@ -16,6 +16,19 @@
   const STORAGE_KEY = 'ad_mod_match_game_v1';
 
   const DEFAULT_NAMES = ['Maasikas', 'Apelsin', 'Sidrun', 'Õun', 'Mustikas', 'Ploom'];
+  // Kõik nähtavad tekstid. Teise keele või kliendi sõnastuse annab opts.texts (js/site/game-options.js).
+  const TEXTS = {
+    sound: 'Heli', level: 'Tase', moves: 'Käike', points: 'punkti', best: 'Rekord', foil: 'Kuldpaber', kind: 'Liik {n}',
+    goals: 'Taseme eesmärgid', board: 'Kolm ritta mängulaud', pct: '−{n}%',
+    toNext: '{n} punkti veel, siis\u00a0{p}', allDone: 'Suurim soodustus on käes', take: 'Võta kood {p}',
+    code: 'Sooduskood', noCode: 'Esimene kood tuleb {n} punktiga', copy: 'Kopeeri', copied: 'Kopeeritud', copyFail: 'Vali kood käsitsi', shop: 'Kasuta poes',
+    levelDone: 'Tase {n} läbitud', bonus: 'Järelejäänud käikude lisa: +{n} punkti', next: 'Järgmine tase', claim: 'Võta kood',
+    lost: 'Käigud said otsa', missing: 'Tasemel {n} jäi puudu: {list}', extra: 'Veel {n} käiku', retry: 'Proovi uuesti',
+    good: 'Kena töö', over: 'Mäng läbi', gotCode: 'Kood on käes', newBest: 'Sinu rekord, tase {n}', bestIs: 'Rekord {b}, tase {n}',
+    submit: 'Saada kood endale', toBoard: 'Edetabel', resume: 'Mängi edasi', again: 'Veel üks kord',
+    shuffled: 'Segasin laua ümber', finale: 'Järelejäänud käigud', tip: 'Tee rida kuldpaberi peal, siis paber kaob'
+  };
+
   const DEFAULT_GOALS = [
     { score: 2500, pct: 10 },
     { score: 8000, pct: 15 },
@@ -27,7 +40,10 @@
   const POP_MS = 200;
   const FALL_MS_PER_CELL = 60;
   const BOUNCE_MS = 90;
+  const CONVERT_MS = 110;       // üks järelejäänud käik muutub triibuliseks
+  const FINALE_SPEED = 0.72;    // lõpuplahvatused käivad kiiremini kui tavaline käik
   const HINT_DELAY_MS = 6000;
+  const EXTRA_MOVES = 5;        // lisakäigud, üks kord mängu jooksul
 
   function sound(kind, streak) {
     if (Core && Core.Sound) Core.Sound.play(kind, streak);
@@ -101,11 +117,29 @@
     return out;
   }
 
-  function restoreActive(saved) {
+  // Tulemuskaardi ajal salvestatud koht: tase, kust pärast lehe uuesti avamist jätkata
+  function restoreResume(saved, levels) {
+    const a = saved && saved.resume;
+    if (!a || typeof a !== 'object') return null;
+    const num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
+    const lvl = num(a.level);
+    if (lvl < 1 || lvl > levels.length) return null;
+    const state = Engine.createLevel(lvl, undefined, levels);
+    return {
+      levelState: state,
+      initialSeed: lvl === 1 ? state.seed : (num(a.initialSeed) || state.seed),
+      level1Score: lvl === 1 ? 0 : num(a.level1Score),
+      baseScore: num(a.baseScore),
+      bestChain: num(a.sessionBestChain),
+      elapsedSec: num(a.elapsedSec)
+    };
+  }
+
+  function restoreActive(saved, levels) {
     if (!saved || !saved.active || typeof saved.active !== 'object') return null;
     const a = saved.active;
     const lvl = Math.floor(Number(a.level) || 0);
-    if (lvl < 1 || lvl > Engine.LEVELS.length) return null;
+    if (lvl < 1 || lvl > levels.length) return null;
     if (!Array.isArray(a.board) || a.board.length !== ROWS) return null;
     if (!Array.isArray(a.jelly) || a.jelly.length !== ROWS) return null;
 
@@ -137,7 +171,7 @@
       jelly.push(jRow);
     }
 
-    const base = Engine.createLevel(lvl, a.seed || 1);
+    const base = Engine.createLevel(lvl, a.seed || 1, levels);
     const targets = base.targets.map(function (t, i) {
       const savedRem = Array.isArray(a.targetRem) ? Math.floor(Number(a.targetRem[i])) : t.total;
       return {
@@ -182,12 +216,19 @@
     if (!host) return null;
 
     const opts = options || {};
+    const texts = Object.assign({}, TEXTS, opts.texts);
+    const tx = function (key, vars) {
+      return String(texts[key]).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; });
+    };
+    const pctText = function (n) { return tx('pct', { n: n }); };
+    const short = opts.length === 'short';
+    const levels = short ? Engine.SHORT_LEVELS : Engine.LEVELS;
     const calm = Core.prefersReducedMotion();
     const title = opts.title || 'Kolm ritta';
     const prefix = opts.codePrefix || 'KOMM';
     const names = Array.isArray(opts.names) && opts.names.length >= 6 ? opts.names : DEFAULT_NAMES;
     const goals = normalizeGoals(opts.goals);
-    const storageKey = opts.storageKey || STORAGE_KEY;
+    const storageKey = opts.storageKey || (STORAGE_KEY + (short ? '_short' : ''));
     const hasExplicitSeed = opts.seed != null && opts.seed !== '';
     const Challenge = AdModules.Challenge || null;
     const ctrl = Challenge ? Challenge.connect({
@@ -197,7 +238,7 @@
       opts: opts
     }) : null;
 
-    const theme = Object.assign({}, AdModules.MatchThemeKomm.create({ base: opts.assetBase }), opts.theme || {});
+    const theme = Object.assign({}, AdModules.MatchThemeKomm.create({ base: opts.assetBase, sheet: opts.sheet }), opts.theme || {});
 
     let dead = false;
     let bestScore = 0;
@@ -209,6 +250,12 @@
     let levelState = null;
     let initialSeed = 1;
     let level1Score = 0;
+    let level1Locked = false;   // lisakäigud ei lähe sõbrale saadetava väljakutse tulemusse
+    let earnedPct = 0;          // kord teenitud soodustus jääb alles ka taset uuesti proovides
+    let extraUsed = false;
+    let started = false;
+    let claimPending = false;
+    let shown = null;           // päise arvud animatsiooni ajal, muidu null
 
     // Valik, klaviatuur, lohistamine
     let selected = null;        // { r, c }
@@ -233,8 +280,14 @@
       bestScore = Math.max(0, Math.floor(Number(stored.bestScore) || 0));
     }
     if (!hasExplicitSeed && !(ctrl && ctrl.isActive) && stored) {
-      const restored = restoreActive(stored);
+      const restored = restoreActive(stored, levels) || restoreResume(stored, levels);
       if (restored) {
+        const from = stored.active || stored.resume;
+        const pct = Math.floor(Number(from.earnedPct) || 0);
+        if (goals.some(function (g) { return g.pct === pct; })) earnedPct = pct;
+        extraUsed = from.extraUsed === true;
+        level1Locked = from.level1Locked === true && restored.levelState.level === 1;
+        started = true;
         levelState = restored.levelState;
         initialSeed = restored.initialSeed || levelState.seed;
         level1Score = restored.level1Score != null
@@ -246,7 +299,7 @@
       }
     }
     if (!levelState) {
-      levelState = Engine.createLevel(1, ctrl ? ctrl.initialSeed(hasExplicitSeed, opts.seed) : (hasExplicitSeed ? opts.seed : undefined));
+      levelState = Engine.createLevel(1, ctrl ? ctrl.initialSeed(hasExplicitSeed, opts.seed) : (hasExplicitSeed ? opts.seed : undefined), levels);
       initialSeed = levelState.seed;
       level1Score = 0;
     }
@@ -260,16 +313,16 @@
           '<header class="mt-head">' +
             '<div class="mt-head__top">' +
               '<h3 class="mt-title">' + esc(title) + '</h3>' +
-              '<button type="button" class="mt-sound" data-mt-sound aria-label="Heli" title="Heli">' + soundIcon() + '</button>' +
+              '<button type="button" class="mt-sound" data-mt-sound aria-label="' + esc(tx('sound')) + '" title="' + esc(tx('sound')) + '">' + soundIcon() + '</button>' +
             '</div>' +
             '<div class="mt-meta">' +
-              '<span class="mt-pill">Tase <strong data-mt-level>1</strong> / ' + (ctrl && ctrl.isActive ? 1 : Engine.LEVELS.length) + '</span>' +
-              '<span class="mt-pill">Käike <strong data-mt-moves>0</strong></span>' +
-              '<span class="mt-pill mt-pill--score" aria-live="polite"><strong data-mt-score>0</strong> punkti</span>' +
+              '<span class="mt-pill">' + esc(tx('level')) + ' <strong data-mt-level>1</strong> / ' + (ctrl && ctrl.isActive ? 1 : levels.length) + '</span>' +
+              '<span class="mt-pill">' + esc(tx('moves')) + ' <strong data-mt-moves>0</strong></span>' +
+              '<span class="mt-pill mt-pill--score" aria-live="polite"><strong data-mt-score>0</strong> ' + esc(tx('points')) + '</span>' +
               '<p class="ch-status" data-challenge-status hidden></p>' +
-              '<span class="mt-pill">Rekord <strong data-mt-best>0</strong></span>' +
+              '<span class="mt-pill">' + esc(tx('best')) + ' <strong data-mt-best>0</strong></span>' +
             '</div>' +
-            '<div class="mt-targets" data-mt-targets aria-label="Taseme eesmärgid"></div>' +
+            '<div class="mt-targets" data-mt-targets aria-label="' + esc(tx('goals')) + '"></div>' +
             '<div class="mt-bar" data-mt-bar>' +
               '<div class="mt-bar__track"><div class="mt-bar__fill" data-mt-fill style="width:0%"></div>' + goals.map(function (g, n) {
                 return n < goals.length - 1 ? '<i style="left:' + (g.score / goals[goals.length - 1].score * 100) + '%"></i>' : '';
@@ -279,15 +332,20 @@
             '<button type="button" class="mt-claim" data-mt-claim hidden></button>' +
           '</header>' +
           '<div class="mt-stage" data-mt-stage>' +
-            '<canvas class="mt-canvas" data-mt-canvas aria-label="Kolm ritta mängulaud"></canvas>' +
+            '<canvas class="mt-canvas" data-mt-canvas aria-label="' + esc(tx('board')) + '"></canvas>' +
+            '<p class="mt-tip" data-mt-tip role="status" hidden></p>' +
           '</div>' +
         '</div>' +
         '<div class="mt-over" data-mt-over hidden></div>' +
       '</div>';
 
     const root = host.firstElementChild;
+    const paintSheet = function () { if (theme.sheetUrl) root.style.setProperty('--sheet', 'url("' + theme.sheetUrl + '")'); };
+    paintSheet();
     const q = function (name) { return root.querySelector('[data-mt-' + name + ']'); };
     const canvas = q('canvas');
+    const tipEl = q('tip');
+    let tipSeen = false;
     const ctx = canvas.getContext('2d');
     const overEl = q('over');
     const levelEl = q('level');
@@ -347,12 +405,28 @@
     }
 
     function currentChallengeScore() {
-      return levelState.level === 1 ? levelState.score : level1Score;
+      return levelState.level === 1 && !level1Locked ? levelState.score : level1Score;
+    }
+
+    function syncLevel1() {
+      if (levelState.level === 1 && !level1Locked) level1Score = levelState.score;
+    }
+
+    function updateEarned() {
+      const pct = calcRewardPct(currentTotalScore(), goals);
+      if (pct <= earnedPct) return;
+      earnedPct = pct;
+      Core.emit(host, 'code', {
+        module: 'match-game',
+        rewardCode: prefix + pct,
+        score: currentTotalScore(),
+        level: levelState.level
+      }, opts.onCode);
     }
 
     function getState() {
       const total = currentTotalScore();
-      const pct = calcRewardPct(total, goals);
+      const pct = Math.max(earnedPct, calcRewardPct(total, goals));
       return {
         module: 'match-game',
         seed: initialSeed,
@@ -368,11 +442,12 @@
     }
 
     function persist() {
-      if (levelState.level === 1) level1Score = levelState.score;
+      syncLevel1();
       const total = currentTotalScore();
       if (total > bestScore) bestScore = total;
       if (ctrl && ctrl.isActive) return;
-      const isActive = !completed && !Engine.isWon(levelState) && !Engine.isLost(levelState);
+      const won = Engine.isWon(levelState);
+      const isActive = !completed && !won && !Engine.isLost(levelState);
       const payload = {
         bestScore: bestScore,
         active: isActive ? {
@@ -389,6 +464,19 @@
           targetRem: levelState.targets.map(function (t) { return t.remaining; }),
           jelly: levelState.jelly,
           board: levelState.board,
+          earnedPct: earnedPct,
+          extraUsed: extraUsed,
+          level1Locked: level1Locked,
+          elapsedSec: getElapsedSec()
+        } : null,
+        resume: !isActive && !completed ? {
+          level: levelState.level + (won ? 1 : 0),
+          baseScore: baseScore + (won ? levelState.score : 0),
+          initialSeed: initialSeed,
+          level1Score: level1Score,
+          sessionBestChain: Math.max(sessionBestChain, levelState.bestChain),
+          earnedPct: earnedPct,
+          extraUsed: extraUsed,
           elapsedSec: getElapsedSec()
         } : null
       };
@@ -396,19 +484,21 @@
     }
 
     function paintHeader() {
-      const total = currentTotalScore();
+      const total = shown ? shown.score : currentTotalScore();
+      const targets = shown ? shown.targets : levelState.targets;
+      const jellyLeft = shown ? shown.jelly : levelState.jellyRemaining;
       if (total > bestScore) bestScore = total;
       levelEl.textContent = String(levelState.level);
-      movesEl.textContent = String(levelState.moves);
+      movesEl.textContent = String(shown && shown.moves != null ? shown.moves : levelState.moves);
       scoreEl.textContent = String(total);
       bestEl.textContent = String(bestScore);
 
       // Eesmärgid
       let tHtml = '';
-      for (let i = 0; i < levelState.targets.length; i += 1) {
-        const t = levelState.targets[i];
+      for (let i = 0; i < targets.length; i += 1) {
+        const t = targets[i];
         const done = t.remaining <= 0;
-        const label = names[t.kind - 1] || ('Liik ' + t.kind);
+        const label = names[t.kind - 1] || tx('kind', { n: t.kind });
         tHtml +=
           '<span class="mt-target' + (done ? ' is-done' : '') + '">' +
             '<i class="mt-swatch" data-k="' + t.kind + '"></i>' +
@@ -417,12 +507,12 @@
           '</span>';
       }
       if (levelState.jellyTotal > 0) {
-        const jDone = levelState.jellyRemaining <= 0;
+        const jDone = jellyLeft <= 0;
         tHtml +=
           '<span class="mt-target mt-target--jelly' + (jDone ? ' is-done' : '') + '">' +
             '<i class="mt-swatch mt-swatch--jelly"></i>' +
-            '<span class="mt-target__name">Foolium</span>' +
-            '<strong>' + (jDone ? '✓' : levelState.jellyRemaining) + '</strong>' +
+            '<span class="mt-target__name">' + esc(tx('foil')) + '</span>' +
+            '<strong>' + (jDone ? '✓' : jellyLeft) + '</strong>' +
           '</span>';
       }
       targetsEl.innerHTML = tHtml;
@@ -430,7 +520,7 @@
       // Soodustuse riba
       let nextGoal = null;
       for (let i = 0; i < goals.length; i += 1) {
-        if (total < goals[i].score) {
+        if (total < goals[i].score && goals[i].pct > (shown ? shown.pct : earnedPct)) {
           nextGoal = goals[i];
           break;
         }
@@ -439,13 +529,14 @@
       const pctFill = Math.max(0, Math.min(100, Math.round((total / topScore) * 100)));
       fillEl.style.width = pctFill + '%';
       barLabelEl.textContent = nextGoal
-        ? (nextGoal.score - total) + ' punkti veel, siis\u00a0−' + nextGoal.pct + '%'
-        : 'Suurim soodustus on käes';
+        ? tx('toNext', { n: nextGoal.score - total, p: pctText(nextGoal.pct) })
+        : tx('allDone');
 
-      const pct = calcRewardPct(total, goals);
+      // Animatsiooni ajal ei näita nupp koodi enne, kui punktid on päises käes
+      const pct = shown ? Math.max(shown.pct, calcRewardPct(total, goals)) : Math.max(earnedPct, calcRewardPct(total, goals));
       claimEl.hidden = !pct || completed;
-      claimEl.textContent = 'Võta kood −' + pct + '%';
-      if (levelState.level === 1) level1Score = levelState.score;
+      claimEl.textContent = tx('take', { p: pctText(pct) });
+      syncLevel1();
       if (ctrl) {
         const hasMoved = levelState.moves < levelState.maxMoves || total > 0;
         ctrl.updateStatusEl(challengeStatusEl, total, hasMoved);
@@ -490,87 +581,139 @@
       return { r: r, c: c };
     }
 
+    function codeHtml(code) {
+      if (!code) return '<p class="mt-card__code mt-card__code--none">' + esc(tx('noCode', { n: goals[0].score })) + '</p>';
+      return '<p class="mt-card__code">' + esc(tx('code')) + ' <strong>' + esc(code) + '</strong>' +
+        '<button type="button" class="mt-copy" data-mt-copy>' + esc(tx('copy')) + '</button></p>' +
+        (opts.shopUrl ? '<a class="mt-shop" data-mt-shop href="' + esc(opts.shopUrl) + '" target="_blank" rel="noopener">' + esc(tx('shop')) + '</a>' : '');
+    }
+
+    function missingText() {
+      const out = levelState.targets.filter(function (t) { return t.remaining > 0; }).map(function (t) {
+        return (names[t.kind - 1] || tx('kind', { n: t.kind })) + ' ' + t.remaining;
+      });
+      if (levelState.jellyRemaining > 0) out.push(tx('foil') + ' ' + levelState.jellyRemaining);
+      return out.join(', ');
+    }
+
+    function focusMain() {
+      const first = overEl.querySelector('.mt-card__actions button');
+      if (first) first.focus({ preventScroll: true });
+    }
+
     function renderLevelCard(bonus) {
       const r = getState();
-      const hasNext = levelState.level < Engine.LEVELS.length;
+      const hasNext = levelState.level < levels.length;
       if (!hasNext) {
         renderFinalCard(false);
         return;
       }
       overEl.hidden = false;
       overEl.innerHTML =
-        '<div class="mt-card" role="dialog" aria-label="Tase läbitud">' +
-          '<h4>Tase ' + levelState.level + ' läbitud</h4>' +
-          '<p class="mt-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
-          (bonus > 0 ? '<p class="mt-card__meta">Järelejäänud käikude lisa: +' + bonus + ' punkti</p>' : '') +
-          (r.rewardCode
-            ? '<p class="mt-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
-            : '<p class="mt-card__code mt-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
+        '<div class="mt-card" role="dialog" aria-label="' + esc(tx('levelDone', { n: levelState.level })) + '">' +
+          '<h4>' + esc(tx('levelDone', { n: levelState.level })) + '</h4>' +
+          '<p class="mt-card__stat"><strong>' + r.score + '</strong> ' + esc(tx('points')) + '</p>' +
+          (bonus > 0 ? '<p class="mt-card__meta">' + esc(tx('bonus', { n: bonus })) + '</p>' : '') +
+          codeHtml(r.rewardCode) +
           '<div class="mt-card__actions">' +
-            '<button type="button" data-mt-next>Järgmine tase</button>' +
-            (r.rewardCode ? '<button type="button" data-mt-claim-card>Võta kood</button>' : '') +
+            '<button type="button" data-mt-next>' + esc(tx('next')) + '</button>' +
+            (r.rewardCode ? '<button type="button" data-mt-claim-card>' + esc(tx('claim')) + '</button>' : '') +
           '</div>' +
         '</div>';
-      const first = overEl.querySelector('button');
-      if (first) first.focus({ preventScroll: true });
+      focusMain();
     }
 
     function renderLossCard() {
       const r = getState();
       overEl.hidden = false;
       overEl.innerHTML =
-        '<div class="mt-card" role="dialog" aria-label="Käigud said otsa">' +
-          '<h4>Käigud said otsa</h4>' +
-          '<p class="mt-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
-          '<p class="mt-card__meta">Tase ' + levelState.level + ' jäi pooleli</p>' +
-          (r.rewardCode
-            ? '<p class="mt-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
-            : '<p class="mt-card__code mt-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
+        '<div class="mt-card" role="dialog" aria-label="' + esc(tx('lost')) + '">' +
+          '<h4>' + esc(tx('lost')) + '</h4>' +
+          '<p class="mt-card__stat"><strong>' + r.score + '</strong> ' + esc(tx('points')) + '</p>' +
+          '<p class="mt-card__meta">' + esc(tx('missing', { n: levelState.level, list: missingText() })) + '</p>' +
+          codeHtml(r.rewardCode) +
           '<div class="mt-card__actions">' +
-            (r.rewardCode ? '<button type="button" data-mt-claim-card>Võta kood</button>' : '') +
+            (extraUsed ? '' : '<button type="button" data-mt-extra>' + esc(tx('extra', { n: EXTRA_MOVES })) + '</button>') +
+            (r.rewardCode ? '<button type="button" data-mt-claim-card>' + esc(tx('claim')) + '</button>' : '') +
             (ctrl ? ctrl.shareButtonHtml() : '') +
-            '<button type="button" data-mt-retry>Proovi uuesti</button>' +
+            '<button type="button" data-mt-retry>' + esc(tx('retry')) + '</button>' +
             (ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
-      const first = overEl.querySelector('button');
-      if (first) first.focus({ preventScroll: true });
+      focusMain();
     }
 
     function renderFinalCard(paused) {
       const r = getState();
-      const defaultHeading = r.rewardCode ? 'Kena töö' : 'Mäng läbi';
-      const heading = paused ? 'Kood on käes' : (ctrl ? ctrl.cardHeading(r.score, defaultHeading) : defaultHeading);
+      const defaultHeading = r.rewardCode ? tx('good') : tx('over');
+      const heading = paused ? tx('gotCode') : (ctrl ? ctrl.cardHeading(r.score, defaultHeading) : defaultHeading);
       overEl.hidden = false;
       overEl.innerHTML =
-        '<div class="mt-card" role="dialog" aria-label="' + (paused ? 'Sooduskood' : 'Mäng läbi') + '">' +
-          '<h4>' + heading + '</h4>' +
-          '<p class="mt-card__stat"><strong>' + r.score + '</strong> punkti</p>' +
-          '<p class="mt-card__meta">' + (r.score >= bestScore && r.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', tase ' + r.level + '</p>' +
+        '<div class="mt-card" role="dialog" aria-label="' + esc(paused ? tx('code') : tx('over')) + '">' +
+          '<h4>' + esc(heading) + '</h4>' +
+          '<p class="mt-card__stat"><strong>' + r.score + '</strong> ' + esc(tx('points')) + '</p>' +
+          '<p class="mt-card__meta">' + esc(r.score >= bestScore && r.score > 0 ? tx('newBest', { n: r.level }) : tx('bestIs', { b: bestScore, n: r.level })) + '</p>' +
           (!paused && ctrl ? ctrl.verdictHtml(r.score) : '') +
-          (r.rewardCode
-            ? '<p class="mt-card__code">Sooduskood <strong>' + esc(r.rewardCode) + '</strong></p>'
-            : '<p class="mt-card__code mt-card__code--none">Esimene kood tuleb ' + goals[0].score + ' punktiga</p>') +
+          codeHtml(r.rewardCode) +
           '<div class="mt-card__actions">' +
-            '<button type="button" data-mt-submit>' + (r.rewardCode ? 'Saada kood endale' : 'Edetabel') + '</button>' +
+            '<button type="button" data-mt-submit>' + esc(r.rewardCode ? tx('submit') : tx('toBoard')) + '</button>' +
             (!paused && ctrl ? ctrl.shareButtonHtml() : '') +
-            (paused ? '<button type="button" data-mt-resume>Mängi edasi</button>' : '') +
-            '<button type="button" data-mt-again>Veel üks kord</button>' +
+            (paused ? '<button type="button" data-mt-resume>' + esc(tx('resume')) + '</button>' : '') +
+            '<button type="button" data-mt-again>' + esc(tx('again')) + '</button>' +
             (!paused && ctrl ? ctrl.fallbackHtml() : '') +
           '</div>' +
         '</div>';
-      const first = overEl.querySelector('button');
-      if (first) first.focus({ preventScroll: true });
+      focusMain();
     }
 
-    function handleLevelEnd() {
+    function finishWin(bonus) {
+      if (anim) anim = null;
+      shown = null;
+      claimPending = false;
+      viewBoard = cloneBoard(levelState.board);
+      viewJelly = cloneJelly(levelState.jelly);
+      renderFrame(performance.now());
+      paintHeader();
+      sound('win');
+
+      if ((ctrl && ctrl.isActive) || levelState.level >= levels.length) {
+        savedElapsed = getElapsedSec();
+        completed = true;
+        persist();
+        if (ctrl) ctrl.finish(currentTotalScore());
+        renderFinalCard(false);
+        Core.emit(host, 'complete', getState(), opts.onComplete);
+      } else {
+        persist();
+        renderLevelCard(bonus);
+      }
+    }
+
+    // Järelejäänud käigud muutuvad triibulisteks kommideks ja plahvatavad ükshaaval. Puudutus jätab vahele.
+    function playFinale(fin, before) {
+      shown = before;
+      paintHeader();
+      claimEl.hidden = true;
+      const now = performance.now();
+      floaters.push({ x: cssW / 2, y: box.y + box.size * ROWS / 2, text: tx('finale'), start: now, dur: 1300 });
+      anim = {
+        phase: 'convert', phaseStart: now, phaseDur: CONVERT_MS,
+        finale: true, bonus: fin.bonus, converted: fin.converted, convertedCount: 0,
+        steps: fin.steps, stepIndex: 0
+      };
+      ensureLoop();
+    }
+
+    function handleLevelEnd(immediate) {
       clearHintTimer();
       selected = null;
       if (Engine.isWon(levelState)) {
-        const bonus = levelState.moves * Engine.MOVE_BONUS;
+        const left = levelState.moves;
+        const before = { score: currentTotalScore(), moves: left, pct: earnedPct, jelly: 0, targets: levelState.targets.slice() };
+        const fin = Engine.finale(levelState);
+        const bonus = fin.bonus;
         if (bonus > 0) {
-          levelState.score += bonus;
-          if (levelState.level === 1) level1Score = levelState.score;
+          syncLevel1();
           Core.emit(host, 'scorechange', {
             module: 'match-game',
             score: currentTotalScore(),
@@ -578,20 +721,11 @@
           }, opts.onScoreChange);
         }
         if (levelState.bestChain > sessionBestChain) sessionBestChain = levelState.bestChain;
-        paintHeader();
-        sound('win');
-
-        if ((ctrl && ctrl.isActive) || levelState.level >= Engine.LEVELS.length) {
-          savedElapsed = getElapsedSec();
-          completed = true;
-          persist();
-          if (ctrl) ctrl.finish(currentTotalScore());
-          renderFinalCard(false);
-          Core.emit(host, 'complete', getState(), opts.onComplete);
-        } else {
-          persist();
-          renderLevelCard(bonus);
-        }
+        updateEarned();
+        // Salvestan enne animatsiooni, et lehe sulgemine järgmist taset ei kaotaks
+        persist();
+        if (fin.steps.length && !calm && !immediate) playFinale(fin, before);
+        else finishWin(bonus);
       } else if (Engine.isLost(levelState)) {
         if (ctrl && ctrl.isActive) {
           savedElapsed = getElapsedSec();
@@ -610,21 +744,33 @@
         }
       } else {
         persist();
-        scheduleHint();
+        if (claimPending) renderFinalCard(true);
+        else scheduleHint();
       }
+      claimPending = false;
     }
 
     function startStepPhasePop(now) {
       const step = anim.steps[anim.stepIndex];
       anim.phase = 'pop';
       anim.phaseStart = now;
-      anim.phaseDur = POP_MS;
+      anim.phaseDur = POP_MS * (anim.finale ? FINALE_SPEED : 1);
       anim.removedMap = Object.create(null);
       for (let i = 0; i < step.removed.length; i += 1) {
         const rem = step.removed[i];
         anim.removedMap[rem.r * COLS + rem.c] = rem;
       }
-      sound('match', step.chain);
+      sound('match', anim.finale ? Math.min(8, anim.stepIndex + 1) : step.chain);
+
+      shown.score += step.gained;
+      for (let i = 0; i < step.removed.length; i += 1) {
+        for (let j = 0; j < shown.targets.length; j += 1) {
+          const t = shown.targets[j];
+          if (t.kind === step.removed[i].kind && t.remaining > 0) t.remaining -= 1;
+        }
+      }
+      shown.jelly -= step.jelly.length;
+      paintHeader();
 
       if (step.gained > 0 && step.removed.length > 0) {
         let sx = 0;
@@ -701,7 +847,7 @@
 
       anim.phase = 'fall';
       anim.phaseStart = now;
-      anim.phaseDur = Math.max(90, maxDist * FALL_MS_PER_CELL) + BOUNCE_MS;
+      anim.phaseDur = (Math.max(90, maxDist * FALL_MS_PER_CELL) + BOUNCE_MS) * (anim.finale ? FINALE_SPEED : 1);
       anim.moving = moving;
       anim.destMap = destMap;
       anim.removedMap = null;
@@ -901,7 +1047,24 @@
 
       if (anim) {
         const elapsed = now - anim.phaseStart;
-        if (anim.phase === 'badswap') {
+        if (anim.phase === 'convert') {
+          keepRunning = true;
+          if (elapsed >= anim.phaseDur) {
+            const cv = anim.converted[anim.convertedCount];
+            if (cv) {
+              viewBoard[cv.r][cv.c] = { kind: cv.kind, type: cv.type };
+              anim.convertedCount += 1;
+              anim.phaseStart = now;
+              shown.moves = Math.max(0, shown.moves - 1);
+              movesEl.textContent = String(shown.moves);
+              sound('flip');
+              if (anim.convertedCount === anim.converted.length) anim.phaseDur = 420;
+            } else {
+              shown.moves = 0;
+              startStepPhasePop(now);
+            }
+          }
+        } else if (anim.phase === 'badswap') {
           if (elapsed >= anim.phaseDur) {
             anim = null;
             scheduleHint();
@@ -934,11 +1097,17 @@
             if (anim.stepIndex < anim.steps.length) {
               startStepPhasePop(now);
               keepRunning = true;
+            } else if (anim.finale) {
+              finishWin(anim.bonus);
             } else {
               // Kõik sammud läbi: sünkrooni tegeliku lauaga (sh võimalik segamine)
               viewBoard = cloneBoard(levelState.board);
               viewJelly = cloneJelly(levelState.jelly);
+              if (anim.shuffled) {
+                floaters.push({ x: cssW / 2, y: box.y + box.size * ROWS / 2, text: tx('shuffled'), start: now, dur: 1700 });
+              }
               anim = null;
+              shown = null;
               paintHeader();
               handleLevelEnd();
             }
@@ -979,11 +1148,18 @@
       if (Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) return { ok: false, steps: [] };
 
       clearHintTimer();
+      tipEl.hidden = true;
       selected = null;
 
       const preBoard = cloneBoard(levelState.board);
       const preJelly = cloneJelly(levelState.jelly);
       const prevScore = currentTotalScore();
+      const before = {
+        score: prevScore,
+        pct: earnedPct,
+        jelly: levelState.jellyRemaining,
+        targets: levelState.targets.map(function (t) { return { kind: t.kind, remaining: t.remaining }; })
+      };
 
       const res = Engine.swap(levelState, a, b);
       if (!res.ok) {
@@ -1006,6 +1182,10 @@
         return res;
       }
 
+      if (!started) {
+        started = true;
+        Core.emit(host, 'start', { module: 'match-game' }, opts.onStart);
+      }
       const delta = currentTotalScore() - prevScore;
       if (levelState.bestChain > sessionBestChain) sessionBestChain = levelState.bestChain;
 
@@ -1016,7 +1196,9 @@
           delta: delta
         }, opts.onScoreChange);
       }
+      updateEarned();
 
+      shown = calm || immediate ? null : before;
       paintHeader();
 
       if (calm || immediate) {
@@ -1027,7 +1209,7 @@
         viewJelly = cloneJelly(levelState.jelly);
         sound('match', res.steps.length);
         renderFrame(performance.now());
-        handleLevelEnd();
+        handleLevelEnd(true);
         return res;
       }
 
@@ -1040,25 +1222,37 @@
         a: { r: a.r, c: a.c },
         b: { r: b.r, c: b.c },
         steps: res.steps,
+        shuffled: res.shuffled,
         stepIndex: 0
       };
       ensureLoop();
       return res;
     }
 
+    // Kuldpaberi selgitus: üks kord mängu jooksul, kaob esimese puudutuse või klahviga
+    function showTip() {
+      if (tipSeen || levelState.jellyRemaining <= 0 || !overEl.hidden) return;
+      tipSeen = true;
+      tipEl.textContent = tx('tip');
+      tipEl.hidden = false;
+    }
+
     function startLevel(lvl, seed) {
       stopLoop();
       clearHintTimer();
       anim = null;
+      shown = null;
+      claimPending = false;
       floaters = [];
       selected = null;
       overEl.hidden = true;
       overEl.innerHTML = '';
       const resolvedSeed = seed != null ? seed : (Challenge ? Challenge.createSeed() : undefined);
-      levelState = Engine.createLevel(lvl, resolvedSeed);
+      levelState = Engine.createLevel(lvl, resolvedSeed, levels);
       if (lvl === 1) {
         initialSeed = levelState.seed;
         level1Score = 0;
+        level1Locked = false;
       }
       viewBoard = cloneBoard(levelState.board);
       viewJelly = cloneJelly(levelState.jelly);
@@ -1066,6 +1260,49 @@
       paintHeader();
       renderFrame(performance.now());
       scheduleHint();
+      tipEl.hidden = true;
+      showTip();
+    }
+
+    function addMoves() {
+      if (extraUsed || !Engine.isLost(levelState) || (ctrl && ctrl.isActive)) return;
+      extraUsed = true;
+      if (levelState.level === 1) {
+        syncLevel1();
+        level1Locked = true;
+      }
+      levelState.moves += EXTRA_MOVES;
+      if (!Engine.hasMoves(levelState)) Engine.shuffle(levelState);
+      viewBoard = cloneBoard(levelState.board);
+      overEl.hidden = true;
+      overEl.innerHTML = '';
+      persist();
+      paintHeader();
+      renderFrame(performance.now());
+      scheduleHint();
+    }
+
+    function copyCode(btn) {
+      const code = getState().rewardCode;
+      const ok = function () {
+        btn.textContent = tx('copied');
+        setTimeout(function () { btn.textContent = tx('copy'); }, 1800);
+        Core.emit(host, 'codecopy', { module: 'match-game', rewardCode: code }, opts.onCodeCopy);
+      };
+      const fallback = function () {
+        const area = document.createElement('textarea');
+        area.value = code;
+        area.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(area);
+        area.select();
+        let done = false;
+        try { done = document.execCommand('copy'); } catch (_) {}
+        area.remove();
+        if (done) ok();
+        else btn.textContent = tx('copyFail');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, fallback);
+      else fallback();
     }
 
     // Puute- ja hiirejuhtimine (lohistamine >= pool ruutu või kaks puudutust)
@@ -1075,6 +1312,12 @@
     }
 
     function onPointerDown(ev) {
+      if (!dead && anim && anim.finale) {
+        ev.preventDefault();
+        floaters = [];
+        finishWin(anim.bonus);
+        return;
+      }
       if (dead || completed || !overEl.hidden || anim) return;
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
 
@@ -1083,6 +1326,7 @@
       if (!cell) return;
 
       ev.preventDefault();
+      tipEl.hidden = true;
       showKbCursor = false;
       clearHintTimer();
 
@@ -1224,7 +1468,25 @@
         q('sound').innerHTML = soundIcon();
         return;
       }
+      const copyBtn = ev.target.closest('[data-mt-copy]');
+      if (copyBtn) {
+        copyCode(copyBtn);
+        return;
+      }
+      if (ev.target.closest('[data-mt-shop]')) {
+        Core.emit(host, 'shopclick', { module: 'match-game', rewardCode: getState().rewardCode }, opts.onShopClick);
+        return;
+      }
+      if (ev.target.closest('[data-mt-extra]')) {
+        addMoves();
+        return;
+      }
       if (ev.target.closest('[data-mt-claim]')) {
+        if (anim) {
+          // Kaart avaneb, kui käik on lõpuni mängitud
+          claimPending = true;
+          return;
+        }
         clearHintTimer();
         sound('win');
         renderFinalCard(true);
@@ -1248,7 +1510,7 @@
         return;
       }
       if (ev.target.closest('[data-mt-next]')) {
-        if (levelState.level === 1) level1Score = levelState.score;
+        syncLevel1();
         baseScore += levelState.score;
         startLevel(levelState.level + 1, undefined);
         return;
@@ -1278,6 +1540,9 @@
     function reset(newSeed) {
       if (dead) return;
       baseScore = 0;
+      earnedPct = 0;
+      extraUsed = false;
+      started = false;
       sessionBestChain = 0;
       completed = false;
       savedElapsed = 0;
@@ -1292,17 +1557,20 @@
       clearHintTimer();
       anim = null;
       floaters = [];
+      shown = null;
+      claimPending = false;
       const topScore = goals[goals.length - 1].score;
       const delta = Math.max(0, topScore - currentTotalScore());
       if (delta > 0) {
         levelState.score += delta;
-        if (levelState.level === 1) level1Score = levelState.score;
+        syncLevel1();
         Core.emit(host, 'scorechange', {
           module: 'match-game',
           score: currentTotalScore(),
           delta: delta
         }, opts.onScoreChange);
       }
+      updateEarned();
       savedElapsed = getElapsedSec();
       completed = true;
       persist();
@@ -1343,11 +1611,15 @@
     paintHeader();
     renderFrame(performance.now());
     scheduleHint();
+    showTip();
     if (ctrl) ctrl.open();
 
     if (theme.ready && typeof theme.ready.then === 'function') {
-      theme.ready.then(function () {
-        if (!dead) renderFrame(performance.now());
+      theme.ready.then(function (url) {
+        if (dead) return;
+        if (typeof url === 'string') theme.sheetUrl = url;
+        paintSheet();
+        renderFrame(performance.now());
       });
     }
 
