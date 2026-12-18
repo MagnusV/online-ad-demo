@@ -61,25 +61,27 @@
   const STOP_SECONDS = 1.5;       // peatuse vaheanimatsioon
   const END_SECONDS = 1.3;        // uste sulgumine mängu lõpus
   // Mängutunde efektid: ainult joonistus ja heli, mänguseisu need ei puuduta
-  const FX = { move: 0.04, rot: 0.08, land: 0.12, wob: 0.16, freeze: 0.08, slowDur: 0.4, slowMul: 0.35, zoom: 0.04, hold: 0.14, spawnLift: 1.7, particleMax: 200 };
+  const FX = { move: 0.05, land: 0.12, wob: 0.16, freeze: 0.08, slowDur: 0.4, slowMul: 0.35, zoom: 0.04, hold: 0.14, spawnLift: 1.7, particleMax: 200 };
   // Kaubiku sügavusse kuhjuvad täis read: 8 kohta, 4 sügavust, kaks korrust. Ainult joonistus.
   // Peatuste taust: kolm kellaaega, igaühel neli saumata kihti (2048x512). Kiirused px/s, ring w = 2048.
+  // Taustalüliti: false = taustapilte ei laeta ega joonistata, kaubik on alati paigal
+  const BACKGROUND_ENABLED = false;
   const BG_TODS = ['day', 'dusk', 'night'];
   const BG_LAYERS = ['1_taevas', '2_kauge', '3_kesk', '4_ligidal'];
-  const BG_SPEED = [4, 20, 60, 160];
   const BG_W = 2048;
   const BG_H = 512;
   const BG_FADE = 0.4;        // kellaaegade vahe 400 ms (vähendatud liikumisel 200 ms)
   const BG_FADE_CALM = 0.2;
-  const BG_IDLE = 0.125;      // seisus liigub taust 1/8 sõidukiirusest
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
-  const CARGO_TINT_A = [0, 0.10, 0.20, 0.30, 0.40];   // sügavuse tase 1..4: kuni 40 % tumedam, tagaseina värvi poole
+  const CARGO_TINT_A = [0, 0.18, 0.36, 0.54, 0.72];   // sügavuse tase 1..4: kuni 72 % tumedam, tagaseina värvi poole
+  const CARGO_SAT = [1, 0.9, 0.78, 0.64, 0.5];        // küllastus sügavusega (tagumisel 50 %)
+  const CARGO_BLUR = [0, 0, 0.3, 0.6, 1];             // hajutus px
+  const CARGO_OVER = 0.46;                            // lisatumenemine, kui read ulatuvad aktiivse virna kohale (kokku kuni 85 %)
   const CARGO_TINT_RGB = 'rgba(50, 34, 24, ';
   const CARGO_TINT = CARGO_TINT_A.map(function (a) { return CARGO_TINT_RGB + a + ')'; });
   const CARGO_F = [1, 1, 1, 1, 1];                      // sügavuse taseme mõõtkava, arvutatakse PERSPECTIVE.depth põhjal
   for (let zi = 1; zi <= CARGO_DEPTHS; zi += 1) CARGO_F[zi] = Math.pow(PERSPECTIVE.depth, zi);
-  function easeOutBack(t) { const u = t - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u; }
   const STOPS = [
     { text: 'Täida 4 rida', need: 4, kind: 'lines', pct: 10 },
     { text: 'Laadi 2 ekspressi õigel ajal', need: 2, kind: 'express', pct: 15 },
@@ -131,11 +133,12 @@
     let cargoDirty = false;
     let cargoOut = null;                  // peatuse vahetusel väljalibisemine { t }
     let cargoDpr = 1;
+    let cargoLineY = 1e5;                 // aktiivse virna ülemine serv laua sees, siledalt
     const cargoCanvas = document.createElement('canvas');
     const cargoCtx = cargoCanvas.getContext('2d');
-    let rotT = 1;                         // pöörde animatsioon 0..1
-    const rotFX = new Float32Array(4);
-    const rotFY = new Float32Array(4);
+    const cargoDark = document.createElement('canvas');   // sama pilt tumedamana, kasutusel virna kõrguse kohal
+    const cargoDarkCtx = cargoDark.getContext('2d');
+    const canFilter = typeof cargoCtx.filter === 'string';
     let landT = 1;                        // maandumise lamenemine 0..1
     const landR = new Int8Array(4);
     const landC = new Int8Array(4);
@@ -156,7 +159,6 @@
     let xidCounted = new Set();
     let puffs = [];           // tolmupahvakud
     let stamps = [];          // tempel TARNITUD
-    let driveBob = 0;
     let lastTimeShown = -1;
     let stopBanner = '';
     let heldPiece = null;
@@ -346,7 +348,7 @@
     // Taustapildid laetakse laisalt: ainult praegune ja järgmine kellaaeg
     const bgImgs = [null, null, null];
     function ensureBg(t) {
-      if (t < 0 || t >= BG_TODS.length || bgImgs[t]) return;
+      if (!BACKGROUND_ENABLED || t < 0 || t >= BG_TODS.length || bgImgs[t]) return;
       bgImgs[t] = BG_LAYERS.map(function (name) { return load(base + 'taust/' + BG_TODS[t] + '_' + name + '.webp').img; });
       // Soojendus: kui kõik neli on laetud, dekodeeri ja joonista iga kiht ühe korra mälus olevale lõuendile
       const set = bgImgs[t];
@@ -366,7 +368,6 @@
       for (let i = 0; i < 4; i += 1) { if (!set[i].complete || !set[i].naturalWidth) return false; }
       return true;
     }
-    let bgScroll = 0;      // sõidu sekundid, kihtide nihe = kiirus * bgScroll
     let bgVis = 0;         // esimene ilmumine 0..1
     const bgWarm = document.createElement('canvas');   // nähtamatu soojendus: pildid dekodeeritakse ja joonistatakse ühe korra
     const colors = opts.colors || { a: '#2563eb', b: '#f2b632' };
@@ -383,6 +384,7 @@
     const bxV = new Int8Array(PERSPECTIVE.max);
     const bxG = new Float32Array(PERSPECTIVE.max);
     const bxT = new Float32Array(PERSPECTIVE.max);   // ekspressi taimer 0..1, -1 = pole ekspress
+    const bxW = new Float32Array(PERSPECTIVE.max);   // võnkumise nihe pärast ümardamist
     const bxS = new Float32Array(PERSPECTIVE.max);   // lamenemine (scaleY), 1 = tavaline
     const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas
     const bxOrder = new Int16Array(PERSPECTIVE.max);
@@ -765,7 +767,6 @@
       activatePiece(current);
       visualX = current.x;
       visualY = current.y - (Core.prefersReducedMotion() ? 0 : FX.spawnLift);
-      rotT = 1;
       holdUsedThisTurn = false;
       lockAccum = 0;
       lockResets = 0;
@@ -795,7 +796,6 @@
       activatePiece(current);
       visualX = current.x;
       visualY = current.y;
-      rotT = 1;
       if (!Core.prefersReducedMotion()) {
         const slot = holdSlotCenter();
         addFlyer(prevCurrent, boardX + (ovx + prevCurrent.shape[0].length * 0.5) * cellSize, boardY + (ovy + prevCurrent.shape.length * 0.5) * cellSize, slot.x, slot.y, cellSize, cellSize * 0.55);
@@ -883,7 +883,7 @@
       }
     }
 
-    // Virna ülemised kaks rida võnguvad 1 px, madalal virnal vähem
+    // Virna ülemised kaks rida võnguvad 0,5 px, ainult kõva kukutuse järel, madalal virnal vähem
     function startWobble() {
       if (Core.prefersReducedMotion()) return;
       let top = ROWS;
@@ -892,7 +892,7 @@
       }
       if (top >= ROWS) return;
       wobTop = top;
-      wobAmp = Math.min(1, (ROWS - top) / 8);
+      wobAmp = Math.min(1, (ROWS - top) / 8) * 0.5;
       wobT = 0;
     }
 
@@ -940,6 +940,7 @@
       cargoCtx.clearRect(0, 0, bwr, bhr);
       for (let z = CARGO_DEPTHS; z >= 1; z -= 1) {
         const fz = CARGO_F[z];
+        if (canFilter) cargoCtx.filter = 'saturate(' + CARGO_SAT[z] + ') blur(' + (CARGO_BLUR[z] * cargoDpr).toFixed(2) + 'px)';
         for (let fl = 0; fl < 2; fl += 1) {
           const cells = cargoSlots[fl * CARGO_DEPTHS + (CARGO_DEPTHS - z)];
           if (!cells) continue;
@@ -971,6 +972,15 @@
           cargoCtx.fillRect(xa, yb, xb - xa, y1 - yb);
         }
       }
+      if (canFilter) cargoCtx.filter = 'none';
+      cargoDarkCtx.setTransform(1, 0, 0, 1, 0, 0);
+      cargoDarkCtx.clearRect(0, 0, cargoDark.width, cargoDark.height);
+      cargoDarkCtx.globalCompositeOperation = 'source-over';
+      cargoDarkCtx.drawImage(cargoCanvas, 0, 0);
+      cargoDarkCtx.globalCompositeOperation = 'source-atop';
+      cargoDarkCtx.fillStyle = CARGO_TINT_RGB + CARGO_OVER + ')';
+      cargoDarkCtx.fillRect(0, 0, cargoDark.width, cargoDark.height);
+      cargoDarkCtx.globalCompositeOperation = 'source-over';
     }
 
     // Rida täis: tolmupahvak ja tempel TARNITUD (õrnalt hajuv, kui liikumine pole soovitud)
@@ -1102,7 +1112,7 @@
         combo = 0;
       }
 
-      startWobble();
+      if (hardDroppedDist > 1) startWobble();
       updateHudDom();
       spawnNextPiece();
     }
@@ -1129,19 +1139,7 @@
         const kx = kicks[i][0];
         const ky = kicks[i][1];
         if (!collides(current, current.x + kx, current.y + ky, rotated)) {
-          if (!Core.prefersReducedMotion()) {
-            const hh = current.shape.length;
-            let ri = 0;
-            for (let nr = 0; nr < rotated.length; nr += 1) {
-              for (let nc = 0; nc < rotated[nr].length; nc += 1) {
-                if (!rotated[nr][nc] || ri >= 4) continue;
-                rotFX[ri] = (current.x + (nr)) - (current.x + kx + nc);
-                rotFY[ri] = (current.y + (hh - 1 - nc)) - (current.y + ky + nr);
-                ri += 1;
-              }
-            }
-            rotT = 0;
-          }
+          // pööre rakendub kohe, kick liigutab pakki visualX/visualY lühikese tween'iga (50 ms)
           current.shape = rotated;
           current.x += kx;
           current.y += ky;
@@ -1200,7 +1198,7 @@
     }
 
     // Kast jõuab joonistusse kahes osas: kõigepealt kõik küljed (kaugeim kadumispunktist esimesena), siis kõik eesseinad
-    function queueBox(x, y, k, v, glow, timer, glass, sy) {
+    function queueBox(x, y, k, v, glow, timer, glass, sy, wy) {
       if (bxN >= PERSPECTIVE.max) return;
       bxX[bxN] = x;
       bxY[bxN] = y;
@@ -1210,6 +1208,7 @@
       bxT[bxN] = timer;
       bxGl[bxN] = glass;
       bxS[bxN] = sy;
+      bxW[bxN] = wy || 0;
       const dx = x + cellSize * .5 - vpX;
       const dy = y + cellSize * .5 - vpY;
       bxD[bxN] = dx * dx + dy * dy;
@@ -1269,26 +1268,20 @@
     }
 
     // Taust joonistatakse kaubiku taha, kuhu kere ei ulatu. Eelrenderdatud pildid, kaadris uusi objekte ei looda.
-    function drawBgSet(t, alpha, floorY, calm) {
+    function drawBgSet(t, alpha, floorY) {
       if (alpha <= 0.003 || !bgReady(t)) return;
       const set = bgImgs[t];
       const sc = floorY / BG_H;
       const tw = BG_W * sc;
       ctx.globalAlpha = alpha;
       for (let i = 0; i < 4; i += 1) {
-        const off = calm ? 0 : (BG_SPEED[i] * bgScroll) % BG_W;
-        let x = -off * sc;
+        let x = 0;
         while (x < cw) {
           ctx.drawImage(set[i], x, 0, tw + 1, floorY);
           x += tw;
         }
       }
       ctx.globalAlpha = 1;
-    }
-
-    function clearDriveStyle() {
-      driveBob = 0;
-      if (rootEl) rootEl.style.backgroundPosition = '';
     }
 
     function drawBoxes() {
@@ -1300,39 +1293,43 @@
         while (j >= 0 && bxD[bxOrder[j]] < bxD[i]) { bxOrder[j + 1] = bxOrder[j]; j -= 1; }
         bxOrder[j + 1] = i;
       }
+      // koordinaadid täisarvuks, et alapikslid ei vibreeriks (võnkumine lisatakse pärast)
       for (let o = 0; o < n; o += 1) {
         const i = bxOrder[o];
-        const x0 = bxX[i];
-        const y0 = bxY[i] + s * (1 - bxS[i]);
+        const x0 = Math.round(bxX[i]);
+        const yTop = Math.round(bxY[i]);
+        const y0 = yTop + Math.round(s * (1 - bxS[i])) + bxW[i];
         const x1 = x0 + s;
-        const y1 = bxY[i] + s;
+        const y1 = yTop + s + bxW[i];
         const tone = sheet ? (sideTone[bxK[i] * 2 + bxV[i]] || fbTone) : fbTone;
         // tagasein
-        const tx0 = vpX + (x0 - vpX) * dp;
-        const tx1 = vpX + (x1 - vpX) * dp;
-        const ty0 = vpY + (y0 - vpY) * dp;
-        const ty1 = vpY + (y1 - vpY) * dp;
+        const tx0 = Math.round(vpX + (x0 - vpX) * dp);
+        const tx1 = Math.round(vpX + (x1 - vpX) * dp);
+        const ty0 = Math.round(vpY + (y0 - vpY) * dp);
+        const ty1 = Math.round(vpY + (y1 - vpY) * dp);
         if (vpX > x1 + .5) drawQuad(x1, y0, x1, y1, tx1, ty1, tx1, ty0, tone.side);
         else if (vpX < x0 - .5) drawQuad(x0, y0, x0, y1, tx0, ty1, tx0, ty0, tone.side);
         if (vpY > y1 + .5) drawQuad(x0, y1, x1, y1, tx1, ty1, tx0, ty1, tone.bottom);
         else if (vpY < y0 - .5) drawQuad(x0, y0, x1, y0, tx1, ty0, tx0, ty0, tone.top);
       }
       for (let i = 0; i < n; i += 1) {
-        drawPack(ctx, bxX[i], bxY[i] + s * (1 - bxS[i]), s, bxK[i], bxV[i], s * bxS[i]);
+        const px = Math.round(bxX[i]);
+        const py = Math.round(bxY[i]) + bxW[i];
+        drawPack(ctx, px, py + Math.round(s * (1 - bxS[i])), s, bxK[i], bxV[i], Math.round(s * bxS[i]));
         if (bxG[i] > 0.04) {
           ctx.fillStyle = 'rgba(255, 248, 230, ' + (bxG[i] * 0.28).toFixed(2) + ')';
-          ctx.fillRect(bxX[i], bxY[i], s, s);
+          ctx.fillRect(px, py, s, s);
         }
-        if (bxGl[i]) drawGlass(bxX[i], bxY[i], s, bxGl[i] === 2);
-        if (bxT[i] >= 0) drawTimerRing(bxX[i], bxY[i], s, bxT[i]);
+        if (bxGl[i]) drawGlass(px, py, s, bxGl[i] === 2);
+        if (bxT[i] >= 0) drawTimerRing(px, py, s, bxT[i]);
       }
       bxN = 0;
     }
 
     function queueGhost(x, y, k, v, land) {
       if (gN >= 8) return;
-      gX[gN] = x;
-      gY[gN] = y;
+      gX[gN] = Math.round(x);
+      gY[gN] = Math.round(y);
       gK[gN] = k;
       gV[gN] = v;
       gLand[gN] = land;
@@ -1448,6 +1445,8 @@
       cargoDpr = dpr;
       cargoCanvas.width = Math.round(COLS * cellSize * dpr);
       cargoCanvas.height = Math.round(ROWS * cellSize * dpr);
+      cargoDark.width = cargoCanvas.width;
+      cargoDark.height = cargoCanvas.height;
       cargoDirty = true;
       buildVan();
     }
@@ -1470,25 +1469,16 @@
 
       const bx = boardX;
       const calmMotion = Core.prefersReducedMotion();
-      if (phase === 'stop' && !calmMotion) {
-        const pr = Math.min(1, phaseT / STOP_SECONDS);
-        const ease = pr * pr * (3 - 2 * pr);
-        driveBob = Math.sin(animClock * 38) * cellSize * 0.035 * Math.sin(pr * Math.PI);
-        rootEl.style.backgroundPosition = '0 0, 0 0, ' + (-ease * 184).toFixed(1) + 'px 0, 0 0';
-      } else if (driveBob !== 0) {
-        clearDriveStyle();
-      }
-      const by = boardY + boardBounceY + driveBob;
+      const by = boardY + boardBounceY;
       const bw = COLS * cellSize;
       const bh = ROWS * cellSize;
-      vpX = bx + bw * .5;
-      vpY = by + bh - 7.25 * cellSize;
+      vpX = Math.round(bx + bw * .5);
+      vpY = Math.round(by + bh - 7.25 * cellSize);
       bxN = 0;
 
       // visuaalsete efektide taimerid
       landT = Math.min(1, landT + dt / FX.land);
       wobT = Math.min(1, wobT + dt / FX.wob);
-      rotT = Math.min(1, rotT + dt / FX.rot);
       if (freezeT > 0) freezeT -= dt;
       if (holdHideT > 0) holdHideT -= dt;
       const wobOff = (wobT < 1 && !calmMotion) ? Math.sin(wobT * Math.PI * 4) * (1 - wobT) * wobAmp : 0;
@@ -1517,20 +1507,18 @@
       ctx.fillStyle = sh;
       ctx.fillRect(-cellSize * 9, -cellSize * 9, cellSize * 18, cellSize * 18);
       ctx.restore();
-      {
+      if (BACKGROUND_ENABLED) {
         const bgFloor = Math.max(8, Math.min(ch, fy));
         const curT = Math.min(BG_TODS.length - 1, stopIdx);
-        const driving = phase === 'stop' && stopIdx > 0;
-        if (!calmMotion) bgScroll += driving ? dt : dt * BG_IDLE;
         if (bgReady(curT) && bgVis < 1) bgVis = Math.min(1, bgVis + dt / 0.4);
-        if (driving) {
+        if (phase === 'stop' && stopIdx > 0) {
           const fromT = Math.min(BG_TODS.length - 1, stopIdx - 1);
           const fade = calmMotion ? BG_FADE_CALM : BG_FADE;
-          const x = Math.max(0, Math.min(1, (phaseT - (STOP_SECONDS - fade)) / fade));
-          drawBgSet(fromT, 1, bgFloor, calmMotion);
-          drawBgSet(curT, x, bgFloor, calmMotion);
+          const x = Math.max(0, Math.min(1, phaseT / fade));
+          drawBgSet(fromT, 1, bgFloor);
+          drawBgSet(curT, x, bgFloor);
         } else {
-          drawBgSet(curT, bgVis, bgFloor, calmMotion);
+          drawBgSet(curT, bgVis, bgFloor);
         }
       }
       if (vanCache) ctx.drawImage(vanCache, bx - VAN.x * k, by - VAN.y * k, VAN.w * k, VAN.h * k);
@@ -1603,6 +1591,22 @@
       if (cargoCount > 0) {
         ctx.globalAlpha = cargoAlpha;
         ctx.drawImage(cargoCanvas, bx + cargoOffX, by, bw, bh);
+        // aktiivse virna kohal olevad kuhjatud read on veel tumedamad
+        let topRow = ROWS;
+        for (let tr = 0; tr < ROWS && topRow === ROWS; tr += 1) {
+          for (let tc = 0; tc < COLS; tc += 1) { if (grid[tr][tc]) { topRow = tr; break; } }
+        }
+        const lineTarget = topRow * cellSize;
+        if (cargoLineY > bh) cargoLineY = bh;
+        cargoLineY = calmMotion ? lineTarget : cargoLineY + (lineTarget - cargoLineY) * Math.min(1, dt * 10);
+        if (cargoLineY > 1) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(bx + cargoOffX, by, bw, cargoLineY);
+          ctx.clip();
+          ctx.drawImage(cargoDark, bx + cargoOffX, by, bw, bh);
+          ctx.restore();
+        }
         ctx.globalAlpha = 1;
       }
 
@@ -1623,6 +1627,7 @@
         const rowY = row.y + ((ROWS - 1 - rfl) - row.y) * e;
         ctx.globalAlpha = calmMotion ? Math.max(0, row.t) * cargoAlpha : cargoAlpha;
         const tint = row.t < 0 ? 'rgba(255, 255, 255, .62)' : CARGO_TINT_RGB + (CARGO_TINT_A[rz] * e).toFixed(2) + ')';
+        if (canFilter && row.t >= 0) ctx.filter = 'saturate(' + (1 - (1 - CARGO_SAT[rz]) * e).toFixed(2) + ')';
         for (let c = 0; c < COLS; c += 1) {
           const x = vpX + (bx + c * cellSize - vpX) * f + cargoOffX;
           const y = vpY + (by + rowY * cellSize - vpY) * f;
@@ -1630,6 +1635,7 @@
           ctx.fillStyle = tint;
           ctx.fillRect(x, y, cellSize * f, cellSize * f);
         }
+        if (canFilter) ctx.filter = 'none';
         ctx.globalAlpha = 1;
       }
       let sink = 0;
@@ -1664,7 +1670,7 @@
               for (let li = 0; li < landN; li += 1) { if (landR[li] === r && landC[li] === c) sy = 1 - 0.06 * (1 - landT); }
             }
             const wy = (wobOff !== 0 && r >= wobTop && r <= wobTop + 1) ? wobOff : 0;
-            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize + wy, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0, sy);
+            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0, sy, wy);
           }
         }
       }
@@ -1703,16 +1709,12 @@
         }
         drawGhostBoxes();
         const lockGlow = isGrounded(current) && lockAccum > 0 ? Math.min(1, lockAccum / LOCK_DELAY) : 0;
-        const rm = rotT < 1 ? 1 - easeOutBack(rotT) : 0;
-        let ci = 0;
         for (let r = 0; r < current.shape.length; r += 1) {
           for (let c = 0; c < current.shape[r].length; c += 1) {
             if (!current.shape[r][c]) continue;
-            const oi = ci;
-            ci += 1;
             if (current.y + r >= 0 && holdHideT <= 0) {
-              const cx = bx + (visualX + c + (rm !== 0 && oi < 4 ? rotFX[oi] * rm : 0)) * cellSize;
-              const cy = by + (visualY + r + (rm !== 0 && oi < 4 ? rotFY[oi] * rm : 0)) * cellSize;
+              const cx = bx + (visualX + c) * cellSize;
+              const cy = by + (visualY + r) * cellSize;
               queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0, 1);
             }
           }
@@ -1792,20 +1794,9 @@
         }
       }
 
-      // Peatuse vahetus: teade ja kiirjooned, kui kaubik sõidab
+      // Peatuse vahetus: ainult teade, kaubik jääb paigale
       if (phase === 'stop') {
         const pr = Math.min(1, phaseT / STOP_SECONDS);
-        if (!calmMotion) {
-          ctx.fillStyle = 'rgba(255, 255, 255, .5)';
-          const off = pr * cw * 1.4;
-          for (let i = 0; i < 9; i += 1) {
-            const yy = boardY + cellSize * (2.2 + i * 1.7);
-            const len = cellSize * (1.6 + (i % 3));
-            let xx = ((i * 97) % cw) - off;
-            xx = ((xx % (cw + len)) + (cw + len)) % (cw + len) - len;
-            if (xx + len < bx - 4 || xx > bx + bw + 4) ctx.fillRect(xx, yy, len, 2);
-          }
-        }
         const nextText = 'Järgmine: ' + STOPS[Math.min(stopIdx, STOPS.length - 1)].text;
         const bandW = bw - 12;
         let fsz = Math.max(12, Math.min(19, Math.round(cellSize * .72)));
@@ -1843,7 +1834,7 @@
 
       if (!finished && phase === 'stop') {
         phaseT += dt;
-        if (phaseT >= STOP_SECONDS) { phase = 'play'; phaseT = 0; clearDriveStyle(); }
+        if (phaseT >= STOP_SECONDS) { phase = 'play'; phaseT = 0; }
       } else if (!finished && phase === 'ending') {
         phaseT += dt;
         if (phaseT >= END_SECONDS) finishGame(endReason);
@@ -1939,7 +1930,6 @@
       elapsedSec = 0;
       phase = 'play';
       phaseT = 0;
-      bgScroll = 0;
       bgVis = 0;
       stopIdx = 0;
       stopProgress = 0;
@@ -1949,7 +1939,7 @@
       puffs = [];
       stamps = [];
       clearCargo();
-      rotT = 1;
+      cargoLineY = 1e5;
       landN = 0;
       landT = 1;
       wobT = 1;
@@ -1957,9 +1947,8 @@
       slowT = 0;
       holdHideT = 0;
       flyers = [];
-      driveBob = 0;
       lastTimeShown = -1;
-      clearDriveStyle();
+     
       dropAccum = 0;
       lockAccum = 0;
       lockResets = 0;
