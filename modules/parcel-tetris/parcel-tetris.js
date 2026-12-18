@@ -77,6 +77,25 @@
   for (let ti = 0; ti <= 100; ti += 1) TIMER_COL.push('hsl(' + Math.round(118 * Math.pow(ti / 100, 1.25)) + ', 88%, 56%)');
   // Bonusvoor Droonipost: peatuste vahel, ainult kui selles peatuses ei purunenud klaasipakki
   const BONUS = { seconds: 6, spawn: 0.45, vMin: 160, vMax: 240, catchPts: 50, goldPts: 200, trayW: 2.4, trayH: 0.4, max: 14, flatPts: 100, goldEvery: 6, glassEvery: 7, shakeSec: 0.35 };
+  // Mängutempo ja tulu: tellimus, tarnerütm, kiirtarne, tempo peatuste kaupa, halastus
+  const STOP_SPEED = [1, 0.82, 0.66];                   // langemisaja kordaja peatuse järgi (väiksem = kiirem)
+  const RHYTHM = { seconds: 8, max: 4 };
+  const ORDER = { bonus: 400, seconds: 25, blink: 2 };
+  const MERCY = { topRow: 4, since: 14 };               // virn kuni 12 rida (ülalt 4 vaba) ja 14 paki jooksul I-paki pole
+  const CLEAR_CAP = 2000;
+  // Järkjärguline avamine: peatus 1 ainult põhi, 2 lisandub ekspress ja klaas, 3 tellimus, rütm ja Kiirtarne
+  const INTRO_TEXT = ['Täida 4 rida', 'Uus: ekspress ja klaas. Klaasi ära kukuta kõvasti', 'Uus: tellimus, rütm ja Kiirtarne'];
+  const INTRO = { show: 2, hold: 1.2 };
+  const TUT = { seconds: 4 };
+  const RHYTHM_TXT = ['x1', 'x1', 'x2', 'x3', 'x4'];
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
   const CARGO_TINT_A = [0, 0.18, 0.36, 0.54, 0.72];   // sügavuse tase 1..4: kuni 72 % tumedam, tagaseina värvi poole
@@ -200,6 +219,44 @@
     let level = 1;
     let combo = 0;
     let bestCombo = 0;
+    // Seemnega juhuarvud: kott, tellimused ja bonusvoor. Visuaalefektid jäävad Math.random peale.
+    const seedExplicit = (function () {
+      if (opts.seed !== undefined && opts.seed !== null && opts.seed !== '' && isFinite(Number(opts.seed))) return Number(opts.seed) >>> 0;
+      try {
+        const v = new URLSearchParams(window.location.search).get('seed');
+        if (v !== null && v !== '' && isFinite(Number(v))) return Number(v) >>> 0;
+      } catch (_) {}
+      return null;
+    })();
+    let seedBase = 1;
+    let rng = mulberry32(1);
+    let orderRng = mulberry32(2);
+    let bonusRng = mulberry32(3);
+    let rhythmT = 0;              // tarnerütmi taimer (s)
+    let rhythmMult = 1;           // 1..4
+    let ladu = 0;                 // kiirtarne laos: 0 või 1
+    let order = null;             // { k, bonus }
+    let orderT = ORDER.seconds;
+    let orderBlinkOn = false;
+    let sinceI = 0;               // pakke pärast viimast I-paki
+    let introT = -1;              // peatuse sissejuhatuse teade (s), -1 = pole
+    let introText = '';
+    let tutT = -1;                // algõpetuse vihje (s), -1 = pole
+    const rulesAll = (function () {
+      if (opts.rules === 'all') return true;
+      try { return new URLSearchParams(window.location.search).get('rules') === 'all'; } catch (_) { return false; }
+    })();
+    const touchDevice = (function () {
+      try { return Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (_) { return false; }
+    })();
+    let shownFeat = { order: false, rhythm: false, fast: false };
+    // Üks värav kõigile järkjärgult avanevatele reeglitele (?rules=all avab kõik peatusest 1)
+    function featureOn(name) {
+      if (rulesAll) return true;
+      if (name === 'express' || name === 'glass') return stopIdx >= 1;
+      if (name === 'bonus' || name === 'order' || name === 'rhythm' || name === 'fast') return stopIdx >= 2;
+      return false;
+    }
     let expressCleared = 0;
     let elapsedSec = 0;
     let dropAccum = 0;
@@ -323,7 +380,7 @@
         '<div class="pt-label">' +
           '<h3 class="pt-title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</h3>' +
           '<div class="pt-stats"><span class="pt-now"><strong data-pt-score>0</strong> punkti</span><span><b data-pt-lines>0</b> rida</span><span>Tase <b data-pt-level>1</b></span></div>' +
-          '<div class="pt-stop" style="display: grid; gap: 1px; margin-top: 3px; font-size: 12px; line-height: 1.25;"><span style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700"><span data-pt-stop-title>Peatus 1 / 3</span><span data-pt-stop-time style="font-variant-numeric: tabular-nums">90 s</span></span><span data-pt-stop-text>Täida 4 rida (0 / 4)</span></div>' +
+          '<div class="pt-stop" style="display: grid; gap: 1px; margin-top: 3px; font-size: 12px; line-height: 1.25;"><span style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700"><span data-pt-stop-title>Peatus 1 / 3</span><span data-pt-stop-time style="font-variant-numeric: tabular-nums">90 s</span></span><span data-pt-stop-text>Täida 4 rida (0 / 4)</span><span data-pt-order style="display: flex; align-items: center; gap: 5px; font-weight: 600">Tellimus: <canvas data-pt-order-icon width="36" height="36" style="width: 18px; height: 18px"></canvas> reas +' + ORDER.bonus + '</span></div>' +
           '<i class="pt-code" aria-hidden="true"></i>' +
         '</div>' +
         '<div class="pt-slots">' +
@@ -344,6 +401,7 @@
           '<button type="button" data-pt-act="rotate" aria-label="Pööra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg></button>' +
           '<button type="button" data-pt-act="down" aria-label="Kiiremini alla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>' +
           '<button type="button" class="pt-drop" data-pt-act="drop">Kukuta</button>' +
+          '<button type="button" class="pt-fast" data-pt-act="fast" data-pt-fast>Kiirtarne</button>' +
         '</div>' +
         '<div class="pt-keys" aria-label="Klahvid"><span><kbd>←</kbd> <kbd>→</kbd> liiguta</span><span><kbd>↑</kbd> pööra</span><span><kbd>↓</kbd> kiiremini</span><span><kbd>Tühik</kbd> kukuta</span><span><kbd>C</kbd> hoia</span></div>' +
         '<div class="pt-over" data-pt-win hidden></div>' +
@@ -368,6 +426,10 @@
     const winEl = container.querySelector('[data-pt-win]');
     const soundBtnEl = container.querySelector('[data-pt-sound]');
     const skipEl = container.querySelector('[data-pt-skip]');
+    const orderEl = container.querySelector('[data-pt-order]');
+    const orderIconEl = container.querySelector('[data-pt-order-icon]');
+    const orderCtx = orderIconEl ? orderIconEl.getContext('2d') : null;
+    const fastEl = container.querySelector('[data-pt-fast]');
 
     // Pildid: kaubiku kere ja kaks pakki võetakse kliendi värvi
     const base = opts.assetBase || 'assets/mangud/';
@@ -586,10 +648,16 @@
       };
     }
 
+    function initRng() {
+      seedBase = seedExplicit !== null ? seedExplicit : (Date.now() >>> 0);
+      rng = mulberry32(seedBase);
+      orderRng = mulberry32((seedBase ^ 0xA5A5A5A5) >>> 0);
+    }
+
     function refillBag() {
       const idx = [0, 1, 2, 3, 4, 5, 6];
       for (let i = idx.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         const t = idx[i]; idx[i] = idx[j]; idx[j] = t;
       }
       bag = bag.concat(idx);
@@ -629,9 +697,23 @@
 
     function createNextPieceObj() {
       if (bag.length === 0) refillBag();
-      const spec = PIECES[bag.shift()];
+      // Halastus: kui virn on kõrge ja I-paki pole 14 paki jooksul olnud, tuleb järgmiseks I
+      let topRow = ROWS;
+      for (let r = 0; r < ROWS && topRow === ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) { if (grid[r][c]) { topRow = r; break; } }
+      }
+      let pick;
+      if (topRow <= MERCY.topRow && sinceI >= MERCY.since) {
+        const at = bag.indexOf(0);
+        if (at >= 0) bag.splice(at, 1);
+        pick = 0;
+      } else {
+        pick = bag.shift();
+      }
+      sinceI = pick === 0 ? 0 : sinceI + 1;
+      const spec = PIECES[pick];
       pieceCounter += 1;
-      return makePieceFromSpec(spec, pieceCounter % 4 === 0, pieceCounter % 4 !== 0 && pieceCounter % 9 === 0);
+      return makePieceFromSpec(spec, featureOn('express') && pieceCounter % 4 === 0, featureOn('glass') && pieceCounter % 4 !== 0 && pieceCounter % 9 === 0);
     }
 
     function collides(piece, nx, ny, shapeOverride) {
@@ -882,10 +964,11 @@
       } else {
         phase = 'stop';
         stopBanner = 'Peatus ' + stopIdx + ' täidetud';
-        bonusPending = !glassBrokeStop;
+        bonusPending = !glassBrokeStop && featureOn('bonus');
         if (cargoCount > 0 || pushed.length > 0) cargoOut = { t: 0 };
       }
       glassBrokeStop = false;
+      if (stopIdx < STOPS.length) updateFeatures(false);
       heldDir = 0;
       softDropHeld = false;
       playSfx('levelup');
@@ -895,8 +978,7 @@
 
     // Oma juhuarvude generaator, et põhimängu juhuarvud ei muutuks
     function bonusRand() {
-      bonusSeed = (Math.imul(bonusSeed, 1664525) + 1013904223) >>> 0;
-      return bonusSeed / 4294967296;
+      return bonusRng();
     }
 
     function startBonus() {
@@ -910,7 +992,7 @@
       bonusDir = 0;
       bonusPtr = -1;
       trayTarget = -1;
-      bonusSeed = (Math.imul(score + 17, 2654435761) ^ Math.imul(stopIdx + 3, 40503)) >>> 0;
+      bonusRng = mulberry32((seedBase ^ Math.imul(stopIdx + 1, 0x9E3779B1)) >>> 0);
       for (let i = 0; i < BONUS.max; i += 1) iA[i] = 0;
       trayX = (COLS * cellSize - BONUS.trayW * cellSize) * 0.5;
       phaseT = STOP_SECONDS;
@@ -924,6 +1006,7 @@
       if (mode !== 'bonus') return;
       mode = 'play';
       phase = 'play';
+      startIntro();
       phaseT = 0;
       bonusDir = 0;
       bonusPtr = -1;
@@ -1134,10 +1217,92 @@
       flyers.push({ shape: piece.spec ? piece.spec.shape : piece.shape, k: piece.k, fx: fx, fy: fy, tx: tx, ty: ty, s0: s0, s1: s1, t: 0 });
     }
 
+    function drawOrderIcon() {
+      if (!orderCtx || !order) return;
+      orderCtx.clearRect(0, 0, 36, 36);
+      if (sheet) drawPack(orderCtx, 0, 0, 36, order.k, 0);
+    }
+
+    function pulseEl(el) {
+      if (!el) return;
+      el.classList.remove('is-new');
+      void el.offsetWidth;
+      el.classList.add('is-new');
+      el.addEventListener('animationend', function () { el.classList.remove('is-new'); }, { once: true });
+    }
+
+    function updateFeatures(initial) {
+      const on = { order: featureOn('order'), rhythm: featureOn('rhythm'), fast: featureOn('fast') };
+      if (orderEl) orderEl.style.display = on.order ? 'flex' : 'none';
+      if (fastEl) fastEl.hidden = !on.fast;
+      if (on.order && !order) newOrder();
+      if (!on.order) order = null;
+      if (!on.rhythm) { rhythmT = 0; rhythmMult = 1; }
+      if (!on.fast) ladu = 0;
+      updateFastBtn();
+      if (!initial) {
+        if (on.order && !shownFeat.order) pulseEl(orderEl);
+        if (on.fast && !shownFeat.fast) pulseEl(fastEl);
+      }
+      shownFeat = on;
+    }
+
+    function startIntro() {
+      introText = INTRO_TEXT[Math.min(stopIdx, INTRO_TEXT.length - 1)];
+      introT = 0;
+    }
+
+    function newOrder() {
+      const prev = order ? order.k : 0;
+      let k = 1 + Math.floor(orderRng() * 6);
+      if (k === prev) k = 1 + (k % 6);
+      order = { k: k, bonus: ORDER.bonus };
+      orderT = ORDER.seconds;
+      orderBlinkOn = false;
+      if (orderEl) orderEl.style.opacity = '1';
+      drawOrderIcon();
+    }
+
+    function updateFastBtn() {
+      if (!fastEl) return;
+      fastEl.textContent = ladu > 0 ? 'Kiirtarne 1 (V)' : 'Kiirtarne 0';
+      fastEl.classList.toggle('is-ready', ladu > 0);
+      fastEl.setAttribute('aria-disabled', ladu > 0 ? 'false' : 'true');
+    }
+
+    function giveFast() {
+      if (ladu >= 1 || !featureOn('fast')) return;
+      ladu = 1;
+      updateFastBtn();
+    }
+
+    // Kiirtarne: põhjarida läheb sügavusse nagu täis rida, ilma punktide ja peatuse edenemiseta
+    function quickDeliver() {
+      if (finished || mode !== 'play' || phase !== 'play' || ladu < 1 || !featureOn('fast')) return;
+      let any = false;
+      for (let c = 0; c < COLS; c += 1) { if (grid[ROWS - 1][c]) { any = true; break; } }
+      if (!any) return;
+      const calm = Core.prefersReducedMotion();
+      pushed.push({ y: ROWS - 1, cells: grid[ROWS - 1], t: calm ? 0 : -FX.freeze / .55, slot: cargoNext % CARGO_SLOTS });
+      cargoNext += 1;
+      const offs = new Array(ROWS).fill(0);
+      const kept = [];
+      for (let r = ROWS - 2; r >= 0; r -= 1) { kept.push(grid[r]); offs[r + 1] = 1; }
+      grid = [new Array(COLS).fill(null)].concat(kept.reverse());
+      landN = 0;
+      if (!calm) { freezeT = FX.freeze; settle = { offs: offs, t: -FX.freeze / .26 }; } else settle = null;
+      spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (ROWS - 0.5) * cellSize, '#e6c08c', 12);
+      playSfx('clear');
+      buzz(20);
+      ladu = 0;
+      updateFastBtn();
+    }
+
     function addCargoRow(row) {
       const cells = new Array(COLS);
       for (let c = 0; c < COLS; c += 1) {
         const src = row.cells[c];
+        if (!src) { cells[c] = null; continue; }
         cells[c] = { k: src.k, v: src.v, isExpress: Boolean(src.isExpress) };
       }
       if (!cargoSlots[row.slot]) cargoCount += 1;
@@ -1174,10 +1339,13 @@
           const y0 = vy + (yTop - vy) * fz;
           const y1 = vy + (yTop + cellSize - vy) * fz;
           const yb = vy + (yTop - vy) * fz * dp;
+          let rowFull = true;
+          for (let c = 0; c < COLS; c += 1) { if (!cells[c]) rowFull = false; }
           for (let c = 0; c < COLS; c += 1) {
             const x0 = vx + (c * cellSize - vx) * fz;
             const x1 = vx + ((c + 1) * cellSize - vx) * fz;
             const cell = cells[c];
+            if (!cell) continue;
             const tone = sheet ? (sideTone[cell.k * 2 + cell.v] || fbTone) : fbTone;
             // ülemine külg
             const tx0 = vx + (x0 - vx) * dp;
@@ -1191,11 +1359,17 @@
             cargoCtx.closePath();
             cargoCtx.fill();
             drawPack(cargoCtx, x0, y0, x1 - x0, cell.k, cell.v, y1 - y0);
+            if (!rowFull) {
+              cargoCtx.fillStyle = CARGO_TINT[z];
+              cargoCtx.fillRect(Math.floor(x0), Math.floor(yb), Math.ceil(x1) - Math.floor(x0), Math.ceil(y1) - Math.floor(yb));
+            }
           }
           const xa = vx + (0 - vx) * fz;
           const xb = vx + (COLS * cellSize - vx) * fz;
-          cargoCtx.fillStyle = CARGO_TINT[z];
-          cargoCtx.fillRect(xa, yb, xb - xa, y1 - yb);
+          if (rowFull) {
+            cargoCtx.fillStyle = CARGO_TINT[z];
+            cargoCtx.fillRect(xa, yb, xb - xa, y1 - yb);
+          }
         }
       }
       if (canFilter) cargoCtx.filter = 'none';
@@ -1273,11 +1447,13 @@
       let hadExpressInRow = false;
       let onTimeExpress = false;
       let newExpress = 0;
+      let orderHit = false;
       for (let r = ROWS - 1; r >= 0; r -= 1) {
         if (grid[r].every(Boolean)) {
           fullRows.push(r);
           for (let c = 0; c < COLS; c += 1) {
             const cell = grid[r][c];
+            if (cell && order && cell.k === order.k) orderHit = true;
             if (cell && cell.isExpress) {
               hadExpressInRow = true;
               if (cell.due >= elapsedSec) {
@@ -1292,7 +1468,12 @@
       if (fullRows.length > 0) {
         const topClearedRow = fullRows[fullRows.length - 1];
         if (!Core.prefersReducedMotion()) boardBounceVel = Math.max(boardBounceVel, cellSize * SUSPENSION.omega * SUSPENSION.lineAmp);
-        combo += 1;
+        // Tarnerütm: iga täis rida taimeris pikendab seda ja tõstab kordajat (1 kuni 4)
+        if (featureOn('rhythm')) {
+          rhythmMult = rhythmT > 0 ? Math.min(RHYTHM.max, rhythmMult + 1) : 1;
+          rhythmT = RHYTHM.seconds;
+        }
+        combo = rhythmMult;
         if (combo > bestCombo) bestCombo = combo;
         if (hadExpressInRow) expressCleared += 1;
         buzz(30);
@@ -1315,11 +1496,11 @@
         if (!calm) freezeT = FX.freeze;
         settle = calm ? null : { offs: offs, t: -FX.freeze / .26 };
         lines += fullRows.length;
-        const mult = Math.min(6, Math.max(1, combo) + (fullRows.length > 1 ? fullRows.length - 1 : 0));
+        const mult = rhythmMult;
         const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : (fullRows.length === 3 ? 480 : 800));
         // Ekspress õigel ajal annab x3, hilinemisel x1 (miinust ei ole)
         const expressMult = onTimeExpress ? 3 : 1;
-        const clearPts = baseClear * mult * expressMult;
+        const clearPts = Math.min(CLEAR_CAP, baseClear * Math.max(mult, expressMult));
         const tag = (onTimeExpress ? 'Õigeaegselt ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
         playSfx('clear');
         if (onTimeExpress) playSfx('express');
@@ -1333,10 +1514,19 @@
           boardBounceVel = Math.max(boardBounceVel, cellSize * SUSPENSION.omega * SUSPENSION.lineAmp * 2.6);
           slowT = FX.slowDur;
         }
+        if (orderHit && order && featureOn('order')) {
+          addScore(order.bonus, boardX + COLS * cellSize * 0.5, boardY + Math.max(2.5, topClearedRow - 1.5) * cellSize, 'Tellimus +' + order.bonus);
+          playSfx('levelup');
+          spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (topClearedRow + 0.5) * cellSize, '#ffd24a', 14);
+          newOrder();
+          giveFast();
+        } else if (cleared >= 4) {
+          giveFast();
+        }
+        if (orderHit && cleared >= 4) giveFast();
         advanceStop(cleared, newExpress);
       } else {
         buzz(10);
-        combo = 0;
       }
 
       if (hardDroppedDist > 1) startWobble();
@@ -1723,6 +1913,38 @@
       buildVan();
     }
 
+    function drawPlate(text, y, alpha, bx, bw) {
+      let fsz = Math.max(11, Math.min(17, Math.round(cellSize * 0.58)));
+      ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif';
+      const maxW = bw - 28;
+      let lines = [text];
+      if (ctx.measureText(text).width > maxW) {
+        const mid = text.length / 2;
+        let at = -1;
+        for (let i = 0; i < text.length; i += 1) {
+          if (text.charAt(i) === ' ' && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+        }
+        if (at > 0) lines = [text.slice(0, at), text.slice(at + 1)];
+        while (fsz > 9 && Math.max(ctx.measureText(lines[0]).width, lines[1] ? ctx.measureText(lines[1]).width : 0) > maxW) {
+          fsz -= 1;
+          ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif';
+        }
+      }
+      let tw = 0;
+      for (let i = 0; i < lines.length; i += 1) tw = Math.max(tw, ctx.measureText(lines[i]).width);
+      const lh = fsz * 1.25;
+      const w = Math.min(bw - 12, tw + 24);
+      const h = lh * lines.length + fsz * 0.7;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(18, 16, 36, .72)';
+      ctx.fillRect(Math.round(bx + bw * 0.5 - w * 0.5), Math.round(y), Math.round(w), Math.round(h));
+      ctx.fillStyle = '#f6f3ee';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < lines.length; i += 1) ctx.fillText(lines[i], Math.round(bx + bw * 0.5), Math.round(y + fsz * 0.35 + lh * (i + 0.5)));
+      ctx.globalAlpha = 1;
+    }
+
     function renderFrame(dt) {
       ctx.clearRect(0, 0, cw, ch);
 
@@ -1903,6 +2125,7 @@
         for (let c = 0; c < COLS; c += 1) {
           const x = vpX + (bx + c * cellSize - vpX) * f + cargoOffX;
           const y = vpY + (by + rowY * cellSize - vpY) * f;
+          if (!row.cells[c]) continue;
           drawPack(ctx, x, y, cellSize * f, row.cells[c].k, row.cells[c].v);
           ctx.fillStyle = tint;
           ctx.fillRect(x, y, cellSize * f, cellSize * f);
@@ -2066,7 +2289,41 @@
         }
       }
 
+      if (rhythmT > 0 && mode === 'play') {
+        const rr = cellSize * 0.62;
+        const rcx = bx + bw - rr - 6;
+        const rcy = by + rr + 6;
+        const rf = Math.max(0, Math.min(1, rhythmT / RHYTHM.seconds));
+        ctx.fillStyle = 'rgba(18, 16, 36, .55)';
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, rr + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(2.5, cellSize * 0.12);
+        ctx.strokeStyle = TIMER_COL[Math.round(rf * 100)];
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, rr, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * rf);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 ' + Math.round(cellSize * 0.5) + 'px Gabarito, sans-serif';
+        ctx.fillText(RHYTHM_TXT[rhythmMult], rcx, rcy + 1);
+      }
       if (mode === 'bonus') drawBonus(bx, by, bw, bh);
+
+      // Peatuse sissejuhatus ja algõpetus: pehme silt, mäng ei peatu
+      if (mode === 'play' && phase === 'play') {
+        if (introT >= 0) {
+          const ia = Math.min(1, introT / 0.2, (INTRO.show - introT) / 0.3);
+          drawPlate(introText, by + cellSize * 0.5, Math.max(0, ia), bx, bw);
+        }
+        if (tutT >= 0 && stopIdx === 0) {
+          const ta = Math.min(1, (TUT.seconds - tutT) / 0.4);
+          drawPlate(touchDevice ? 'Nipsa küljele, puuduta pööramiseks, nipsa alla kukutamiseks' : '\u2190 \u2192 liiguta, \u2191 pööra, Tühik kukuta', by + bh - cellSize * 3.4, Math.max(0, ta), bx, bw);
+        }
+      }
 
       // Peatuse vahetus: ainult teade, kaubik jääb paigale
       if (phase === 'stop') {
@@ -2105,6 +2362,8 @@
       const dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
       lastTs = ts;
       animClock += dt;
+      if (introT >= 0) { introT += dt; if (introT >= INTRO.show) introT = -1; }
+      if (tutT >= 0) { tutT += dt; if (tutT >= TUT.seconds) tutT = -1; }
 
       if (!finished && mode === 'bonus') {
         updateBonus(dt);
@@ -2122,6 +2381,7 @@
             }
             phase = 'play';
             phaseT = 0;
+            startIntro();
           }
         }
       } else if (!finished && phase === 'ending') {
@@ -2143,6 +2403,16 @@
         }
 
         elapsedSec += dt;
+        if (rhythmT > 0) {
+          rhythmT -= dt;
+          if (rhythmT <= 0) { rhythmT = 0; rhythmMult = 1; combo = 0; }
+        }
+        if (order) {
+          orderT -= dt;
+          if (orderT <= 0) newOrder();
+        }
+        const blinkNow = order && orderT < ORDER.blink && Math.floor(animClock * 4) % 2 === 0;
+        if (Boolean(blinkNow) !== orderBlinkOn) { orderBlinkOn = Boolean(blinkNow); if (orderEl) orderEl.style.opacity = blinkNow ? '.3' : '1'; }
         if (Math.ceil(GAME_SECONDS - elapsedSec) !== lastTimeShown) updateStopHud();
         if (elapsedSec >= GAME_SECONDS) {
           elapsedSec = GAME_SECONDS;
@@ -2156,7 +2426,7 @@
         updateLevelProgress();
         if (current) {
           // Algul rahulik (0.72 s), kiireneb astmeliselt/sujuvalt iga taseme ja rea järel kuni pingelise temponi (0.11 s)
-          const baseInterval = Math.max(0.11, 0.72 * Math.pow(0.84, level - 1));
+          const baseInterval = Math.max(0.11, 0.72 * Math.pow(0.84, level - 1) * STOP_SPEED[Math.min(stopIdx, STOP_SPEED.length - 1)]);
           const dropInterval = softDropHeld ? Math.min(0.055, baseInterval * 0.22) : baseInterval;
           if (isGrounded(current)) {
             lockAccum += dt;
@@ -2165,7 +2435,7 @@
             }
           } else {
             lockAccum = 0;
-            dropAccum += dt;
+            if (!(introT >= 0 && introT < INTRO.hold)) dropAccum += dt;
             if (dropAccum >= dropInterval) {
               dropAccum -= dropInterval;
               softDropStep(softDropHeld);
@@ -2203,7 +2473,17 @@
       if (destroyed) return;
       stopLoop();
       grid = createEmptyGrid();
+      initRng();
       bag = [];
+      sinceI = 0;
+      rhythmT = 0;
+      rhythmMult = 1;
+      ladu = 0;
+      order = null;
+      shownFeat = { order: false, rhythm: false, fast: false };
+      updateFeatures(true);
+      startIntro();
+      tutT = 0;
       pieceCounter = 0;
       heldPiece = null;
       holdUsedThisTurn = false;
@@ -2276,6 +2556,7 @@
       if (destroyed || finished || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      tutT = -1;
       if (mode === 'bonus') {
         if (ev.key === 'Escape') { ev.preventDefault(); endBonus(true); return; }
         if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); bonusDir = -1; }
@@ -2283,7 +2564,10 @@
         else if (ev.key.indexOf('Arrow') === 0 || ev.key === ' ') ev.preventDefault();
         return;
       }
-      if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') {
+      if (ev.key === 'v' || ev.key === 'V') {
+        ev.preventDefault();
+        if (!ev.repeat) quickDeliver();
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') {
         ev.preventDefault();
         if (!ev.repeat) {
           movePiece(-1);
@@ -2347,6 +2631,7 @@
 
     function onCanvasPointerDown(ev) {
       if (destroyed || finished) return;
+      tutT = -1;
       if (mode === 'bonus') { bonusPtr = ev.pointerId; trayTarget = Math.max(0, bonusPointerX(ev)); return; }
       swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, lastStepX: ev.clientX, moved: false };
     }
@@ -2386,6 +2671,7 @@
     // Viivituseta pointerdown juhtimine nuppudele (vasak/parem toetab ka allhoidmist!)
     function onRootPointerDown(ev) {
       if (destroyed || finished) return;
+      tutT = -1;
       if (mode === 'bonus') {
         const ba = ev.target.closest('[data-pt-act]');
         if (ba) {
@@ -2422,6 +2708,8 @@
         softDropStep(true);
       } else if (act === 'drop') {
         hardDrop();
+      } else if (act === 'fast') {
+        quickDeliver();
       }
     }
 
@@ -2476,6 +2764,7 @@
     Promise.all([vanImg.done, maskImg.done, packImg.done, document.fonts ? document.fonts.load('800 38px Gabarito') : 0]).then(function () {
       if (destroyed) return;
       buildSheet();
+      drawOrderIcon();
       buildVan();
       ensureBg(0);
       ensureBg(1);
