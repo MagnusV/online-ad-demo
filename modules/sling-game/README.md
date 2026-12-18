@@ -52,6 +52,24 @@ Kolm võimalust (`window.SLING_SHELL.characters` või `Sling.mount(el, { charact
 
 Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõlemat liidest.
 
+### Kuulide tegelased (vaikimisi kestas)
+
+| Kuul | Tegelane | Roll | Lehe read |
+|---|---|---|---|
+| heavy | Traktorist | puhas mass, oskust pole | ootel, sihib, lendab, vajub kivisse, võiduirve |
+| basic | NAFO | esimesel tabamusel lühike lööklaine (`bonk`: raadius 85, kahju 10, tõuge 4) | ootel, kuri, lendab, lööklaine, rõõmus |
+| split | Päevalilleseeme | jaguneb lennul kolmeks | ootel, lendab, praguneb |
+| bomb | Bavovna | plahvatab | suitseb, süütab, punane paanika (viitsüüde), plahvatus on efekt `img/fx-blast.webp` |
+
+Lehed `img/char-<kuul>.webp`: üks veerg, iga olek oma rida, kaader 256x256, tegelase ring on 1/1.6 kaadrist (`scale: 1.6`), et efektid mahuksid.
+Lähtepilt ja lõikamise skript: `art/characters/` (`cut.py` eemaldab tausta ja lõikab kaadrid).
+Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi tegelasi ei kasutata.
+
+## Propaganda ja puurid
+
+- `tv` (teler): ekraan puruneb kergesti (elu 16). Töötav teler saadab kaitselaine: vaenlased 230 px raadiuses saavad 0,55 korda kahju ja lendav kuul saab väikese tõuke telerist eemale. Sihtimisjoon seda ei näita.
+- `cage` (puur): kuul lendab läbi, kaotab poole kiirusest (raske kuul vähem) ja teeb puurile kahju. Vaenlased ja plokid puurist läbi ei lähe.
+
 ## Pildid (`sprites` index.html-is)
 
 PNG, läbipaistev taust. Kui pilt puudub, joonistab mootor kohatäitja.
@@ -88,7 +106,7 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
 
 Elemendid:
-- `mat`: wood, glass, stone, fixed (liikumatu), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
+- `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
 - `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
 - `terrain`: liikumatud kumerad hulknurgad: künkad, platood, nõlvad, õhus saared. Kõrgus on maast. Nõgusa kuju saab teha mitmest kumerast tükist.
 - Killud järgivad kuju: kolmnurgast, rattast ja raamist tulevad ainult kuju sees olevad tükid.
@@ -144,7 +162,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 - Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
-## Tasemed (20)
+## Tasemed (23)
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
@@ -168,6 +186,11 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
 | 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
 | 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, basic | 2 viset | 25% |
+| 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
+| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
+
+NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 
 Andestavus on mõõdetud 16 kuni 24 katsega, nii et see kõigub umbes 10 protsendipunkti.
 

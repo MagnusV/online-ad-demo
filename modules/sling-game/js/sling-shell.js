@@ -11,6 +11,17 @@
 (function () {
   // mooduli juurkaust selle skripti aadressi järgi (töötab nii eraldi lehel kui ka demo mangud/ lehel)
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
+  // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
+  function charsFor() {
+    var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
+    var c = function (k, rows) { return { sheet: BASE + 'img/char-' + k + '.webp', size: 256, scale: 1.6, anims: A(rows) }; };
+    return {
+      'projectile:heavy': c('heavy', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // traktorist
+      'projectile:basic': c('basic', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // NAFO
+      'projectile:split': c('split', { idle: 0, aim: 0, fly: 1, hit: 2, dizzy: 2 }),   // päevalilleseeme
+      'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 })      // bavovna
+    };
+  }
   function artFor(mats) {
     var o = {};
     mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', shards: BASE + 'img/' + m + '-shards.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
@@ -105,7 +116,7 @@
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0',
-        sprites: CFG.sprites || {}, characters: CFG.characters || {}, onEvent: onEvent,
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp' }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || artFor(['glass', 'wood', 'stone']))
       });
       window.__api = api;
@@ -174,7 +185,7 @@
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row('Plokid', mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));

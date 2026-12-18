@@ -28,7 +28,7 @@
     {
       name: 'Kõrge torn',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 20000, 24000],
+      stars: [1, 27000, 33000],
       blocks: [
         { x: 1100, y: 60, w: 24, h: 120, mat: 'wood' },
         { x: 1200, y: 60, w: 24, h: 120, mat: 'wood' },
@@ -377,7 +377,7 @@
     {
       name: 'Kuplid',
       shots: ['split', 'bomb', 'heavy'],
-      stars: [1, 30000, 37000],
+      stars: [1, 1, 1],
       terrain: [
         { pts: [[1000, 0], [1000, 60], [1400, 60], [1400, 0]] }
       ],
@@ -402,7 +402,7 @@
     {
       name: 'Suur linnus',
       shots: ['bomb', 'split', 'heavy', 'boost'],
-      stars: [1, 37000, 46000],
+      stars: [1, 1, 1],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -430,6 +430,74 @@
         { x: 1320, y: 110 },
         { x: 1320, y: 224 },
         { x: 1530, y: 26 }
+      ]
+    },
+    {
+      name: 'Teleekraanid',
+      shots: ['basic', 'split', 'basic'],
+      stars: [1, 17000, 20000],
+      blocks: [
+        { x: 1030, y: 50, w: 24, h: 100, mat: 'wood' },
+        { x: 1130, y: 50, w: 24, h: 100, mat: 'wood' },
+        { x: 1080, y: 112, w: 130, h: 24, mat: 'wood' },
+        { x: 1200, y: 60, w: 24, h: 120, mat: 'glass' },
+        { x: 1200, y: 140, w: 52, h: 40, mat: 'tv' },
+        { x: 1280, y: 50, w: 24, h: 100, mat: 'wood' },
+        { x: 1380, y: 50, w: 24, h: 100, mat: 'wood' },
+        { x: 1330, y: 112, w: 130, h: 24, mat: 'wood' },
+        { x: 1330, y: 144, w: 52, h: 40, mat: 'tv' }
+      ],
+      targets: [
+        { x: 1080, y: 26 },
+        { x: 1080, y: 150 },
+        { x: 1330, y: 26 }
+      ]
+    },
+    {
+      name: 'Puurid',
+      shots: ['heavy', 'basic', 'boost'],
+      stars: [1, 20000, 25000],
+      blocks: [
+        { x: 1060, y: 45, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
+        { x: 1200, y: 40, w: 24, h: 80, mat: 'stone' },
+        { x: 1290, y: 40, w: 24, h: 80, mat: 'stone' },
+        { x: 1245, y: 92, w: 130, h: 24, mat: 'stone' },
+        { x: 1245, y: 149, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
+        { x: 1390, y: 50, w: 24, h: 100, mat: 'wood' },
+        { x: 1460, y: 45, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 }
+      ],
+      targets: [
+        { x: 1060, y: 32 },
+        { x: 1245, y: 136 },
+        { x: 1460, y: 32 }
+      ]
+    },
+    {
+      name: 'Plaanipärane',
+      shots: ['basic', 'split', 'bomb', 'heavy'],
+      stars: [1, 33000, 40000],
+      blocks: [
+        { x: 960, y: 22, w: 60, h: 44, mat: 'wood' },
+        { x: 960, y: 64, w: 52, h: 40, mat: 'tv' },
+        { x: 1030, y: 22, w: 60, h: 44, mat: 'wood' },
+        { x: 1030, y: 64, w: 52, h: 40, mat: 'tv' },
+        { x: 1110, y: 60, w: 24, h: 120, mat: 'wood' },
+        { x: 1250, y: 60, w: 24, h: 120, mat: 'wood' },
+        { x: 1180, y: 132, w: 170, h: 24, mat: 'wood' },
+        { x: 1180, y: 164, w: 52, h: 40, mat: 'tv' },
+        { x: 1140, y: 174, w: 24, h: 60, mat: 'wood' },
+        { x: 1220, y: 174, w: 24, h: 60, mat: 'wood' },
+        { x: 1180, y: 216, w: 120, h: 24, mat: 'wood' },
+        { x: 1390, y: 52, w: 120, h: 104, mat: 'stone', shape: 'frame', t: 16 },
+        { x: 1390, y: 116, w: 140, h: 24, mat: 'stone' },
+        { x: 1415, y: 173, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
+        { x: 1345, y: 150, w: 44, h: 44, mat: 'tnt' }
+      ],
+      targets: [
+        { x: 1180, y: 26 },
+        { x: 1180, y: 254 },
+        { x: 1390, y: 42 },
+        { x: 1415, y: 160 }
       ]
     }
   ];

@@ -19,6 +19,8 @@
     { id: 'circle', label: 'Ratas / rahn', kind: 'block', w: 60, h: 60, shape: 'circle' },
     { id: 'frame', label: 'Raam', kind: 'block', w: 84, h: 84, shape: 'frame', t: 12 },
     { id: 'tnt', label: 'Lõhkekast', kind: 'block', w: 44, h: 44, mat: 'tnt' },
+    { id: 'tv', label: 'Teler', kind: 'block', w: 52, h: 40, mat: 'tv' },
+    { id: 'cage', label: 'Puur', kind: 'block', w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
     { id: 'hill', label: 'Küngas', kind: 'terrain', pts: [[-200, 0], [-100, 110], [100, 110], [200, 0]] },
     { id: 'island', label: 'Saar', kind: 'terrain', pts: [[-90, -25], [90, -25], [120, 20], [-120, 20]] },
     { id: 'tBasic', label: 'Sihtmärk', kind: 'target', type: 'basic' },

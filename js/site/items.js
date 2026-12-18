@@ -377,7 +377,7 @@ window.ITEMS = [
   "k": "mang",
   "s": "angry-kremlins",
   "n": "Angry Kremlins",
-  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Kakskümmend taset künkade, lõhkekastide, rahnude ja raamidega, viis eri kuuli, igaüks tugev oma materjali vastu.",
+  "t": "Satiiriline ragulkamäng: traktorist, NAFO, päevalilleseeme ja bavovna lõhuvad propagandakindlusi. 23 taset telerite, puuride, lõhkekastide, rahnude ja künkadega.",
   "w": 1,
   "time": "mõni minut kuni pool tundi",
   "b": 0,
