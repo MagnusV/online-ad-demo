@@ -207,7 +207,21 @@ window.ITEMS = [
   "time": "2–5 minutit",
   "fit": "spordipood, spordiklubi, kommid, pagar",
   "sees": "10 eset, koodide piirid, viimase eseme logo",
-  "b": 1
+  "b": 1,
+  "o": [
+   [
+    "pallid",
+    "Spordipallid"
+   ],
+   [
+    "joulu",
+    "Jõulukuulid"
+   ],
+   [
+    "puuvili",
+    "Puuviljad"
+   ]
+  ]
  },
  {
   "k": "mang",
