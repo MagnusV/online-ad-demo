@@ -16,7 +16,12 @@
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
   const PX = 128;
   // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
-  const PERSPECTIVE = { depth: 0.93, bottom: 0.55, side: 0.75, top: 0.9, fallback: '#c99a60', max: 200 };
+  // Kadumispunkt on auto tagaseina keskel. Sügavus tuleb auto mahust: tagasein on vanBackScale eesava laiusest,
+  // auto on vanDepthCells kastiruudu sügav, kast on boxDepthCells ruutu paks. Kast näib paksem, kui vanDepthCells on väiksem (3 kuni 8).
+  const PERSPECTIVE = { vanBackScale: 0.80, vanDepthCells: 5, boxDepthCells: 1, bottom: 0.55, side: 0.75, top: 0.9, fallback: '#c99a60', max: 200 };
+  PERSPECTIVE.depth = 1 - (1 - PERSPECTIVE.vanBackScale) * PERSPECTIVE.boxDepthCells / PERSPECTIVE.vanDepthCells;
+  // Auto vedrutus, amplituud ruutudes: ddy = -omega^2 * y - 2 * zeta * omega * vel
+  const SUSPENSION = { omega: 12, zeta: 0.28, ampBase: 0.10, ampPerCell: 0.025, ampMax: 0.5, softAmp: 0.08, lineAmp: 0.12 };
   const BEST_STORAGE_KEY = 'ad_mod_parcel_tetris_best';
   const LOCK_DELAY = 0.3;      // 300 ms andestav lukustusviive
   const MAX_LOCK_RESETS = 6;
@@ -621,7 +626,8 @@
       }
 
       if (!Core.prefersReducedMotion()) {
-        boardBounceVel = hardDroppedDist > 1 ? 88 : 34;
+        const amp = hardDroppedDist > 1 ? Math.min(SUSPENSION.ampMax, SUSPENSION.ampBase + SUSPENSION.ampPerCell * hardDroppedDist) : SUSPENSION.softAmp;
+        boardBounceVel = cellSize * SUSPENSION.omega * amp;
       }
 
       const cx = boardX + (p.x + p.shape[0].length * 0.5) * cellSize;
@@ -643,6 +649,7 @@
 
       if (fullRows.length > 0) {
         const topClearedRow = fullRows[fullRows.length - 1];
+        if (!Core.prefersReducedMotion()) boardBounceVel = Math.max(boardBounceVel, cellSize * SUSPENSION.omega * SUSPENSION.lineAmp);
         combo += 1;
         if (combo > bestCombo) bestCombo = combo;
         if (hadExpressInRow) expressCleared += 1;
@@ -869,9 +876,14 @@
     function renderFrame(dt) {
       ctx.clearRect(0, 0, cw, ch);
 
-      if (Math.abs(boardBounceY) > 0.05 || Math.abs(boardBounceVel) > 0.05) {
-        boardBounceVel += (-boardBounceY * 220 - boardBounceVel * 16) * dt;
-        boardBounceY += boardBounceVel * dt;
+      if (Math.abs(boardBounceY) > 0.1 || Math.abs(boardBounceVel) > 0.3) {
+        // sammudeks jagatud, et vedru püsiks stabiilne ka pika kaadri korral
+        const steps = Math.max(1, Math.ceil(dt / 0.008));
+        const h = Math.min(dt, 0.1) / steps;
+        for (let st = 0; st < steps; st += 1) {
+          boardBounceVel += (-SUSPENSION.omega * SUSPENSION.omega * boardBounceY - 2 * SUSPENSION.zeta * SUSPENSION.omega * boardBounceVel) * h;
+          boardBounceY += boardBounceVel * h;
+        }
       } else {
         boardBounceY = 0;
         boardBounceVel = 0;
@@ -882,7 +894,7 @@
       const bw = COLS * cellSize;
       const bh = ROWS * cellSize;
       vpX = bx + bw * .5;
-      vpY = by + bh;
+      vpY = by + bh - 7.25 * cellSize;
       bxN = 0;
 
       ctx.save();
