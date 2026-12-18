@@ -3,7 +3,7 @@
  * Laud 10 x 16, järgmise paki eelvaade, kõrvale panek (C), ekspresspakk annab topelt.
  * Liides: mount(container, options) -> { reset, destroy, forceWin, getState }.
  * options: title, brand (kiri kaubikul), mark (tähed pakil), colors { a, b }, ink { a, b }, body (kaubiku värv), codePrefix, onScoreChange, onComplete, onContinue, onSubmit, onClose.
- * Pildid: pakk-kaubik.webp (kogu kaubik), pakk-kaubik-kere.webp (kere mask värvimiseks), pakk-pakid.webp (8 x 2 pakki).
+ * Pildid: pakk-kaubik.webp (kogu kaubik), pakk-kaubik-kere.webp (kere mask värvimiseks), pakk-pakid-v2.webp (8 x 2 pakki, 192 px ruudud; vana pakk-pakid.webp on alles).
  */
 (function (window) {
   'use strict';
@@ -14,7 +14,8 @@
   const COLS = 10;
   const ROWS = 16;
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
-  const PX = 128;
+  const PX = 192;   // ühe paki ruut spritelehel (pakk-pakid-v2.webp, 1536 x 384)
+  const PU = PX / 128;   // kliendivärvi kihi mõõdud on kirjutatud 128 px ruudu jaoks
   // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
   // Kadumispunkt on auto tagaseina keskel. Sügavus tuleb auto mahust: tagasein on vanBackScale eesava laiusest,
   // auto on vanDepthCells kastiruudu sügav, kast on boxDepthCells ruutu paks. Kast näib paksem, kui vanDepthCells on väiksem (3 kuni 8).
@@ -279,7 +280,7 @@
     const base = opts.assetBase || 'assets/mangud/';
     const vanImg = load(base + 'pakk-kaubik.webp');
     const maskImg = load(base + 'pakk-kaubik-kere.webp');
-    const packImg = load(base + 'pakk-pakid.webp');
+    const packImg = load(base + 'pakk-pakid-v2.webp');
     const colors = opts.colors || { a: '#2563eb', b: '#f2b632' };
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
@@ -314,22 +315,31 @@
       return 'rgb(' + Math.round(rgb[0] * f) + ',' + Math.round(rgb[1] * f) + ',' + Math.round(rgb[2] * f) + ')';
     }
 
+    // Iga ruudu keskmine värv. Väga tumedad täpid (sangaaugud, vöötkood, tekst) jäetakse välja,
+    // et külg oleks paki enda värvi, mitte liiga tume.
+    function tileAverage(sc, k, v) {
+      const m = Math.round(PX * 0.06);
+      const w = PX - m * 2;
+      const d = sc.getImageData(k * PX + m, v * PX + m, w, w).data;
+      let r = 0, g = 0, b = 0, n = 0, r2 = 0, g2 = 0, b2 = 0, n2 = 0;
+      for (let i = 0; i < d.length; i += 12) {
+        if (d[i + 3] < 200) continue;
+        r2 += d[i]; g2 += d[i + 1]; b2 += d[i + 2]; n2 += 1;
+        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 70) continue;
+        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > 240) continue;
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; n += 1;
+      }
+      if (n > 12) return [r / n, g / n, b / n];
+      return n2 > 0 ? [r2 / n2, g2 / n2, b2 / n2] : null;
+    }
+
     function buildSideTones() {
       sideTone.length = 0;
-      const probe = document.createElement('canvas');
-      probe.width = 1;
-      probe.height = 1;
-      const pc = probe.getContext('2d', { willReadFrequently: true });
-      pc.imageSmoothingQuality = 'high';
+      const sc = sheet.getContext('2d', { willReadFrequently: true });
       for (let k = 0; k < 8; k += 1) {
         for (let v = 0; v < 2; v += 1) {
           let rgb = null;
-          try {
-            pc.clearRect(0, 0, 1, 1);
-            pc.drawImage(sheet, k * PX + 1, v * PX + 1, PX - 2, PX - 2, 0, 0, 1, 1);
-            const d = pc.getImageData(0, 0, 1, 1).data;
-            if (d[3] > 40) rgb = [d[0], d[1], d[2]];
-          } catch (_) {}
+          try { rgb = tileAverage(sc, k, v); } catch (_) {}
           sideTone[k * 2 + v] = rgb ? {
             front: shade(rgb, 1),
             bottom: shade(rgb, PERSPECTIVE.bottom),
@@ -346,7 +356,7 @@
       sheet.width = PX * 8;
       sheet.height = PX * 2;
       const c = sheet.getContext('2d');
-      c.drawImage(packImg.img, 0, 0);
+      c.drawImage(packImg.img, 0, 0, sheet.width, sheet.height);
       [[2, colors.a, inks.a], [4, colors.b, inks.b]].forEach(function (t) {
         c.globalCompositeOperation = 'multiply';
         c.fillStyle = t[1];
@@ -359,13 +369,13 @@
           const y = (v + .5) * PX;
           if (t[0] === 2) {
             c.fillStyle = t[2];
-            c.font = '800 ' + ((opts.mark || '').length > 1 ? 58 : 74) + 'px Gabarito, sans-serif';
-            c.fillText(opts.mark || '', x, y + 5);
+            c.font = '800 ' + Math.round(((opts.mark || '').length > 1 ? 58 : 74) * PU) + 'px Gabarito, sans-serif';
+            c.fillText(opts.mark || '', x, y + 5 * PU);
           } else {
             c.fillStyle = 'rgba(255, 255, 255, .88)';
-            c.fillRect(t[0] * PX + 8, y - 17, PX - 16, 34);
+            c.fillRect(t[0] * PX + 8 * PU, y - 17 * PU, PX - 16 * PU, 34 * PU);
             c.fillStyle = '#1b1d1f';
-            for (let n = 0; n < 12; n += 1) c.fillRect(t[0] * PX + 18 + n * 8, y - 10, 2 + (n * 7 + v) % 4, 20);
+            for (let n = 0; n < 12; n += 1) c.fillRect(t[0] * PX + (18 + n * 8) * PU, y - 10 * PU, (2 + (n * 7 + v) % 4) * PU, 20 * PU);
           }
         }
       });
