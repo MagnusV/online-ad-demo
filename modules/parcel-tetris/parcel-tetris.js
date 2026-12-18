@@ -13,6 +13,42 @@
 
   const COLS = 10;
   const ROWS = 16;
+
+  // Tasemed on andmed. Funktsioonid avanevad taseme järgi (vt featureOn). kiirus on langemisaja kordaja (väiksem = kiirem).
+  const LEVELS = [
+    { id: 1, nimi: 'Esimene tarne', aeg: 60, eesmärk: { tüüp: 'read', n: 4 }, kiirus: 1.00, funktsioonid: [], eeltäidetud: 0, bonusPärast: false },
+    { id: 2, nimi: 'Kiirem tarne', aeg: 75, eesmärk: { tüüp: 'read', n: 6 }, kiirus: 0.92, funktsioonid: [], eeltäidetud: 0, bonusPärast: false },
+    { id: 3, nimi: 'Ekspress', aeg: 75, eesmärk: { tüüp: 'ekspress', n: 2 }, kiirus: 0.92, funktsioonid: ['ekspress'], eeltäidetud: 0, bonusPärast: false },
+    { id: 4, nimi: 'Klaas', aeg: 90, eesmärk: { tüüp: 'klaasitu', n: 6 }, kiirus: 0.88, funktsioonid: ['ekspress', 'klaas'], eeltäidetud: 0, bonusPärast: true },
+    { id: 5, nimi: 'Tellimus', aeg: 90, eesmärk: { tüüp: 'tellimus', n: 2 }, kiirus: 0.85, funktsioonid: ['ekspress', 'klaas', 'tellimus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 6, nimi: 'Rütm', aeg: 100, eesmärk: { tüüp: 'rütm', n: 8, x: 3 }, kiirus: 0.80, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm'], eeltäidetud: 0, bonusPärast: false },
+    { id: 7, nimi: 'Kiire tarne', aeg: 110, eesmärk: { tüüp: 'read', n: 10 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne'], eeltäidetud: 0, bonusPärast: false },
+    { id: 8, nimi: 'Täiskoorem', aeg: 150, eesmärk: { tüüp: 'neljarida', n: 8, k: 1 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne'], eeltäidetud: 3, bonusPärast: true }
+  ];
+  const FEAT = { express: 'ekspress', glass: 'klaas', order: 'tellimus', rhythm: 'rütm', fast: 'kiirtarne' };
+  // Raskusaste: drop = langemisaja kordaja, goal = eesmärkide kordaja, up = ümardus ülespoole
+  const DIFFS = {
+    rahulik: { nimi: 'Rahulik', drop: 1.25, goal: 0.75, up: true, ghost: true, preview: 3 },
+    tavaline: { nimi: 'Tavaline', drop: 1, goal: 1, up: false, ghost: true, preview: 3 },
+    meister: { nimi: 'Meister', drop: 0.78, goal: 1.25, up: false, ghost: false, preview: 1 }
+  };
+  const LEVEL_PCT = [0, 10, 15, 20];                       // läbitud tasemete arv (3 või rohkem = 20 %)
+  const SPRINT = { seconds: 30, codes: [[600, 10], [1200, 15], [2000, 20]] };
+  const PROGRESS_KEY = 'ad_mod_parcel_tetris_progress';
+  function loadProgress() {
+    const d = { diff: 'tavaline', best: { rahulik: 0, tavaline: 0, meister: 0 } };
+    try {
+      const o = JSON.parse(window.localStorage.getItem(PROGRESS_KEY) || 'null');
+      if (o) {
+        if (DIFFS[o.diff]) d.diff = o.diff;
+        if (o.best) { Object.keys(d.best).forEach(function (k) { d.best[k] = Math.max(0, Math.min(LEVELS.length, Number(o.best[k]) || 0)); }); }
+      }
+    } catch (_) {}
+    return d;
+  }
+  function saveProgress(p) {
+    try { window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (_) {}
+  }
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
   const PX = 192;   // ühe paki ruut spritelehel (pakk-pakid-v2.webp, 1536 x 384)
   const PU = PX / 128;   // kliendivärvi kihi mõõdud on kirjutatud 128 px ruudu jaoks
@@ -55,7 +91,6 @@
   ]);
   const EXPRESS = 7;
   // Tarnekäik: 90 sekundit, kolm peatust. Iga peatus avab ühe sooduse sammu (10, 15, 20 %).
-  const GAME_SECONDS = 90;
   const EXPRESS_SECONDS = 12;     // ekspresspaki taimer
   const GLASS_BREAK_DIST = 6;     // klaasipakk puruneb, kui kõva kukutus on pikem
   const STOP_SECONDS = 1.5;       // peatuse vaheanimatsioon
@@ -81,13 +116,11 @@
   const TELE_DASH = [4, 5];
   const NO_DASH = [];
   // Mängutempo ja tulu: tellimus, tarnerütm, kiirtarne, tempo peatuste kaupa, halastus
-  const STOP_SPEED = [1, 0.82, 0.66];                   // langemisaja kordaja peatuse järgi (väiksem = kiirem)
   const RHYTHM = { seconds: 8, max: 4 };
   const ORDER = { bonus: 400, seconds: 25, blink: 2 };
   const MERCY = { topRow: 4, since: 14 };               // virn kuni 12 rida (ülalt 4 vaba) ja 14 paki jooksul I-paki pole
   const CLEAR_CAP = 2000;
   // Järkjärguline avamine: peatus 1 ainult põhi, 2 lisandub ekspress ja klaas, 3 tellimus, rütm ja Kiirtarne
-  const INTRO_TEXT = ['Täida 4 rida', 'Uus: ekspress ja klaas. Klaasi ära kukuta kõvasti', 'Uus: tellimus, rütm ja Kiirtarne'];
   const INTRO = { show: 2, hold: 1.2 };
   const TUT = { seconds: 4 };
   const RHYTHM_TXT = ['x1', 'x1', 'x2', 'x3', 'x4'];
@@ -109,12 +142,6 @@
   const CARGO_TINT = CARGO_TINT_A.map(function (a) { return CARGO_TINT_RGB + a + ')'; });
   const CARGO_F = [1, 1, 1, 1, 1];                      // sügavuse taseme mõõtkava, arvutatakse PERSPECTIVE.depth põhjal
   for (let zi = 1; zi <= CARGO_DEPTHS; zi += 1) CARGO_F[zi] = Math.pow(PERSPECTIVE.depth, zi);
-  const STOPS = [
-    { text: 'Täida 4 rida', need: 4, kind: 'lines', pct: 10 },
-    { text: 'Laadi 2 ekspressi õigel ajal', need: 2, kind: 'express', pct: 15 },
-    { text: 'Täida 6 rida', need: 6, kind: 'lines', pct: 20 }
-  ];
-
   function load(src) {
     const img = new Image();
     const done = new Promise(function (resolve) { img.onload = img.onerror = resolve; });
@@ -153,7 +180,7 @@
     let grid = createEmptyGrid();
     let current = null;
     const nextQueue = [];   // järgmised kolm pakki, esimene tuleb esimesena
-    const NEXT_COUNT = 3;
+    let nextCount = 3;
     const cargoSlots = new Array(CARGO_SLOTS).fill(null);  // iga koht: 10 lahtrit { k, v, isExpress } või null
     let cargoNext = 0;                    // järgmine koht (ring: uus asendab kõige vanema)
     let cargoCount = 0;
@@ -247,6 +274,26 @@
     let orderT = ORDER.seconds;
     let orderBlinkOn = false;
     let sinceI = 0;               // pakke pärast viimast I-paki
+    const modeName = (function () {
+      let m = opts.mode;
+      if (!m) { try { m = new URLSearchParams(window.location.search).get('mode'); } catch (_) {} }
+      return (m === 'klassika' || m === 'sprint') ? m : 'tarne';
+    })();
+    const urlDiff = (function () {
+      let d = opts.difficulty;
+      if (!d) { try { d = new URLSearchParams(window.location.search).get('raskus'); } catch (_) {} }
+      return DIFFS[d] ? d : null;
+    })();
+    let diffKey = urlDiff || loadProgress().diff;
+    let hold = null;              // 'start' | 'card' | null: mäng ootab klõpsu
+    let levelT = 0;               // taseme aeg (s)
+    let timeLimit = 60;
+    let goalN = 4;
+    let goalRhythm = false;
+    let goalFour = false;
+    let levelWon = false;
+    let startLevelScore = 0;
+    let ghostOn = true;
     let introT = -1;              // peatuse sissejuhatuse teade (s), -1 = pole
     let introText = '';
     let tutT = -1;                // algõpetuse vihje (s), -1 = pole
@@ -261,9 +308,11 @@
     // Üks värav kõigile järkjärgult avanevatele reeglitele (?rules=all avab kõik peatusest 1)
     function featureOn(name) {
       if (rulesAll) return true;
-      if (name === 'express' || name === 'glass') return stopIdx >= 1;
-      if (name === 'bonus' || name === 'order' || name === 'rhythm' || name === 'fast') return stopIdx >= 2;
-      return false;
+      if (modeName === 'klassika') return false;
+      if (modeName === 'sprint') return name !== 'bonus';
+      const L = LEVELS[Math.min(stopIdx, LEVELS.length - 1)];
+      if (name === 'bonus') return Boolean(L.bonusPärast);
+      return L.funktsioonid.indexOf(FEAT[name]) >= 0;
     }
     let expressCleared = 0;
     let elapsedSec = 0;
@@ -388,7 +437,7 @@
         '<div class="pt-label">' +
           '<h3 class="pt-title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</h3>' +
           '<div class="pt-stats"><span class="pt-now"><strong data-pt-score>0</strong> punkti</span><span><b data-pt-lines>0</b> rida</span><span>Tase <b data-pt-level>1</b></span></div>' +
-          '<div class="pt-stop" style="display: grid; gap: 1px; margin-top: 3px; font-size: 12px; line-height: 1.25;"><span style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700"><span data-pt-stop-title>Peatus 1 / 3</span><span data-pt-stop-time style="font-variant-numeric: tabular-nums">90 s</span></span><span data-pt-stop-text>Täida 4 rida (0 / 4)</span><span data-pt-order style="display: flex; align-items: center; gap: 5px; font-weight: 600">Tellimus: <canvas data-pt-order-icon width="36" height="36" style="width: 18px; height: 18px"></canvas> reas +' + ORDER.bonus + '</span></div>' +
+          '<div class="pt-stop" style="display: grid; gap: 1px; margin-top: 3px; font-size: 12px; line-height: 1.25;"><span style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700"><span data-pt-stop-title>Peatus 1 / 3</span><span data-pt-stop-time style="font-variant-numeric: tabular-nums">90 s</span></span><span data-pt-stop-text>Täida 4 rida (0 / 4)</span><span style="display: block; height: 5px; margin-top: 2px; border-radius: 3px; background: rgba(0, 0, 0, .12); overflow: hidden"><i data-pt-gfill style="display: block; width: 0; height: 100%; background: var(--acc); transition: width .3s ease"></i></span><span data-pt-order style="display: flex; align-items: center; gap: 5px; font-weight: 600">Tellimus: <canvas data-pt-order-icon width="36" height="36" style="width: 18px; height: 18px"></canvas> reas +' + ORDER.bonus + '</span></div>' +
           '<i class="pt-code" aria-hidden="true"></i>' +
         '</div>' +
         '<div class="pt-slots">' +
@@ -399,7 +448,7 @@
         '<button type="button" class="pt-skip" data-pt-skip hidden>Jäta vahele</button>' +
         '<div class="pt-stage" data-pt-stage></div>' +
         '<div class="pt-controls" data-pt-controls>' +
-          '<div class="pt-goal" data-pt-goal aria-label="Sooduse sammud: 1. peatus 10 %, 2. peatus 15 %, 3. peatus 20 %" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: 20px; font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
+          '<div class="pt-goal" data-pt-goal aria-label="Sooduse sammud: 1 tase 10 %, 2 taset 15 %, 3 taset 20 %" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: 20px; font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
             '<span title="1. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">1. 10 %</b></span>' +
             '<span title="2. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">2. 15 %</b></span>' +
             '<span title="3. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">3. 20 %</b></span>' +
@@ -428,6 +477,7 @@
     const stopTitleEl = container.querySelector('[data-pt-stop-title]');
     const stopTimeEl = container.querySelector('[data-pt-stop-time]');
     const stopTextEl = container.querySelector('[data-pt-stop-text]');
+    const gfillEl = container.querySelector('[data-pt-gfill]');
     const goalSegs = Array.prototype.slice.call(container.querySelectorAll('[data-pt-seg-fill]'));
     const linesEl = container.querySelector('[data-pt-lines]');
     const levelEl = container.querySelector('[data-pt-level]');
@@ -640,7 +690,7 @@
 
     function buildResultPayload() {
       // Soodus tuleb täidetud peatustest: 10 % alates 1., 15 % alates 2., 20 % alates 3. peatusest
-      const pct = stopsDone >= 1 ? STOPS[Math.min(stopsDone, STOPS.length) - 1].pct : 0;
+      const pct = codePct();
       return {
         module: 'parcel-tetris',
         score: score,
@@ -796,6 +846,15 @@
       }
     }
 
+    function finalButtons(reason, res) {
+      const codeBtn = '<button type="button" data-pt-continue>Saada kood endale</button>';
+      if (modeName === 'tarne' && reason !== 'delivered' && reason !== 'force-win') {
+        return '<button type="button" class="is-def" data-pt-retry>Proovi uuesti</button>' + (res.rewardCode ? codeBtn : '') + '<button type="button" data-pt-restart>Alusta algusest</button>';
+      }
+      if (modeName === 'klassika') return '<button type="button" class="is-def" data-pt-restart>Veel üks kord</button>';
+      return codeBtn + '<button type="button" data-pt-restart>Veel üks kord</button>';
+    }
+
     function finishGame(reason) {
       if (finished) return;
       finished = true;
@@ -814,11 +873,11 @@
       updateHudDom();
       const res = buildResultPayload();
       winEl.innerHTML =
-        '<div class="pt-card" role="dialog" aria-label="Tulemus"><h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik peatused tehtud' : reason === 'time' ? 'Tarne lõppes' : 'Kaubik sai täis') + '</h4>' +
+        '<div class="pt-card" role="dialog" aria-label="Tulemus"><h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik tasemed läbitud' : reason === 'time' ? (modeName === 'sprint' ? 'Sprint lõppes' : 'Aeg sai läbi') : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
-          (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">Sooduskoodi jaoks täida vähemalt üks peatus.</p>') +
-          '<div class="pt-card__actions"><button type="button" data-pt-continue>Saada kood endale</button><button type="button" data-pt-restart>Veel üks kord</button></div></div>';
+          (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks tase.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
+          '<div class="pt-card__actions">' + finalButtons(reason, res) + '</div></div>';
       winEl.hidden = false;
       winEl.querySelector('button').focus({ preventScroll: true });
       const payload = buildResultPayload();
@@ -837,16 +896,17 @@
       if (!nextCtx || !nextCanvas) return;
       const w = nextCanvas.width;
       const h = nextCanvas.height;
-      const topH = Math.round(h * 0.62);
+      const topH = nextCount > 1 ? Math.round(h * 0.62) : h;
       nextCtx.clearRect(0, 0, w, h);
       drawPieceIn(nextCtx, nextQueue[0], 0, 0, w, topH, 52);
+      if (nextCount < 2) return;
       const half = Math.floor(w / 2);
       drawPieceIn(nextCtx, nextQueue[1], 0, topH, half, h - topH, 28);
       drawPieceIn(nextCtx, nextQueue[2], half, topH, w - half, h - topH, 28);
     }
 
     function refillQueue() {
-      while (nextQueue.length < NEXT_COUNT) nextQueue.push(createNextPieceObj());
+      while (nextQueue.length < nextCount) nextQueue.push(createNextPieceObj());
     }
 
     function takeNextPiece() {
@@ -937,51 +997,245 @@
       }
     }
 
-    function stopNeed() { return STOPS[Math.min(stopIdx, STOPS.length - 1)].need; }
+    function currentLevel() { return LEVELS[Math.min(stopIdx, LEVELS.length - 1)]; }
+
+    function scaledN(n) {
+      const d = DIFFS[diffKey];
+      return Math.max(1, d.up ? Math.ceil(n * d.goal) : Math.round(n * d.goal));
+    }
+
+    function goalLine() {
+      const g = currentLevel().eesmärk;
+      const n = goalN;
+      if (g.tüüp === 'ekspress') return 'Laadi ' + n + ' ekspressi õigel ajal';
+      if (g.tüüp === 'tellimus') return 'Täida ' + n + ' tellimust';
+      if (g.tüüp === 'klaasitu') return 'Täida ' + n + ' rida ilma klaasi purustamata';
+      if (g.tüüp === 'rütm') return 'Täida ' + n + ' rida ja saa rütm x' + g.x;
+      if (g.tüüp === 'neljarida') return 'Täida 4 rida korraga ja ' + n + ' rida kokku';
+      return 'Täida ' + n + ' rida';
+    }
+
+    function goalUnit() {
+      const t = currentLevel().eesmärk.tüüp;
+      return t === 'ekspress' ? 'ekspressi' : (t === 'tellimus' ? 'tellimust' : 'rida');
+    }
+
+    function sprintPct() {
+      let pct = 0;
+      for (let i = 0; i < SPRINT.codes.length; i += 1) { if (score >= SPRINT.codes[i][0]) pct = SPRINT.codes[i][1]; }
+      return pct;
+    }
+
+    function codePct() {
+      if (modeName === 'tarne') return LEVEL_PCT[Math.min(3, stopsDone)];
+      if (modeName === 'sprint') return sprintPct();
+      return 0;
+    }
 
     function updateStopHud() {
       if (!stopTitleEl) return;
-      const st = STOPS[Math.min(stopIdx, STOPS.length - 1)];
-      const left = Math.max(0, Math.ceil(GAME_SECONDS - elapsedSec));
+      const left = timeLimit === Infinity ? Infinity : Math.max(0, Math.ceil(timeLimit - levelT));
       lastTimeShown = left;
-      const all = stopsDone >= STOPS.length;
-      stopTitleEl.textContent = all ? 'Tarne valmis' : 'Peatus ' + (stopIdx + 1) + ' / ' + STOPS.length;
-      stopTimeEl.textContent = left + ' s';
-      stopTextEl.textContent = all ? 'Kõik peatused tehtud' : st.text + ' (' + Math.min(stopProgress, st.need) + ' / ' + st.need + ')';
-      for (let i = 0; i < goalSegs.length; i += 1) {
-        const frac = i < stopsDone ? 1 : (i === stopIdx ? Math.min(1, stopProgress / STOPS[i].need) : 0);
-        goalSegs[i].style.width = (frac * 100).toFixed(0) + '%';
+      let title; let text; let frac = 0; let segDone = 0;
+      if (modeName === 'tarne') {
+        const L = currentLevel();
+        title = 'Tase ' + (stopIdx + 1) + '. ' + L.nimi;
+        text = goalLine() + ' (' + Math.min(stopProgress, goalN) + ' / ' + goalN + ' ' + goalUnit() + ')';
+        if (L.eesmärk.tüüp === 'rütm' && goalRhythm) text += ', rütm olemas';
+        if (L.eesmärk.tüüp === 'neljarida' && goalFour) text += ', 4 rida olemas';
+        frac = Math.min(1, stopProgress / goalN);
+        segDone = stopsDone;
+      } else if (modeName === 'sprint') {
+        title = 'Sprint';
+        text = 'Kood: 600 p 10 %, 1200 p 15 %, 2000 p 20 %';
+        frac = Math.min(1, score / 2000);
+        segDone = sprintPct() / 5 - 1;
+      } else {
+        title = 'Klassika';
+        text = 'Lõputu mäng, ainult punktid';
       }
+      stopTitleEl.textContent = title;
+      stopTimeEl.textContent = left === Infinity ? '' : left + ' s';
+      stopTextEl.textContent = text;
+      if (gfillEl) gfillEl.style.width = (frac * 100).toFixed(0) + '%';
+      for (let i = 0; i < goalSegs.length; i += 1) goalSegs[i].style.width = (i < segDone ? 100 : 0) + '%';
     }
 
+    // Eesmärgi edenemine pärast rea täitumist
     function advanceStop(rowsCleared, expressOnTime) {
-      if (stopIdx >= STOPS.length) return;
-      const st = STOPS[stopIdx];
-      stopProgress += st.kind === 'express' ? expressOnTime : rowsCleared;
-      if (stopProgress < st.need) { updateStopHud(); return; }
+      if (modeName !== 'tarne' || levelWon) return;
+      const g = currentLevel().eesmärk;
+      if (g.tüüp === 'ekspress') stopProgress += expressOnTime;
+      else if (g.tüüp !== 'tellimus') stopProgress += rowsCleared;
+      if (g.tüüp === 'rütm' && rhythmMult >= g.x) goalRhythm = true;
+      if (g.tüüp === 'neljarida' && rowsCleared >= 4) goalFour = true;
+      updateStopHud();
+      let ok = stopProgress >= goalN;
+      if (g.tüüp === 'rütm') ok = ok && goalRhythm;
+      if (g.tüüp === 'neljarida') ok = ok && goalFour;
+      if (ok) levelWin();
+    }
+
+    function levelWin() {
+      levelWon = true;
       stopsDone += 1;
-      stopIdx += 1;
-      ensureBg(Math.min(BG_TODS.length - 1, stopIdx));
-      ensureBg(Math.min(BG_TODS.length - 1, stopIdx + 1));
-      stopProgress = 0;
+      const pr = loadProgress();
+      pr.best[diffKey] = Math.max(pr.best[diffKey], stopIdx + 1);
+      saveProgress(pr);
+      phase = 'stop';
       phaseT = 0;
-      if (stopIdx >= STOPS.length) {
-        phase = 'ending';
-        endReason = 'delivered';
-        stopBanner = 'Kõik peatused tehtud';
-      } else {
-        phase = 'stop';
-        stopBanner = 'Peatus ' + stopIdx + ' täidetud';
-        bonusPending = !glassBrokeStop && featureOn('bonus');
-        if (cargoCount > 0 || pushed.length > 0) cargoOut = { t: 0 };
-      }
+      stopBanner = stopIdx >= LEVELS.length - 1 ? 'Kõik tasemed läbitud' : 'Tase ' + (stopIdx + 1) + ' läbitud';
+      bonusPending = !glassBrokeStop && featureOn('bonus');
+      if (cargoCount > 0 || pushed.length > 0) cargoOut = { t: 0 };
       glassBrokeStop = false;
-      if (stopIdx < STOPS.length) updateFeatures(false);
       heldDir = 0;
       softDropHeld = false;
       playSfx('levelup');
       buzz(30);
       updateStopHud();
+    }
+
+    // Pärast tasemevõitu (ja bonusvooru): kaart või viimase taseme lõpp
+    function afterLevel() {
+      if (stopIdx >= LEVELS.length - 1) {
+        phase = 'ending';
+        phaseT = 0;
+        endReason = 'delivered';
+        return;
+      }
+      showLevelCard();
+    }
+
+    function showLevelCard() {
+      hold = 'card';
+      const pct = LEVEL_PCT[Math.min(3, stopsDone)];
+      const code = pct ? (opts.codePrefix || 'PAKK') + pct : '';
+      winEl.innerHTML =
+        '<div class="pt-card" role="dialog" aria-label="Taseme tulemus"><h4>Tase ' + (stopIdx + 1) + ' läbitud</h4>' +
+          '<p class="pt-card__stat"><strong>' + score + '</strong> punkti</p>' +
+          '<p class="pt-card__meta">' + Core.escapeHtml(currentLevel().nimi) + (code ? '. Sooduskood ' + Core.escapeHtml(code) : '') + '</p>' +
+          '<div class="pt-card__actions"><button type="button" class="is-def" data-pt-nextlvl>Järgmine tase</button>' + (code ? '<button type="button" data-pt-continue>Saada kood endale</button>' : '') + '</div></div>';
+      winEl.hidden = false;
+      winEl.querySelector('button').focus({ preventScroll: true });
+    }
+
+    function nextLevel() {
+      if (hold !== 'card') return;
+      startLevel(Math.min(LEVELS.length - 1, stopIdx + 1), true);
+    }
+
+    function retryLevel() {
+      score = startLevelScore;
+      displayedScore = score;
+      if (scoreEl) scoreEl.textContent = String(score);
+      startLevel(stopIdx, false);
+    }
+
+    function prefillRows(n) {
+      for (let i = 0; i < n; i += 1) {
+        const r = ROWS - 1 - i;
+        const h1 = Math.floor(rng() * COLS);
+        let h2 = Math.floor(rng() * (COLS - 1));
+        if (h2 >= h1) h2 += 1;
+        for (let c = 0; c < COLS; c += 1) {
+          if (c === h1 || c === h2) continue;
+          grid[r][c] = { k: Math.floor(rng() * 6), v: (r + c) % 2, isExpress: false, due: 0, xid: 0, glass: 0 };
+        }
+      }
+    }
+
+    function applyDiff() {
+      const d = DIFFS[diffKey];
+      nextCount = d.preview;
+      ghostOn = d.ghost;
+    }
+
+    // Taseme algus: kõik taseme sisene olek nulli
+    function startLevel(idx, pulse) {
+      stopIdx = idx;
+      applyDiff();
+      const L = currentLevel();
+      levelWon = false;
+      levelT = 0;
+      stopProgress = 0;
+      goalRhythm = false;
+      goalFour = false;
+      goalN = modeName === 'tarne' ? scaledN(L.eesmärk.n) : 0;
+      timeLimit = modeName === 'tarne' ? L.aeg : (modeName === 'sprint' ? SPRINT.seconds : Infinity);
+      startLevelScore = score;
+      grid = createEmptyGrid();
+      if (modeName === 'tarne') prefillRows(L.eeltäidetud);
+      clearCargo();
+      cargoLineY = 1e5;
+      cargoOut = null;
+      pushed = [];
+      settle = null;
+      stamps = [];
+      floaters = [];
+      landN = 0;
+      rhythmT = 0;
+      rhythmMult = 1;
+      combo = 0;
+      ladu = 0;
+      order = null;
+      glassBrokeStop = false;
+      bonusPending = false;
+      mode = 'play';
+      phase = 'play';
+      phaseT = 0;
+      finished = false;
+      endReason = '';
+      heldDir = 0;
+      softDropHeld = false;
+      heldPiece = null;
+      holdUsedThisTurn = false;
+      xidCounted = new Set();
+      bonusDir = 0;
+      for (let bi = 0; bi < BONUS.max; bi += 1) iA[bi] = 0;
+      if (skipEl) skipEl.hidden = true;
+      hold = null;
+      winEl.hidden = true;
+      winEl.innerHTML = '';
+      nextQueue.length = 0;
+      refillQueue();
+      spawnNextPiece();
+      updateFeatures(!pulse);
+      startIntro();
+      updateStopHud();
+      updateHudDom();
+    }
+
+    function beginRun(key, idx) {
+      diffKey = DIFFS[key] ? key : 'tavaline';
+      const pr = loadProgress();
+      pr.diff = diffKey;
+      saveProgress(pr);
+      score = 0;
+      displayedScore = 0;
+      if (scoreEl) scoreEl.textContent = '0';
+      stopsDone = modeName === 'tarne' ? idx : 0;
+      tutT = idx === 0 ? 0 : -1;
+      startLevel(modeName === 'tarne' ? idx : 0, false);
+    }
+
+    function showStart() {
+      hold = 'start';
+      const pr = loadProgress();
+      const best = pr.best[diffKey] || 0;
+      const label = modeName === 'tarne' ? 'Tarne: 8 taset' : (modeName === 'sprint' ? 'Sprint: 30 sekundit' : 'Klassika: lõputu mäng');
+      let btns = '';
+      Object.keys(DIFFS).forEach(function (k) {
+        btns += '<button type="button"' + (k === diffKey ? ' class="is-def"' : '') + ' data-pt-diff="' + k + '">' + DIFFS[k].nimi + '</button>';
+      });
+      if (modeName === 'tarne' && best >= 1 && best < LEVELS.length) btns += '<button type="button" data-pt-resume>Jätka tasemelt ' + (best + 1) + '</button>';
+      winEl.innerHTML =
+        '<div class="pt-card" role="dialog" aria-label="Raskusaste"><h4>Vali raskus</h4>' +
+          '<p class="pt-card__meta">' + label + '</p>' +
+          '<div class="pt-card__actions pt-diff">' + btns + '</div>' +
+          '<p class="pt-card__meta pt-diff__hint">Rahulik: aeglasem, eesmärgid väiksemad. Meister: kiirem, ilma vihjeta.</p></div>';
+      winEl.hidden = false;
+      const def = winEl.querySelector('.is-def');
+      if (def) def.focus({ preventScroll: true });
     }
 
     // Oma juhuarvude generaator, et põhimängu juhuarvud ei muutuks
@@ -1016,9 +1270,12 @@
     function endBonus(skipped) {
       if (mode !== 'bonus') return;
       mode = 'play';
-      phase = 'play';
-      startIntro();
       phaseT = 0;
+      if (levelWon) afterLevel();
+      else {
+        phase = 'play';
+        startIntro();
+      }
       bonusDir = 0;
       bonusPtr = -1;
       trayTarget = -1;
@@ -1312,7 +1569,8 @@
     }
 
     function startIntro() {
-      introText = INTRO_TEXT[Math.min(stopIdx, INTRO_TEXT.length - 1)];
+      if (modeName === 'tarne') introText = 'Tase ' + (stopIdx + 1) + ': ' + currentLevel().nimi + '. ' + goalLine();
+      else introText = modeName === 'sprint' ? 'Sprint: 30 sekundit, püüa punkte' : 'Klassika: ainult punktid';
       introT = 0;
     }
 
@@ -1500,6 +1758,11 @@
       addScore(dropPts, cx, cy, '');
       if (broke) {
         glassBrokeStop = true;
+        if (modeName === 'tarne' && currentLevel().eesmärk.tüüp === 'klaasitu' && stopProgress > 0) {
+          stopProgress = 0;
+          floaters.push({ x: cw / 2, y: boardY + cellSize * 3, text: 'Klaas purunes, loe uuesti', life: 0, maxLife: 1.4 });
+          updateStopHud();
+        }
         spawnSparks(cx, cy, '#cfeaff', 22);
         spawnSparks(cx, cy, '#ffffff', 10);
         playSfx('gameover');
@@ -1579,6 +1842,7 @@
           slowT = FX.slowDur;
         }
         if (orderHit && order && featureOn('order')) {
+          if (modeName === 'tarne' && currentLevel().eesmärk.tüüp === 'tellimus') stopProgress += 1;
           addScore(order.bonus, boardX + COLS * cellSize * 0.5, boardY + Math.max(2.5, topClearedRow - 1.5) * cellSize, 'Tellimus +' + order.bonus);
           playSfx('levelup');
           spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (topClearedRow + 0.5) * cellSize, '#ffd24a', 14);
@@ -1928,6 +2192,10 @@
     }
 
     function updateLevelProgress() {
+      if (modeName === 'tarne') {
+        if (level !== stopIdx + 1) { level = stopIdx + 1; updateHudDom(); }
+        return;
+      }
       const nextLevel = 1 + Math.floor(lines / 4) + Math.floor(elapsedSec / 40);
       if (nextLevel > level) {
         level = nextLevel;
@@ -1941,7 +2209,7 @@
 
     function updateHudDom() {
       if (linesEl) linesEl.textContent = String(lines);
-      if (levelEl) levelEl.textContent = String(level);
+      if (levelEl) levelEl.textContent = String(modeName === 'tarne' ? stopIdx + 1 : level);
     }
 
     function resizeCanvas() {
@@ -2256,7 +2524,7 @@
         }
 
         const gy = getGhostY(current);
-        if (gy > current.y) {
+        if (ghostOn && gy > current.y) {
           for (let r = 0; r < current.shape.length; r += 1) {
             for (let c = 0; c < current.shape[r].length; c += 1) {
               if (!current.shape[r][c]) continue;
@@ -2392,7 +2660,7 @@
       // Peatuse vahetus: ainult teade, kaubik jääb paigale
       if (phase === 'stop') {
         const pr = Math.min(1, phaseT / STOP_SECONDS);
-        const nextText = 'Järgmine: ' + STOPS[Math.min(stopIdx, STOPS.length - 1)].text;
+        const nextText = (modeName !== 'tarne' || stopIdx >= LEVELS.length - 1) ? 'Tarne valmis' : 'Järgmine: ' + LEVELS[stopIdx + 1].nimi;
         const bandW = bw - 12;
         let fsz = Math.max(12, Math.min(19, Math.round(cellSize * .72)));
         ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif';
@@ -2429,9 +2697,9 @@
       if (introT >= 0) { introT += dt; if (introT >= INTRO.show) introT = -1; }
       if (tutT >= 0) { tutT += dt; if (tutT >= TUT.seconds) tutT = -1; }
 
-      if (!finished && mode === 'bonus') {
+      if (!finished && !hold && mode === 'bonus') {
         updateBonus(dt);
-      } else if (!finished && phase === 'stop') {
+      } else if (!finished && !hold && phase === 'stop') {
         phaseT += dt;
         if (phaseT >= STOP_SECONDS) {
           if (bonusPending && !Core.prefersReducedMotion()) {
@@ -2443,17 +2711,20 @@
               addScore(BONUS.flatPts, boardX + COLS * cellSize * 0.5, boardY + cellSize * 7, '');
               stamps.push({ x: boardX + COLS * cellSize * 0.5, y: boardY + cellSize * 7, life: 0, max: 1.2, big: false, small: true, text: 'Bonus +' + BONUS.flatPts });
             }
-            phase = 'play';
-            phaseT = 0;
-            startIntro();
+            if (levelWon) afterLevel();
+            else {
+              phase = 'play';
+              phaseT = 0;
+              startIntro();
+            }
           }
         }
-      } else if (!finished && phase === 'ending') {
+      } else if (!finished && !hold && phase === 'ending') {
         phaseT += dt;
         if (phaseT >= END_SECONDS) finishGame(endReason);
       }
 
-      if (!finished && phase === 'play') {
+      if (!finished && !hold && phase === 'play') {
         // Sujuv DAS/ARR horisontaalne liikumine
         if (heldDir !== 0) {
           dasAccum += dt;
@@ -2467,6 +2738,7 @@
         }
 
         elapsedSec += dt;
+        levelT += dt;
         if (rhythmT > 0) {
           rhythmT -= dt;
           if (rhythmT <= 0) { rhythmT = 0; rhythmMult = 1; combo = 0; }
@@ -2477,9 +2749,9 @@
         }
         const blinkNow = order && orderT < ORDER.blink && Math.floor(animClock * 4) % 2 === 0;
         if (Boolean(blinkNow) !== orderBlinkOn) { orderBlinkOn = Boolean(blinkNow); if (orderEl) orderEl.style.opacity = blinkNow ? '.3' : '1'; }
-        if (Math.ceil(GAME_SECONDS - elapsedSec) !== lastTimeShown) updateStopHud();
-        if (elapsedSec >= GAME_SECONDS) {
-          elapsedSec = GAME_SECONDS;
+        if (Math.ceil(timeLimit - levelT) !== lastTimeShown) updateStopHud();
+        if (levelT >= timeLimit) {
+          levelT = timeLimit;
           phase = 'ending';
           phaseT = 0;
           endReason = 'time';
@@ -2490,7 +2762,7 @@
         updateLevelProgress();
         if (current) {
           // Algul rahulik (0.72 s), kiireneb astmeliselt/sujuvalt iga taseme ja rea järel kuni pingelise temponi (0.11 s)
-          const baseInterval = Math.max(0.11, 0.72 * Math.pow(0.84, level - 1) * STOP_SPEED[Math.min(stopIdx, STOP_SPEED.length - 1)]);
+          const baseInterval = Math.max(0.11, 0.72 * (modeName === 'tarne' ? currentLevel().kiirus : Math.pow(0.84, level - 1)) * DIFFS[diffKey].drop);
           const dropInterval = softDropHeld ? Math.min(0.055, baseInterval * 0.22) : baseInterval;
           if (isGrounded(current)) {
             lockAccum += dt;
@@ -2613,11 +2885,15 @@
       updateHudDom();
       updateStopHud();
       Core.emit(container, 'scorechange', { module: 'parcel-tetris', score: 0, delta: 0 }, opts.onScoreChange);
+      hold = null;
+      stopsDone = 0;
+      if (urlDiff) beginRun(urlDiff, 0);
+      else { startLevel(0, false); showStart(); }
       rafId = window.requestAnimationFrame(tick);
     }
 
     function onKeyDown(ev) {
-      if (destroyed || finished || isPanelExiting()) return;
+      if (destroyed || finished || hold || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       tutT = -1;
@@ -2694,7 +2970,7 @@
     }
 
     function onCanvasPointerDown(ev) {
-      if (destroyed || finished) return;
+      if (destroyed || finished || hold) return;
       tutT = -1;
       if (mode === 'bonus') { bonusPtr = ev.pointerId; trayTarget = Math.max(0, bonusPointerX(ev)); return; }
       swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, lastStepX: ev.clientX, moved: false };
@@ -2734,7 +3010,7 @@
 
     // Viivituseta pointerdown juhtimine nuppudele (vasak/parem toetab ka allhoidmist!)
     function onRootPointerDown(ev) {
-      if (destroyed || finished) return;
+      if (destroyed || finished || hold) return;
       tutT = -1;
       if (mode === 'bonus') {
         const ba = ev.target.closest('[data-pt-act]');
@@ -2785,6 +3061,15 @@
         return;
       }
       if (ev.target.closest('[data-pt-skip]')) { endBonus(true); return; }
+      const dBtn = ev.target.closest('[data-pt-diff]');
+      if (dBtn) { beginRun(dBtn.getAttribute('data-pt-diff'), 0); return; }
+      if (ev.target.closest('[data-pt-resume]')) {
+        const pr = loadProgress();
+        beginRun(pr.diff, Math.min(LEVELS.length - 1, pr.best[pr.diff]));
+        return;
+      }
+      if (ev.target.closest('[data-pt-nextlvl]')) { nextLevel(); return; }
+      if (ev.target.closest('[data-pt-retry]')) { retryLevel(); return; }
       if (ev.target.closest('[data-pt-restart]')) { reset(); return; }
       if (ev.target.closest('[data-pt-continue]')) {
         const payload = buildResultPayload();
