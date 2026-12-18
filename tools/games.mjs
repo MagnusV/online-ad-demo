@@ -31,6 +31,7 @@ export const GAMES = [
   { slug: 'kabe', id: 'checkers', extra: 'modules/checkers-game/checkers-engine.js', wide: true, mod: 'checkers-game', name: 'Suhkruvaba kabe', short: 'Jogurtitopsid löövad suhkru laualt. Mängi arvuti või sõbraga.', time: '3–10 minutit', fit: 'suhkruvaba jogurt, piimatooted, toode versus konkurent', sees: 'toode nupuna, laud, vastase tugevus' },
   { slug: 'ava-lukk', id: 'lockmaze', brand: true, wide: true, mod: 'lockmaze-game', name: 'Ava lukk', short: 'Keera seifiukse kettaid, kuni valgus jõuab keskele. Neli ust ja viimase taga aare.', time: '1–3 minutit', fit: 'pank, turvafirma, kindlustus', sees: 'uksed, aare, sooduskoodid' },
   { slug: 'joogi-sorteerimine', id: 'drinksort', wide: true, extra: 'modules/sort-game/sort-engine.js', mod: 'sort-game', name: 'Sorteeri smuutid', short: 'Vala sama maitse ühte topsi. Kaksteist taset, iga järgmine kavalam.', time: '1–10 minutit', fit: 'smuutibaar, kohvik, mahlatootja', sees: 'maitsed ja värvid, tasemed, sooduskoodid' },
+  { slug: 'angry-kremlins', id: 'sling', wide: true, standalone: 'modules/sling-game', name: 'Angry Kremlins', short: 'Tõmba ragulkat, lase lahti ja lõhu kindlus. Neli taset ja viis eri kuuli.', time: 'mõni minut', fit: 'meelelahutus, kampaania, oma mäng', sees: 'tasemed (redaktoriga), kuulid ja oskused, tegelased, helid' },
 ];
 for (const g of GAMES) g.slug = g.slug.normalize('NFD').replace(/[̀-ͯ]/g, '');
 

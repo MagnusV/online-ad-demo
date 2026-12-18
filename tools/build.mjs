@@ -97,7 +97,28 @@ out('tv.html', page({ title: `Telerirežiim | ${NAME}`, desc: 'Näidised mängiv
 
 // Jagatud link avab kesta; ?ainult=mang (QR-kood ja raam) näitab ainult mängu.
 const toShell = slug => `<script>if(!/[?&]ainult=mang/.test(location.search)&&top===self)location.replace('../naidised'+(/\\.html$/.test(location.pathname)?'.html':'')+'?n=${slug}'+location.search.replace('?','&')+location.hash)</script>\n`;
-for (const g of GAMES) out(`mangud/${g.slug}.html`, page({
+// Oma kestaga mängud (standalone = mooduli kaust): leht laeb mooduli enda kesta, mitte modules/game raami.
+for (const g of GAMES.filter(x => x.standalone)) {
+  const f = p => `${g.standalone}/${p}?v=${V}`;
+  out(`mangud/${g.slug}.html`, `<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+${toShell(g.slug)}<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${g.name} | ${NAME}</title>
+<meta name="description" content="${g.short}"><meta property="og:title" content="${g.name} | ${NAME}"><meta property="og:description" content="${g.short}"><meta property="og:type" content="website">
+<link rel="stylesheet" href="${f('css/sling-shell.css')}">
+</head>
+<body>
+${['vendor/matter.min.js', 'js/sling-engine.js', 'js/sling-audio.js', 'js/levels.js'].map(p => `<script src="${f(p)}"></script>`).join('\n')}
+<script>window.SLING_SHELL = { sprites: {}, sounds: {}, characters: {} };</script>
+<script src="${f('js/sling-shell.js')}"></script>
+</body>
+</html>
+`);
+}
+for (const g of GAMES.filter(x => !x.standalone)) out(`mangud/${g.slug}.html`, page({
   title: `${g.name} | ${NAME}`, desc: g.short, sub: true, first: toShell(g.slug),
   // Mälumängu stiilifailis on ka teiste mängude ühine võidukaart (pm-memo-end-*).
   styles: [css('modules/core/core.css'), ...(['block', 'bubble', 'match'].includes(g.id) ? [modCss('challenge')] : []), ...(g.endCard ? [modCss('memory-game')] : []), ...(g.card ? [modCss('quick-games')] : []), ...(g.mod ? [modCss(g.mod)] : []), css('modules/game/game-theme.css'), css('modules/game/game.css'), css('css/site.css'), css('css/game-ui.css'), ...(g.extraCss ? [css(g.extraCss)] : [])],

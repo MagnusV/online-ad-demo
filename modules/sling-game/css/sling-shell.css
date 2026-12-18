@@ -1,0 +1,33 @@
+/* Angry Kremlinsi kest: avaekraan, tasemed, HUD, paus, lõpuaken. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #1e2124; font-family: system-ui, sans-serif; overflow: hidden; color: #111; -webkit-tap-highlight-color: transparent; }
+  #game { position: fixed; inset: 0; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 44px; min-width: 44px; padding: 0 16px; cursor: pointer; background: #fff; color: #111; }
+  button.main { background: #d9483b; color: #fff; font-size: 18px; min-height: 52px; padding: 0 28px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .card button:not(.main) { background: #eceef1; }
+
+  #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: none; gap: 8px; align-items: center; pointer-events: none; font-weight: 700; }
+  #hud .sp { flex: 1; }
+  #hud .box { background: rgba(255,255,255,.85); border-radius: 12px; padding: 0 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; }
+  #hud button { pointer-events: auto; background: rgba(255,255,255,.85); }
+  #hint { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; pointer-events: none; display: none; white-space: nowrap; }
+
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(20,24,28,.72); }
+  .screen.on { display: flex; }
+  .card { background: #fff; border-radius: 18px; padding: 22px; width: min(440px, 100%); text-align: center; max-height: 100%; overflow: auto; }
+  .card h1 { margin: 0 0 6px; font-size: 34px; }
+  .card h2 { margin: 0 0 8px; font-size: 24px; }
+  .card p { margin: 0 0 14px; color: #444; }
+  .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .stars { font-size: 40px; letter-spacing: 6px; margin: 6px 0; }
+  .stars span { color: #ddd; display: inline-block; transition: transform .25s, color .25s; }
+  .stars span.got { color: #f5b301; transform: scale(1.15); }
+  #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  #levels button { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f1f2f4; padding: 6px; }
+  #levels button small { font-weight: 500; font-size: 11px; color: #555; }
+  #levels button .st { color: #f5b301; letter-spacing: 2px; }
+  #title { background: radial-gradient(circle at 50% 30%, rgba(60,30,30,.5), rgba(10,10,14,.85)); }
+  @media (prefers-reduced-motion: reduce) { .stars span { transition: none; } }
+  .card p.rot { display: none; font-weight: 700; color: #b5402f; }
+  @media (orientation: portrait) and (max-width: 600px) { .card p.rot { display: block; } }

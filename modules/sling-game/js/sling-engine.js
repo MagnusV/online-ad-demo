@@ -1,0 +1,958 @@
+/* Sling: ragulkamängu mootor (vanilla JS + Matter.js).
+ * Tuum (createGame) ei vaja DOM-i ja on deterministlik: sama tase + samad visked = sama tulemus.
+ * Vaade (mount) joonistab kanvasele ja tegeleb puute, kaamera ja efektidega.
+ *
+ * Sling.mount(el, opts) -> { reset, destroy, getState, loadLevel, next, launch, tick, game }
+ * opts: { levels:[...], level:0, sprites:{}, onEvent:function(type, data){}, config:{}, auto:true,
+ *         audio: SlingAudio.create(...), storageKey: 'nimi' (parimad tähed localStorage'isse),
+ *         intro: true (taseme alguses näitab kaamera korra kindlust, puudutus jätab vahele) }
+ * Pildid: '<liik>:<tüüp>' ja vigastatud olek '<liik>:<tüüp>:hurt' (kui hp alla 60%), nt 'target:basic:hurt'.
+ * Tegelased (opts.characters, võti '<liik>:<tüüp>', nt 'target:basic' või 'projectile:bomb'):
+ *   { sheet: 'pilt.webp', size: 128, anims: { idle: { row: 0, frames: 8, fps: 10 }, scared: {...}, ... } }
+ *     spriteleht: iga olek on üks rida, kaadrid kõrvuti, igaüks size x size. Puuduv olek -> idle.
+ *   { draw: function (ctx, info) {} }   oma joonistus (nt Spine). ctx on tegelase keskel, mõõt info.r.
+ *     info = { state, t (sammud olekus), tension (0..1), look: {x, y} (ühikvektor), hp (0..1), r }
+ *   Olekud: target: idle, scared, hit, hurt, ko.  projectile: idle, aim, fly, hit, dizzy.
+ *   Ilma seadeta joonistab mootor lihtsa näo, mis näitab samu olekuid.
+ */
+(function (root) {
+  'use strict';
+  var M = root.Matter || (typeof require !== 'undefined' ? require('matter-js') : null);
+  if (!M) throw new Error('Sling: Matter.js puudub');
+
+  var W = 1600, H = 900, GROUND_Y = 820, DT = 1000 / 60;
+  // Kokkupõrke kategooriad: 1 maa ja liikumatud, 2 killud, 4 liikuvad kehad. Tahked killud on samuti kategoorias 4.
+  var DYN = { category: 4, mask: 1 | 2 | 4, group: 0 };
+
+  var DEFAULTS = {
+    slingX: 260, slingH: 150,      // ragulka asukoht ja kõrgus maast
+    maxPull: 150, power: 0.125,    // tõmbe pikkus (px) ja kiirus tõmbe px kohta
+    gravity: 0.7,                  // 1 = Matteri vaikimisi. Väiksem = hõljuvam lend ja aeglasem kukkumine
+    substeps: 3,                   // füüsika alamsammud kaadris, et kiire kuul seinast läbi ei läheks
+    damageK: 0.6, damageFloor: 4,  // kahju = löögi kiirus * teise keha mass * K - floor
+    minImpact: 3, graceSteps: 60,
+    scoreBlock: 50, scoreTarget: 500, scoreShotLeft: 1000,
+    rollResist: 0.1,               // ringide veeremistakistus pinnaga kokku puutudes (pöörlemise pidurdus sammus)
+    debrisLife: 150, debrisMax: 40,  // killud: eluiga sammudes ja korraga maksimaalselt
+    debrisDensity: 0.15,           // killu tihedus materjali omast (kerged killud ei too mängu kaost)
+    debrisSolid: false,            // true: killud lükkavad plokke (rohkem kaost, andestavus langes 46..67% -> 8..46%). false: ainult maa, liikumatud ja teised killud
+    minScale: 0.27,                // väikseim suum (sihtmärk vähemalt ~14 px), muidu mahub kogu tase ekraanile
+    aimFinger: 0.32,               // täistõmme = see osa ekraani lühemast küljest (110..170 px), ühtlane täpsus igas suuruses
+    // Tempo (sammud, 60 = 1 s): lend lõpeb, kui kuul on millelegi pihta läinud ja peaaegu seisab,
+    // või hiljemalt flyMax pärast. Settimine lõpeb, kui miski ei liigu, või hiljemalt settleMax pärast.
+    flyMax: 360, afterHitMax: 150, restSpeed: 1.0, settleMax: 180, settleSpeed: 0.5,
+    materials: {
+      // shards: killud [laiuse osa, kõrguse osa, mitu] purunemisel
+      wood:  { density: 0.0012, hp: 50,  friction: 0.8, restitution: 0.15, shards: [1, 0.34, 3], color: '#c08a4a', edge: '#8a5a26' },
+      glass: { density: 0.0010, hp: 12,  friction: 0.4, restitution: 0.1, shards: [0.25, 0.5, 6], color: '#a9dcef', edge: '#5fa9c4' },
+      stone: { density: 0.0030, hp: 135, friction: 0.9, restitution: 0.04, shards: [0.5, 0.5, 4], color: '#9a9fa6', edge: '#666b72' },
+      fixed: { fixed: true, friction: 0.9, color: '#5b5f66', edge: '#3d4046' }
+    },
+    projectiles: {
+      basic: { r: 26, density: 0.004, power: 1,   color: '#d9483b' },
+      heavy: { r: 34, density: 0.006, power: 1.3, color: '#3b4a5a' },
+      // Oskus käivitub lennu ajal puudutusega (useAbility).
+      split: { r: 20, density: 0.004, power: 0.9, color: '#e3a33b', ability: 'split', count: 3, spread: 14 },
+      boost: { r: 24, density: 0.005, power: 1.3, color: '#e8c63a', ability: 'boost', boost: 2.2, minSpeed: 22 },
+      bomb:  { r: 30, density: 0.005, power: 1, color: '#2b2b2b', ability: 'bomb', fuse: 45, blastR: 150, blastDmg: 130, blastPush: 16 }
+    },
+    targets: {
+      basic: { r: 26, density: 0.001, hp: 15, color: '#8e5bd6' },
+      tough: { r: 32, density: 0.0015, hp: 35, color: '#5b3aa3' }
+    }
+  };
+
+  function merge(a, b) {
+    var o = {}, k;
+    for (k in a) o[k] = a[k];
+    for (k in (b || {})) {
+      o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? merge(a[k], b[k]) : b[k];
+    }
+    return o;
+  }
+
+  /* Matteri ring on hulknurk. Pöörame selle nii, et alumine külg on lame, muidu loksub sihtmärk
+   * alguses nurga pealt külje peale (6,9°). a0 hoiab algnurka, et pilt ei näeks viltu välja. */
+  function flatBottom(body) {
+    var v = body.vertices, lo = 0, i;
+    for (i = 1; i < v.length; i++) if (v[i].y > v[lo].y) lo = i;
+    var a = v[(lo + v.length - 1) % v.length], b = v[(lo + 1) % v.length], c = v[lo];
+    var n = a.y > b.y ? a : b;
+    M.Body.rotate(body, -Math.atan2(n.y - c.y, n.x - c.x) + (n.x < c.x ? Math.PI : 0));
+    body.a0 = body.angle;
+  }
+
+  /* ---------- TUUM ---------- */
+  function createGame(level, config, onEvent) {
+    var cfg = merge(DEFAULTS, config);
+    var engine = M.Engine.create();
+    engine.positionIterations = 8;
+    engine.velocityIterations = 6;
+    engine.gravity.y = cfg.gravity;
+    var world = engine.world;
+    var anchor = { x: cfg.slingX, y: GROUND_Y - cfg.slingH };
+    var dead = [];
+    var g = {
+      cfg: cfg, engine: engine, level: level, anchor: anchor,
+      state: 'aim', score: 0, steps: 0, shotsUsed: 0,
+      queue: (level.shots || ['basic', 'basic', 'basic']).slice(),
+      current: null, blocks: [], targets: [], spent: [], debris: [],
+      flyT: 0, slowT: 0, settleT: 0
+    };
+    function emit(type, data) { if (onEvent) onEvent(type, data || {}); }
+
+    M.Composite.add(world, M.Bodies.rectangle(W / 2, GROUND_Y + 100, W * 4, 200, { isStatic: true, friction: 1, label: 'ground' }));
+
+    (level.blocks || []).forEach(function (b) {
+      var mat = cfg.materials[b.mat || 'wood'];
+      var body = M.Bodies.rectangle(b.x, GROUND_Y - b.y, b.w, b.h, {
+        angle: (b.angle || 0) * Math.PI / 180, isStatic: !!mat.fixed,
+        density: mat.density || 0.001, friction: mat.friction, restitution: mat.restitution == null ? 0.05 : mat.restitution,
+        collisionFilter: mat.fixed ? { category: 1, mask: 0xFFFFFFFF, group: 0 } : DYN
+      });
+      body.sl = { kind: 'block', mat: b.mat || 'wood', w: b.w, h: b.h, hp: mat.fixed ? null : mat.hp, maxHp: mat.hp };
+      g.blocks.push(body);
+      M.Composite.add(world, body);
+    });
+    (level.targets || []).forEach(function (t) {
+      var def = cfg.targets[t.type || 'basic'];
+      var r = t.r || def.r;
+      var body = M.Bodies.circle(t.x, GROUND_Y - t.y, r, { density: def.density, friction: 0.6, restitution: 0.2, collisionFilter: DYN });
+      flatBottom(body);
+      body.sl = { kind: 'target', type: t.type || 'basic', r: r, hp: def.hp, maxHp: def.hp };
+      g.targets.push(body);
+      M.Composite.add(world, body);
+    });
+
+    function loadNext() {
+      var type = g.queue.shift();
+      g.current = type ? { type: type, def: cfg.projectiles[type], body: null, extra: [], used: false, fuse: 0 } : null;
+    }
+    loadNext();
+
+    function hit(x, other, rel) {
+      if (!x.sl || x.sl.hp == null || x.sl.dead) return;
+      if (other.sl && other.sl.kind === 'debris') return;   // killud ei tee kahju
+      var m = other.isStatic ? x.mass * 2 : other.mass;
+      var d = rel * m * cfg.damageK;
+      if (other.sl && other.sl.kind === 'projectile') d *= other.sl.power;
+      d -= cfg.damageFloor;
+      if (d <= 0) return;
+      x.sl.hp -= d;
+      emit('hit', { kind: x.sl.kind, mat: x.sl.mat, id: x.id, x: x.position.x, y: x.position.y, strength: d });
+      if (x.sl.hp <= 0) { x.sl.dead = true; dead.push(x); }
+    }
+
+    M.Events.on(engine, 'collisionStart', function (ev) {
+      if (g.steps < cfg.graceSteps) return;
+      for (var i = 0; i < ev.pairs.length; i++) {
+        var p = ev.pairs[i], a = p.bodyA, b = p.bodyB, n = p.collision.normal;
+        // Alamsammu ajal on body.velocity alamsammu kohta; getVelocity annab kiiruse täissammu (1/60 s) kohta.
+        var va = M.Body.getVelocity(a), vb = M.Body.getVelocity(b);
+        var rel = Math.abs((va.x - vb.x) * n.x + (va.y - vb.y) * n.y);
+        var cur = g.current;
+        if (cur && a.sl && b.sl && (a.sl.kind === 'projectile' || b.sl.kind === 'projectile') && !cur.hitAt) cur.hitAt = g.steps;
+        if (cur && !cur.hitAt && cur.body && (a === cur.body || b === cur.body)) cur.hitAt = g.steps;
+        if (cur && cur.body && (a === cur.body || b === cur.body) && cur.def.ability === 'bomb' && !cur.used && !cur.fuse) cur.fuse = cur.def.fuse;
+        if (rel < cfg.minImpact) continue;
+        hit(a, b, rel); hit(b, a, rel);
+      }
+    });
+
+    // Purunenud plokk laguneb kildudeks: deterministlik (ilma juhuarvuta), kildudel on mass ja nad lükkavad teisi.
+    function shatter(body) {
+      var mat = cfg.materials[body.sl.mat], sh = mat && mat.shards;
+      if (!sh || cfg.debrisMax <= 0) return;
+      var w = body.sl.w, h = body.sl.h, long = w >= h, n = sh[2];
+      var pw = Math.max(6, (long ? w : h) * sh[0] / (sh[0] >= 1 ? 1 : 1)), ph = Math.max(5, (long ? h : w) * sh[1]);
+      if (sh[0] >= 1) { pw = (long ? w : h); ph = Math.max(5, (long ? h : w) * sh[1]); }   // pinnud: täispikkus, kitsas
+      var ca = Math.cos(body.angle), sa = Math.sin(body.angle), v = M.Body.getVelocity(body);
+      for (var i = 0; i < n; i++) {
+        if (g.debris.length >= cfg.debrisMax) { var old = g.debris.shift(); if (old) M.Composite.remove(world, old); }
+        var f = n > 1 ? i / (n - 1) - 0.5 : 0, along = f * (long ? w : h) * (sh[0] >= 1 ? 0 : 0.8), across = (sh[0] >= 1 ? f * (long ? h : w) * 0.8 : ((i % 2) - 0.5) * (long ? h : w) * 0.4);
+        var lx = long ? along : across, ly = long ? across : along;
+        var x = body.position.x + lx * ca - ly * sa, y = body.position.y + lx * sa + ly * ca;
+        var d = M.Bodies.rectangle(x, y, long ? pw : ph, long ? ph : pw, { angle: body.angle + f * 0.6, density: mat.density * cfg.debrisDensity, friction: mat.friction, restitution: 0.2,
+          collisionFilter: cfg.debrisSolid ? { category: 2, mask: 1 | 2 | 4 } : { category: 2, mask: 1 | 2 } });
+        d.sl = { kind: 'debris', mat: body.sl.mat, w: long ? pw : ph, h: long ? ph : pw, life: cfg.debrisLife + i * 7 };
+        M.Body.setVelocity(d, { x: v.x + f * 3, y: v.y - 1.5 - (i % 3) });
+        M.Body.setAngularVelocity(d, (f || 0.3) * 0.2);
+        g.debris.push(d); M.Composite.add(world, d);
+      }
+    }
+
+    function kill(body) {
+      M.Composite.remove(world, body);
+      if (body.sl.kind === 'block') shatter(body);
+      var list = body.sl.kind === 'target' ? g.targets : g.blocks;
+      var i = list.indexOf(body);
+      if (i >= 0) list.splice(i, 1);
+      var pts = body.sl.kind === 'target' ? cfg.scoreTarget : cfg.scoreBlock;
+      g.score += pts;
+      emit(body.sl.kind === 'target' ? 'targetDown' : 'break',
+        { mat: body.sl.mat, type: body.sl.type, x: body.position.x, y: body.position.y, points: pts, size: body.sl.r || Math.max(body.sl.w, body.sl.h) / 2 });
+    }
+
+    function outOfWorld(b) {
+      return b.position.x > W + 300 || b.position.x < -300 || b.position.y > GROUND_Y + 300;
+    }
+
+    function anyMoving() {
+      var all = g.blocks.concat(g.targets), i;
+      for (i = 0; i < all.length; i++) if (!all[i].isStatic && all[i].speed > cfg.settleSpeed) return true;
+      return false;
+    }
+
+    function stars() {
+      var th = level.stars || [1, cfg.scoreTarget * (level.targets || []).length + cfg.scoreShotLeft, cfg.scoreTarget * (level.targets || []).length + cfg.scoreShotLeft * 2];
+      var s = 0;
+      for (var i = 0; i < th.length; i++) if (g.score >= th[i]) s = i + 1;
+      return g.state === 'won' ? Math.max(1, s) : 0;
+    }
+
+    function resolve() {
+      if (g.current && g.current.body) {
+        g.spent = g.spent.concat(g.current.extra);
+        if (!g.current.exploded) g.spent.push(g.current.body);
+        g.current = null;
+      }
+      if (!g.targets.length) {
+        g.score += g.queue.length * cfg.scoreShotLeft;
+        g.state = 'won';
+        emit('won', { score: g.score, stars: stars() });
+      } else if (g.queue.length) {
+        // vanad kuulid eest ära, et need järgmist viset ei segaks
+        g.spent.forEach(function (b) { M.Composite.remove(world, b); });
+        g.spent = [];
+        loadNext();
+        g.state = 'aim';
+        emit('ready', { type: g.current.type });
+      } else {
+        g.state = 'lost';
+        emit('lost', { score: g.score });
+      }
+    }
+
+    g.clampPull = function (px, py) {
+      var len = Math.sqrt(px * px + py * py);
+      if (len > cfg.maxPull) { px *= cfg.maxPull / len; py *= cfg.maxPull / len; }
+      // kuul ei tohi minna maa sisse, muidu lükkab maa selle kohe välja ja lend ei klapi sihtimisjoonega
+      var r = g.current ? g.current.def.r : 0, maxY = GROUND_Y - r - 2 - anchor.y;
+      if (py > maxY) py = maxY;
+      return { x: px, y: py };
+    };
+
+    // px, py = tõmme ankrust (kuhu kuul tagasi tõmmati). Lend läheb vastassuunas.
+    g.launch = function (px, py) {
+      if (g.state !== 'aim' || !g.current) return false;
+      var p = g.clampPull(px, py), def = g.current.def;
+      var body = projBody(def, g.current.type, anchor.x + p.x, anchor.y + p.y);
+      M.Body.setVelocity(body, { x: -p.x * cfg.power, y: -p.y * cfg.power });
+      M.Composite.add(world, body);
+      g.current.body = body;
+      g.state = 'fly'; g.flyT = 0; g.slowT = 0; g.shotsUsed++;
+      emit('launch', { type: g.current.type });
+      return true;
+    };
+
+    function projBody(def, type, x, y) {
+      var b = M.Bodies.circle(x, y, def.r, { density: def.density, friction: 0.6, restitution: 0.3, frictionAir: 0, collisionFilter: DYN });
+      b.sl = { kind: 'projectile', type: type, r: def.r, power: def.power || 1 };
+      return b;
+    }
+
+    function damage(body, d) {
+      if (!body.sl || body.sl.hp == null || body.sl.dead || d <= 0) return;
+      body.sl.hp -= d;
+      if (body.sl.hp <= 0) { body.sl.dead = true; dead.push(body); }
+    }
+
+    function explode() {
+      var cur = g.current, b = cur.body, def = cur.def, pos = { x: b.position.x, y: b.position.y };
+      var all = g.blocks.concat(g.targets), i, o, dx, dy, d, f;
+      for (i = 0; i < all.length; i++) {
+        o = all[i];
+        if (o.isStatic) continue;
+        dx = o.position.x - pos.x; dy = o.position.y - pos.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (d > def.blastR) continue;
+        f = 1 - d / def.blastR;
+        M.Body.setVelocity(o, { x: o.velocity.x + dx / d * def.blastPush * f, y: o.velocity.y + dy / d * def.blastPush * f - 2 * f });
+        M.Body.setAngularVelocity(o, o.angularVelocity + (dx > 0 ? 0.08 : -0.08) * f);
+        damage(o, def.blastDmg * f);
+      }
+      M.Composite.remove(world, b);
+      cur.exploded = true; cur.used = true; cur.fuse = 0;
+      emit('blast', { x: pos.x, y: pos.y, r: def.blastR });
+    }
+
+    // Lennu ajal puudutus. Tagastab true, kui oskus käivitus.
+    g.useAbility = function () {
+      var cur = g.current;
+      if (g.state !== 'fly' || !cur || !cur.body || cur.used || !cur.def.ability) return false;
+      var b = cur.body, def = cur.def, v = b.velocity, sp = Math.sqrt(v.x * v.x + v.y * v.y) || 1;
+      cur.used = true;
+      if (def.ability === 'boost') {
+        var ns = Math.max(sp * def.boost, def.minSpeed);
+        M.Body.setVelocity(b, { x: v.x / sp * ns, y: v.y / sp * ns });
+      } else if (def.ability === 'split') {
+        var ang = def.spread * Math.PI / 180;
+        for (var k = 1; k < def.count; k++) {
+          var a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * ang, c = Math.cos(a), sn = Math.sin(a);
+          var nb = projBody(def, cur.type, b.position.x, b.position.y);
+          M.Body.setVelocity(nb, { x: v.x * c - v.y * sn, y: v.x * sn + v.y * c });
+          M.Composite.add(world, nb);
+          cur.extra.push(nb);
+        }
+      } else if (def.ability === 'bomb') {
+        explode();
+      }
+      emit('ability', { type: cur.type, ability: def.ability, x: b.position.x, y: b.position.y });
+      return true;
+    };
+
+    // Lennujoone punktid sihtimise ajaks (sama valem mis Matteril, õhutakistus 0).
+    g.trajectory = function (px, py, n, every) {
+      var p = g.clampPull(px, py), pts = [];
+      // sama integraator mis Matteril: alamsammud, kiirus alamsammu kohta
+      var k = cfg.substeps, sd = DT / k;
+      var x = anchor.x + p.x, y = anchor.y + p.y, vx = -p.x * cfg.power / k, vy = -p.y * cfg.power / k;
+      var grav = engine.gravity.y * engine.gravity.scale * sd * sd;
+      for (var i = 1; i <= n * every; i++) {
+        for (var j = 0; j < k; j++) { vy += grav; x += vx; y += vy; }
+        if (y > GROUND_Y) break;
+        if (i % every === 0) pts.push({ x: x, y: y });
+      }
+      return pts;
+    };
+
+    g.step = function () {
+      for (var ss = 0; ss < cfg.substeps; ss++) M.Engine.update(engine, DT / cfg.substeps);
+      // Veeremistakistus: Matteris ring veereb lõputult. Kui ring puutub pinda, pidurdame pöörlemist;
+      // hõõrdumine pinnaga aeglustab siis ka liikumist.
+      var pl = engine.pairs.list, touch = {};
+      for (var pi = 0; pi < pl.length; pi++) if (pl[pi].isActive) { touch[pl[pi].bodyA.id] = 1; touch[pl[pi].bodyB.id] = 1; }
+      var rr = [].concat(g.targets, g.spent, g.current && g.current.body && !g.current.exploded ? [g.current.body] : [], g.current ? g.current.extra : []);
+      for (var ri = 0; ri < rr.length; ri++) {
+        var rb = rr[ri];
+        if (touch[rb.id] && Math.abs(rb.angularVelocity) > 0.0005) M.Body.setAngularVelocity(rb, rb.angularVelocity * (1 - cfg.rollResist));
+      }
+      for (var di = g.debris.length - 1; di >= 0; di--) {
+        var db = g.debris[di];
+        if (--db.sl.life <= 0 || outOfWorld(db)) { M.Composite.remove(world, db); g.debris.splice(di, 1); }
+      }
+      g.steps++;
+      var i, all;
+      if (dead.length) { for (i = 0; i < dead.length; i++) kill(dead[i]); dead = []; }
+      all = g.blocks.concat(g.targets);
+      for (i = 0; i < all.length; i++) if (outOfWorld(all[i]) && !all[i].sl.dead) { all[i].sl.dead = true; kill(all[i]); }
+
+      if (g.state === 'fly') {
+        var cur = g.current;
+        g.flyT++;
+        if (cur.fuse && --cur.fuse === 0) explode();
+        var live = (cur.exploded ? [] : [cur.body]).concat(cur.extra).filter(function (x) { return !outOfWorld(x); });
+        var fast = live.some(function (x) { return x.speed >= cfg.restSpeed; });
+        g.slowT = fast ? 0 : g.slowT + 1;
+        var done = !live.length || !g.targets.length || g.flyT > cfg.flyMax ||
+          (cur.hitAt ? (g.slowT > 20 || g.steps - cur.hitAt > cfg.afterHitMax) : g.slowT > 45);
+        if (!cur.fuse && done) { g.state = 'settle'; g.settleT = 0; }
+      } else if (g.state === 'settle') {
+        g.settleT++;
+        // kõik sihtmärgid maas: võit kohe, ei oota kildude rahunemist
+        if (!g.targets.length ? g.settleT > 30 : (g.settleT > 15 && (!anyMoving() || g.settleT > cfg.settleMax))) resolve();
+      }
+    };
+
+    g.getState = function () {
+      return {
+        state: g.state, score: g.score, stars: stars(),
+        shotsLeft: g.queue.length + (g.state === 'aim' && g.current ? 1 : 0),
+        abilityReady: !!(g.state === 'fly' && g.current && g.current.def.ability && !g.current.used),
+        nextType: g.current ? g.current.type : null,
+        shotsUsed: g.shotsUsed, targets: g.targets.length, blocks: g.blocks.length, name: level.name || ''
+      };
+    };
+    return g;
+  }
+
+  /* ---------- VAADE ---------- */
+  function mount(el, opts) {
+    opts = opts || {};
+    var levels = opts.levels || [];
+    var levelIndex = opts.level || 0;
+    var reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canvas = document.createElement('canvas');
+    // taevas on CSS-is, mitte igas kaadris kanvasel (odavam nõrgas telefonis)
+    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(#bfe3f5,#eef7fb)';
+    el.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camTo = 0, userPan = false, extentW = W, finger = 140;
+    var trail = [], lastTrail = [];
+    // Kummi tasku: vedru, mis lastes lööb ette, lendab üle puhkeasendi ja võngub vaibudes tagasi.
+    // carry: lasu algul kannab tasku kuuli kuni ragulka keskpunktini, alles siis kuul eraldub.
+    var band = { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, carry: null }, alpha = 1;
+    var BAND_K = 0.14, BAND_C = 0.1, FORK = 22, SAG = 2;   // SAG: tühi kumm ripub harude otstest veidi allpool
+    function restPt() { return { x: game.anchor.x, y: game.anchor.y + SAG }; }
+
+    /* Tegelased: squash and stretch (vaate kiht, mänguloogikat ei mõjuta).
+     * def = { k, v, a }: k > 0 venib telje a suunas, k < 0 litsub. Vedru viib k tagasi sihtväärtusele
+     * (kiire liikumise korral kerge venitus kiiruse suunas). Löök = järsk kiiruse muutus -> litsumine. */
+    var DEF_K = 0.22, DEF_C = 0.16, GRAV = 0;   // GRAV: maailma gravitatsioon px/samm², arvutatakse laadimisel
+    var queue = [], loadAnim = null, hitAt = {}, ghosts = [];
+    function newDef() { return { k: 0, v: 0, a: 0 }; }
+    function kick(d, amount, axis) {
+      if (reduced) return;
+      if (Math.abs(amount) > Math.abs(d.k) * 0.5) d.a = axis;
+      d.k = Math.max(-0.42, Math.min(0.42, d.k + amount));
+    }
+    function springDef(d, target, axis) {
+      if (reduced) { d.k = 0; d.v = 0; return; }
+      if (target > 0.01 && Math.abs(d.k) < 0.08) d.a = axis;   // venitus kiiruse suunas, kui löök on vaibunud
+      d.v += -DEF_K * (d.k - target) - DEF_C * d.v;
+      d.k += d.v;
+    }
+    function slotX(i) { return game.anchor.x - 70 - i * 58; }
+    function queueR(type) { return game.cfg.projectiles[type].r * 0.8; }
+    function syncQueue(jumpFirst) {
+      // game.queue on ootajad (praegune on juba ragulkas). Hoiame olemasolevad, eemaldame esimese, kui see hüppas ragulkasse.
+      var types = game.queue.slice();
+      if (jumpFirst && queue.length) {
+        var q0 = queue.shift(), a = game.anchor, T = 30;
+        // ballistiline kaar ootekohast taskusse: x ühtlaselt, y gravitatsiooniga
+        loadAnim = { x: q0.x, y: q0.y, vx: (a.x - q0.x) / T, vy: (a.y - q0.y) / T - 0.5 * GRAV * T, t: 0, T: T, type: game.current.type, r0: q0.r, d: q0.d };
+        kick(loadAnim.d, 0.25, -Math.PI / 2);
+      }
+      while (queue.length > types.length) queue.pop();
+      for (var i = 0; i < types.length; i++) {
+        if (!queue[i]) queue[i] = { x: slotX(i), y: GROUND_Y - queueR(types[i]), vx: 0, vy: 0, air: false, d: newDef(), wait: 60 + i * 37 };
+        queue[i].type = types[i]; queue[i].r = queueR(types[i]);
+      }
+    }
+    function charStep() {
+      var i, q, gy;
+      for (i = 0; i < queue.length; i++) {
+        q = queue[i]; gy = GROUND_Y - q.r;
+        if (!q.air) {
+          var dx = slotX(i) - q.x;
+          q.wait--;
+          if (Math.abs(dx) > 3 || (q.wait <= 0 && !reduced)) {
+            // hüpe: järgmisse kohta või niisama (ootamine)
+            var hop = Math.abs(dx) > 3 ? 3.6 : 2.2 + (i % 2) * 0.6, T = 2 * hop / GRAV;
+            q.vy = -hop; q.vx = Math.abs(dx) > 3 ? dx / T : 0; q.air = true;
+            q.wait = 120 + ((i * 53 + game.steps) % 150);
+            kick(q.d, 0.18, -Math.PI / 2);
+          }
+        }
+        if (q.air) {
+          q.vy += GRAV; q.x += q.vx; q.y += q.vy;
+          if (q.y >= gy) { kick(q.d, -Math.min(0.32, q.vy * 0.09), -Math.PI / 2); q.y = gy; q.vy = 0; q.vx = 0; q.air = false; }
+        }
+        springDef(q.d, 0, 0);
+      }
+      if (loadAnim) {
+        var L = loadAnim;
+        L.t++; L.vy += GRAV; L.x += L.vx; L.y += L.vy;
+        springDef(L.d, 0, 0);
+        if (L.t >= L.T) {
+          // maandumine taskus: kuul litsub, kumm vajub korraks alla
+          var cd = game.current && (game.current.d = game.current.d || newDef());
+          if (cd) { cd.k = L.d.k; cd.v = L.d.v; cd.a = L.d.a; kick(cd, -0.22, -Math.PI / 2); }
+          band.vy += 3.5; band.y = game.anchor.y + SAG;
+          loadAnim = null;
+        }
+      }
+      for (i = ghosts.length - 1; i >= 0; i--) if (++ghosts[i].t > 34) ghosts.splice(i, 1);
+      // ragulkas ootav kuul
+      if (game.current && !game.current.body) springDef(game.current.d = game.current.d || newDef(), 0, 0);
+      // lendavad ja seisvad tegelased: löök = järsk kiiruse muutus
+      var list = game.targets.concat(game.spent), cur = game.current;
+      if (cur && cur.body && !cur.exploded) list.push(cur.body);
+      if (cur) list = list.concat(cur.extra);
+      for (i = 0; i < list.length; i++) {
+        var b = list[i], d = b.sl.def || (b.sl.def = newDef());
+        if (b.vx0 != null) {
+          var dvx = b.velocity.x - b.vx0, dvy = b.velocity.y - b.vy0, dv = Math.sqrt(dvx * dvx + dvy * dvy);
+          if (dv > 1.2) kick(d, -Math.min(0.38, dv * 0.03), Math.atan2(dvy, dvx));
+        }
+        var sp = b.speed, proj = b.sl.kind === 'projectile';
+        springDef(d, Math.min(proj ? 0.2 : 0.1, sp * (proj ? 0.011 : 0.006)), Math.atan2(b.velocity.y, b.velocity.x));
+        b.vx0 = b.velocity.x; b.vy0 = b.velocity.y;
+      }
+    }
+    var game = null, raf = 0, last = 0, acc = 0, destroyed = false;
+    var drag = null, pull = null, fx = [], floats = [], rings = [], shake = 0, introT = 0, paused = false;
+    var images = {};
+    var audio = opts.audio || null;
+    var best = [];
+    if (opts.storageKey) { try { best = JSON.parse(root.localStorage.getItem(opts.storageKey) || '[]') || []; } catch (e) { best = []; } }
+    function saveBest(stars) {
+      if (!(stars > (best[levelIndex] || 0))) return;
+      best[levelIndex] = stars;
+      if (opts.storageKey) { try { root.localStorage.setItem(opts.storageKey, JSON.stringify(best)); } catch (e) {} }
+    }
+
+    Object.keys(opts.sprites || {}).forEach(function (k) {
+      var img = new Image();
+      img.onload = function () { images[k] = img; };
+      img.src = opts.sprites[k];
+    });
+
+    function onEvent(type, d) {
+      if (type === 'break' || type === 'targetDown') {
+        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
+        floats.push({ x: d.x, y: d.y, t: 0, txt: '+' + d.points });
+      }
+      if (type === 'won') saveBest(d.stars);
+      if (type === 'ready') syncQueue(true);
+      if (type === 'hit' && d.kind === 'target') hitAt[d.id] = game.steps;
+      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.type, t: 0 });
+      if (audio) audio.onEvent(type, d);
+      if (type === 'blast') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
+      if (type === 'ability' && d.ability !== 'bomb') rings.push({ x: d.x, y: d.y, r: 70, t: 0 });
+      if (opts.onEvent) opts.onEvent(type, d);
+    }
+
+    function colorOf(kind, key) {
+      var c = game.cfg;
+      if (kind === 'block') return c.materials[key].color;
+      if (kind === 'target') return c.targets[key].color;
+      return c.projectiles[key].color;
+    }
+
+    function load(i) {
+      levelIndex = Math.max(0, Math.min(levels.length - 1, i));
+      game = createGame(levels[levelIndex], opts.config, onEvent);
+      introT = (opts.intro === false || reduced) ? 0 : 75;
+      fx = []; floats = []; rings = []; shake = 0; drag = null; pull = null; userPan = false; camX = 0; camTo = 0;
+      trail = []; lastTrail = [];
+      band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
+      GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
+      queue = []; loadAnim = null; hitAt = {}; ghosts = []; syncQueue(false);
+      // taseme laius: ragulkast kaugeima ploki või sihtmärgini, et sihtides oleks kõik näha
+      var lv = levels[levelIndex], far = 0;
+      (lv.blocks || []).forEach(function (b) { far = Math.max(far, b.x + Math.max(b.w, b.h) / 2); });
+      (lv.targets || []).forEach(function (t) { far = Math.max(far, t.x + 40); });
+      extentW = Math.max(1100, Math.min(W, far + 120));
+      if (cw > 1) resize();
+      if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
+    }
+
+    function resize() {
+      var r = el.getBoundingClientRect();
+      cw = Math.max(1, r.width); ch = Math.max(1, r.height);
+      dpr = Math.min(2, root.devicePixelRatio || 1);
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      var c = game.cfg;
+      s = Math.max(c.minScale, Math.min(ch / H, cw / extentW));
+      finger = Math.max(110, Math.min(170, Math.min(cw, ch) * c.aimFinger));
+    }
+    function viewW() { return cw / s; }
+    function clampCam(x) { return Math.max(0, Math.min(W - viewW(), x)); }
+    function toWorld(e) {
+      var r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / s + camX, y: H - (ch - (e.clientY - r.top)) / s };
+    }
+
+    function down(e) {
+      if (!game) return;
+      var p = toWorld(e), a = game.anchor;
+      if (audio) audio.unlock();
+      if (paused) return;
+      if (introT) { introT = 0; e.preventDefault(); return; }
+      if (game.useAbility()) { e.preventDefault(); return; }
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      var grab = Math.max(110, 70 / s);   // vähemalt 70 px sõrme ümber ragulka
+      if (game.state === 'aim' && !loadAnim && Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab) {
+        drag = { mode: 'aim', x: e.clientX, y: e.clientY }; pull = { x: 0, y: 0 };
+        onEvent('pull', {});
+      } else {
+        drag = { mode: 'pan', x: e.clientX, cam: camX };
+      }
+      e.preventDefault();
+    }
+    function move(e) {
+      if (!drag) return;
+      if (drag.mode === 'aim') {
+        // tõmme loetakse sõrme liikumisest ekraanil: täistõmme = finger px igas ekraanisuuruses
+        var k = game.cfg.maxPull / finger;
+        pull = game.clampPull((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+      } else {
+        camX = camTo = clampCam(drag.cam - (e.clientX - drag.x) / s); userPan = true;
+      }
+    }
+    function up() {
+      if (drag && drag.mode === 'aim' && pull) {
+        if (Math.sqrt(pull.x * pull.x + pull.y * pull.y) > 22 && game.launch(pull.x, pull.y)) {
+          userPan = false; lastTrail = trail; trail = [];
+          var pl = Math.sqrt(pull.x * pull.x + pull.y * pull.y);
+          band.x = band.px = game.anchor.x + pull.x; band.y = band.py = game.anchor.y + pull.y;
+          band.carry = { sx: band.x, sy: band.y, dx: -pull.x / pl, dy: -pull.y / pl, len: pl };
+        }
+      }
+      drag = null; pull = null;
+    }
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
+    function updateCam() {
+      if (drag && drag.mode === 'pan') return;
+      if (introT) { introT--; camTo = introT > 35 ? clampCam(W) : 0; camX += (camTo - camX) * 0.1; return; }
+      if (game.state === 'fly' && game.current && game.current.body) camTo = clampCam((game.current.body.rx != null ? game.current.body.rx : game.current.body.position.x) - viewW() * 0.4);
+      else if (game.state === 'aim' && !userPan) camTo = 0;
+      camX += (camTo - camX) * (reduced ? 1 : 0.12);
+    }
+
+    function sprite(key, x, y, w, h, angle, hurt) {
+      var img = (hurt && images[key + ':hurt']) || images[key];
+      if (!img) return false;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(angle || 0);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+      return true;
+    }
+
+    /* ---------- tegelaste olekud ---------- */
+    var chars = {};   // laaditud spritelehed
+    Object.keys(opts.characters || {}).forEach(function (k) {
+      var c = opts.characters[k];
+      if (c.sheet) { var im = new Image(); im.onload = function () { chars[k] = im; }; im.src = c.sheet; }
+    });
+    function unit(x, y) { var l = Math.sqrt(x * x + y * y) || 1; return { x: x / l, y: y / l }; }
+    function flying() { var c = game.current; return game.state === 'fly' && c && c.body && !c.exploded ? c.body : null; }
+    function targetState(b) {
+      var since = game.steps - (hitAt[b.id] == null ? -999 : hitAt[b.id]), p = flying();
+      var st = { state: 'idle', t: game.steps, hp: b.sl.hp / b.sl.maxHp };
+      var look = p ? unit(p.position.x - b.position.x, p.position.y - b.position.y) : unit(game.anchor.x - b.position.x, game.anchor.y - b.position.y);
+      st.look = look;
+      if (since < 30) { st.state = 'hit'; st.t = since; return st; }
+      if (p) {
+        var dx = b.position.x - p.position.x, dy = b.position.y - p.position.y;
+        if (dx * dx + dy * dy < 380 * 380 && dx * p.velocity.x + dy * p.velocity.y > 0) { st.state = 'scared'; return st; }
+      }
+      if (st.hp < 0.6) st.state = 'hurt';
+      return st;
+    }
+    function projState(b, hitStep) {
+      var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
+      if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
+      return st;
+    }
+
+    // Tegelase joonistamine: deformatsioon, pööre, siis spriteleht, oma joonistus, pilt või sisseehitatud nägu.
+    function ball(kind, key, x, y, r, angle, hpRatio, def, st) {
+      st = st || { state: 'idle', t: game.steps, hp: hpRatio, look: { x: 1, y: 0 } };
+      st.r = r; if (st.tension == null) st.tension = 0;
+      ctx.save(); ctx.translate(x, y);
+      // squash and stretch: maht jääb samaks (1+k ühes suunas, 1/(1+k) risti)
+      if (def && Math.abs(def.k) > 0.003) { ctx.rotate(def.a); ctx.scale(1 + def.k, 1 / (1 + def.k)); ctx.rotate(-def.a); }
+      ctx.rotate(angle || 0);
+      // pilk on maailma suunas, pöörame selle tegelase koordinaatidesse
+      var ca = Math.cos(-(angle || 0)), sa = Math.sin(-(angle || 0)), lk = st.look || { x: 1, y: 0 };
+      st.look = { x: lk.x * ca - lk.y * sa, y: lk.x * sa + lk.y * ca };
+      var ck = kind + ':' + key, cs = opts.characters && opts.characters[ck];
+      if (cs && cs.draw) { cs.draw(ctx, st); ctx.restore(); return; }
+      if (cs && chars[ck]) {
+        var an = cs.anims[st.state] || cs.anims.idle, sz = cs.size || 128;
+        var fr = an.loop === false ? Math.min(an.frames - 1, Math.floor(st.t / 60 * (an.fps || 10))) : Math.floor(st.t / 60 * (an.fps || 10)) % an.frames;
+        ctx.drawImage(chars[ck], fr * sz, (an.row || 0) * sz, sz, sz, -r, -r, r * 2, r * 2);
+        ctx.restore(); return;
+      }
+      var img = (hpRatio < 0.6 && images[ck + ':hurt']) || images[ck];
+      if (img) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; }
+      ctx.fillStyle = colorOf(kind, key);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+      face(kind, st, r);
+      ctx.restore();
+    }
+
+    // Sisseehitatud nägu: kohatäide, mis näitab olekuid (silmad, kulmud, suu).
+    function face(kind, st, r) {
+      var s0 = st.state, lx = st.look.x, ly = st.look.y, ex = r * 0.32, ey = -r * 0.18, er = r * 0.24, pr = r * 0.11;
+      var blink = (s0 === 'idle' || s0 === 'hurt') && ((st.t + Math.round(r * 13)) % 170) < 7;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var side = -1; side <= 1; side += 2) {
+        var cx = side * ex, cy = ey;
+        if (s0 === 'ko' || (s0 === 'hit' && st.t < 18) || s0 === 'dizzy' && st.t % 40 < 20) {
+          // X-silmad või uimane spiraal
+          ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = Math.max(2, r * 0.08);
+          ctx.beginPath(); ctx.moveTo(cx - er * 0.7, cy - er * 0.7); ctx.lineTo(cx + er * 0.7, cy + er * 0.7);
+          ctx.moveTo(cx + er * 0.7, cy - er * 0.7); ctx.lineTo(cx - er * 0.7, cy + er * 0.7); ctx.stroke();
+          continue;
+        }
+        var open = blink ? 0.12 : (s0 === 'scared' ? 1.25 : s0 === 'aim' ? 0.75 - st.tension * 0.3 : (s0 === 'hurt' && side > 0 ? 0.45 : 1));
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx, cy, er, er * open, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+        if (!blink) {
+          var pp = s0 === 'scared' ? pr * 0.7 : pr;
+          ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.arc(cx + lx * er * 0.45, cy + ly * er * 0.45 * open, pp, 0, Math.PI * 2); ctx.fill();
+        }
+        // kulmud: vihane (projectile sihib või lendab), mures (kardab, vigastatud)
+        var angry = kind === 'projectile' && (s0 === 'aim' || s0 === 'fly'), worried = s0 === 'scared' || s0 === 'hurt' || s0 === 'hit';
+        var tilt = angry ? 0.45 + st.tension * 0.3 : worried ? -0.4 : 0.05, by = cy - er * (open > 1 ? 1.45 : 1.25);
+        ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = Math.max(2, r * 0.1);
+        ctx.beginPath(); ctx.moveTo(cx - side * er * 0.95, by - er * tilt * 0.5); ctx.lineTo(cx + side * er * 0.95, by + er * tilt * 0.5); ctx.stroke();
+      }
+      // suu
+      var my = r * 0.36, mw = r * 0.34;
+      ctx.strokeStyle = '#1b1b1b'; ctx.fillStyle = '#3a0f0f'; ctx.lineWidth = Math.max(2, r * 0.08);
+      ctx.beginPath();
+      if (s0 === 'fly' || s0 === 'scared' || s0 === 'ko') { ctx.ellipse(0, my, mw * (s0 === 'scared' ? 0.55 : 0.6), mw * (s0 === 'fly' ? 0.75 : 0.6), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      else if (s0 === 'aim') { ctx.rect(-mw, my - mw * 0.25, mw * 2, mw * 0.5); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-mw, my); ctx.lineTo(mw, my); ctx.stroke(); }
+      else if (s0 === 'hit' || s0 === 'dizzy') { ctx.moveTo(-mw, my); for (var z = 1; z <= 4; z++) ctx.lineTo(-mw + z * mw / 2, my + (z % 2 ? -mw * 0.3 : mw * 0.3)); ctx.stroke(); }
+      else if (s0 === 'hurt') { ctx.moveTo(-mw, my + mw * 0.2); ctx.quadraticCurveTo(0, my - mw * 0.35, mw, my + mw * 0.2); ctx.stroke(); }
+      else { ctx.moveTo(-mw, my - mw * 0.1); ctx.quadraticCurveTo(0, my + mw * (kind === 'target' ? 0.45 : 0.3), mw, my - mw * 0.1); ctx.stroke(); }
+    }
+
+    // Tasku asukoht ja otsad. Laetud: tasku on kuuli taga (tõmbe suunas). Tühi: tasku on vedru punktis.
+    function slingGeom(loaded, px, py) {
+      var a = game.anchor, cx, cy, r, dx, dy, len, P, body = game.current && game.current.body;
+      if (loaded) { cx = px; cy = py; r = game.current.def.r; }
+      else if (band.carry && body && body.rx != null) { cx = body.rx; cy = body.ry; r = body.sl.r; loaded = true; }
+      else { cx = band.px + (band.x - band.px) * alpha; cy = band.py + (band.y - band.py) * alpha; r = 0; }
+      var ref = loaded ? a : restPt();
+      dx = cx - ref.x; dy = cy - ref.y; len = Math.sqrt(dx * dx + dy * dy);
+      if (loaded && len < 4) { dx = -1; dy = 0.12; len = Math.sqrt(dx * dx + dy * dy); }   // kuul puhkeasendis: tasku kuuli taga
+      if (!loaded) {
+        // tühi kumm: kaugel liikudes on tasku liikumissuunas, puhkeasendis põiki harude vahel (suund alla)
+        var k = Math.min(1, len / 30), ux = len ? dx / len : 0, uy = len ? dy / len : 1;
+        dx = ux * k; dy = uy * k + (1 - k); len = Math.sqrt(dx * dx + dy * dy) || 1;
+      }
+      dx /= len; dy /= len;
+      P = { x: cx + dx * r * 0.55, y: cy + dy * r * 0.55 };
+      var hw = loaded ? r * 0.95 : 13, nx = -dy, ny = dx;
+      var e1 = { x: P.x + nx * hw, y: P.y + ny * hw }, e2 = { x: P.x - nx * hw, y: P.y - ny * hw };
+      var tipB = { x: a.x + FORK, y: a.y - 6 }, tipF = { x: a.x - FORK, y: a.y - 6 };
+      var d1 = (e1.x - tipB.x) * (e1.x - tipB.x) + (e1.y - tipB.y) * (e1.y - tipB.y);
+      var d2 = (e2.x - tipB.x) * (e2.x - tipB.x) + (e2.y - tipB.y) * (e2.y - tipB.y);
+      return { P: P, dx: dx, dy: dy, r: r, endB: d1 < d2 ? e1 : e2, endF: d1 < d2 ? e2 : e1, tipB: tipB, tipF: tipF };
+    }
+    // Kumm läheb venitades õhemaks ja heledamaks.
+    function drawRubber(t, e) {
+      var L = Math.sqrt((e.x - t.x) * (e.x - t.x) + (e.y - t.y) * (e.y - t.y)), st = Math.max(0, L - 28), k = Math.min(1, st / 150);
+      var w = Math.max(3.5, 9 - st * 0.035);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgb(' + Math.round(59 + k * 63) + ',' + Math.round(36 + k * 45) + ',' + Math.round(20 + k * 34) + ')';
+      ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(e.x, e.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = Math.max(1, w * 0.3);
+      ctx.beginPath(); ctx.moveTo(t.x, t.y - w * 0.2); ctx.lineTo(e.x, e.y - w * 0.2); ctx.stroke();
+    }
+    // Nahktasku: kaar kuuli tagaküljel.
+    function drawPouch(g) {
+      var cx = g.P.x + g.dx * (g.r ? g.r * 0.35 : 5), cy = g.P.y + g.dy * (g.r ? g.r * 0.35 : 5);
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#4e3220'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(g.endB.x, g.endB.y); ctx.quadraticCurveTo(cx, cy, g.endF.x, g.endF.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(g.endB.x, g.endB.y); ctx.quadraticCurveTo(cx, cy, g.endF.x, g.endF.y); ctx.stroke();
+    }
+
+    function draw() {
+      var c = game.cfg, a = game.anchor, i, b;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      // maailma teisendus: alumine serv on kanvase põhjas
+      var sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
+      if (shake) shake = shake < 0.5 ? 0 : shake * 0.85;
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, (-camX * s + sx) * dpr, (ch - H * s + sy) * dpr);
+      if (images.background) ctx.drawImage(images.background, 0, 0, W, H);
+      ctx.fillStyle = '#7fae5a'; ctx.fillRect(-W, GROUND_Y, W * 3, H - GROUND_Y + 400);
+      ctx.fillStyle = '#6a9a48'; ctx.fillRect(-W, GROUND_Y, W * 3, 8);
+      // eelmise viske jälg (heledam) ja praeguse lennu jälg, et järgmist viset oleks lihtne parandada
+      var tr = [[lastTrail, 0.55], [trail, 1]];
+      ctx.lineWidth = 2;
+      for (var ti = 0; ti < 2; ti++) {
+        ctx.globalAlpha = tr[ti][1]; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.35)';
+        for (i = 0; i < tr[ti][0].length; i += 1) { ctx.beginPath(); ctx.arc(tr[ti][0][i].x, tr[ti][0][i].y, i % 3 ? 4 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+
+      // ragulka tagumine haru, tagumine kumm ja tasku (kuuli taga)
+      var px = a.x, py = a.y;
+      if (pull) { px += pull.x; py += pull.y; }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
+      ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
+      var loaded = game.state === 'aim' && game.current && !loadAnim;
+      var sl = slingGeom(loaded, px, py);
+      drawRubber(sl.tipB, sl.endB);
+      drawPouch(sl);
+
+      for (i = 0; i < game.blocks.length; i++) {
+        b = game.blocks[i];
+        var m = c.materials[b.sl.mat];
+        if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) continue;
+        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
+        ctx.fillStyle = m.color; ctx.fillRect(-b.sl.w / 2, -b.sl.h / 2, b.sl.w, b.sl.h);
+        ctx.lineWidth = 3; ctx.strokeStyle = m.edge; ctx.strokeRect(-b.sl.w / 2 + 1.5, -b.sl.h / 2 + 1.5, b.sl.w - 3, b.sl.h - 3);
+        if (b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6) {
+          ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2; ctx.beginPath();
+          ctx.moveTo(-b.sl.w * 0.3, -b.sl.h * 0.4); ctx.lineTo(b.sl.w * 0.1, 0); ctx.lineTo(-b.sl.w * 0.1, b.sl.h * 0.4); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for (i = 0; i < game.debris.length; i++) {
+        b = game.debris[i]; var dm = c.materials[b.sl.mat];
+        ctx.globalAlpha = Math.min(1, b.sl.life / 30);
+        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
+        ctx.fillStyle = dm.color; ctx.fillRect(-b.sl.w / 2, -b.sl.h / 2, b.sl.w, b.sl.h);
+        ctx.lineWidth = 2; ctx.strokeStyle = dm.edge; ctx.strokeRect(-b.sl.w / 2 + 1, -b.sl.h / 2 + 1, b.sl.w - 2, b.sl.h - 2);
+        ctx.restore(); ctx.globalAlpha = 1;
+      }
+      for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
+      for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 } }); }
+      // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks
+      for (i = 0; i < ghosts.length; i++) {
+        var gh = ghosts[i], gt = gh.t / 34;
+        ctx.globalAlpha = Math.max(0, 1 - gt * 1.4);
+        ball('target', gh.type, gh.x, gh.y, gh.r * (gh.t < 8 ? 1 : 1 + (gh.t - 8) * 0.03), 0, 0, { k: gh.t < 8 ? -0.3 * gh.t / 8 : 0.1, a: Math.PI / 2 }, { state: 'ko', t: gh.t, look: { x: 0, y: 1 } });
+        ctx.globalAlpha = Math.max(0, 0.6 - gt * 0.6); ctx.fillStyle = '#e9e4dc';
+        for (var pf = 0; pf < 6; pf++) { var pa = pf / 6 * Math.PI * 2 + gh.t * 0.05, pd = gh.r * (0.6 + gt * 1.3); ctx.beginPath(); ctx.arc(gh.x + Math.cos(pa) * pd, gh.y + Math.sin(pa) * pd * 0.7, gh.r * (0.35 + gt * 0.3), 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1;
+      }
+
+      // järjekorras ootavad kuulid
+      for (i = 0; i < queue.length; i++) ball('projectile', queue[i].type, queue[i].x, queue[i].y, queue[i].r, 0, 1, queue[i].d, { state: 'idle', t: game.steps + i * 61, look: { x: 1, y: 0 } });
+      if (loadAnim) {
+        // kasvab hüppe ajal ootaja suurusest täissuuruseks
+        var lr = loadAnim.r0 + (c.projectiles[loadAnim.type].r - loadAnim.r0) * Math.min(1, loadAnim.t / loadAnim.T);
+        ball('projectile', loadAnim.type, loadAnim.x, loadAnim.y, lr, loadAnim.t * 0.25, 1, loadAnim.d, { state: 'fly', t: loadAnim.t, look: unit(loadAnim.vx, loadAnim.vy) });
+      }
+      if (game.current) {
+        if (game.current.body && !game.current.exploded) { b = game.current.body; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, projState(b, game.current.hitAt)); }
+        for (i = 0; i < game.current.extra.length; i++) { b = game.current.extra[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, projState(b, game.current.hitAt)); }
+        if (game.current.fuse && (game.current.fuse >> 2) % 2) { b = game.current.body; ctx.fillStyle = 'rgba(255,60,30,.6)'; ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 4, 0, Math.PI * 2); ctx.fill(); }
+        else if (loaded && !loadAnim) {
+          // tõmmates litsub tasku kuuli tõmbe suunas kokku
+          var cdf = game.current.d || newDef(), pd = cdf;
+          if (pull && !reduced) { var pl = Math.sqrt(pull.x * pull.x + pull.y * pull.y); pd = { k: cdf.k - 0.16 * pl / c.maxPull, a: Math.atan2(pull.y, pull.x) }; }
+          var tens = pull ? Math.min(1, Math.sqrt(pull.x * pull.x + pull.y * pull.y) / c.maxPull) : 0;
+          ball('projectile', game.current.type, px, py, game.current.def.r, 0, 1, pd, { state: pull ? 'aim' : 'idle', t: game.steps, tension: tens, look: { x: 1, y: 0 } });
+        }
+      }
+      // ragulka eesmine kumm ja haru (kuuli ees)
+      drawRubber(sl.tipF, sl.endF);
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke();
+
+      if (pull && loaded) {
+        var pts = game.trajectory(pull.x, pull.y, 12, 4);
+        ctx.fillStyle = 'rgba(40,40,40,.55)';
+        for (i = 0; i < pts.length; i++) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, Math.max(2.5, 7 - i * 0.4), 0, Math.PI * 2); ctx.fill(); }
+      }
+
+      for (i = rings.length - 1; i >= 0; i--) {
+        var rg = rings[i]; rg.t++;
+        var k = rg.t / 24;
+        ctx.globalAlpha = Math.max(0, 1 - k); ctx.strokeStyle = '#ff8a2a'; ctx.lineWidth = 10 * (1 - k) + 2;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r * Math.min(1, 0.3 + k), 0, Math.PI * 2); ctx.stroke();
+        if (rg.t > 24) rings.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+      for (i = fx.length - 1; i >= 0; i--) {
+        var f = fx[i]; f.x += f.vx; f.y += f.vy; f.vy += 0.35; f.life--;
+        ctx.globalAlpha = Math.max(0, f.life / 34); ctx.fillStyle = f.col; ctx.fillRect(f.x - 6, f.y - 6, 12, 12);
+        if (f.life <= 0) fx.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+      ctx.font = 'bold 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (i = floats.length - 1; i >= 0; i--) {
+        var t = floats[i]; t.t++;
+        ctx.globalAlpha = Math.max(0, 1 - t.t / 50); ctx.fillStyle = '#222';
+        ctx.fillText(t.txt, t.x, t.y - 20 - t.t);
+        if (t.t > 50) floats.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Joonistamine kahe füüsikasammu vahel (120 Hz ja muud ekraanid ilma tõmblemiseta).
+    function bodiesToDraw() {
+      var l = game.blocks.concat(game.targets, game.spent, game.debris);
+      if (game.current) { if (game.current.body) l.push(game.current.body); l = l.concat(game.current.extra); }
+      return l;
+    }
+    function snapshot() {
+      var l = bodiesToDraw();
+      for (var i = 0; i < l.length; i++) { l[i].px0 = l[i].position.x; l[i].py0 = l[i].position.y; l[i].pa0 = l[i].angle; }
+    }
+    function bandStep() {
+      var a = game.anchor, r = restPt();
+      band.px = band.x; band.py = band.y;
+      if (drag && drag.mode === 'aim' && pull) { band.x = a.x + pull.x; band.y = a.y + pull.y; band.vx = band.vy = 0; return; }
+      var c = band.carry, body = game.current && game.current.body;
+      if (c) {
+        // tasku liigub koos kuuliga, kuni kuul jõuab ragulka keskpunktini
+        if (body && !game.current.exploded && ((body.position.x - c.sx) * c.dx + (body.position.y - c.sy) * c.dy) < c.len) {
+          band.x = body.position.x; band.y = body.position.y; return;
+        }
+        // eraldumine: kumm annab suurema osa energiast kuulile, tasku jätkab aeglasemalt ja võngub
+        if (body) { band.vx = body.velocity.x * 0.75; band.vy = body.velocity.y * 0.75; }
+        band.carry = null;
+      }
+      if (reduced) { band.x = r.x; band.y = r.y; band.vx = band.vy = 0; return; }
+      band.vx += -BAND_K * (band.x - r.x) - BAND_C * band.vx;
+      band.vy += -BAND_K * (band.y - r.y) - BAND_C * band.vy;
+      band.x += band.vx; band.y += band.vy;
+    }
+    function setRender(al) {
+      var alpha = al;
+      var l = bodiesToDraw(), b;
+      for (var i = 0; i < l.length; i++) {
+        b = l[i];
+        if (b.px0 == null || reduced) { b.rx = b.position.x; b.ry = b.position.y; b.ra = b.angle; continue; }
+        b.rx = b.px0 + (b.position.x - b.px0) * alpha;
+        b.ry = b.py0 + (b.position.y - b.py0) * alpha;
+        b.ra = b.pa0 + (b.angle - b.pa0) * alpha;
+      }
+    }
+
+    function frame(now) {
+      if (destroyed) return;
+      raf = root.requestAnimationFrame(frame);
+      var dt = Math.min(100, now - (last || now)); last = now; acc += dt;
+      var n = 0;
+      if (paused) acc = 0;
+      while (acc >= DT && n < 5) {
+        snapshot(); game.step(); bandStep(); charStep(); acc -= DT; n++;
+        var cb = game.state === 'fly' && game.current && game.current.body;
+        if (cb && !game.current.exploded && game.steps % 3 === 0 && !(trail.length && Math.abs(trail[trail.length - 1].x - cb.position.x) < 2 && Math.abs(trail[trail.length - 1].y - cb.position.y) < 2)) trail.push({ x: cb.position.x, y: cb.position.y });
+      }
+      if (n === 5) acc = 0;
+      alpha = paused ? 1 : acc / DT;
+      setRender(alpha);
+      updateCam(); draw();
+    }
+
+    var ro = null;
+    load(levelIndex);
+    resize();
+    if (root.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(el); }
+    else root.addEventListener('resize', resize);
+    if (opts.auto !== false) raf = root.requestAnimationFrame(frame);
+
+    return {
+      reset: function () { load(levelIndex); },
+      loadLevel: function (i) { load(i); },
+      next: function () { load((levelIndex + 1) % levels.length); },
+      launch: function (px, py) { return game.launch(px, py); },
+      useAbility: function () { return game.useAbility(); },
+      pause: function (v) { paused = v == null ? !paused : !!v; drag = null; pull = null; return paused; },
+      isPaused: function () { return paused; },
+      tick: function (n) { for (var i = 0; i < (n || 1); i++) game.step(); setRender(1); updateCam(); draw(); },
+      getState: function () { var st = game.getState(); st.level = levelIndex; st.levels = levels.length; st.best = best.slice(); return st; },
+      destroy: function () {
+        destroyed = true; root.cancelAnimationFrame(raf);
+        if (ro) ro.disconnect(); else root.removeEventListener('resize', resize);
+        if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      },
+      get view() { return { s: s, camX: camX, cw: cw, ch: ch, finger: finger, band: { x: band.x, y: band.y, carry: !!band.carry }, queue: queue.map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), k: +q.d.k.toFixed(2) }; }), loading: !!loadAnim, curDef: game.current && game.current.body && game.current.body.sl.def ? +game.current.body.sl.def.k.toFixed(2) : null }; },
+      get game() { return game; }
+    };
+  }
+
+  var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Sling;
+  root.Sling = Sling;
+  // online_ad moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }
+  if (root.AdModules || typeof window !== 'undefined') { root.AdModules = root.AdModules || {}; root.AdModules.SlingGame = { mount: mount }; }
+})(typeof window !== 'undefined' ? window : globalThis);
