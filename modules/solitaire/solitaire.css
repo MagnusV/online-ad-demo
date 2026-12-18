@@ -46,7 +46,7 @@
 
 /* Tellimus: tšekk kliendi sooviga */
 .pm-sol-order { display: flex; align-items: center; gap: 10px; flex: none; min-height: 58px; padding: 5px 18px 5px 6px; border-radius: 9px; background: var(--sol-paper); color: var(--sol-ink); box-shadow: 0 3px 7px rgba(24, 9, 3, .4), inset 0 0 0 1px #fff; } .pm-sol-order[hidden] { display: none; }
-.pm-sol-order__pic { position: relative; display: block; flex: none; width: 52px; height: 48px; overflow: hidden; border-radius: 6px; } .pm-sol-order__pic > .pm-sol-face { inset: auto; left: -7.500px; top: -31px; width: 67px; height: 95px; border-radius: 0; background-image: url(../../assets/mangud/kohvikaardid-m-v2.webp); } .pm-sol-order__pic > .pm-sol-face::after { content: none; }
+.pm-sol-order__pic { position: relative; display: block; flex: none; width: 52px; height: 48px; overflow: hidden; border-radius: 6px; } .pm-sol-order__pic > .pm-sol-face { inset: auto; left: -7.500px; top: -31px; width: 67px; height: 95px; border-radius: 0; background-image: url(../../assets/mangud/kohvikaardid-m-v3.webp); } .pm-sol-order__pic > .pm-sol-face::after { content: none; }
 .pm-sol-order__pic > svg { width: 100%; height: 100%; padding: 6px; background: #efe3cc; } .pm-sol-order__pic.is-light { color: var(--sol-warm); } .pm-sol-order__pic.is-done > svg { padding: 4px; background: var(--sol-brand); fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .pm-sol-order__text { display: grid; gap: 3px; white-space: nowrap; } .pm-sol-order__text strong { font: 700 18px/1.1 var(--gu-font); } .pm-sol-order__text small { font: 500 14px/1.1 var(--gu-font); color: #6b5140; }
 .pm-sol-card.is-ordered::before { content: ""; position: absolute; z-index: 5; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--sol-brass), 0 0 10px rgba(255, 207, 92, .65); pointer-events: none; }
@@ -61,10 +61,13 @@
 .pm-sol-col-item, .pm-sol-waste-item { position: absolute; left: 0; top: 0; width: var(--sol-card-w); height: var(--sol-card-h); }
 
 /* Pesad on marmorisse lõigatud, messingist servaga */
-.pm-sol-slot { position: relative; display: grid; place-items: center; flex: none; width: var(--sol-card-w); height: var(--sol-card-h); border-radius: var(--sol-r); background: rgba(34, 14, 5, .42); box-shadow: inset 0 0 0 1.500px rgba(217, 179, 106, .62), inset 0 3px 7px rgba(0, 0, 0, .38); color: rgba(240, 212, 150, .82); }
+.pm-sol-slot { position: relative; display: grid; place-items: center; flex: none; width: var(--sol-card-w); height: var(--sol-card-h); border-radius: var(--sol-r); background: url(../../assets/mangud/kohvipesa-nahk.webp) center / 100% 100% no-repeat; color: #efc988; }
 .pm-sol-slot--foundation > .pm-sol-suit { position: relative; width: 48%; height: auto; fill: url(#sol-gold) #dcb063; filter: drop-shadow(0 1px 1px rgba(20, 8, 2, .7)); }
-.pm-sol-slot--foundation.is-empty { background: radial-gradient(circle at 45% 28%, #5a3021, #3a1c12 85%); box-shadow: inset 0 0 0 1px rgba(255, 200, 150, .16), inset 0 2px 2px rgba(255, 210, 170, .2), inset 0 -2px 4px rgba(0, 0, 0, .5), 0 2px 5px rgba(20, 8, 2, .6); } .pm-sol-slot--foundation.is-empty::before { content: ""; position: absolute; inset: calc(var(--sol-card-w) * .06); border: 1.500px dashed rgba(217, 173, 98, .5); border-radius: calc(var(--sol-r) * .6); }
+.pm-sol-slot.pm-sol-slot--stock, .pm-sol-slot--waste, .pm-sol-slot--foundation { filter: none; box-shadow: 0 1px 0 rgba(20, 8, 2, .8), 0 3px 6px rgba(20, 8, 2, .6); }
+.pm-sol-slot--stock { background-image: url(../../assets/mangud/kohvipesa-pakk.webp); }
+.pm-sol-slot--foundation { background-image: url(../../assets/mangud/kohvipesa-tume.webp); }
 .pm-sol-slot--stock { cursor: pointer; } .pm-sol-recycle svg { width: calc(var(--sol-card-w) * .42); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pm-sol-slot--col-empty { background-image: url(../../assets/mangud/kohvipesa-puit.webp); color: #d6a566; text-shadow: 0 -1px 0 rgba(10, 3, 0, .9); }
 .pm-sol-slot--col-empty span { font: 700 calc(var(--sol-card-w) * .36)/1 Gabarito, sans-serif; opacity: .7; }
 .pm-sol-stock-count { position: absolute; z-index: 3; right: -5px; bottom: -5px; min-width: 26px; padding: 5px 6px; border-radius: 13px; background: var(--sol-paper); color: var(--sol-ink); font: 700 14px/1.1 var(--gu-font); text-align: center; box-shadow: 0 2px 5px rgba(24, 9, 3, .5); }
 
@@ -79,8 +82,8 @@
 .pm-sol-bit { position: absolute; width: calc(var(--sol-card-w) * .2); height: calc(var(--sol-card-w) * .2); color: #ffd98a; } .pm-sol-bit.is-dark { color: #fff1d2; }
 .pm-sol-card.is-drop::after, .pm-sol-slot.is-drop::after { content: ""; position: absolute; z-index: 6; inset: -3px; border: 3px solid #ffcf5c; border-radius: calc(var(--sol-r) + 3px); box-shadow: 0 0 16px rgba(255, 207, 92, .9); pointer-events: none; }
 .pm-sol-face, .pm-sol-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
-.pm-sol-face { background: #fffaf0 url(../../assets/mangud/kohvikaardid-v2.webp) 0 0 / 1300% 400%; }
-.is-small .pm-sol-face { background-image: url(../../assets/mangud/kohvikaardid-m-v2.webp); }
+.pm-sol-face { background: #fffaf0 url(../../assets/mangud/kohvikaardid-v3.webp) 0 0 / 1300% 400%; }
+.is-small .pm-sol-face { background-image: url(../../assets/mangud/kohvikaardid-m-v3.webp); }
 .pm-sol-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(92, 58, 26, .22), inset 0 1.500px 0 #fff; }
 /* Selg: märk, ornament, kerge valgus ja põhivärv. */
 .pm-sol-back { background: var(--sol-mark, none) center / 100% 100% no-repeat, url(../../assets/mangud/kohvilaud-selg.svg) center / 100% 100% no-repeat, radial-gradient(circle at 50% 35%, rgba(255, 214, 160, .16), transparent 70%), var(--sol-brand); } .has-logo .pm-sol-back { background-size: 62% auto, 100% 100%, auto, auto; }

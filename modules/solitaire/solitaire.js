@@ -575,7 +575,7 @@
         '<i class="pm-sol-prop pm-sol-prop--cup"></i><i class="pm-sol-prop pm-sol-prop--bun"></i><i class="pm-sol-prop pm-sol-prop--beans"></i>' +
         '<header class="pm-sol-head">' +
           '<h3 class="pm-sol-title">' + esc(opts.title || 'Kohvipasjanss') + '</h3>' +
-          '<div class="pm-sol-bill"><span><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span class="pm-sol-bill__moves"><span data-sol-moves>0</span> käiku</span><span data-sol-time>0:00</span></div>' +
+          '<div class="pm-sol-bill"><span><strong data-sol-score>0</strong> pt<em class="pm-sol-combo" data-sol-combo hidden>×2</em></span><span class="pm-sol-bill__moves"><span data-sol-moves>0</span> <span data-sol-moves-word>käiku</span></span><span data-sol-time>0:00</span></div>' +
         '</header>' +
         '<div class="pm-sol-club"><p class="pm-sol-say" data-sol-say aria-live="polite"></p>' +
           '<div class="pm-sol-order" data-sol-order aria-live="polite" hidden></div>' +
@@ -1304,7 +1304,7 @@
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
-      if (movesEl) movesEl.textContent = String(state.moves);
+      if (movesEl) { movesEl.textContent = String(state.moves); movesEl.nextElementSibling.textContent = state.moves === 1 ? 'käik' : 'käiku'; }
       if (timeEl) timeEl.textContent = formatClock(state.elapsedSec);
       const mult = getComboMultiplier();
       if (comboEl) {
