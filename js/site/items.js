@@ -273,10 +273,28 @@ window.ITEMS = [
   "n": "Kolm ritta",
   "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
   "w": 1,
-  "time": "3–15 minutit",
+  "time": "umbes 2 minutit, pikk versioon kuni 15",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
-  "sees": "tooted, taust, tasemed, sooduskoodid",
-  "b": 0
+  "sees": "tooted, taust, tasemed, keel, sooduskoodid",
+  "b": 0,
+  "o": [
+   [
+    "luhike",
+    "Lühike"
+   ],
+   [
+    "pikk",
+    "Pikk"
+   ],
+   [
+    "fi",
+    "Soome"
+   ],
+   [
+    "en",
+    "Inglise"
+   ]
+  ]
  },
  {
   "k": "mang",

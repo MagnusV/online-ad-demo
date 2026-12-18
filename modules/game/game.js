@@ -1600,6 +1600,12 @@
       }
     }
 
+    // Kontaktivormi ja lõpuvaate tekstid: opts.texts annab teise keele, muidu jääb eesti keel
+    function tx(key, fallback, vars) {
+      const t = opts.texts && opts.texts[key] != null ? opts.texts[key] : fallback;
+      return String(t).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; });
+    }
+
     function buildLeaderboardHtml(gameType, previewUser) {
       if (!lbEnabled) return '';
       let entries = loadLeaderboardEntries(gameType);
@@ -1620,12 +1626,12 @@
         const rank = idx + 1;
         const rankCls = rank <= 3 ? (' ad-mod-lb__row--r' + rank) : '';
         const userCls = entry.isUser ? ' is-user' : '';
-        const youTag = entry.isUser ? '<span class="ad-mod-lb__you">Sina</span>' : '';
+        const youTag = entry.isUser ? '<span class="ad-mod-lb__you">' + Core.escapeHtml(tx('you', 'Sina')) + '</span>' : '';
         return (
           '<li class="ad-mod-lb__row' + rankCls + userCls + '">' +
             '<span class="ad-mod-lb__rank">#' + rank + '</span>' +
             '<span class="ad-mod-lb__name">' + Core.escapeHtml(entry.name) + youTag + '</span>' +
-            '<span class="ad-mod-lb__score">' + entry.score + ' pt</span>' +
+            '<span class="ad-mod-lb__score">' + entry.score + ' ' + Core.escapeHtml(tx('pt', 'pt')) + '</span>' +
           '</li>'
         );
       }).join('');
@@ -1635,16 +1641,16 @@
         rowsHtml +=
           '<li class="ad-mod-lb__row is-user">' +
             '<span class="ad-mod-lb__rank">#' + (userRankIdx + 1) + '</span>' +
-            '<span class="ad-mod-lb__name">' + Core.escapeHtml(u.name) + '<span class="ad-mod-lb__you">Sina</span></span>' +
-            '<span class="ad-mod-lb__score">' + u.score + ' pt</span>' +
+            '<span class="ad-mod-lb__name">' + Core.escapeHtml(u.name) + '<span class="ad-mod-lb__you">' + Core.escapeHtml(tx('you', 'Sina')) + '</span></span>' +
+            '<span class="ad-mod-lb__score">' + u.score + ' ' + Core.escapeHtml(tx('pt', 'pt')) + '</span>' +
           '</li>';
       }
 
       return (
-        '<section class="ad-mod-lb" aria-label="Edetabel Top ' + lbMaxRows + '">' +
+        '<section class="ad-mod-lb" aria-label="' + Core.escapeHtml(tx('lbTitle', 'Edetabel')) + ' Top ' + lbMaxRows + '">' +
           '<div class="ad-mod-lb__head">' +
-            '<span class="ad-mod-lb__title">🏆 Edetabel • Top ' + lbMaxRows + '</span>' +
-            '<button type="button" class="ad-mod-lb__reset" data-lb-reset>Nulli edetabel</button>' +
+            '<span class="ad-mod-lb__title">🏆 ' + Core.escapeHtml(tx('lbTitle', 'Edetabel')) + ' • Top ' + lbMaxRows + '</span>' +
+            '<button type="button" class="ad-mod-lb__reset" data-lb-reset>' + Core.escapeHtml(tx('lbReset', 'Nulli edetabel')) + '</button>' +
           '</div>' +
           '<ol class="ad-mod-lb__list">' + rowsHtml + '</ol>' +
         '</section>'
@@ -2269,9 +2275,9 @@
 
         // Üks sõnastus kõigile mängudele: mida inimene saab ja mida ta selleks teeb.
         const won = buildResultPayload() || {};
-        if (won.prize) captureHeading = 'Saada võit endale: ' + Core.escapeHtml(won.prize);
-        else if (won.score) captureHeading = 'Kogusid ' + won.score + ' punkti. Kuhu saadame koodi?';
-        else captureHeading = 'Jäta oma kontakt';
+        if (won.prize) captureHeading = Core.escapeHtml(tx('sendPrize', 'Saada võit endale: {p}', { p: won.prize }));
+        else if (won.score) captureHeading = Core.escapeHtml(tx('where', 'Kogusid {n} punkti. Kuhu saadame koodi?', { n: won.score }));
+        else captureHeading = Core.escapeHtml(tx('contact', 'Jäta oma kontakt'));
 
         let backLabel = '← Mängule';
         if (mod) backLabel = mod.backLabel;
@@ -2281,7 +2287,7 @@
         else if (isCatch) backLabel = '← Püüa brändimärk';
         else if (isBook3D) backLabel = '← 3D Raamatumäng';
 
-        backLabel = 'Tagasi mängu';
+        backLabel = Core.escapeHtml(tx('back', 'Tagasi mängu'));
         captureOpenedAt = Date.now();
         isSubmittingLead = false;
         const safePrivacyUrl = opts.privacyUrl ? Core.normalizeSafeMediaUrl(opts.privacyUrl) : null;
@@ -2292,30 +2298,30 @@
           '<div class="ad-mod-gm__body">' +
             '<h3 class="ad-mod-gm__question">' + captureHeading + '</h3>' +
             '<form class="ad-mod-gm__form" data-gm-form novalidate>' +
-              '<label class="ad-mod-gm__field"><span>Nimi</span>' +
-                '<input type="text" name="name" class="ad-mod-gm__input" value="' + Core.escapeHtml(state.name) + '" placeholder="nt Mari Maasikas" autocomplete="name" minlength="2" maxlength="80" required />' +
+              '<label class="ad-mod-gm__field"><span>' + Core.escapeHtml(tx('name', 'Nimi')) + '</span>' +
+                '<input type="text" name="name" class="ad-mod-gm__input" value="' + Core.escapeHtml(state.name) + '" placeholder="' + Core.escapeHtml(tx('nameEg', 'nt Mari Maasikas')) + '" autocomplete="name" minlength="2" maxlength="80" required />' +
               '</label>' +
-              '<label class="ad-mod-gm__field"><span>E-posti aadress</span>' +
-                '<input type="email" name="email" class="ad-mod-gm__input" value="' + Core.escapeHtml(state.email) + '" placeholder="mari@naide.ee" autocomplete="email" maxlength="120" required />' +
+              '<label class="ad-mod-gm__field"><span>' + Core.escapeHtml(tx('email', 'E-posti aadress')) + '</span>' +
+                '<input type="email" name="email" class="ad-mod-gm__input" value="' + Core.escapeHtml(state.email) + '" placeholder="' + Core.escapeHtml(tx('emailEg', 'mari@naide.ee')) + '" autocomplete="email" maxlength="120" required />' +
               '</label>' +
               '<input type="text" name="website" class="ad-mod-gm__honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />' +
               '<label class="ad-mod-gm__consent">' +
                 '<input type="checkbox" name="consent" ' + (state.consent ? 'checked' : '') + ' />' +
-                '<span>' + Core.escapeHtml(opts.consentText || 'Nõustun vabatahtlikult oma kontaktandmete töötlemisega kampaanias osalemiseks ja tulemuse edastamiseks.') + '</span>' +
+                '<span>' + Core.escapeHtml(opts.consentText || tx('consent', 'Nõustun vabatahtlikult oma kontaktandmete töötlemisega kampaanias osalemiseks ja tulemuse edastamiseks.')) + '</span>' +
               '</label>' +
               '<label class="ad-mod-gm__consent ad-mod-gm__consent--optional">' +
                 '<input type="checkbox" name="marketingConsent" ' + (state.marketingConsent ? 'checked' : '') + ' />' +
-                '<span>' + Core.escapeHtml(opts.marketingConsentText || 'Soovin saada kampaaniapakkumisi ja uudiskirja (valikuline).') + '</span>' +
+                '<span>' + Core.escapeHtml(opts.marketingConsentText || tx('marketing', 'Soovin saada kampaaniapakkumisi ja uudiskirja (valikuline).')) + '</span>' +
               '</label>' +
               '<details class="ad-mod-gm__privacy">' +
-                '<summary>Privaatsusteade ja andmekaitse</summary>' +
-                '<p>Vastutav töötleja: ' + controllerName + '. Andmeid (nimi, e-post) kogutakse ainult kampaania läbiviimiseks ning säilitatakse kampaania lõpuni (kuni 30 päeva). Sul on igal ajal õigus nõusolek tagasi võtta või taotleda andmete kustutamist.' +
+                '<summary>' + Core.escapeHtml(tx('privacy', 'Privaatsusteade ja andmekaitse')) + '</summary>' +
+                '<p>' + tx('privacyText', 'Vastutav töötleja: {c}. Andmeid (nimi, e-post) kogutakse ainult kampaania läbiviimiseks ning säilitatakse kampaania lõpuni (kuni 30 päeva). Sul on igal ajal õigus nõusolek tagasi võtta või taotleda andmete kustutamist.', { c: controllerName }) +
                   (safePrivacyUrl ? ' <a href="' + Core.escapeHtml(safePrivacyUrl) + '" target="_blank" rel="noopener noreferrer">Loe täielikku privaatsuspoliitikat</a>.' : '') +
                 '</p>' +
               '</details>' +
               '<p class="ad-mod-gm__error" data-gm-err role="alert" hidden></p>' +
               '<div class="ad-mod-gm__footer">' +
-                '<button type="submit" class="ad-mod-gm__primary" data-gm-submit>Saada</button>' +
+                '<button type="submit" class="ad-mod-gm__primary" data-gm-submit>' + Core.escapeHtml(tx('send', 'Saada')) + '</button>' +
                 '<button type="button" class="ad-mod-gm__secondary" data-gm-back-play>' + backLabel + '</button>' +
               '</div>' +
             '</form>' +
@@ -2323,7 +2329,7 @@
         );
       }
 
-      const displayName = Core.escapeHtml(state.name || 'osaleja');
+      const displayName = Core.escapeHtml(state.name || tx('someone', 'osaleja'));
       const displayEmail = Core.escapeHtml(state.email || 'osaleja@naide.ee');
       let doneSummary = '';
       if (mod) {
@@ -2359,24 +2365,24 @@
       }
 
       const got = buildResultPayload() || {}, gotCode = got.code || got.rewardCode;
-      doneSummary = (gotCode ? 'Saadame koodi <strong>' + Core.escapeHtml(gotCode) + '</strong> aadressile ' : 'Saadame kinnituse aadressile ') + '<strong>' + displayEmail + '</strong>.' +
-        (got.prize ? ' Sinu võit on <strong>' + Core.escapeHtml(got.prize) + '</strong>.' : (got.score ? ' Sinu tulemus on <strong>' + got.score + ' punkti</strong>.' : ''));
+      doneSummary = (gotCode ? tx('sentCode', 'Saadame koodi {c} aadressile {e}.', { c: '<strong>' + Core.escapeHtml(gotCode) + '</strong>', e: '<strong>' + displayEmail + '</strong>' }) : tx('sentOk', 'Saadame kinnituse aadressile {e}.', { e: '<strong>' + displayEmail + '</strong>' })) +
+        (got.prize ? ' Sinu võit on <strong>' + Core.escapeHtml(got.prize) + '</strong>.' : (got.score ? ' ' + tx('yourScore', 'Sinu tulemus on {n}.', { n: '<strong>' + got.score + ' ' + Core.escapeHtml(tx('points', 'punkti')) + '</strong>' }) : ''));
       const noBoard = quickGame() && !(got.score > 0);
-      const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(state.gameType, state.name ? null : { name: 'Sina', score: getCurrentUserScore() });
+      const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(state.gameType, state.name ? null : { name: tx('you', 'Sina'), score: getCurrentUserScore() });
       const canChallengeDone = Boolean(mod && mod.challenge && AdModules.Challenge && got && got.seed != null);
 
       return (
         header +
         '<div class="ad-mod-gm__body">' +
           
-          '<h3 class="ad-mod-gm__question">Aitäh, ' + displayName + '!</h3>' +
+          '<h3 class="ad-mod-gm__question">' + tx('thanks', 'Aitäh, {n}!', { n: displayName }) + '</h3>' +
           '<p class="ad-mod-gm__summary">' + doneSummary + '</p>' +
           doneLbHtml +
           (canChallengeDone ? '<div class="ch-fallback" data-challenge-fallback hidden><input type="text" class="ch-fallback__input" data-challenge-input readonly aria-label="Väljakutse link" /></div>' : '') +
         '</div>' +
         '<div class="ad-mod-gm__footer">' +
-          '<button type="button" class="ad-mod-gm__primary" data-gm-restart>' + (isWheel ? 'Keeruta uuesti' : 'Mängi uuesti') + '</button>' +
-          (canChallengeDone ? '<button type="button" class="ad-mod-gm__secondary" data-gm-challenge>Kutsu sõber võistlema</button>' : '') +
+          '<button type="button" class="ad-mod-gm__primary" data-gm-restart>' + (isWheel ? 'Keeruta uuesti' : Core.escapeHtml(tx('replay', 'Mängi uuesti'))) + '</button>' +
+          (canChallengeDone ? '<button type="button" class="ad-mod-gm__secondary" data-gm-challenge>' + Core.escapeHtml(tx('invite', 'Kutsu sõber võistlema')) + '</button>' : '') +
           (isClosable ? '<button type="button" class="ad-mod-gm__secondary" data-gm-close-done>Sulge</button>' : '') +
         '</div>'
       );
@@ -3291,21 +3297,21 @@
 
           if (name.length < 2 || name.length > 80) {
             if (errEl) {
-              errEl.textContent = 'Sisesta nimi (2–80 tähemärki).';
+              errEl.textContent = tx('errName', 'Sisesta nimi (2–80 tähemärki).');
               errEl.hidden = false;
             }
             return;
           }
           if (!Core.isValidEmail(email) || email.length > 120) {
             if (errEl) {
-              errEl.textContent = 'Sisesta korrektne e-posti aadress.';
+              errEl.textContent = tx('errEmail', 'Sisesta korrektne e-posti aadress.');
               errEl.hidden = false;
             }
             return;
           }
           if (!consent) {
             if (errEl) {
-              errEl.textContent = 'Kampaanias osalemiseks märgi nõusoleku linnuke.';
+              errEl.textContent = tx('errConsent', 'Kampaanias osalemiseks märgi nõusoleku linnuke.');
               errEl.hidden = false;
             }
             return;
@@ -3315,7 +3321,7 @@
           const submitBtn = form.querySelector('[data-gm-submit]');
           if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Saadan…';
+            submitBtn.textContent = tx('sending', 'Saadan…');
           }
 
           state.name = name;
@@ -3424,7 +3430,8 @@
             url: url,
             seed: res.seed,
             score: shareScore,
-            title: mod.label,
+            title: subOpts.title || mod.label,
+            texts: subOpts.texts && subOpts.texts.challenge,
             button: doneChallengeBtn,
             fallbackContainer: rootEl.querySelector('[data-challenge-fallback]')
           });

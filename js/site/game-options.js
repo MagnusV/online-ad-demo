@@ -78,10 +78,100 @@
     ].map(function (d) { return { name: d[0], color: d[1], ingredients: d[2] }; });
   }
 
-  window.gameOptions = function (type, b) {
+  /* Kolm ritta: pikkus ja keel. Lingis &skin=pikk (8 taset), &skin=fi või &skin=en, mitu korraga komaga: &skin=pikk,fi.
+     Eesti tekstid on moodulites, siin on ainult tõlked. Kliendi oma sõnastuse saab lisada samade võtmetega. */
+  const MATCH_LANG = {
+    en: {
+      title: 'Three in a Row', names: ['Peppermint', 'Chocolate', 'Praline', 'Toffee', 'Orange', 'Pear'], code: 'CANDY', brand: 'Your brand',
+      texts: {
+        sound: 'Sound', level: 'Level', moves: 'Moves', points: 'points', best: 'Best', foil: 'Gold paper', kind: 'Type {n}',
+        goals: 'Level goals', board: 'Three in a Row game board', pct: '−{n}%',
+        toNext: '{n} points to\u00a0{p}', allDone: 'You have the top discount', take: 'Get {p} code',
+        code: 'Discount code', noCode: 'Your first code comes at {n} points', copy: 'Copy', copied: 'Copied', copyFail: 'Select the code', shop: 'Use in shop',
+        levelDone: 'Level {n} complete', bonus: 'Bonus for moves left: +{n} points', next: 'Next level', claim: 'Get the code',
+        lost: 'Out of moves', missing: 'Still needed on level {n}: {list}', extra: '{n} more moves', retry: 'Try again',
+        good: 'Well done', over: 'Game over', gotCode: 'You got a code', newBest: 'Your best score, level {n}', bestIs: 'Best {b}, level {n}',
+        submit: 'Send me the code', toBoard: 'Leaderboard', resume: 'Keep playing', again: 'Play again',
+        shuffled: 'Board shuffled', finale: 'Moves left', tip: 'Make a match on the gold paper to clear it',
+        challenge: {
+          invite: 'Challenge a friend', copied: 'Link copied', link: 'Challenge link', title: 'Challenge', point: 'point', points: 'points',
+          share: 'I got {n} {w}. Your turn.', shareAny: 'Try to beat this score.', intro: 'Your friend got {n} {w}. Your turn.',
+          ahead: 'You are ahead of your friend', behind: '{n} {w} behind your friend', tied: 'Level with your friend',
+          win: 'You won', loss: 'Your friend won', tie: 'A tie', winLine: 'You won. You {a}, your friend {n} {w}.', lossLine: 'You lost. You {a}, your friend {n} {w}.', tieLine: 'A tie. You both have {n} {w}.'
+        }
+      },
+      form: {
+        you: 'You', pt: 'pts', points: 'points', lbTitle: 'Leaderboard', lbReset: 'Reset leaderboard', sendPrize: 'Send me my prize: {p}',
+        where: 'You scored {n} points. Where should we send the code?', contact: 'Leave your contact', back: 'Back to the game',
+        name: 'Name', nameEg: 'e.g. Mary Berry', email: 'Email address', emailEg: 'mary@example.com',
+        consent: 'I agree to the processing of my contact details for taking part in the campaign and receiving my result.',
+        marketing: 'I would like to receive offers and the newsletter (optional).', privacy: 'Privacy notice',
+        privacyText: 'Data controller: {c}. We collect your name and email only to run the campaign and keep them until it ends (up to 30 days). You can withdraw your consent or ask us to delete your data at any time.',
+        send: 'Send', sending: 'Sending…', someone: 'player', sentCode: 'We will send the code {c} to {e}.', sentOk: 'We will send a confirmation to {e}.',
+        yourScore: 'Your result is {n}.', thanks: 'Thank you, {n}!', replay: 'Play again', invite: 'Challenge a friend',
+        errName: 'Enter your name (2–80 characters).', errEmail: 'Enter a valid email address.', errConsent: 'Tick the consent box to take part.'
+      }
+    },
+    fi: {
+      title: 'Kolmen suora', names: ['Piparminttu', 'Suklaa', 'Praliini', 'Toffee', 'Appelsiini', 'Päärynä'], code: 'KARKKI', brand: 'Brändisi',
+      texts: {
+        sound: 'Ääni', level: 'Taso', moves: 'Siirtoja', points: 'pistettä', best: 'Ennätys', foil: 'Kultapaperi', kind: 'Laji {n}',
+        goals: 'Tason tavoitteet', board: 'Kolmen suora -pelilauta', pct: '−{n}\u00a0%',
+        toNext: 'Vielä {n} pistettä, niin saat\u00a0{p}', allDone: 'Suurin alennus on sinun', take: 'Ota koodi {p}',
+        code: 'Alennuskoodi', noCode: 'Ensimmäisen koodin saat {n} pisteellä', copy: 'Kopioi', copied: 'Kopioitu', copyFail: 'Valitse koodi itse', shop: 'Käytä kaupassa',
+        levelDone: 'Taso {n} läpäisty', bonus: 'Bonus jäljellä olevista siirroista: +{n} pistettä', next: 'Seuraava taso', claim: 'Ota koodi',
+        lost: 'Siirrot loppuivat', missing: 'Tasolta {n} jäi puuttumaan: {list}', extra: '{n} siirtoa lisää', retry: 'Yritä uudelleen',
+        good: 'Hienoa', over: 'Peli päättyi', gotCode: 'Sait koodin', newBest: 'Oma ennätyksesi, taso {n}', bestIs: 'Ennätys {b}, taso {n}',
+        submit: 'Lähetä koodi minulle', toBoard: 'Tulostaulukko', resume: 'Jatka peliä', again: 'Pelaa uudelleen',
+        shuffled: 'Lauta sekoitettiin', finale: 'Siirtoja jäljellä', tip: 'Tee suora kultapaperin päällä, niin paperi katoaa',
+        challenge: {
+          invite: 'Haasta kaveri', copied: 'Linkki kopioitu', link: 'Haastelinkki', title: 'Haaste', point: 'piste', points: 'pistettä',
+          share: 'Sain {n} {w}. Sinun vuorosi.', shareAny: 'Yritä ylittää tämä tulos.', intro: 'Kaverisi sai {n} {w}. Sinun vuorosi.',
+          ahead: 'Olet kaverisi edellä', behind: 'Vielä {n} {w} kaverin tulokseen', tied: 'Tasoissa kaverin kanssa',
+          win: 'Voitit', loss: 'Kaverisi voitti', tie: 'Tasapeli', winLine: 'Voitto. Sinä {a}, kaveri {n} {w}.', lossLine: 'Tappio. Sinä {a}, kaveri {n} {w}.', tieLine: 'Tasapeli. Molemmilla {n} {w}.'
+        }
+      },
+      form: {
+        you: 'Sinä', pt: 'p', points: 'pistettä', lbTitle: 'Tulostaulukko', lbReset: 'Nollaa tulostaulukko', sendPrize: 'Lähetä voitto minulle: {p}',
+        where: 'Sait {n} pistettä. Mihin lähetämme koodin?', contact: 'Jätä yhteystietosi', back: 'Takaisin peliin',
+        name: 'Nimi', nameEg: 'esim. Maija Mansikka', email: 'Sähköpostiosoite', emailEg: 'maija@esimerkki.fi',
+        consent: 'Suostun yhteystietojeni käsittelyyn kampanjaan osallistumista ja tuloksen lähettämistä varten.',
+        marketing: 'Haluan saada tarjouksia ja uutiskirjeen (valinnainen).', privacy: 'Tietosuojaseloste',
+        privacyText: 'Rekisterinpitäjä: {c}. Keräämme nimen ja sähköpostiosoitteen vain kampanjan toteuttamista varten ja säilytämme ne kampanjan loppuun (enintään 30 päivää). Voit milloin tahansa peruuttaa suostumuksesi tai pyytää tietojesi poistamista.',
+        send: 'Lähetä', sending: 'Lähetetään…', someone: 'pelaaja', sentCode: 'Lähetämme koodin {c} osoitteeseen {e}.', sentOk: 'Lähetämme vahvistuksen osoitteeseen {e}.',
+        yourScore: 'Tuloksesi on {n}.', thanks: 'Kiitos, {n}!', replay: 'Pelaa uudelleen', invite: 'Haasta kaveri',
+        errName: 'Kirjoita nimesi (2–80 merkkiä).', errEmail: 'Kirjoita toimiva sähköpostiosoite.', errConsent: 'Osallistu merkitsemällä suostumus.'
+      }
+    }
+  };
+  function skins() {
+    let v = new URLSearchParams(location.search).get('skin');
+    if (!v) { try { v = new URLSearchParams(window.top.location.search).get('skin'); } catch (_) {} }
+    return String(v || '').split(',');
+  }
+  const matchLang = function () { return MATCH_LANG[skins().find(function (x) { return MATCH_LANG[x]; })] || null; };
+  const matchLong = function () { return skins().indexOf('pikk') !== -1; };
+  /* Lühikese mängu näidistabel, pika mängu oma on modules/game/game.js failis */
+  const MATCH_BOARD = [{ name: 'Kaisa V.', score: 5340 }, { name: 'Mikko A.', score: 4720 }, { name: 'Sandra L.', score: 3610 }, { name: 'Oskar T.', score: 2480 }, { name: 'Anna K.', score: 1250 }];
+  function matchOptions(b) {
+    const long = matchLong(), l = matchLang();
     return {
-      gameType: type, variant: 'overlay16x9', fullWidth: true, closable: false, leaderboard: { enabled: true },
-      badgeText: b.name, dataController: b.name + ' (demo)',
+      title: l ? l.title : 'Kolm ritta', codePrefix: l ? l.code : 'KOMM', brand: b.name, texts: l ? l.texts : null,
+      names: l ? l.names : ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn'],
+      length: long ? 'long' : 'short',
+      goals: long
+        ? [{ score: 1500, pct: 10 }, { score: 5000, pct: 15 }, { score: 10000, pct: 20 }]
+        : [{ score: 800, pct: 10 }, { score: 2500, pct: 15 }, { score: 4500, pct: 20 }]
+    };
+  }
+
+  window.gameOptions = function (type, b) {
+    const lang = type === 'match' ? matchLang() : null;
+    if (lang) document.documentElement.lang = lang === MATCH_LANG.fi ? 'fi' : 'en';
+    return {
+      texts: lang ? lang.form : null,
+      gameType: type, variant: 'overlay16x9', fullWidth: true, closable: false, leaderboard: type === 'match' && !matchLong() ? { enabled: true, entries: MATCH_BOARD } : { enabled: true },
+      badgeText: lang && !Brand.isCustom() ? lang.brand : b.name, dataController: (lang && !Brand.isCustom() ? lang.brand : b.name) + ' (demo)',
       quickOptions: {
         wheel: { segments: wheel(b), mark: mark(b) }, quiz: { finder: FINDER }, timing: { mark: mark(b) }, pump: { mark: mark(b) }, catch: { mark: mark(b), fakes: fakes(b) }
       },
@@ -142,7 +232,7 @@
       towerOptions: { title: 'Lao torn', codePrefix: 'KORRUS', brand: b.name, color: Brand.stage().bg, ink: '#ffffff', mark: Brand.uri(Brand.markSvg(240, 240)) },
       wordOptions: { title: 'Päeva sõna', codePrefix: 'SONA', brand: b.name },
       blockOptions: { title: 'Täida ruudustik', codePrefix: 'RUUT', brand: b.name, goals: [{ score: 250, pct: 10 }, { score: 900, pct: 15 }, { score: 2200, pct: 20 }] },
-      matchOptions: { title: 'Kolm ritta', codePrefix: 'KOMM', brand: b.name, names: ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn'], goals: [{ score: 1500, pct: 10 }, { score: 8000, pct: 15 }, { score: 15000, pct: 20 }] },
+      matchOptions: matchOptions(b),
       bubbleOptions: { title: 'Jäätisevitriin', codePrefix: 'KUUL', brand: b.name, goals: [{ score: 100, pct: 10 }, { score: 400, pct: 15 }, { score: 1000, pct: 20 }] },
       book3dOptions: { book: { title: 'Novembriöö', coverTitle: 'NOVEMBRIÖÖ', coverSub: 'lood rehe alt', coverAuthor: 'RAHVAPÄRIMUS', stamp: '★ 24 LK ★', genre: 'Näidisraamat', codePrefix: 'NOVEMBER', ctaText: 'Siia tuleb sinu link', ctaUrl: location.href.split('#')[0] } }
     };
