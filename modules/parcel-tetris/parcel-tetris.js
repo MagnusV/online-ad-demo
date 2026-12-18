@@ -17,15 +17,15 @@
   // Tasemed on andmed. Funktsioonid avanevad taseme järgi (vt featureOn). kiirus on langemisaja kordaja (väiksem = kiirem).
   const LEVELS = [
     { id: 1, nimi: 'Esimene tarne', aeg: 60, eesmärk: { tüüp: 'read', n: 4 }, kiirus: 1.00, funktsioonid: [], eeltäidetud: 0, bonusPärast: false },
-    { id: 2, nimi: 'Kiirem tarne', aeg: 75, eesmärk: { tüüp: 'read', n: 6 }, kiirus: 0.92, funktsioonid: [], eeltäidetud: 0, bonusPärast: false },
-    { id: 3, nimi: 'Ekspress', aeg: 75, eesmärk: { tüüp: 'ekspress', n: 2 }, kiirus: 0.92, funktsioonid: ['ekspress'], eeltäidetud: 0, bonusPärast: false },
-    { id: 4, nimi: 'Klaas', aeg: 90, eesmärk: { tüüp: 'klaasitu', n: 6 }, kiirus: 0.88, funktsioonid: ['ekspress', 'klaas'], eeltäidetud: 0, bonusPärast: true },
-    { id: 5, nimi: 'Tellimus', aeg: 90, eesmärk: { tüüp: 'tellimus', n: 2 }, kiirus: 0.85, funktsioonid: ['ekspress', 'klaas', 'tellimus'], eeltäidetud: 0, bonusPärast: false },
-    { id: 6, nimi: 'Rütm', aeg: 100, eesmärk: { tüüp: 'rütm', n: 8, x: 3 }, kiirus: 0.80, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm'], eeltäidetud: 0, bonusPärast: false },
-    { id: 7, nimi: 'Kiire tarne', aeg: 110, eesmärk: { tüüp: 'read', n: 10 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne'], eeltäidetud: 0, bonusPärast: false },
-    { id: 8, nimi: 'Täiskoorem', aeg: 150, eesmärk: { tüüp: 'neljarida', n: 8, k: 1 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne'], eeltäidetud: 3, bonusPärast: true }
+    { id: 2, nimi: 'Kiirem tarne', aeg: 75, eesmärk: { tüüp: 'read', n: 6 }, kiirus: 0.92, funktsioonid: ['yllatus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 3, nimi: 'Ekspress', aeg: 75, eesmärk: { tüüp: 'ekspress', n: 2 }, kiirus: 0.92, funktsioonid: ['ekspress', 'yllatus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 4, nimi: 'Klaas', aeg: 90, eesmärk: { tüüp: 'klaasitu', n: 6 }, kiirus: 0.88, funktsioonid: ['ekspress', 'klaas', 'yllatus'], eeltäidetud: 0, bonusPärast: true },
+    { id: 5, nimi: 'Tellimus', aeg: 90, eesmärk: { tüüp: 'tellimus', n: 2 }, kiirus: 0.85, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'yllatus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 6, nimi: 'Rütm', aeg: 100, eesmärk: { tüüp: 'rütm', n: 8, x: 3 }, kiirus: 0.80, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'yllatus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 7, nimi: 'Kiire tarne', aeg: 110, eesmärk: { tüüp: 'read', n: 10 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne', 'yllatus'], eeltäidetud: 0, bonusPärast: false },
+    { id: 8, nimi: 'Täiskoorem', aeg: 150, eesmärk: { tüüp: 'neljarida', n: 8, k: 1 }, kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne', 'yllatus'], eeltäidetud: 3, bonusPärast: true }
   ];
-  const FEAT = { express: 'ekspress', glass: 'klaas', order: 'tellimus', rhythm: 'rütm', fast: 'kiirtarne' };
+  const FEAT = { express: 'ekspress', glass: 'klaas', order: 'tellimus', rhythm: 'rütm', fast: 'kiirtarne', yllatus: 'yllatus' };
   // Raskusaste: drop = langemisaja kordaja, goal = eesmärkide kordaja, up = ümardus ülespoole
   const DIFFS = {
     rahulik: { nimi: 'Rahulik', drop: 1.25, goal: 0.75, up: true, ghost: true, preview: 3 },
@@ -94,6 +94,13 @@
     { id: 'L', k: 6, shape: [[0, 0, 1], [1, 1, 1]] }
   ]);
   const EXPRESS = 7;
+  // Üllatuskast: 1x1 kingikast, iga 8. paki asemel, ei tule 3 paki jooksul pärast ekspressi ega klaasi
+  const GIFT = 8;
+  const GIFT_SPEC = Object.freeze({ id: 'Y', k: GIFT, shape: [[1]], surprise: true });
+  const SURP = { every: 8, afterSpecial: 3, shake: 0.6, hop: 0.5, calmOpen: 0.3, shakePx: 3, slowFor: 8, slowMul: 0.6, goldPts: 300, brandPts: 150, bannerSec: 2.4, confettiMax: 60 };
+  const SURP_KINDS = [['valk', 25], ['taite', 25], ['kuld', 20], ['aeglus', 15], ['laeng', 10], ['brand', 5]];
+  const SURP_LABEL = { valk: 'Välk!', taite: 'Täitekast!', kuld: 'Kuldpakk +300', aeglus: 'Aeglustus', laeng: 'Kiirtarne +1', brand: 'Brändiüllatus +150' };
+  const SURP_NOTES = { valk: [659, 988, 1319], taite: [523, 659, 784], kuld: [784, 988, 1175, 1568], aeglus: [392, 330, 262], laeng: [880, 1175], brand: [523, 659, 784, 1047, 1319] };
   // Tarnekäik: 90 sekundit, kolm peatust. Iga peatus avab ühe sooduse sammu (10, 15, 20 %).
   const EXPRESS_SECONDS = 12;     // ekspresspaki taimer
   const GLASS_BREAK_DIST = 6;     // klaasipakk puruneb, kui kõva kukutus on pikem
@@ -274,6 +281,23 @@
     let rhythmT = 0;              // tarnerütmi taimer (s)
     let rhythmMult = 1;           // 1..4
     let ladu = 0;                 // kiirtarne laos: 0 või 1
+    let gf = null;                // avanev üllatuskast: { kind, r, c, t, rev, snd, fills }
+    let surpRng = mulberry32(3);
+    let giftsMade = 0;
+    let surprisesOpened = 0;
+    let sinceGift = 0;            // pakke pärast viimast üllatuskasti
+    let sinceSpecial = 9;         // pakke pärast viimast ekspressi või klaasi
+    let slowFallT = 0;            // Aeglustus: kukkumine -40 %
+    let confetti = [];
+    let surpBanner = null;
+    let flashRow = null;
+    let giftTone = null;
+    const SURP_FORCE = (function () {
+      const m = /[?&]surprise=([a-zäõöü]+)/i.exec(window.location.search || '');
+      if (!m || !/[?&]debug=1(&|$)/.test(window.location.search || '')) return '';
+      const v = m[1].toLowerCase().replace('ä', 'a').replace('bränd', 'brand');
+      return SURP_KINDS.some(function (x) { return x[0] === v; }) ? v : '';
+    })();
     let order = null;             // { k, bonus }
     let orderT = ORDER.seconds;
     let orderBlinkOn = false;
@@ -724,7 +748,8 @@
     const bxT = new Float32Array(PERSPECTIVE.max);   // ekspressi taimer 0..1, -1 = pole ekspress
     const bxW = new Float32Array(PERSPECTIVE.max);   // võnkumise nihe pärast ümardamist
     const bxS = new Float32Array(PERSPECTIVE.max);   // lamenemine (scaleY), 1 = tavaline
-    const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas
+    const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas, 3 = avatud üllatuskast
+    const bxA = new Float32Array(PERSPECTIVE.max);   // üllatuskasti õõtsumine (radiaan)
     const bxOrder = new Int16Array(PERSPECTIVE.max);
     let bxN = 0;
     // Kohavihje (ghost): kuni 4 kasti, joonistatakse enne päris kaste
@@ -1182,6 +1207,7 @@
         level: level,
         bestCombo: bestCombo,
         expressCleared: expressCleared,
+        surprises: surprisesOpened,
         elapsedSec: Math.round(elapsedSec),
         stopsDone: stopsDone,
         completed: finished,
@@ -1194,6 +1220,7 @@
       seedBase = seedExplicit !== null ? seedExplicit : (Date.now() >>> 0);
       rng = mulberry32(seedBase);
       orderRng = mulberry32((seedBase ^ 0xA5A5A5A5) >>> 0);
+      surpRng = mulberry32((seedBase ^ 0x5F3759DF) >>> 0);
     }
 
     function refillBag() {
@@ -1215,6 +1242,8 @@
         y: 0,
         isExpress: Boolean(isExpress),
         isGlass: Boolean(isGlass),
+        gift: '',
+        fillN: 3,
         xid: 0,
         due: 0,
         k: isExpress ? EXPRESS : spec.k
@@ -1225,6 +1254,8 @@
       const q = makePieceFromSpec(p.spec, p.isExpress, p.isGlass);
       q.xid = p.xid;
       q.due = p.due;
+      q.gift = p.gift;
+      q.fillN = p.fillN;
       return q;
     }
 
@@ -1244,6 +1275,11 @@
       for (let r = 0; r < ROWS && topRow === ROWS; r += 1) {
         for (let c = 0; c < COLS; c += 1) { if (grid[r][c]) { topRow = r; break; } }
       }
+      // Üllatuskast: iga 8. paki asemel, kõige varem 3 paki järel ekspressist või klaasist. Pakijada seemet see ei kuluta.
+      if (featureOn('yllatus') && sinceGift >= SURP.every - 1 && sinceSpecial >= SURP.afterSpecial) {
+        sinceGift = 0;
+        return makeGiftPiece();
+      }
       let pick;
       if (topRow <= MERCY.topRow && sinceI >= MERCY.since) {
         const at = bag.indexOf(0);
@@ -1255,7 +1291,39 @@
       sinceI = pick === 0 ? 0 : sinceI + 1;
       const spec = PIECES[pick];
       pieceCounter += 1;
-      return makePieceFromSpec(spec, featureOn('express') && pieceCounter % 4 === 0, featureOn('glass') && pieceCounter % 4 !== 0 && pieceCounter % 9 === 0);
+      const isE = featureOn('express') && pieceCounter % 4 === 0;
+      const isG = featureOn('glass') && pieceCounter % 4 !== 0 && pieceCounter % 9 === 0;
+      sinceGift += 1;
+      sinceSpecial = (isE || isG) ? 0 : sinceSpecial + 1;
+      return makePieceFromSpec(spec, isE, isG);
+    }
+
+    function pickSurprise() {
+      let kind = '';
+      if (SURP_FORCE) kind = SURP_FORCE;
+      else if (giftsMade === 0) kind = 'brand';
+      const fillN = 3 + (surpRng() < 0.5 ? 0 : 1);
+      if (!kind) {
+        let tot = 0;
+        for (let i = 0; i < SURP_KINDS.length; i += 1) { if (SURP_KINDS[i][0] !== 'laeng' || featureOn('fast')) tot += SURP_KINDS[i][1]; }
+        let x = surpRng() * tot;
+        for (let i = 0; i < SURP_KINDS.length; i += 1) {
+          if (SURP_KINDS[i][0] === 'laeng' && !featureOn('fast')) continue;
+          x -= SURP_KINDS[i][1];
+          if (x < 0) { kind = SURP_KINDS[i][0]; break; }
+        }
+        if (!kind) kind = 'kuld';
+      }
+      giftsMade += 1;
+      return { kind: kind, fillN: fillN };
+    }
+
+    function makeGiftPiece() {
+      const q = makePieceFromSpec(GIFT_SPEC, false, false);
+      const sp = pickSurprise();
+      q.gift = sp.kind;
+      q.fillN = sp.fillN;
+      return q;
     }
 
     function collides(piece, nx, ny, shapeOverride) {
@@ -1365,6 +1433,7 @@
         '<div class="pt-card" role="dialog" aria-label="Tulemus">' + logoHtml() + '<h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik tasemed läbitud' : reason === 'time' ? (modeName === 'sprint' ? 'Sprint lõppes' : 'Aeg sai läbi') : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
+          (surprisesOpened > 0 || featureOn('yllatus') ? '<p class="pt-card__meta">Üllatusi avatud: ' + surprisesOpened + '</p>' : '') +
           (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks tase.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
           '<div class="pt-card__actions">' + finalButtons(reason, res) + '</div></div>';
       winEl.hidden = false;
@@ -1662,6 +1731,7 @@
       settle = null;
       stamps = [];
       floaters = [];
+      resetSurprise(false);
       landN = 0;
       rhythmT = 0;
       rhythmMult = 1;
@@ -1704,6 +1774,7 @@
       displayedScore = 0;
       if (scoreEl) scoreEl.textContent = '0';
       stopsDone = modeName === 'tarne' ? idx : 0;
+      resetSurprise(true);
       tutT = idx === 0 ? 0 : -1;
       startLevel(modeName === 'tarne' ? idx : 0, false);
     }
@@ -2139,7 +2210,7 @@
 
     // Kiirtarne: põhjarida läheb sügavusse nagu täis rida, ilma punktide ja peatuse edenemiseta
     function quickDeliver() {
-      if (finished || mode !== 'play' || phase !== 'play' || ladu < 1 || !featureOn('fast')) return;
+      if (finished || gf || mode !== 'play' || phase !== 'play' || ladu < 1 || !featureOn('fast')) return;
       let any = false;
       for (let c = 0; c < COLS; c += 1) { if (grid[ROWS - 1][c]) { any = true; break; } }
       if (!any) return;
@@ -2278,7 +2349,7 @@
           const gy = p.y + r;
           const gx = p.x + c;
           if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
-            grid[gy][gx] = { k: p.k, v: (r + c) % 2, isExpress: p.isExpress, due: p.due, xid: p.xid, glass: p.isGlass ? (broke ? 2 : 1) : 0 };
+            grid[gy][gx] = { k: p.k, v: (r + c) % 2, isExpress: p.isExpress, due: p.due, xid: p.xid, glass: p.isGlass ? (broke ? 2 : 1) : 0, gift: p.gift || '' };
             if (placedN < 4) { placedR[placedN] = gy; placedC[placedN] = gx; placedN += 1; }
           }
         }
@@ -2308,7 +2379,21 @@
         if (!Core.prefersReducedMotion()) floaters.push({ x: Math.max(boardX + 60, Math.min(boardX + COLS * cellSize - 60, cx)), y: Math.max(24, cy), text: 'Klaas purunes', life: 0, maxLife: 1.1 });
       }
 
-      // Kontrolli täitunud ridu
+      if (p.gift) {
+        // Üllatuskast ootab avanemist, ridu kontrollitakse alles pärast seda
+        if (hardDroppedDist > 1) startWobble();
+        updateHudDom();
+        startGift(p, p.y);
+        return;
+      }
+      settleRows();
+      if (hardDroppedDist > 1) startWobble();
+      updateHudDom();
+      spawnNextPiece();
+    }
+
+    // Täis ridade eemaldamine, punktid, rütm ja peatuse edenemine
+    function settleRows() {
       const fullRows = [];
       let hadExpressInRow = false;
       let onTimeExpress = false;
@@ -2396,9 +2481,416 @@
         buzz(10);
       }
 
-      if (hardDroppedDist > 1) startWobble();
+    }
+
+    // ---------- Üllatuskast ----------
+    function hexRgb(h) {
+      const n = parseInt(String(h).replace('#', ''), 16);
+      if (!isFinite(n)) return [37, 99, 235];
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function getGiftTone() {
+      if (!giftTone) {
+        const rgb = hexRgb(colors.a);
+        giftTone = { front: shade(rgb, 1), bottom: shade(rgb, PERSPECTIVE.bottom), side: shade(rgb, PERSPECTIVE.side), top: shade(rgb, PERSPECTIVE.top) };
+      }
+      return giftTone;
+    }
+
+    function ribbonColor() {
+      return Math.abs(hexLum(colors.a) - hexLum(colors.b)) < 0.22 ? '#ffffff' : colors.b;
+    }
+
+    // Kingikasti esikülg: kliendivärvid, lint, pulseeriv "?" ja sära. open = kaas on eemal.
+    function drawGiftFace(g, x, y, sz, open, ang) {
+      const rib = ribbonColor();
+      g.save();
+      if (ang) {
+        g.translate(x + sz * 0.5, y + sz * 0.5);
+        g.rotate(ang);
+        g.translate(-(x + sz * 0.5), -(y + sz * 0.5));
+      }
+      g.fillStyle = colors.a;
+      g.fillRect(x + 1, y + 1, sz - 2, sz - 2);
+      g.fillStyle = rib;
+      g.fillRect(x + sz * 0.43, y + 1, sz * 0.14, sz - 2);
+      if (open) {
+        g.fillStyle = 'rgba(18, 14, 12, .92)';
+        g.fillRect(x + 1, y + 1, sz - 2, sz * 0.24);
+        g.fillStyle = 'rgba(255, 255, 255, .22)';
+        g.fillRect(x + 1, y + sz * 0.24, sz - 2, Math.max(1.5, sz * 0.03));
+      } else {
+        g.fillStyle = 'rgba(255, 255, 255, .17)';
+        g.fillRect(x + 1, y + 1, sz - 2, sz * 0.26);
+        g.fillStyle = 'rgba(0, 0, 0, .24)';
+        g.fillRect(x + 1, y + sz * 0.26, sz - 2, Math.max(1.5, sz * 0.04));
+        g.fillStyle = rib;
+        g.fillRect(x + sz * 0.43, y + 1, sz * 0.14, sz * 0.26);
+        g.beginPath();
+        g.ellipse(x + sz * 0.36, y + sz * 0.13, sz * 0.09, sz * 0.06, -0.5, 0, Math.PI * 2);
+        g.ellipse(x + sz * 0.64, y + sz * 0.13, sz * 0.09, sz * 0.06, 0.5, 0, Math.PI * 2);
+        g.fill();
+        const pulse = Core.prefersReducedMotion() ? 1 : 1 + 0.14 * Math.sin(animClock * 6);
+        g.font = '800 ' + Math.round(sz * 0.44 * pulse) + 'px Gabarito, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineWidth = Math.max(2, sz * 0.07);
+        g.strokeStyle = 'rgba(0, 0, 0, .5)';
+        g.strokeText('?', x + sz * 0.5, y + sz * 0.64);
+        g.fillStyle = '#ffffff';
+        g.fillText('?', x + sz * 0.5, y + sz * 0.64);
+        const tw = Core.prefersReducedMotion() ? 0.6 : 0.5 + 0.5 * Math.sin(animClock * 4);
+        g.fillStyle = 'rgba(255, 255, 255, ' + (0.3 + 0.55 * tw).toFixed(2) + ')';
+        g.fillRect(x + sz * 0.78, y + sz * 0.4, sz * 0.12, 2);
+        g.fillRect(x + sz * 0.84 - 1, y + sz * 0.4 - sz * 0.06, 2, sz * 0.12 + 2);
+      }
+      g.restore();
+    }
+
+    // Kaas pöördub taga üles: perspektiivne kvadrant, hinge on kaane ülemine serv
+    function drawGiftLid(x, y, sz, a) {
+      const h = sz * 0.26;
+      const cs = Math.cos(a);
+      const sn = Math.sin(a);
+      const f = 1 - 0.3 * sn;
+      const yb = y + h * cs - sz * 0.22 * sn;
+      const xa = vpX + (x - vpX) * f;
+      const xb = vpX + (x + sz - vpX) * f;
+      drawQuad(x, y, x + sz, y, xb, yb, xa, yb, cs < 0 ? shade(hexRgb(colors.a), 0.7) : colors.a);
+      if (cs >= 0) drawQuad(x, y, x + sz, y, xb, yb, xa, yb, 'rgba(255, 255, 255, .17)');
+      const m0 = 0.43;
+      const m1 = 0.57;
+      drawQuad(x + sz * m0, y, x + sz * m1, y, xa + (xb - xa) * m1, yb, xa + (xb - xa) * m0, yb, ribbonColor());
+    }
+
+    function drawSurpIcon(kind, cx, cy, r, alpha) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.fillStyle = kind === 'kuld' ? '#f2b632' : kind === 'aeglus' ? '#a9d8ff' : kind === 'laeng' ? '#7fdc9a' : kind === 'valk' ? '#ffe066' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20, 20, 30, .75)';
+      ctx.lineWidth = Math.max(1.5, r * 0.12);
+      ctx.stroke();
+      if (kind === 'valk') {
+        ctx.fillStyle = '#2a2a38';
+        ctx.beginPath();
+        ctx.moveTo(cx + r * 0.1, cy - r * 0.7);
+        ctx.lineTo(cx - r * 0.35, cy + r * 0.1);
+        ctx.lineTo(cx - r * 0.02, cy + r * 0.1);
+        ctx.lineTo(cx - r * 0.15, cy + r * 0.7);
+        ctx.lineTo(cx + r * 0.4, cy - r * 0.15);
+        ctx.lineTo(cx + r * 0.05, cy - r * 0.15);
+        ctx.closePath();
+        ctx.fill();
+      } else if (kind === 'aeglus') {
+        ctx.strokeStyle = '#2a4a78';
+        ctx.lineWidth = Math.max(1.5, r * 0.14);
+        ctx.beginPath();
+        for (let i = 0; i < 3; i += 1) {
+          const an = i * Math.PI / 3;
+          ctx.moveTo(cx + Math.cos(an) * r * 0.62, cy + Math.sin(an) * r * 0.62);
+          ctx.lineTo(cx - Math.cos(an) * r * 0.62, cy - Math.sin(an) * r * 0.62);
+        }
+        ctx.stroke();
+      } else if (kind === 'kuld') {
+        ctx.strokeStyle = 'rgba(120, 78, 0, .8)';
+        ctx.lineWidth = Math.max(1.5, r * 0.12);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (kind === 'laeng') {
+        ctx.fillStyle = '#1c4a2c';
+        ctx.font = '800 ' + Math.round(r * 1.1) + 'px Gabarito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+1', cx, cy + r * 0.05);
+      } else {
+        const st = stickerImg();
+        if (st) {
+          const sz = fitSize(st, r * 1.5, r * 1.5);
+          ctx.drawImage(st, cx - sz.w / 2, cy - sz.h / 2, sz.w, sz.h);
+        } else {
+          ctx.fillStyle = colors.a;
+          ctx.font = '800 ' + Math.round(r * 0.9) + 'px Gabarito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(opts.mark || '?').slice(0, 2), cx, cy + r * 0.05);
+        }
+      }
+      ctx.restore();
+    }
+
+    function giftSound(step, kind) {
+      if (DEBUG_SFX) console.log('[pakiladu] sfx gift-' + step + (kind ? ' ' + kind : ''));
+      const a = audio();
+      if (!a) return;
+      const t = a.currentTime + 0.01;
+      if (step === 'creak') {
+        note(a, a.destination, 'sawtooth', 150, 92, t, 0.24, 0.045);
+        note(a, a.destination, 'sawtooth', 112, 175, t + 0.27, 0.22, 0.045);
+        noiseHit(a, a.destination, t, 0.35, 0.03, 900, 'bandpass');
+      } else {
+        note(a, a.destination, 'sine', 1318.5, 0, t, 0.5, 0.12);
+        note(a, a.destination, 'sine', 1976, 0, t, 0.35, 0.05);
+        const nn = SURP_NOTES[kind] || SURP_NOTES.kuld;
+        for (let i = 0; i < nn.length; i += 1) note(a, a.destination, 'triangle', nn[i], 0, t + 0.1 + i * 0.09, 0.2, 0.1);
+      }
+    }
+
+    function startGift(p, gy) {
+      const kind = p.gift;
+      if (DEBUG_SFX) console.log('[pakiladu] gift ' + kind);
+      gf = { kind: kind, r: gy, c: p.x, t: 0, rev: false, snd: false, fills: null, fillN: p.fillN || 3 };
+      current = null;
+      lockAccum = 0;
+    }
+
+    function addConfetti(n, x0, w, y0, coin) {
+      for (let i = 0; i < n && confetti.length < SURP.confettiMax; i += 1) {
+        const cols = [colors.a, colors.b, '#ffffff', '#ffd24a'];
+        confetti.push({
+          x: x0 + Math.random() * w, y: y0 + (coin ? -Math.random() * cellSize * 6 : 0),
+          vx: (Math.random() - 0.5) * (coin ? 40 : 360), vy: coin ? 40 + Math.random() * 60 : -(140 + Math.random() * 260),
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: coin ? cellSize * 0.3 : 4 + Math.random() * 5,
+          col: coin ? '#f2b632' : cols[i % 4], coin: coin, life: 0, max: coin ? 1.8 : 1.6
+        });
+      }
+    }
+
+    // Kasti sisu selgub: heli, silt, osakesed. Pakkide lend (Täitekast) arvutatakse siin.
+    function revealGift(g, calm) {
+      g.rev = true;
+      const sz = cellSize;
+      const cx = boardX + (g.c + 0.5) * sz;
+      const cy = boardY + (g.r + 0.5) * sz;
+      giftSound('open', g.kind);
+      floaters.push({ x: Math.max(boardX + 70, Math.min(boardX + COLS * sz - 70, cx)), y: Math.max(24, cy - sz * 1.6), text: SURP_LABEL[g.kind], life: 0, maxLife: 1.3 });
+      if (g.kind === 'taite') {
+        const cand = [];
+        for (let r = Math.max(g.r, 3); r < ROWS; r += 1) {
+          for (let c = 0; c < COLS; c += 1) { if (!grid[r][c]) cand.push({ r: r, c: c, d: Math.abs(c - g.c) }); }
+        }
+        cand.sort(function (a, b) { return b.r - a.r || a.d - b.d; });
+        g.fills = cand.slice(0, g.fillN);
+        if (g.fills.length === 0) g.kind = 'kuld';
+      }
+      if (calm) return;
+      if (g.kind === 'kuld') addConfetti(40, boardX, COLS * sz, boardY - sz, true);
+      else if (g.kind === 'brand') addConfetti(60, boardX + COLS * sz * 0.5 - 20, 40, boardY + sz * 6, false);
+      else if (g.kind === 'valk') spawnSparks(cx, cy, '#ffe066', 18);
+      else spawnSparks(cx, cy, '#ffffff', 10);
+    }
+
+    function updateGift(dt) {
+      const g = gf;
+      g.t += dt;
+      const calm = Core.prefersReducedMotion();
+      if (!g.snd) { g.snd = true; if (!calm) giftSound('creak'); }
+      if (!g.rev && g.t >= (calm ? 0.1 : SURP.shake)) revealGift(g, calm);
+      if (g.t >= (calm ? SURP.calmOpen : SURP.shake + SURP.hop)) applyGift(g);
+    }
+
+    function packFor(c) { return { k: 1 + (c % 6), v: c % 2, isExpress: false, due: 0, xid: 0, glass: 0, gift: '' }; }
+
+    function applyGift(g) {
+      gf = null;
+      const cell = grid[g.r] && grid[g.r][g.c];
+      if (!cell || !cell.gift) { spawnNextPiece(); return; }
+      const sz = cellSize;
+      const cx = boardX + (g.c + 0.5) * sz;
+      const cy = boardY + (g.r + 0.5) * sz;
+      surprisesOpened += 1;
+      buzz(18);
+      grid[g.r][g.c] = packFor(g.c);
+      if (g.kind === 'valk') {
+        // puhasta rida, kus kast maandus: tühjad ruudud täituvad ja rida loeb tavalise reana
+        for (let c = 0; c < COLS; c += 1) { if (!grid[g.r][c]) grid[g.r][c] = packFor(c); }
+        flashRow = { r: g.r, t: 0 };
+      } else if (g.kind === 'taite') {
+        let n = 0;
+        for (let i = 0; g.fills && i < g.fills.length; i += 1) {
+          const f2 = g.fills[i];
+          if (!grid[f2.r][f2.c]) { grid[f2.r][f2.c] = packFor(f2.c + i); n += 1; }
+        }
+        spawnSparks(cx, boardY + (g.r + 1) * sz, '#ffffff', 8 + n * 2);
+      } else if (g.kind === 'kuld') {
+        addScore(SURP.goldPts, cx, cy, '');
+      } else if (g.kind === 'aeglus') {
+        slowFallT = SURP.slowFor;
+      } else if (g.kind === 'laeng') {
+        if (ladu >= 1) addScore(100, cx, cy, 'Laeng täis +100');
+        else giveFast();
+      } else if (g.kind === 'brand') {
+        addScore(SURP.brandPts, cx, cy, '');
+        surpBanner = { t: 0 };
+      }
+      settleRows();
       updateHudDom();
       spawnNextPiece();
+    }
+
+    // Kasti avanemise jooniste kiht (kaas, valgusvihk, sisu hüpe, lendavad pakid)
+    function drawGiftFx(bx, by) {
+      if (!gf) return;
+      const sz = cellSize;
+      const t = gf.t;
+      const calm = Core.prefersReducedMotion();
+      const x = Math.round(bx + gf.c * sz);
+      const y = Math.round(by + gf.r * sz);
+      if (t < (calm ? 0.1 : SURP.shake)) return;
+      if (calm) { drawGiftLid(x, y, sz, 1.9); return; }
+      const u0 = t - SURP.shake;
+      drawGiftLid(x, y, sz, easeOutCubic(u0 / 0.25) * 2.0);
+      // valgusvihk
+      const al = Math.max(0, Math.min(1, u0 / 0.12)) * Math.max(0, Math.min(1, (SURP.shake + SURP.hop - t) / 0.18)) * 0.6;
+      if (al > 0.01) {
+        const gr = ctx.createLinearGradient(0, y + sz * 0.2, 0, y - sz * 3.6);
+        gr.addColorStop(0, 'rgba(255, 236, 170, ' + al.toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(255, 236, 170, 0)');
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.moveTo(x + sz * 0.1, y + sz * 0.2);
+        ctx.lineTo(x + sz * 0.9, y + sz * 0.2);
+        ctx.lineTo(x + sz * 1.5, y - sz * 3.6);
+        ctx.lineTo(x - sz * 0.5, y - sz * 3.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      const u = Math.min(1, u0 / SURP.hop);
+      if (gf.kind === 'taite' && gf.fills) {
+        for (let i = 0; i < gf.fills.length; i += 1) {
+          const fl = gf.fills[i];
+          const tx = bx + fl.c * sz;
+          const ty = by + fl.r * sz;
+          const e = easeOutCubic(u);
+          const px = x + (tx - x) * e;
+          const py = y + (ty - y) * e - Math.sin(Math.PI * e) * sz * 1.4;
+          drawPack(ctx, Math.round(px), Math.round(py), sz, 1 + ((fl.c + i) % 6), (fl.c + i) % 2);
+        }
+      } else {
+        const cx = x + sz * 0.5;
+        const cyy = y + sz * 0.1 - Math.sin(Math.PI * u) * sz * 1.5 - u * sz * 0.7;
+        drawSurpIcon(gf.kind, cx, cyy, sz * 0.4 * (0.5 + 0.5 * Math.min(1, u * 3)), u > 0.85 ? (1 - u) / 0.15 : 1);
+      }
+    }
+
+    // Aeglustuse toon, konfetti, mündisadu, rea sähvatus ja brändiüllatuse silt
+    function drawSurpriseOverlay(bx, by, bw, bh, dt) {
+      if (slowFallT > 0) {
+        ctx.fillStyle = 'rgba(90, 170, 255, .1)';
+        ctx.fillRect(bx, by, bw, bh);
+        const cxn = bx + bw - 24;
+        const cyn = by + 24;
+        ctx.fillStyle = 'rgba(14, 24, 44, .65)';
+        ctx.beginPath();
+        ctx.arc(cxn, cyn, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#a9d8ff';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cxn, cyn, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slowFallT / SURP.slowFor));
+        ctx.stroke();
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i += 1) {
+          const an = i * Math.PI / 3;
+          ctx.moveTo(cxn + Math.cos(an) * 8, cyn + Math.sin(an) * 8);
+          ctx.lineTo(cxn - Math.cos(an) * 8, cyn - Math.sin(an) * 8);
+        }
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+      if (flashRow) {
+        flashRow.t += dt;
+        if (flashRow.t >= 0.3) flashRow = null;
+        else {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.8 * (1 - flashRow.t / 0.3)).toFixed(2) + ')';
+          ctx.fillRect(bx, by + flashRow.r * cellSize, bw, cellSize);
+        }
+      }
+      for (let i = confetti.length - 1; i >= 0; i -= 1) {
+        const q = confetti[i];
+        q.life += dt;
+        if (q.life >= q.max || q.y > by + bh + 20) { confetti.splice(i, 1); continue; }
+        q.vy += (q.coin ? 300 : 520) * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.rot += q.vr * dt;
+        ctx.globalAlpha = Math.min(1, (q.max - q.life) / 0.3);
+        ctx.fillStyle = q.col;
+        if (q.coin) {
+          const w2 = Math.abs(Math.cos(q.rot)) * q.sz + 1;
+          ctx.beginPath();
+          ctx.ellipse(q.x, q.y, w2, q.sz, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.save();
+          ctx.translate(q.x, q.y);
+          ctx.rotate(q.rot);
+          ctx.fillRect(-q.sz / 2, -q.sz / 4, q.sz, q.sz / 2);
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (surpBanner) {
+        surpBanner.t += dt;
+        const b = surpBanner.t;
+        if (b >= SURP.bannerSec) surpBanner = null;
+        else {
+          const a = Math.min(1, b / 0.2) * Math.min(1, (SURP.bannerSec - b) / 0.4);
+          const text = String(opts.surpriseText || 'Sinu üllatus siia');
+          const pw = Math.min(bw * 0.92, cellSize * 8.5);
+          const ph = cellSize * 3.9;
+          const px = bx + (bw - pw) / 2;
+          const py = by + bh * 0.3 - (1 - Math.min(1, b / 0.25)) * cellSize * 0.6;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = '#ffffff';
+          roundRectPath(ctx, px, py, pw, ph, 14);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = colors.a;
+          ctx.stroke();
+          const st = stickerImg();
+          const lh = ph * 0.5;
+          if (st) {
+            const lz = fitSize(st, pw * 0.7, lh);
+            ctx.drawImage(st, px + (pw - lz.w) / 2, py + ph * 0.08 + (lh - lz.h) / 2, lz.w, lz.h);
+          } else {
+            ctx.fillStyle = colors.a;
+            ctx.font = '800 ' + Math.round(lh * 0.7) + 'px Gabarito, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(opts.mark || ''), px + pw / 2, py + ph * 0.08 + lh / 2);
+          }
+          let fs = Math.max(13, cellSize * 0.62);
+          ctx.font = '800 ' + fs.toFixed(1) + 'px Gabarito, sans-serif';
+          const tw = ctx.measureText(text).width;
+          if (tw > pw - 20) { fs *= (pw - 20) / tw; ctx.font = '800 ' + fs.toFixed(1) + 'px Gabarito, sans-serif'; }
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#16181a';
+          ctx.fillText(text, px + pw / 2, py + ph * 0.72);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    function resetSurprise(full) {
+      gf = null;
+      slowFallT = 0;
+      confetti = [];
+      surpBanner = null;
+      flashRow = null;
+      if (full) { giftsMade = 0; surprisesOpened = 0; sinceGift = 0; sinceSpecial = 9; }
     }
 
     function movePiece(dx) {
@@ -2474,6 +2966,7 @@
     }
 
     function drawPack(g, x, y, size, k, v, h) {
+      if (k === GIFT) { drawGiftFace(g, x, y, size, false, 0); return; }
       if (sheet) g.drawImage(sheet, k * PX + 1, v * PX + 1, PX - 2, PX - 2, x, y, size, h || size);
       else {
         g.fillStyle = '#c99a60';
@@ -2482,7 +2975,7 @@
     }
 
     // Kast jõuab joonistusse kahes osas: kõigepealt kõik küljed (kaugeim kadumispunktist esimesena), siis kõik eesseinad
-    function queueBox(x, y, k, v, glow, timer, glass, sy, wy) {
+    function queueBox(x, y, k, v, glow, timer, glass, sy, wy, ang) {
       if (bxN >= PERSPECTIVE.max) return;
       bxX[bxN] = x;
       bxY[bxN] = y;
@@ -2493,6 +2986,7 @@
       bxGl[bxN] = glass;
       bxS[bxN] = sy;
       bxW[bxN] = wy || 0;
+      bxA[bxN] = ang || 0;
       const dx = x + cellSize * .5 - vpX;
       const dy = y + cellSize * .5 - vpY;
       bxD[bxN] = dx * dx + dy * dy;
@@ -2595,7 +3089,7 @@
         const y0 = yTop + Math.round(s * (1 - bxS[i])) + bxW[i];
         const x1 = x0 + s;
         const y1 = yTop + s + bxW[i];
-        const tone = sheet ? (sideTone[bxK[i] * 2 + bxV[i]] || fbTone) : fbTone;
+        const tone = bxK[i] === GIFT ? getGiftTone() : (sheet ? (sideTone[bxK[i] * 2 + bxV[i]] || fbTone) : fbTone);
         // tagasein
         const tx0 = Math.round(vpX + (x0 - vpX) * dp);
         const tx1 = Math.round(vpX + (x1 - vpX) * dp);
@@ -2609,12 +3103,13 @@
       for (let i = 0; i < n; i += 1) {
         const px = Math.round(bxX[i]);
         const py = Math.round(bxY[i]) + bxW[i];
-        drawPack(ctx, px, py + Math.round(s * (1 - bxS[i])), s, bxK[i], bxV[i], Math.round(s * bxS[i]));
+        if (bxK[i] === GIFT) drawGiftFace(ctx, px, py + Math.round(s * (1 - bxS[i])), s, bxGl[i] === 3, bxA[i]);
+        else drawPack(ctx, px, py + Math.round(s * (1 - bxS[i])), s, bxK[i], bxV[i], Math.round(s * bxS[i]));
         if (bxG[i] > 0.04) {
           ctx.fillStyle = 'rgba(255, 248, 230, ' + (bxG[i] * 0.28).toFixed(2) + ')';
           ctx.fillRect(px, py, s, s);
         }
-        if (bxGl[i]) drawGlass(px, py, s, bxGl[i] === 2);
+        if (bxGl[i] === 1 || bxGl[i] === 2) drawGlass(px, py, s, bxGl[i] === 2);
         if (bxT[i] >= 0) drawTimerRing(px, py, s, bxT[i]);
       }
       bxN = 0;
@@ -3054,7 +3549,17 @@
               for (let li = 0; li < landN; li += 1) { if (landR[li] === r && landC[li] === c) sy = 1 - 0.06 * (1 - landT); }
             }
             const wy = (wobOff !== 0 && r >= wobTop && r <= wobTop + 1) ? wobOff : 0;
-            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0, sy, wy);
+            let gxo = 0;
+            let gyo = 0;
+            let gst = cell.glass || 0;
+            if (cell.gift && gf && gf.r === r && gf.c === c) {
+              if (!calmMotion && gf.t < SURP.shake) {
+                gxo = Math.round(Math.sin(gf.t * 70) * SURP.shakePx);
+                gyo = Math.round(Math.cos(gf.t * 83) * 1);
+              }
+              if (gf.rev) gst = 3;
+            }
+            queueBox(bx + c * cellSize + gxo, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize + gyo, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, gst, sy, wy);
           }
         }
       }
@@ -3099,13 +3604,14 @@
             if (current.y + r >= 0 && holdHideT <= 0) {
               const cx = bx + (visualX + c) * cellSize;
               const cy = by + (visualY + r) * cellSize;
-              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0, 1);
+              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0, 1, 0, (current.gift && !calmMotion && !isGrounded(current)) ? Math.sin(animClock * 7) * 0.07 : 0);
             }
           }
         }
       }
 
       drawBoxes();
+      drawGiftFx(bx, by);
       // uksed sulguvad mängu lõpus (liikumise vähendamisel hajub kate)
       if (phase === 'ending') {
         const pe = Math.min(1, phaseT / END_SECONDS);
@@ -3161,6 +3667,8 @@
         ctx.fillText(fl.text, fl.x, fyy + 1);
       }
       ctx.globalAlpha = 1;
+
+      drawSurpriseOverlay(bx, by, bw, bh, dt);
 
       // Hoia: lendavad pakid
       for (let i = flyers.length - 1; i >= 0; i -= 1) {
@@ -3307,6 +3815,8 @@
 
         elapsedSec += dt;
         levelT += dt;
+        if (slowFallT > 0) slowFallT = Math.max(0, slowFallT - dt);
+        if (gf) updateGift(dt);
         if (rhythmT > 0) {
           rhythmT -= dt;
           if (rhythmT <= 0) { rhythmT = 0; rhythmMult = 1; combo = 0; }
@@ -3330,7 +3840,7 @@
         updateLevelProgress();
         if (current) {
           // Algul rahulik (0.72 s), kiireneb astmeliselt/sujuvalt iga taseme ja rea järel kuni pingelise temponi (0.11 s)
-          const baseInterval = Math.max(0.11, 0.72 * (modeName === 'tarne' ? currentLevel().kiirus : Math.pow(0.84, level - 1)) * DIFFS[diffKey].drop);
+          const baseInterval = Math.max(0.11, 0.72 * (modeName === 'tarne' ? currentLevel().kiirus : Math.pow(0.84, level - 1)) * DIFFS[diffKey].drop / (slowFallT > 0 ? SURP.slowMul : 1));
           const dropInterval = softDropHeld ? Math.min(0.055, baseInterval * 0.22) : baseInterval;
           if (isGrounded(current)) {
             lockAccum += dt;
@@ -3419,6 +3929,7 @@
       xidCounted = new Set();
       puffs = [];
       stamps = [];
+      resetSurprise(true);
       clearCargo();
       cargoLineY = 1e5;
       landN = 0;
