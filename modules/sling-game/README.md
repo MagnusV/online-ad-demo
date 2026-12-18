@@ -82,9 +82,16 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 ## Tase
 
     { name, shots: ['basic', 'bomb'], stars: [p1, p2, p3] (valikuline),
-      blocks: [{ x, y, w, h, mat, angle }], targets: [{ x, y, type }] }
+      terrain: [{ pts: [[x, kõrgus], ...] }] (valikuline),
+      blocks: [{ x, y, w, h, mat, angle, shape, flip, t }], targets: [{ x, y, type }] }
 
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
+
+Elemendid:
+- `mat`: wood, glass, stone, fixed (liikumatu), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
+- `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
+- `terrain`: liikumatud kumerad hulknurgad: künkad, platood, nõlvad, õhus saared. Kõrgus on maast. Nõgusa kuju saab teha mitmest kumerast tükist.
+- Killud järgivad kuju: kolmnurgast, rattast ja raamist tulevad ainult kuju sees olevad tükid.
 Kontroll: `npm test` peab näitama, et uus tase on võidetav.
 
 ## Tasemeredaktor
@@ -137,7 +144,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 - Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
-## Tasemed (10)
+## Tasemed (20)
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
@@ -151,6 +158,16 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 42% |
 | 9 Sild | segu | split, basic, heavy, boost | 2 viset | 50% |
 | 10 Suur kindlus | kõik koos | 6 kuuli | 3 viset | 31% (kõige raskem) |
+| 11 Mägi | maastik, küngas | basic x3 | 2 viset | 38% |
+| 12 Lõhkekast | lõhkekast | basic x2 | 1 vise | 50% |
+| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
+| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
+| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
+| 16 Saar | õhus saar | boost, basic, bomb | 2 viset | 31% |
+| 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
+| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
+| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
 
 Andestavus on mõõdetud 16 kuni 24 katsega, nii et see kõigub umbes 10 protsendipunkti.
 
@@ -189,3 +206,12 @@ Pildid on tehtud Blenderis protseduuriliselt: `art/make-textures.py` (käivitub 
 
 Oma pildid: asenda failid kaustas `img/` samade nimede ja mõõtudega. Tekstuurid välja: `SLING_SHELL.materialArt = false`.
 Mõõdetud: tekstuurid ei aeglusta (nõrga telefoni simulatsioonis 53 kuni 55 fps nii tekstuuridega kui ilma).
+
+### Killud
+
+Purunenud plokk laguneb modelleeritud kildudeks. Mallid on `art/shards/`:
+- `gen.py` teeb Voronoi murru: igale materjalile ruut (100x100) ja pikk (240x60) plokk. Klaas murdub löögipunktist kiirjalt, puit pindudeks piki süüd, kivi nurgelisteks tükkideks. Füüsika kasutab kumerat hulknurka, pildil on sakiline murdeserv.
+- `render-shards.py` (Blender taustal) annab igale tükile paksuse, kaldserva, ploki tekstuuri, kalde ja valguse ülevalt vasakult.
+- `pack.py` paneb tükid atlasesse `img/<materjal>-shards.webp` (2 px ühiku kohta) ja annab andmed, mis on mootoris muutujas `SHARDS`.
+
+Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda. Ilma atlaseta joonistatakse hulknurk materjali värviga.

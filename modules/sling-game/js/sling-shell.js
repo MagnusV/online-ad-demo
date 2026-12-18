@@ -13,7 +13,7 @@
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
   function artFor(mats) {
     var o = {};
-    mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
+    mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', shards: BASE + 'img/' + m + '-shards.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
     return o;
   }
   var SETTINGS = [
@@ -62,10 +62,10 @@
         '<button class="main" id="resumeB">Jätka</button><button id="restartB">Alusta tase uuesti</button><button id="toSelect1">Tasemed</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div class="screen" id="end"><div class="card"><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">Tasemed</button><button id="againB">Uuesti</button><button class="main" id="nextB">Järgmine</button></div></div></div>' +
-      '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma kampaania järgi. Seaded lähevad lingi sisse, nii et sama mängu saab saata edasi.</p>' +
+      '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setReset">Taasta algne</button><button id="setCopy">Kopeeri link</button><button class="main" id="setDone">Valmis</button></div></div></div>' +
-      '<div class="screen" id="stats"><div class="card"><h2>Statistika</h2><p class="note">Selle brauseri andmed. Kampaanias saadab mäng samad sündmused teie analüütikasse.</p>' +
+      '<div class="screen" id="stats"><div class="card"><h2>Statistika</h2><p class="note">Selle brauseri andmed, kuhugi ei saadeta.</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
         '<div class="acts"><button id="statReset">Nulli</button><button class="main" id="statDone">Tagasi</button></div></div></div>');
 
@@ -174,7 +174,7 @@
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row('Plokid', mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));

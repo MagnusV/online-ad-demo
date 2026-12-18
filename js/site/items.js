@@ -377,12 +377,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "angry-kremlins",
   "n": "Angry Kremlins",
-  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Kümme taset, viis eri kuuli, igaüks tugev oma materjali vastu.",
+  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Kakskümmend taset künkade, lõhkekastide, rahnude ja raamidega, viis eri kuuli, igaüks tugev oma materjali vastu.",
   "w": 1,
   "time": "mõni minut kuni pool tundi",
-  "fit": "meelelahutus, kampaania, oma mäng",
-  "sees": "pealkiri ja tekstid, gravitatsioon, purunemine, lisakuulid, sihtimisjoon, tasemed (redaktoriga), statistika",
-  "b": 0
+  "b": 0,
+  "own": 1
  },
  {
   "k": "video",
