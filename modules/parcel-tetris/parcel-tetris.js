@@ -63,6 +63,15 @@
   // Mängutunde efektid: ainult joonistus ja heli, mänguseisu need ei puuduta
   const FX = { move: 0.04, rot: 0.08, land: 0.12, wob: 0.16, freeze: 0.08, slowDur: 0.4, slowMul: 0.35, zoom: 0.04, hold: 0.14, spawnLift: 1.7, particleMax: 200 };
   // Kaubiku sügavusse kuhjuvad täis read: 8 kohta, 4 sügavust, kaks korrust. Ainult joonistus.
+  // Peatuste taust: kolm kellaaega, igaühel neli saumata kihti (2048x512). Kiirused px/s, ring w = 2048.
+  const BG_TODS = ['day', 'dusk', 'night'];
+  const BG_LAYERS = ['1_taevas', '2_kauge', '3_kesk', '4_ligidal'];
+  const BG_SPEED = [4, 20, 60, 160];
+  const BG_W = 2048;
+  const BG_H = 512;
+  const BG_FADE = 0.4;        // kellaaegade vahe 400 ms (vähendatud liikumisel 200 ms)
+  const BG_FADE_CALM = 0.2;
+  const BG_OUT = 0.3;         // taust hajub pärast sõitu
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
   const CARGO_TINT_A = [0, 0.10, 0.20, 0.30, 0.40];   // sügavuse tase 1..4: kuni 40 % tumedam, tagaseina värvi poole
@@ -334,6 +343,21 @@
     const vanImg = load(base + 'pakk-kaubik.webp');
     const maskImg = load(base + 'pakk-kaubik-kere.webp');
     const packImg = load(base + 'pakk-pakid-v2.webp');
+    // Taustapildid laetakse laisalt: ainult praegune ja järgmine kellaaeg
+    const bgImgs = [null, null, null];
+    function ensureBg(t) {
+      if (t < 0 || t >= BG_TODS.length || bgImgs[t]) return;
+      bgImgs[t] = BG_LAYERS.map(function (name) { return load(base + 'taust/' + BG_TODS[t] + '_' + name + '.webp').img; });
+    }
+    function bgReady(t) {
+      const set = bgImgs[t];
+      if (!set) return false;
+      for (let i = 0; i < 4; i += 1) { if (!set[i].complete || !set[i].naturalWidth) return false; }
+      return true;
+    }
+    let bgScroll = 0;      // sõidu sekundid, kihtide nihe = kiirus * bgScroll
+    let bgOutT = 0;
+    let bgTo = 0;
     const colors = opts.colors || { a: '#2563eb', b: '#f2b632' };
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
@@ -807,6 +831,8 @@
       if (stopProgress < st.need) { updateStopHud(); return; }
       stopsDone += 1;
       stopIdx += 1;
+      ensureBg(Math.min(BG_TODS.length - 1, stopIdx));
+      ensureBg(Math.min(BG_TODS.length - 1, stopIdx + 1));
       stopProgress = 0;
       phaseT = 0;
       if (stopIdx >= STOPS.length) {
@@ -1231,6 +1257,24 @@
       ctx.stroke();
     }
 
+    // Taust joonistatakse kaubiku taha, kuhu kere ei ulatu. Eelrenderdatud pildid, kaadris uusi objekte ei looda.
+    function drawBgSet(t, alpha, floorY, calm) {
+      if (alpha <= 0.003 || !bgReady(t)) return;
+      const set = bgImgs[t];
+      const sc = floorY / BG_H;
+      const tw = BG_W * sc;
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < 4; i += 1) {
+        const off = calm ? 0 : (BG_SPEED[i] * bgScroll) % BG_W;
+        let x = -off * sc;
+        while (x < cw) {
+          ctx.drawImage(set[i], x, 0, tw + 1, floorY);
+          x += tw;
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
     function clearDriveStyle() {
       driveBob = 0;
       if (rootEl) rootEl.style.backgroundPosition = '';
@@ -1462,6 +1506,24 @@
       ctx.fillStyle = sh;
       ctx.fillRect(-cellSize * 9, -cellSize * 9, cellSize * 18, cellSize * 18);
       ctx.restore();
+      {
+        const bgFloor = Math.max(8, Math.min(ch, fy));
+        if (phase === 'stop' && stopIdx > 0 && stopIdx < STOPS.length + 1) {
+          const toT = Math.min(BG_TODS.length - 1, stopIdx);
+          const fromT = Math.min(BG_TODS.length - 1, stopIdx - 1);
+          const fade = calmMotion ? BG_FADE_CALM : BG_FADE;
+          const inA = Math.min(1, phaseT / 0.15);
+          const x = Math.max(0, Math.min(1, (phaseT - (STOP_SECONDS - fade)) / fade));
+          if (!calmMotion) bgScroll += dt;
+          drawBgSet(fromT, inA, bgFloor, calmMotion);
+          drawBgSet(toT, inA * x, bgFloor, calmMotion);
+          bgTo = toT;
+          bgOutT = BG_OUT;
+        } else if (bgOutT > 0) {
+          bgOutT -= dt;
+          drawBgSet(bgTo, Math.max(0, bgOutT / BG_OUT), bgFloor, calmMotion);
+        }
+      }
       if (vanCache) ctx.drawImage(vanCache, bx - VAN.x * k, by - VAN.y * k, VAN.w * k, VAN.h * k);
       // sisemus tagaplaanile
       ctx.fillStyle = 'rgba(24, 20, 18, .34)';
@@ -1868,6 +1930,8 @@
       elapsedSec = 0;
       phase = 'play';
       phaseT = 0;
+      bgOutT = 0;
+      bgScroll = 0;
       stopIdx = 0;
       stopProgress = 0;
       stopsDone = 0;
@@ -2085,6 +2149,8 @@
       if (destroyed) return;
       buildSheet();
       buildVan();
+      ensureBg(0);
+      ensureBg(1);
       drawNextQueue();
       drawMiniPreview(holdCtx, holdCanvas, heldPiece);
     });
