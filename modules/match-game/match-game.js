@@ -37,13 +37,90 @@
 
   const SWAP_MS = 160;
   const BAD_SWAP_MS = 260;
-  const POP_MS = 200;
+  const POP_MS = 230;
+  const BURST_MS = 640;         // puru ja tilgad lendavad edasi ka siis, kui uued kommid juba kukuvad
   const FALL_MS_PER_CELL = 60;
   const BOUNCE_MS = 90;
   const CONVERT_MS = 110;       // üks järelejäänud käik muutub triibuliseks
   const FINALE_SPEED = 0.72;    // lõpuplahvatused käivad kiiremini kui tavaline käik
   const HINT_DELAY_MS = 6000;
   const EXTRA_MOVES = 5;        // lisakäigud, üks kord mängu jooksul
+
+  // Kommi materjal: w = võnke kiirus, z = summutus, amp = kui palju vajub, bend = kui tugevalt külgsuunas reageerib.
+  // Külgliikumine jaguneb: flex = paindub, rock = kiigub või veereb. pulse = kui palju keha paisub, push = kui kergelt naaber nihutab.
+  const HARD = { w: 46, z: 0.4, amp: 0.1, bend: 0.1, flex: 0, rock: 0, pulse: 0, push: 0.5 };
+  const MATERIALS = [
+    HARD,                                                                              // vahvel
+    { w: 24, z: 0.3, amp: 0.1, bend: 0.5, flex: 0, rock: 1.1, pulse: 0, push: 0.9 },   // piparmünt: kõva, veereb paigal
+    { w: 52, z: 0.5, amp: 0.07, bend: 0, flex: 0, rock: 0, pulse: 0, push: 0.35 },     // šokolaad: peaaegu ei liigu
+    { w: 31, z: 0.24, amp: 0.2, bend: 0.4, flex: 0.35, rock: 0.9, pulse: 0, push: 1 }, // pralinee: paber lehvib
+    { w: 27, z: 0.27, amp: 0.5, bend: 0.3, flex: 0.8, rock: 0.2, pulse: 1.3, push: 0.8 },  // iiris: sitke, pulseerib
+    { w: 20, z: 0.24, amp: 0.36, bend: 0.5, flex: 0.45, rock: 0.75, pulse: 0.5, push: 0.9 }, // apelsinilõik: kiigub kaarel
+    { w: 18, z: 0.19, amp: 0.6, bend: 0.62, flex: 1, rock: 0, pulse: 0.8, push: 0.8 }  // pirn: kõige pehmem, õõtsub
+  ];
+  const SOFT_AXES = ['sq', 'be', 'ox', 'oy'];
+  const SOFT_MAX = { sq: 0.42, be: 0.34, ox: 0.5, oy: 0.5 };
+
+  /**
+   * Pehmed kommid: igal ruudul on neli vedru (sq = venimine, be = paindumine, ox ja oy = nihe ruutudes).
+   */
+  function createSoft() {
+    const cells = new Array(ROWS * COLS);
+    const fresh = function () {
+      return { on: false, mat: HARD, sq: 0, be: 0, ox: 0, oy: 0, vsq: 0, vbe: 0, vox: 0, voy: 0 };
+    };
+    const clear = function () { for (let i = 0; i < cells.length; i += 1) cells[i] = fresh(); };
+    clear();
+    return {
+      at: function (r, c) { return cells[r * COLS + c]; },
+      clear: clear,
+      reset: function (r, c) { cells[r * COLS + c] = fresh(); },
+      swap: function (a, b) {
+        const i = a.r * COLS + a.c;
+        const j = b.r * COLS + b.c;
+        const tmp = cells[i];
+        cells[i] = cells[j];
+        cells[j] = tmp;
+      },
+      // Tõuge: size on soovitud hälve, kiirus arvutatakse materjali järgi
+      kick: function (r, c, piece, axis, size) {
+        if (!piece || r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+        const s = cells[r * COLS + c];
+        s.mat = MATERIALS[piece.kind] || HARD;
+        const k = axis === 'sq' ? s.mat.amp : axis === 'be' ? s.mat.bend : s.mat.push * 0.7;
+        s['v' + axis] += size * k * s.mat.w;
+        s.on = true;
+      },
+      step: function (dt) {
+        let any = false;
+        const n = Math.max(1, Math.ceil(dt / 0.005));
+        const h = dt / n;
+        for (let i = 0; i < cells.length; i += 1) {
+          const s = cells[i];
+          if (!s.on) continue;
+          let energy = 0;
+          for (let a = 0; a < SOFT_AXES.length; a += 1) {
+            const k = SOFT_AXES[a];
+            const move = a > 1;
+            const w = move ? 30 : s.mat.w;
+            const z = move ? 0.42 : s.mat.z;
+            for (let j = 0; j < n; j += 1) {
+              s['v' + k] += (-w * w * s[k] - 2 * z * w * s['v' + k]) * h;
+              s[k] += s['v' + k] * h;
+            }
+            if (Math.abs(s[k]) > SOFT_MAX[k]) {
+              s[k] = Math.sign(s[k]) * SOFT_MAX[k];
+              s['v' + k] *= 0.4;
+            }
+            energy += Math.abs(s[k]) + Math.abs(s['v' + k]) / w;
+          }
+          if (energy < 0.006) cells[i] = fresh();
+          else any = true;
+        }
+        return any;
+      }
+    };
+  }
 
   function sound(kind, streak) {
     if (Core && Core.Sound) Core.Sound.play(kind, streak);
@@ -273,6 +350,11 @@
     let viewBoard = null;
     let viewJelly = null;
     let floaters = [];
+    let bursts = [];            // laiali lendav puru: { x, y, kind, start }
+    const soft = createSoft();
+    let softAt = 0;
+    let softOn = false;
+    let themeReady = false;
 
     // Loe localStorage
     const stored = readStorage(storageKey);
@@ -667,7 +749,8 @@
     }
 
     function finishWin(bonus) {
-      if (anim) anim = null;
+      anim = null;
+      bursts = [];
       shown = null;
       claimPending = false;
       viewBoard = cloneBoard(levelState.board);
@@ -750,6 +833,18 @@
       claimPending = false;
     }
 
+    // Punktid on seda värvi, mida kadus kõige rohkem
+    function mainKind(removed) {
+      const n = [0, 0, 0, 0, 0, 0, 0];
+      let best = 0;
+      for (let i = 0; i < removed.length; i += 1) {
+        const k = removed[i].kind;
+        n[k] += 1;
+        if (k && n[k] > n[best]) best = k;
+      }
+      return best;
+    }
+
     function startStepPhasePop(now) {
       const step = anim.steps[anim.stepIndex];
       anim.phase = 'pop';
@@ -772,6 +867,19 @@
       shown.jelly -= step.jelly.length;
       paintHeader();
 
+      if (!calm) {
+        for (let i = 0; i < step.removed.length; i += 1) {
+          const rem = step.removed[i];
+          const at = cellCenterPx(rem.r, rem.c);
+          bursts.push({ x: at.x, y: at.y, kind: rem.kind, start: now + POP_MS * 0.25 });
+          shove(rem.r, rem.c, 0.13, 1);
+        }
+        for (let i = 0; i < (step.effects || []).length; i += 1) {
+          const ef = step.effects[i];
+          if (ef.name === 'bomb') shove(ef.r, ef.c, 0.5, 3);
+        }
+      }
+
       if (step.gained > 0 && step.removed.length > 0) {
         let sx = 0;
         let sy = 0;
@@ -785,9 +893,10 @@
         floaters.push({
           x: pt.x,
           y: pt.y,
-          text: '+' + step.gained + (step.chain > 1 ? ' ×' + step.chain : ''),
+          kind: mainKind(step.removed),
+        text: '+' + step.gained + (step.chain > 1 ? ' ×' + step.chain : ''),
           start: now,
-          dur: 850
+          dur: 1050
         });
       }
     }
@@ -799,6 +908,7 @@
       for (let i = 0; i < step.removed.length; i += 1) {
         const rem = step.removed[i];
         viewBoard[rem.r][rem.c] = null;
+        soft.reset(rem.r, rem.c);
       }
       for (let i = 0; i < step.jelly.length; i += 1) {
         const jrc = step.jelly[i];
@@ -807,6 +917,7 @@
       for (let i = 0; i < step.created.length; i += 1) {
         const cr = step.created[i];
         viewBoard[cr.r][cr.c] = { kind: cr.kind, type: cr.type };
+        kick(cr.r, cr.c, 'sq', 0.3);
       }
 
       // Valmista kukkuvate ja uute kommide nimekiri
@@ -819,6 +930,7 @@
         const dist = f.to[0] - f.from[0];
         if (dist > maxDist) maxDist = dist;
         viewBoard[f.from[0]][f.from[1]] = null;
+        soft.reset(f.from[0], f.from[1]);
         moving.push({
           fromR: f.from[0],
           toR: f.to[0],
@@ -863,17 +975,80 @@
       anim.destMap = null;
     }
 
-    function renderFrame(now) {
-      if (dead) return;
-      theme.drawBack(ctx, cssW, cssH, box);
-
-      // Joonista ruudustik ja tarretis
+    // Laud ja ruudud muutuvad harva: hoian neid eraldi lõuendil ja joonistan uuesti ainult siis, kui kuldpaber kaob või mõõt muutub
+    let boardCanvas = null;
+    let boardKey = '';
+    function paintBoard(target) {
+      theme.drawBack(target, cssW, cssH, box);
       for (let r = 0; r < ROWS; r += 1) {
         for (let c = 0; c < COLS; c += 1) {
           const pt = cellCenterPx(r, c);
-          theme.drawCell(ctx, pt.x, pt.y, box.size, { r: r, c: c, jelly: viewJelly[r][c] });
+          theme.drawCell(target, pt.x, pt.y, box.size, { r: r, c: c, jelly: viewJelly[r][c] });
         }
       }
+    }
+    function drawBoard() {
+      const t = ctx.getTransform ? ctx.getTransform() : null;
+      if (!t || !themeReady) {
+        paintBoard(ctx);
+        return;
+      }
+      const key = [canvas.width, canvas.height, box.x, box.y, box.size, viewJelly.join('|')].join(';');
+      if (key !== boardKey) {
+        boardKey = key;
+        boardCanvas = boardCanvas || document.createElement('canvas');
+        boardCanvas.width = canvas.width;
+        boardCanvas.height = canvas.height;
+        const bctx = boardCanvas.getContext('2d');
+        bctx.setTransform(t.a, 0, 0, t.d, 0, 0);
+        paintBoard(bctx);
+      }
+      ctx._mtScale = t.a;
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.drawImage(boardCanvas, 0, 0, cssW, cssH);
+    }
+
+    function stepSoft(now) {
+      const dt = softAt ? Math.min(0.034, Math.max(0, (now - softAt) / 1000)) : 0;
+      softAt = now;
+      softOn = calm ? false : soft.step(dt);
+    }
+
+    function kick(r, c, axis, size) {
+      if (calm || r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+      soft.kick(r, c, viewBoard[r][c], axis, size);
+      softOn = true;
+    }
+
+    // Plahvatus lükkab naabreid endast eemale
+    function shove(r, c, power, reach) {
+      for (let dr = -reach; dr <= reach; dr += 1) {
+        for (let dc = -reach; dc <= reach; dc += 1) {
+          const d = Math.hypot(dr, dc);
+          if (!d || d > reach + 0.3) continue;
+          const f = power / d;
+          kick(r + dr, c + dc, 'be', dc / d * f);
+          kick(r + dr, c + dc, 'ox', dc / d * f * 0.45);
+          kick(r + dr, c + dc, 'oy', dr / d * f * 0.45);
+          kick(r + dr, c + dc, 'sq', (Math.abs(dc) > Math.abs(dr) ? 1 : -1) * f * 0.6);
+        }
+      }
+    }
+
+    function drawAt(piece, r, c, x, y, extra) {
+      const s = soft.at(r, c);
+      const st = {
+        sq: s.sq,
+        bend: s.be * s.mat.flex,
+        bulge: s.on ? Math.max(-0.1, Math.min(0.1, s.vsq / s.mat.w * 0.3 * s.mat.pulse)) : 0,
+        rotation: s.be * s.mat.rock + (extra && extra.rotation || 0)
+      };
+      theme.drawPiece(ctx, piece.kind, piece.type, x + s.ox * box.size, y + s.oy * box.size, box.size, extra ? Object.assign({}, extra, st, extra.sq != null ? { sq: extra.sq } : null) : st);
+    }
+
+    function renderFrame(now) {
+      if (dead) return;
+      drawBoard();
 
       // Klaviatuuri kursor
       if (showKbCursor && !anim && overEl.hidden) {
@@ -914,18 +1089,30 @@
             const piece = viewBoard[r][c];
             if (!piece) continue;
             const pt = cellCenterPx(r, c);
-            theme.drawPiece(ctx, piece.kind, piece.type, pt.x, pt.y, box.size, {});
+            drawAt(piece, r, c, pt.x, pt.y);
           }
         }
         const pa = viewBoard[a.r][a.c];
         const pb = viewBoard[b.r][b.c];
         const ptA = cellCenterPx(a.r, a.c);
         const ptB = cellCenterPx(b.r, b.c);
+        // Liikumise ajal venib komm suuna järgi ja jääb ülaosaga maha
+        const speed = calm ? 0 : Math.sin(Math.PI * p) * (anim.phase === 'badswap' && p > 0.5 ? -1 : 1);
+        const dx = b.c - a.c;
+        const dy = b.r - a.r;
+        const lead = anim.lead || 0;
+        const along = function (piece, sign) {
+          const m = MATERIALS[piece.kind] || HARD;
+          const lag = -sign * dx * speed * 0.24 * m.bend;
+          return { sq: (dy ? 0.2 : -0.17) * Math.abs(speed) * m.amp, bend: lag * m.flex, rotation: lag * m.rock, bulge: 0 };
+        };
         if (pb) {
-          theme.drawPiece(ctx, pb.kind, pb.type, ptB.x + (ptA.x - ptB.x) * ease, ptB.y + (ptA.y - ptB.y) * ease, box.size, {});
+          theme.drawPiece(ctx, pb.kind, pb.type, ptB.x + (ptA.x - ptB.x) * ease, ptB.y + (ptA.y - ptB.y) * ease, box.size, along(pb, -1));
         }
         if (pa) {
-          theme.drawPiece(ctx, pa.kind, pa.type, ptA.x + (ptB.x - ptA.x) * ease, ptA.y + (ptB.y - ptA.y) * ease, box.size, {});
+          // Lohistatud komm jätkab sealt, kuhu sõrm ta viis
+          const go = anim.phase === 'badswap' && p >= 0.5 ? ease : lead + (1 - lead) * ease;
+          theme.drawPiece(ctx, pa.kind, pa.type, ptA.x + (ptB.x - ptA.x) * go, ptA.y + (ptB.y - ptA.y) * go, box.size, along(pa, 1));
         }
       } else if (anim && anim.phase === 'pop') {
         const p = Math.max(0, Math.min(1, (now - anim.phaseStart) / anim.phaseDur));
@@ -937,11 +1124,13 @@
             const pt = cellCenterPx(r, c);
             const rem = anim.removedMap && anim.removedMap[r * COLS + c];
             if (rem) {
-              const sc = Math.max(0, 1 - p * 0.9);
-              theme.drawPiece(ctx, piece.kind, piece.type, pt.x, pt.y, box.size, { scale: sc, alpha: 1 - p });
-              theme.drawEffect(ctx, 'pop', pt.x, pt.y, box.size, p, rem);
+              // Komm tõmbub hetkeks kokku, paisub ja lõhkeb. Pehme komm läheb lapikuks, kõva kaob kiiremini.
+              const m = MATERIALS[piece.kind] || HARD;
+              const q = Math.max(0, (p - 0.3) / 0.7);
+              const sc = p < 0.3 ? 1 + Math.sin(p / 0.3 * Math.PI) * 0.16 : Math.max(0, 1 - q * (0.5 + 0.45 * (1 - m.amp)));
+              drawAt(piece, r, c, pt.x, pt.y, { scale: sc, alpha: 1 - q * q, sq: p < 0.3 ? 0.22 * m.amp * Math.sin(p / 0.3 * Math.PI * 2) : -0.5 * q * m.amp });
             } else {
-              theme.drawPiece(ctx, piece.kind, piece.type, pt.x, pt.y, box.size, {});
+              drawAt(piece, r, c, pt.x, pt.y);
             }
           }
         }
@@ -961,7 +1150,7 @@
             const piece = viewBoard[r][c];
             if (!piece) continue;
             const pt = cellCenterPx(r, c);
-            theme.drawPiece(ctx, piece.kind, piece.type, pt.x, pt.y, box.size, {});
+            drawAt(piece, r, c, pt.x, pt.y);
           }
         }
 
@@ -974,21 +1163,30 @@
         const moving = anim.moving || [];
         for (let i = 0; i < moving.length; i += 1) {
           const m = moving[i];
-          let rowPos;
-          let scale = 1;
+          const m2 = MATERIALS[m.kind] || HARD;
           if (elapsed < m.dur) {
             const t = elapsed / m.dur;
-            // Raskusjõud (kiirenev kukkumine)
-            rowPos = m.fromR + (m.toR - m.fromR) * (t * t);
+            // Raskusjõud (kiirenev kukkumine), pehme komm venib pikaks
+            const pt = cellCenterPx(m.fromR + (m.toR - m.fromR) * (t * t), m.c);
+            theme.drawPiece(ctx, m.kind, m.type, pt.x, pt.y, box.size, calm ? {} : { sq: Math.min(0.2, 0.05 * (m.toR - m.fromR)) * t * m2.amp });
           } else {
+            if (!m.landed) {
+              m.landed = true;
+              soft.reset(m.toR, m.c);
+              if (!calm) {
+                const hit = Math.min(1, 0.45 + (m.toR - m.fromR) * 0.12);
+                soft.kick(m.toR, m.c, m, 'sq', -0.36 * hit);
+                soft.kick(m.toR, m.c, m, 'be', ((m.c * 7 + m.toR * 3) % 5 - 2) * 0.05 * hit);
+                // Maandumine müksab ka seda, kelle peale kukutakse
+                kick(m.toR + 1, m.c, 'sq', -0.1 * hit);
+                softOn = true;
+              }
+            }
             const bt = Math.min(1, (elapsed - m.dur) / BOUNCE_MS);
-            // Väike maandumispõrge
-            const bounce = Math.sin(bt * Math.PI) * 0.14;
-            rowPos = m.toR - bounce;
-            scale = 1 + Math.sin(bt * Math.PI) * 0.06;
+            const bounce = Math.sin(bt * Math.PI) * 0.1 * (1 - m2.amp * 0.8);
+            const pt = cellCenterPx(m.toR - bounce, m.c);
+            drawAt(m, m.toR, m.c, pt.x, pt.y);
           }
-          const pt = cellCenterPx(rowPos, m.c);
-          theme.drawPiece(ctx, m.kind, m.type, pt.x, pt.y, box.size, { scale: scale });
         }
         ctx.restore();
       } else {
@@ -1003,13 +1201,25 @@
             const sel = isSelected(r, c);
             const rot = hint && !calm ? Math.sin(hintT * 7.5) * 0.14 : 0;
             const sc = sel ? 1.08 : (hint && !calm ? 1 + Math.sin(hintT * 7.5) * 0.05 : 1);
-            theme.drawPiece(ctx, piece.kind, piece.type, pt.x, pt.y, box.size, {
-              selected: sel,
-              hint: hint,
-              rotation: rot,
-              scale: sc
-            });
+            const held = drag && drag.follow && drag.cell.r === r && drag.cell.c === c;
+            if (held) continue;
+            drawAt(piece, r, c, pt.x, pt.y, { selected: sel, hint: hint, rotation: rot, scale: sc });
           }
+        }
+      }
+
+      // Sõrme all olev komm on kõige peal
+      if (!anim && drag && drag.follow && viewBoard[drag.cell.r][drag.cell.c]) {
+        const pt = cellCenterPx(drag.cell.r, drag.cell.c);
+        drawAt(viewBoard[drag.cell.r][drag.cell.c], drag.cell.r, drag.cell.c, pt.x, pt.y, { scale: 1.06 });
+      }
+
+      // Puru ja tilgad
+      if (bursts.length > 0) {
+        bursts = bursts.filter(function (b) { return now - b.start < BURST_MS; });
+        for (let i = 0; i < bursts.length; i += 1) {
+          const b = bursts[i];
+          if (now >= b.start) theme.drawEffect(ctx, 'pop', b.x, b.y, box.size, (now - b.start) / BURST_MS, b);
         }
       }
 
@@ -1021,6 +1231,12 @@
           const p = (now - f.start) / f.dur;
           if (p >= 1) continue;
           nextFloaters.push(f);
+          if (f.kind != null && theme.drawNumber) {
+            const big = Math.min(1.5, 1 + Math.max(0, f.text.length - 3) * 0.06);
+            const half = f.text.length * box.size * 0.2 * big;
+            theme.drawNumber(ctx, f.text, Math.max(half + 6, Math.min(cssW - half - 6, f.x)), f.y - (1 - Math.pow(1 - p, 2)) * box.size * 0.75, box.size * 0.5 * big, p, f.kind, calm);
+            continue;
+          }
           ctx.save();
           ctx.globalAlpha = p < 0.65 ? 1 : (1 - p) / 0.35;
           ctx.font = '700 ' + Math.round(Math.max(14, box.size * 0.42)) + 'px Gabarito, sans-serif';
@@ -1044,6 +1260,7 @@
       if (dead) return;
 
       let keepRunning = false;
+      stepSoft(now);
 
       if (anim) {
         const elapsed = now - anim.phaseStart;
@@ -1053,6 +1270,7 @@
             const cv = anim.converted[anim.convertedCount];
             if (cv) {
               viewBoard[cv.r][cv.c] = { kind: cv.kind, type: cv.type };
+              kick(cv.r, cv.c, 'sq', 0.34);
               anim.convertedCount += 1;
               anim.phaseStart = now;
               shown.moves = Math.max(0, shown.moves - 1);
@@ -1066,7 +1284,15 @@
           }
         } else if (anim.phase === 'badswap') {
           if (elapsed >= anim.phaseDur) {
+            const a = anim.a;
+            const b = anim.b;
             anim = null;
+            // Ei sobinud: mõlemad jäävad koju võnkuma
+            kick(a.r, a.c, 'be', (b.c - a.c) * 0.3);
+            kick(b.r, b.c, 'be', (a.c - b.c) * 0.2);
+            kick(a.r, a.c, 'sq', b.r !== a.r ? -0.26 : 0.16);
+            kick(b.r, b.c, 'sq', b.r !== a.r ? -0.18 : 0.12);
+            keepRunning = true;
             scheduleHint();
           } else {
             keepRunning = true;
@@ -1077,6 +1303,17 @@
             const tmp = viewBoard[anim.a.r][anim.a.c];
             viewBoard[anim.a.r][anim.a.c] = viewBoard[anim.b.r][anim.b.c];
             viewBoard[anim.b.r][anim.b.c] = tmp;
+            soft.reset(anim.a.r, anim.a.c);
+            soft.reset(anim.b.r, anim.b.c);
+            const dx = anim.b.c - anim.a.c;
+            const dy = anim.b.r - anim.a.r;
+            kick(anim.b.r, anim.b.c, 'be', dx * 0.34);
+            kick(anim.a.r, anim.a.c, 'be', -dx * 0.34);
+            kick(anim.b.r, anim.b.c, 'sq', dy ? -0.3 : 0.2);
+            kick(anim.a.r, anim.a.c, 'sq', dy ? -0.3 : 0.2);
+            // Järgmine komm samas suunas saab samuti müksu
+            kick(anim.b.r + dy, anim.b.c + dx, 'be', dx * 0.16);
+            kick(anim.b.r + dy, anim.b.c + dx, 'sq', dy ? -0.12 : 0.08);
             anim.stepIndex = 0;
             startStepPhasePop(now);
             keepRunning = true;
@@ -1119,10 +1356,11 @@
 
       renderFrame(now);
 
-      if (floaters.length > 0 || (activeHint && !calm && !anim)) {
+      if (softOn || bursts.length > 0 || floaters.length > 0 || (activeHint && !calm && !anim)) {
         keepRunning = true;
       }
 
+      if (!keepRunning) softAt = 0;
       if (keepRunning && !dead) {
         rafId = window.requestAnimationFrame(tick);
       }
@@ -1141,7 +1379,7 @@
       }
     }
 
-    function commitSwap(a, b, immediate) {
+    function commitSwap(a, b, immediate, lead) {
       if (dead || completed || !overEl.hidden) return { ok: false, steps: [] };
       if (anim && !immediate) return { ok: false, steps: [] };
       if (!a || !b) return { ok: false, steps: [] };
@@ -1175,7 +1413,8 @@
             phaseStart: performance.now(),
             phaseDur: BAD_SWAP_MS,
             a: { r: a.r, c: a.c },
-            b: { r: b.r, c: b.c }
+            b: { r: b.r, c: b.c },
+            lead: lead || 0
           };
           ensureLoop();
         }
@@ -1221,6 +1460,7 @@
         phaseDur: SWAP_MS,
         a: { r: a.r, c: a.c },
         b: { r: b.r, c: b.c },
+        lead: lead || 0,
         steps: res.steps,
         shuffled: res.shuffled,
         stepIndex: 0
@@ -1237,12 +1477,27 @@
       tipEl.hidden = false;
     }
 
+    // Uue laua tervitus: kommid vajuvad veidi ja võnguvad paigale
+    function wakeBoard() {
+      if (calm) return;
+      for (let r = 0; r < ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) {
+          kick(r, c, 'sq', -0.16 - ((r * 5 + c * 3) % 4) * 0.04);
+          kick(r, c, 'be', ((r + c) % 2 ? 1 : -1) * 0.07);
+        }
+      }
+      ensureLoop();
+    }
+
     function startLevel(lvl, seed) {
       stopLoop();
       clearHintTimer();
       anim = null;
       shown = null;
       claimPending = false;
+      bursts = [];
+      drag = null;
+      soft.clear();
       floaters = [];
       selected = null;
       overEl.hidden = true;
@@ -1262,6 +1517,7 @@
       scheduleHint();
       tipEl.hidden = true;
       showTip();
+      wakeBoard();
     }
 
     function addMoves() {
@@ -1335,11 +1591,58 @@
         startX: pt.x,
         startY: pt.y,
         cell: cell,
-        swapped: false
+        swapped: false,
+        follow: false
       };
+      // Vajutus surub kommi kokku
+      kick(cell.r, cell.c, 'sq', -0.2);
+      if (softOn) ensureLoop();
       if (canvas.setPointerCapture) {
         try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
       }
+    }
+
+    // Komm läheb sõrmega kaasa, venib suuna järgi ja surub naabrit
+    function followDrag(x, y) {
+      if (calm || anim || !viewBoard[drag.cell.r][drag.cell.c]) return;
+      const r = drag.cell.r;
+      const c = drag.cell.c;
+      const side = Math.abs(x) >= Math.abs(y);
+      const d = side ? x : y;
+      const nr = r + (side ? 0 : Math.sign(y));
+      const nc = c + (side ? Math.sign(x) : 0);
+      const open = nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS;
+      const s = soft.at(r, c);
+      const m = MATERIALS[viewBoard[r][c].kind] || HARD;
+      const pull = open ? d : d * 0.35;
+      const last = drag.pull || 0;
+      drag.follow = Math.abs(d) > 0.04 || drag.follow;
+      drag.pull = d;
+      s.mat = m;
+      s.on = true;
+      s.ox = side ? pull : 0;
+      s.oy = side ? 0 : pull;
+      s.vox = s.voy = 0;
+      s.be = side ? -d * 0.62 * m.bend : s.be * 0.6;
+      s.sq = (side ? -0.35 : 0.5) * Math.abs(d) * m.amp;
+      s.vbe = s.vsq = 0;
+      if (open) {
+        const push = Math.min(0.3, Math.abs(d - last) * 1.6);
+        kick(nr, nc, 'be', side ? Math.sign(x) * push * 0.6 : 0);
+        kick(nr, nc, 'sq', (side ? 1 : -1) * push * 0.6);
+      }
+      softOn = true;
+      ensureLoop();
+    }
+
+    // Lahti lastud komm lendab koju tagasi ja võngub
+    function letGo(cell) {
+      const s = soft.at(cell.r, cell.c);
+      if (calm || !s.on) return;
+      s.vbe -= s.ox * 9;
+      s.vsq -= Math.abs(s.oy) * 5;
+      softOn = true;
+      ensureLoop();
     }
 
     function onPointerMove(ev) {
@@ -1348,18 +1651,25 @@
       const pt = canvasPoint(ev);
       const dx = pt.x - drag.startX;
       const dy = pt.y - drag.startY;
-      const thresh = box.size * 0.5;
-      if (Math.hypot(dx, dy) < thresh) return;
+      const thresh = box.size * 0.42;
+      if (Math.hypot(dx, dy) < thresh) {
+        followDrag(dx / box.size, dy / box.size);
+        return;
+      }
 
       let nr = drag.cell.r;
       let nc = drag.cell.c;
       if (Math.abs(dx) >= Math.abs(dy)) nc += dx > 0 ? 1 : -1;
       else nr += dy > 0 ? 1 : -1;
 
+      const lead = drag.follow ? Math.min(0.42, Math.max(Math.abs(dx), Math.abs(dy)) / box.size) : 0;
       drag.swapped = true;
+      drag.follow = false;
       if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
-        commitSwap(drag.cell, { r: nr, c: nc }, false);
+        soft.reset(drag.cell.r, drag.cell.c);
+        commitSwap(drag.cell, { r: nr, c: nc }, false, lead);
       } else {
+        letGo(drag.cell);
         scheduleHint();
       }
     }
@@ -1369,6 +1679,11 @@
       const d = drag;
       drag = null;
       if (d.swapped) return;
+      if (d.follow) {
+        letGo(d.cell);
+        scheduleHint();
+        return;
+      }
 
       const cell = d.cell;
       if (!selected) {
@@ -1394,6 +1709,7 @@
 
     function onPointerCancel(ev) {
       if (!drag || ev.pointerId !== drag.pointerId) return;
+      if (drag.follow) letGo(drag.cell);
       drag = null;
       scheduleHint();
     }
@@ -1618,8 +1934,10 @@
       theme.ready.then(function (url) {
         if (dead) return;
         if (typeof url === 'string') theme.sheetUrl = url;
+        themeReady = true;
         paintSheet();
         renderFrame(performance.now());
+        if (!anim && overEl.hidden) wakeBoard();
       });
     }
 
