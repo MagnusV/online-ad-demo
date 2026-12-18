@@ -297,9 +297,18 @@
     const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas
     const bxOrder = new Int16Array(PERSPECTIVE.max);
     let bxN = 0;
+    // Kohavihje (ghost): kuni 4 kasti, joonistatakse enne päris kaste
+    const gX = new Float32Array(8);
+    const gY = new Float32Array(8);
+    const gD = new Float32Array(8);
+    const gK = new Int8Array(8);
+    const gV = new Int8Array(8);
+    const gLand = new Int8Array(8);
+    const gOrd = new Int8Array(8);
+    let gN = 0;
     let vpX = 0;
     let vpY = 0;
-    const fbTone = { bottom: shade([201, 154, 96], PERSPECTIVE.bottom), side: shade([201, 154, 96], PERSPECTIVE.side), top: shade([201, 154, 96], PERSPECTIVE.top) };
+    const fbTone = { bottom: shade([201, 154, 96], PERSPECTIVE.bottom), side: shade([201, 154, 96], PERSPECTIVE.side), top: shade([201, 154, 96], PERSPECTIVE.top), front: shade([201, 154, 96], 1) };
 
     function shade(rgb, f) {
       return 'rgb(' + Math.round(rgb[0] * f) + ',' + Math.round(rgb[1] * f) + ',' + Math.round(rgb[2] * f) + ')';
@@ -322,6 +331,7 @@
             if (d[3] > 40) rgb = [d[0], d[1], d[2]];
           } catch (_) {}
           sideTone[k * 2 + v] = rgb ? {
+            front: shade(rgb, 1),
             bottom: shade(rgb, PERSPECTIVE.bottom),
             side: shade(rgb, PERSPECTIVE.side),
             top: shade(rgb, PERSPECTIVE.top)
@@ -1045,12 +1055,85 @@
       bxN = 0;
     }
 
-    function drawGhost(x, y, size) {
-      ctx.fillStyle = 'rgba(255, 255, 255, .20)';
-      ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, .85)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x + 2, y + 2, size - 4, size - 4);
+    function queueGhost(x, y, k, v, land) {
+      if (gN >= 8) return;
+      gX[gN] = x;
+      gY[gN] = y;
+      gK[gN] = k;
+      gV[gN] = v;
+      gLand[gN] = land;
+      const dx = x + cellSize * .5 - vpX;
+      const dy = y + cellSize * .5 - vpY;
+      gD[gN] = dx * dx + dy * dy;
+      gN += 1;
+    }
+
+    function ghostQuad(a, b, c, d, e, f, g, h, color, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c, d);
+      ctx.lineTo(e, f);
+      ctx.lineTo(g, h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = .55;
+      ctx.stroke();
+    }
+
+    // Kohavihje: poolläbipaistev maht samas perspektiivis kui päris kastid, paki enda tooniga
+    function drawGhostBoxes() {
+      const n = gN;
+      gN = 0;
+      if (n === 0) return;
+      const dp = PERSPECTIVE.depth;
+      const s = cellSize;
+      const breath = Core.prefersReducedMotion() ? 0 : Math.sin(animClock * Math.PI * 2 / 1.2) * .05;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#ffffff';
+      for (let i = 0; i < n; i += 1) {
+        let j = i - 1;
+        while (j >= 0 && gD[gOrd[j]] < gD[i]) { gOrd[j + 1] = gOrd[j]; j -= 1; }
+        gOrd[j + 1] = i;
+      }
+      const sideA = .18 + breath;
+      for (let o = 0; o < n; o += 1) {
+        const i = gOrd[o];
+        const x0 = gX[i];
+        const y0 = gY[i];
+        const x1 = x0 + s;
+        const y1 = y0 + s;
+        const tone = sheet ? (sideTone[gK[i] * 2 + gV[i]] || fbTone) : fbTone;
+        const tx0 = vpX + (x0 - vpX) * dp;
+        const tx1 = vpX + (x1 - vpX) * dp;
+        const ty0 = vpY + (y0 - vpY) * dp;
+        const ty1 = vpY + (y1 - vpY) * dp;
+        if (vpX > x1 + .5) ghostQuad(x1, y0, x1, y1, tx1, ty1, tx1, ty0, tone.side, sideA);
+        else if (vpX < x0 - .5) ghostQuad(x0, y0, x0, y1, tx0, ty1, tx0, ty0, tone.side, sideA);
+        if (vpY > y1 + .5) ghostQuad(x0, y1, x1, y1, tx1, ty1, tx0, ty1, tone.bottom, sideA);
+        else if (vpY < y0 - .5) ghostQuad(x0, y0, x1, y0, tx1, ty0, tx0, ty0, tone.top, sideA);
+      }
+      const frontA = .28 + breath;
+      for (let i = 0; i < n; i += 1) {
+        const tone = sheet ? (sideTone[gK[i] * 2 + gV[i]] || fbTone) : fbTone;
+        ctx.globalAlpha = frontA;
+        ctx.fillStyle = tone.front;
+        ctx.fillRect(gX[i] + 1, gY[i] + 1, s - 2, s - 2);
+        ctx.globalAlpha = .7;
+        ctx.strokeRect(gX[i] + 1.5, gY[i] + 1.5, s - 3, s - 3);
+        if (gLand[i]) {
+          // maandumiskoha heledam joon ja pehme hele riba selle kohal
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = .6 + breath;
+          ctx.fillRect(gX[i], gY[i] + s - 2, s, 2);
+          ctx.globalAlpha = .22;
+          ctx.fillRect(gX[i], gY[i] + s - 5, s, 3);
+          ctx.globalAlpha = .1;
+          ctx.fillRect(gX[i], gY[i] + s - 8, s, 3);
+        }
+      }
+      ctx.globalAlpha = 1;
     }
 
     function updateLevelProgress() {
@@ -1218,11 +1301,12 @@
             for (let c = 0; c < current.shape[r].length; c += 1) {
               if (!current.shape[r][c]) continue;
               if (gy + r >= 0) {
-                drawGhost(bx + (current.x + c) * cellSize, by + (gy + r) * cellSize, cellSize);
+                queueGhost(bx + (current.x + c) * cellSize, by + (gy + r) * cellSize, current.k, (r + c) % 2, (r + 1 >= current.shape.length || !current.shape[r + 1][c]) ? 1 : 0);
               }
             }
           }
         }
+        drawGhostBoxes();
         const lockGlow = isGrounded(current) && lockAccum > 0 ? Math.min(1, lockAccum / LOCK_DELAY) : 0;
         for (let r = 0; r < current.shape.length; r += 1) {
           for (let c = 0; c < current.shape[r].length; c += 1) {
