@@ -53,6 +53,17 @@
     { id: 'L', k: 6, shape: [[0, 0, 1], [1, 1, 1]] }
   ]);
   const EXPRESS = 7;
+  // Tarnekäik: 90 sekundit, kolm peatust. Iga peatus avab ühe sooduse sammu (10, 15, 20 %).
+  const GAME_SECONDS = 90;
+  const EXPRESS_SECONDS = 12;     // ekspresspaki taimer
+  const GLASS_BREAK_DIST = 6;     // klaasipakk puruneb, kui kõva kukutus on pikem
+  const STOP_SECONDS = 1.5;       // peatuse vaheanimatsioon
+  const END_SECONDS = 1.3;        // uste sulgumine mängu lõpus
+  const STOPS = [
+    { text: 'Täida 4 rida', need: 4, kind: 'lines', pct: 10 },
+    { text: 'Laadi 2 ekspressi õigel ajal', need: 2, kind: 'express', pct: 15 },
+    { text: 'Täida 6 rida', need: 6, kind: 'lines', pct: 20 }
+  ];
 
   function load(src) {
     const img = new Image();
@@ -93,9 +104,18 @@
     let current = null;
     const nextQueue = [];   // järgmised kolm pakki, esimene tuleb esimesena
     const NEXT_COUNT = 3;
-    const GOAL_MID = 1500;   // sooduse lävendid, samad mis tulemuse arvutuses (10 % kuni 1500, 15 % alates 1500, 20 % alates 4000)
-    const GOAL_TOP = 4000;
-    const GOAL_TICK_PCT = GOAL_MID / GOAL_TOP * 100;
+    let phase = 'play';       // 'play' | 'stop' (vaheanimatsioon, pakk ei lange) | 'ending' (uksed sulguvad)
+    let phaseT = 0;
+    let stopIdx = 0;
+    let stopProgress = 0;
+    let stopsDone = 0;
+    let xidSeq = 0;
+    let xidCounted = new Set();
+    let puffs = [];           // tolmupahvakud
+    let stamps = [];          // tempel TARNITUD
+    let driveBob = 0;
+    let lastTimeShown = -1;
+    let stopBanner = '';
     let heldPiece = null;
     let holdUsedThisTurn = false;
     let pieceCounter = 0;
@@ -211,6 +231,7 @@
         '<div class="pt-label">' +
           '<h3 class="pt-title">' + Core.escapeHtml(opts.title || 'Pakiladu') + '</h3>' +
           '<div class="pt-stats"><span class="pt-now"><strong data-pt-score>0</strong> punkti</span><span><b data-pt-lines>0</b> rida</span><span>Tase <b data-pt-level>1</b></span></div>' +
+          '<div class="pt-stop" style="display: grid; gap: 1px; margin-top: 3px; font-size: 12px; line-height: 1.25;"><span style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700"><span data-pt-stop-title>Peatus 1 / 3</span><span data-pt-stop-time style="font-variant-numeric: tabular-nums">90 s</span></span><span data-pt-stop-text>Täida 4 rida (0 / 4)</span></div>' +
           '<i class="pt-code" aria-hidden="true"></i>' +
         '</div>' +
         '<div class="pt-slots">' +
@@ -220,11 +241,10 @@
         '<button type="button" class="pt-sound" data-pt-sound aria-label="Heli" title="Heli"></button>' +
         '<div class="pt-stage" data-pt-stage></div>' +
         '<div class="pt-controls" data-pt-controls>' +
-          '<div class="pt-goal" data-pt-goal aria-label="Sooduse lävendid" style="grid-column: 1 / -1; position: relative; height: 20px; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
-            '<i data-pt-goal-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i>' +
-            '<span style="position: absolute; left: 6px"><b data-pt-goal-score>0</b> punkti</span>' +
-            '<span style="position: absolute; left: ' + GOAL_TICK_PCT + '%; top: 0; bottom: 0; padding-left: 4px; border-left: 2px solid var(--ink)">15 % ' + GOAL_MID + '</span>' +
-            '<span style="position: absolute; right: 6px">20 % ' + GOAL_TOP + '</span>' +
+          '<div class="pt-goal" data-pt-goal aria-label="Sooduse sammud: 1. peatus 10 %, 2. peatus 15 %, 3. peatus 20 %" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: 20px; font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
+            '<span title="1. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">1. 10 %</b></span>' +
+            '<span title="2. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">2. 15 %</b></span>' +
+            '<span title="3. peatus" style="position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); text-align: center"><i data-pt-seg-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i><b style="position: relative; font-weight: 600">3. 20 %</b></span>' +
           '</div>' +
           '<button type="button" data-pt-act="left" aria-label="Vasakule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
           '<button type="button" data-pt-act="right" aria-label="Paremale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
@@ -246,8 +266,10 @@
     const holdCtx = holdCanvas.getContext('2d');
     const holdBtnWrap = container.querySelector('[data-pt-hold-btn]');
     const scoreEl = container.querySelector('[data-pt-score]');
-    const goalFillEl = container.querySelector('[data-pt-goal-fill]');
-    const goalScoreEl = container.querySelector('[data-pt-goal-score]');
+    const stopTitleEl = container.querySelector('[data-pt-stop-title]');
+    const stopTimeEl = container.querySelector('[data-pt-stop-time]');
+    const stopTextEl = container.querySelector('[data-pt-stop-text]');
+    const goalSegs = Array.prototype.slice.call(container.querySelectorAll('[data-pt-seg-fill]'));
     const linesEl = container.querySelector('[data-pt-lines]');
     const levelEl = container.querySelector('[data-pt-level]');
     const winEl = container.querySelector('[data-pt-win]');
@@ -271,6 +293,8 @@
     const bxK = new Int8Array(PERSPECTIVE.max);
     const bxV = new Int8Array(PERSPECTIVE.max);
     const bxG = new Float32Array(PERSPECTIVE.max);
+    const bxT = new Float32Array(PERSPECTIVE.max);   // ekspressi taimer 0..1, -1 = pole ekspress
+    const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas
     const bxOrder = new Int16Array(PERSPECTIVE.max);
     let bxN = 0;
     let vpX = 0;
@@ -404,7 +428,8 @@
     }
 
     function buildResultPayload() {
-      const pct = score >= 4000 ? 20 : (score >= 1500 ? 15 : 10);
+      // Soodus tuleb täidetud peatustest: 10 % alates 1., 15 % alates 2., 20 % alates 3. peatusest
+      const pct = stopsDone >= 1 ? STOPS[Math.min(stopsDone, STOPS.length) - 1].pct : 0;
       return {
         module: 'parcel-tetris',
         score: score,
@@ -413,9 +438,10 @@
         bestCombo: bestCombo,
         expressCleared: expressCleared,
         elapsedSec: Math.round(elapsedSec),
+        stopsDone: stopsDone,
         completed: finished,
         endReason: endReason,
-        rewardCode: (opts.codePrefix || 'PAKK') + pct
+        rewardCode: pct ? (opts.codePrefix || 'PAKK') + pct : ''
       };
     }
 
@@ -428,7 +454,7 @@
       bag = bag.concat(idx);
     }
 
-    function makePieceFromSpec(spec, isExpress) {
+    function makePieceFromSpec(spec, isExpress, isGlass) {
       const shape = spec.shape.map(function (r) { return r.slice(); });
       return {
         spec: spec,
@@ -437,15 +463,34 @@
         x: Math.floor((COLS - shape[0].length) / 2),
         y: 0,
         isExpress: Boolean(isExpress),
+        isGlass: Boolean(isGlass),
+        xid: 0,
+        due: 0,
         k: isExpress ? EXPRESS : spec.k
       };
+    }
+
+    function clonePiece(p) {
+      const q = makePieceFromSpec(p.spec, p.isExpress, p.isGlass);
+      q.xid = p.xid;
+      q.due = p.due;
+      return q;
+    }
+
+    // Ekspresspaki taimer hakkab käima, kui pakk läheb mängu
+    function activatePiece(p) {
+      if (p && p.isExpress && !p.xid) {
+        xidSeq += 1;
+        p.xid = xidSeq;
+        p.due = elapsedSec + EXPRESS_SECONDS;
+      }
     }
 
     function createNextPieceObj() {
       if (bag.length === 0) refillBag();
       const spec = PIECES[bag.shift()];
       pieceCounter += 1;
-      return makePieceFromSpec(spec, pieceCounter % 4 === 0);
+      return makePieceFromSpec(spec, pieceCounter % 4 === 0, pieceCounter % 4 !== 0 && pieceCounter % 9 === 0);
     }
 
     function collides(piece, nx, ny, shapeOverride) {
@@ -538,10 +583,10 @@
       updateHudDom();
       const res = buildResultPayload();
       winEl.innerHTML =
-        '<div class="pt-card" role="dialog" aria-label="Tulemus"><h4>' + (reason === 'force-win' ? 'Koorem on peal' : 'Kaubik sai täis') + '</h4>' +
+        '<div class="pt-card" role="dialog" aria-label="Tulemus"><h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'delivered' ? 'Kõik peatused tehtud' : reason === 'time' ? 'Tarne lõppes' : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
-          '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' +
+          (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">Sooduskoodi jaoks täida vähemalt üks peatus.</p>') +
           '<div class="pt-card__actions"><button type="button" data-pt-continue>Saada kood endale</button><button type="button" data-pt-restart>Veel üks kord</button></div></div>';
       winEl.hidden = false;
       winEl.querySelector('button').focus({ preventScroll: true });
@@ -607,6 +652,7 @@
 
     function spawnNextPiece() {
       current = takeNextPiece();
+      activatePiece(current);
       visualX = current.x;
       visualY = current.y;
       holdUsedThisTurn = false;
@@ -622,16 +668,17 @@
     }
 
     function holdCurrentPiece() {
-      if (!current || finished || holdUsedThisTurn) return;
-      const prevCurrent = makePieceFromSpec(current.spec, current.isExpress);
+      if (!current || finished || phase !== 'play' || holdUsedThisTurn) return;
+      const prevCurrent = clonePiece(current);
       if (heldPiece) {
-        current = makePieceFromSpec(heldPiece.spec, heldPiece.isExpress);
+        current = clonePiece(heldPiece);
         heldPiece = prevCurrent;
       } else {
         heldPiece = prevCurrent;
         current = takeNextPiece();
         drawNextQueue();
       }
+      activatePiece(current);
       visualX = current.x;
       visualY = current.y;
       holdUsedThisTurn = true;
@@ -646,6 +693,60 @@
       }
     }
 
+    function stopNeed() { return STOPS[Math.min(stopIdx, STOPS.length - 1)].need; }
+
+    function updateStopHud() {
+      if (!stopTitleEl) return;
+      const st = STOPS[Math.min(stopIdx, STOPS.length - 1)];
+      const left = Math.max(0, Math.ceil(GAME_SECONDS - elapsedSec));
+      lastTimeShown = left;
+      const all = stopsDone >= STOPS.length;
+      stopTitleEl.textContent = all ? 'Tarne valmis' : 'Peatus ' + (stopIdx + 1) + ' / ' + STOPS.length;
+      stopTimeEl.textContent = left + ' s';
+      stopTextEl.textContent = all ? 'Kõik peatused tehtud' : st.text + ' (' + Math.min(stopProgress, st.need) + ' / ' + st.need + ')';
+      for (let i = 0; i < goalSegs.length; i += 1) {
+        const frac = i < stopsDone ? 1 : (i === stopIdx ? Math.min(1, stopProgress / STOPS[i].need) : 0);
+        goalSegs[i].style.width = (frac * 100).toFixed(0) + '%';
+      }
+    }
+
+    function advanceStop(rowsCleared, expressOnTime) {
+      if (stopIdx >= STOPS.length) return;
+      const st = STOPS[stopIdx];
+      stopProgress += st.kind === 'express' ? expressOnTime : rowsCleared;
+      if (stopProgress < st.need) { updateStopHud(); return; }
+      stopsDone += 1;
+      stopIdx += 1;
+      stopProgress = 0;
+      phaseT = 0;
+      if (stopIdx >= STOPS.length) {
+        phase = 'ending';
+        endReason = 'delivered';
+        stopBanner = 'Kõik peatused tehtud';
+      } else {
+        phase = 'stop';
+        stopBanner = 'Peatus ' + stopIdx + ' täidetud';
+      }
+      heldDir = 0;
+      softDropHeld = false;
+      playSfx('levelup');
+      buzz(30);
+      updateStopHud();
+    }
+
+    // Rida täis: tolmupahvak ja tempel TARNITUD (õrnalt hajuv, kui liikumine pole soovitud)
+    function deliverFx(midRow, rows) {
+      const calm = Core.prefersReducedMotion();
+      const cx = boardX + COLS * cellSize * 0.5;
+      const cy = boardY + (midRow + 0.5) * cellSize;
+      stamps.push({ x: cx, y: cy, life: 0, max: calm ? 1.2 : 1.5, big: rows >= 4, text: 'TARNITUD' });
+      if (calm) return;
+      for (let i = 0; i < 8 + rows * 4; i += 1) {
+        const u = (i * 0.6180339) % 1;
+        puffs.push({ x: boardX + u * COLS * cellSize, y: cy + ((i % 3) - 1) * cellSize * 0.35, r: cellSize * (0.4 + (i % 4) * 0.12), vr: cellSize * (1.3 + (i % 3) * 0.4), vx: (u - 0.5) * cellSize * 2.4, life: 0, max: 0.7 + (i % 4) * 0.12 });
+      }
+    }
+
     function buzz(ms) {
       if (Core.prefersReducedMotion() || typeof navigator.vibrate !== 'function') return;
       try { navigator.vibrate(ms); } catch (_) {}
@@ -654,13 +755,15 @@
     function lockCurrentPiece(hardDroppedDist) {
       if (!current || finished) return;
       const p = current;
+      // Klaasipakk puruneb pika kõva kukutuse korral, pehme kukutus on ohutu
+      const broke = p.isGlass && hardDroppedDist > GLASS_BREAK_DIST;
       for (let r = 0; r < p.shape.length; r += 1) {
         for (let c = 0; c < p.shape[r].length; c += 1) {
           if (!p.shape[r][c]) continue;
           const gy = p.y + r;
           const gx = p.x + c;
           if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
-            grid[gy][gx] = { k: p.k, v: (r + c) % 2, isExpress: p.isExpress };
+            grid[gy][gx] = { k: p.k, v: (r + c) % 2, isExpress: p.isExpress, due: p.due, xid: p.xid, glass: p.isGlass ? (broke ? 2 : 1) : 0 };
           }
         }
       }
@@ -672,17 +775,32 @@
 
       const cx = boardX + (p.x + p.shape[0].length * 0.5) * cellSize;
       const cy = boardY + (p.y + p.shape.length * 0.5) * cellSize;
-      const dropPts = (15 + (hardDroppedDist || 0) * 3) * (p.isExpress ? 2 : 1);
+      const dropPts = broke ? 0 : (15 + (hardDroppedDist || 0) * 3) * (p.isExpress ? 2 : 1);
       addScore(dropPts, cx, cy, '');
+      if (broke) {
+        spawnSparks(cx, cy, '#cfeaff', 22);
+        spawnSparks(cx, cy, '#ffffff', 10);
+        playSfx('gameover');
+        if (!Core.prefersReducedMotion()) floaters.push({ x: Math.max(boardX + 60, Math.min(boardX + COLS * cellSize - 60, cx)), y: Math.max(24, cy), text: 'Klaas purunes', life: 0, maxLife: 1.1 });
+      }
 
       // Kontrolli täitunud ridu
       const fullRows = [];
       let hadExpressInRow = false;
+      let onTimeExpress = false;
+      let newExpress = 0;
       for (let r = ROWS - 1; r >= 0; r -= 1) {
         if (grid[r].every(Boolean)) {
           fullRows.push(r);
-          if (grid[r].some(function (cell) { return cell && cell.isExpress; })) {
-            hadExpressInRow = true;
+          for (let c = 0; c < COLS; c += 1) {
+            const cell = grid[r][c];
+            if (cell && cell.isExpress) {
+              hadExpressInRow = true;
+              if (cell.due >= elapsedSec) {
+                onTimeExpress = true;
+                if (!xidCounted.has(cell.xid)) { xidCounted.add(cell.xid); newExpress += 1; }
+              }
+            }
           }
         }
       }
@@ -712,13 +830,21 @@
         lines += fullRows.length;
         const mult = Math.min(6, Math.max(1, combo) + (fullRows.length > 1 ? fullRows.length - 1 : 0));
         const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : (fullRows.length === 3 ? 480 : 800));
-        const expressMult = hadExpressInRow ? 2 : 1;
+        // Ekspress õigel ajal annab x3, hilinemisel x1 (miinust ei ole)
+        const expressMult = onTimeExpress ? 3 : 1;
         const clearPts = baseClear * mult * expressMult;
-        const tag = (hadExpressInRow ? 'Ekspress ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
+        const tag = (onTimeExpress ? 'Õigeaegselt ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
         playSfx('clear');
         // Kuva kombo ja punktid täpselt puhastatud rea kohal
         addScore(clearPts, boardX + COLS * cellSize * 0.5, boardY + Math.max(0.5, topClearedRow) * cellSize, tag);
         updateLevelProgress();
+        const cleared = fullRows.length;
+        const midRow = (fullRows[0] + fullRows[fullRows.length - 1]) * 0.5;
+        deliverFx(midRow, cleared);
+        if (cleared >= 4 && !Core.prefersReducedMotion()) {
+          boardBounceVel = Math.max(boardBounceVel, cellSize * SUSPENSION.omega * SUSPENSION.lineAmp * 2.6);
+        }
+        advanceStop(cleared, newExpress);
       } else {
         playSfx('lock');
         buzz(10);
@@ -730,7 +856,7 @@
     }
 
     function movePiece(dx) {
-      if (!current || finished) return false;
+      if (!current || finished || phase !== 'play') return false;
       if (!collides(current, current.x + dx, current.y)) {
         current.x += dx;
         bumpLockReset();
@@ -740,7 +866,7 @@
     }
 
     function rotatePiece() {
-      if (!current || finished) return false;
+      if (!current || finished || phase !== 'play') return false;
       const rotated = rotateMatrixCW(current.shape);
       // 2D wall-kick & floor-kick nihutuskontroll, et pööramine serva või teiste pakkide ääres ei takerduks
       const kicks = [
@@ -763,7 +889,7 @@
     }
 
     function softDropStep(fromPlayer) {
-      if (!current || finished) return false;
+      if (!current || finished || phase !== 'play') return false;
       if (!collides(current, current.x, current.y + 1)) {
         current.y += 1;
         dropAccum = 0;
@@ -778,7 +904,7 @@
     }
 
     function hardDrop() {
-      if (!current || finished) return;
+      if (!current || finished || phase !== 'play') return;
       const startY = current.y;
       const gy = getGhostY(current);
       const dist = Math.max(0, gy - startY);
@@ -809,13 +935,15 @@
     }
 
     // Kast jõuab joonistusse kahes osas: kõigepealt kõik küljed (kaugeim kadumispunktist esimesena), siis kõik eesseinad
-    function queueBox(x, y, k, v, glow) {
+    function queueBox(x, y, k, v, glow, timer, glass) {
       if (bxN >= PERSPECTIVE.max) return;
       bxX[bxN] = x;
       bxY[bxN] = y;
       bxK[bxN] = k;
       bxV[bxN] = v;
       bxG[bxN] = glow;
+      bxT[bxN] = timer;
+      bxGl[bxN] = glass;
       const dx = x + cellSize * .5 - vpX;
       const dy = y + cellSize * .5 - vpY;
       bxD[bxN] = dx * dx + dy * dy;
@@ -831,6 +959,52 @@
       ctx.lineTo(g, h);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // Klaasipakk: kahvatu sinine kiht ja läige, purunenul lisaks praod
+    function drawGlass(x, y, s, broken) {
+      ctx.fillStyle = 'rgba(176, 222, 250, .42)';
+      ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, .85)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 2.5, y + 2.5, s - 5, s - 5);
+      ctx.beginPath();
+      ctx.moveTo(x + s * .18, y + s * .42);
+      ctx.lineTo(x + s * .42, y + s * .18);
+      ctx.stroke();
+      if (broken) {
+        ctx.strokeStyle = 'rgba(20, 30, 40, .7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x + s * .5, y + s * .08);
+        ctx.lineTo(x + s * .42, y + s * .45);
+        ctx.lineTo(x + s * .7, y + s * .62);
+        ctx.moveTo(x + s * .42, y + s * .45);
+        ctx.lineTo(x + s * .15, y + s * .8);
+        ctx.stroke();
+      }
+    }
+
+    // Ekspressi taimer: ring pakil tühjeneb 12 sekundi jooksul
+    function drawTimerRing(x, y, s, frac) {
+      const cx = x + s * .5;
+      const cy = y + s * .5;
+      const r = s * .27;
+      ctx.lineWidth = Math.max(2, s * .09);
+      ctx.strokeStyle = 'rgba(20, 24, 28, .55)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      if (frac <= 0) return;
+      ctx.strokeStyle = frac > .25 ? '#ffffff' : '#ff5a4a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -Math.PI * .5, -Math.PI * .5 + Math.PI * 2 * frac);
+      ctx.stroke();
+    }
+
+    function clearDriveStyle() {
+      driveBob = 0;
+      if (rootEl) rootEl.style.backgroundPosition = '';
     }
 
     function drawBoxes() {
@@ -865,6 +1039,8 @@
           ctx.fillStyle = 'rgba(255, 248, 230, ' + (bxG[i] * 0.28).toFixed(2) + ')';
           ctx.fillRect(bxX[i], bxY[i], s, s);
         }
+        if (bxGl[i]) drawGlass(bxX[i], bxY[i], s, bxGl[i] === 2);
+        if (bxT[i] >= 0) drawTimerRing(bxX[i], bxY[i], s, bxT[i]);
       }
       bxN = 0;
     }
@@ -932,7 +1108,16 @@
       }
 
       const bx = boardX;
-      const by = boardY + boardBounceY;
+      const calmMotion = Core.prefersReducedMotion();
+      if (phase === 'stop' && !calmMotion) {
+        const pr = Math.min(1, phaseT / STOP_SECONDS);
+        const ease = pr * pr * (3 - 2 * pr);
+        driveBob = Math.sin(animClock * 38) * cellSize * 0.035 * Math.sin(pr * Math.PI);
+        rootEl.style.backgroundPosition = '0 0, 0 0, ' + (-ease * 184).toFixed(1) + 'px 0, 0 0';
+      } else if (driveBob !== 0) {
+        clearDriveStyle();
+      }
+      const by = boardY + boardBounceY + driveBob;
       const bw = COLS * cellSize;
       const bh = ROWS * cellSize;
       vpX = bx + bw * .5;
@@ -1004,7 +1189,7 @@
         for (let c = 0; c < COLS; c += 1) {
           const cell = grid[r][c];
           if (cell) {
-            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0);
+            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0);
           }
         }
       }
@@ -1045,14 +1230,51 @@
             if (current.y + r >= 0) {
               const cx = bx + (visualX + c) * cellSize;
               const cy = by + (visualY + r) * cellSize;
-              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow);
+              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0);
             }
           }
         }
       }
 
       drawBoxes();
+      // uksed sulguvad mängu lõpus (liikumise vähendamisel hajub kate)
+      if (phase === 'ending') {
+        const pe = Math.min(1, phaseT / END_SECONDS);
+        const half = bw * .5;
+        if (calmMotion) {
+          ctx.globalAlpha = pe;
+          ctx.fillStyle = '#d3d8d9';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.globalAlpha = 1;
+        } else {
+          const e = 1 - Math.pow(1 - pe, 3);
+          const pw = half * e;
+          ctx.fillStyle = '#d3d8d9';
+          ctx.fillRect(bx, by, pw, bh);
+          ctx.fillRect(bx + bw - pw, by, pw, bh);
+          ctx.fillStyle = 'rgba(20, 28, 32, .35)';
+          ctx.fillRect(bx + pw - 3, by, 3, bh);
+          ctx.fillRect(bx + bw - pw, by, 3, bh);
+          ctx.fillStyle = 'rgba(255, 255, 255, .5)';
+          ctx.fillRect(bx + 4, by + 4, Math.max(0, pw - 8), 3);
+          ctx.fillRect(bx + bw - pw + 4, by + 4, Math.max(0, pw - 8), 3);
+        }
+      }
       ctx.restore();
+
+      for (let i = puffs.length - 1; i >= 0; i -= 1) {
+        const pf = puffs[i];
+        pf.life += dt;
+        if (pf.life >= pf.max) { puffs.splice(i, 1); continue; }
+        pf.r += pf.vr * dt;
+        pf.x += pf.vx * dt;
+        ctx.globalAlpha = (1 - pf.life / pf.max) * .5;
+        ctx.fillStyle = '#d9cdbd';
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
       for (let i = sparks.length - 1; i >= 0; i -= 1) {
         const sp = sparks[i];
@@ -1085,6 +1307,66 @@
       }
       ctx.globalAlpha = 1;
 
+      // Tempel TARNITUD
+      for (let i = stamps.length - 1; i >= 0; i -= 1) {
+        const sm = stamps[i];
+        sm.life += dt;
+        if (sm.life >= sm.max) { stamps.splice(i, 1); continue; }
+        const p = sm.life / sm.max;
+        const pop = calmMotion ? 1 : (p < .16 ? 1.5 - 0.5 * (p / .16) : 1);
+        const fs = Math.round(cellSize * (sm.big ? 1.15 : .8));
+        ctx.save();
+        ctx.translate(sm.x, sm.y);
+        if (!calmMotion) ctx.rotate(-.12);
+        ctx.scale(pop, pop);
+        ctx.globalAlpha = p < .1 ? p / .1 : Math.min(1, (1 - p) / .35);
+        ctx.font = '800 ' + fs + 'px Gabarito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(sm.text).width + fs * .7;
+        ctx.fillStyle = 'rgba(255, 255, 255, .9)';
+        ctx.fillRect(-tw / 2, -fs * .75, tw, fs * 1.5);
+        ctx.lineWidth = Math.max(2, fs * .1);
+        ctx.strokeStyle = colors.a;
+        ctx.strokeRect(-tw / 2, -fs * .75, tw, fs * 1.5);
+        ctx.fillStyle = '#16181a';
+        ctx.fillText(sm.text, 0, fs * .04);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
+      // Peatuse vahetus: teade ja kiirjooned, kui kaubik sõidab
+      if (phase === 'stop') {
+        const pr = Math.min(1, phaseT / STOP_SECONDS);
+        if (!calmMotion) {
+          ctx.fillStyle = 'rgba(255, 255, 255, .5)';
+          const off = pr * cw * 1.4;
+          for (let i = 0; i < 9; i += 1) {
+            const yy = boardY + cellSize * (2.2 + i * 1.7);
+            const len = cellSize * (1.6 + (i % 3));
+            let xx = ((i * 97) % cw) - off;
+            xx = ((xx % (cw + len)) + (cw + len)) % (cw + len) - len;
+            if (xx + len < bx - 4 || xx > bx + bw + 4) ctx.fillRect(xx, yy, len, 2);
+          }
+        }
+        const nextText = 'Järgmine: ' + STOPS[Math.min(stopIdx, STOPS.length - 1)].text;
+        const bandW = bw - 12;
+        let fsz = Math.max(12, Math.min(19, Math.round(cellSize * .72)));
+        ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif';
+        while (fsz > 10 && ctx.measureText(nextText).width > bandW - 16) { fsz -= 1; ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif'; }
+        ctx.globalAlpha = pr < .12 ? pr / .12 : Math.min(1, (1 - pr) / .2);
+        const bh2 = fsz * 3.3;
+        const by2 = boardY + cellSize * 5;
+        ctx.fillStyle = 'rgba(255, 255, 255, .94)';
+        ctx.fillRect(bx + 6, by2, bandW, bh2);
+        ctx.fillStyle = '#16181a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stopBanner, bx + bw * .5, by2 + bh2 * .34);
+        ctx.font = '600 ' + fsz + 'px Gabarito, sans-serif';
+        ctx.fillText(nextText, bx + bw * .5, by2 + bh2 * .72);
+        ctx.globalAlpha = 1;
+      }
     }
 
     function tick(ts) {
@@ -1101,7 +1383,15 @@
       lastTs = ts;
       animClock += dt;
 
-      if (!finished) {
+      if (!finished && phase === 'stop') {
+        phaseT += dt;
+        if (phaseT >= STOP_SECONDS) { phase = 'play'; phaseT = 0; clearDriveStyle(); }
+      } else if (!finished && phase === 'ending') {
+        phaseT += dt;
+        if (phaseT >= END_SECONDS) finishGame(endReason);
+      }
+
+      if (!finished && phase === 'play') {
         // Sujuv DAS/ARR horisontaalne liikumine
         if (heldDir !== 0) {
           dasAccum += dt;
@@ -1115,6 +1405,16 @@
         }
 
         elapsedSec += dt;
+        if (Math.ceil(GAME_SECONDS - elapsedSec) !== lastTimeShown) updateStopHud();
+        if (elapsedSec >= GAME_SECONDS) {
+          elapsedSec = GAME_SECONDS;
+          phase = 'ending';
+          phaseT = 0;
+          endReason = 'time';
+          heldDir = 0;
+          softDropHeld = false;
+          updateStopHud();
+        }
         updateLevelProgress();
         if (current) {
           // Algul rahulik (0.72 s), kiireneb astmeliselt/sujuvalt iga taseme ja rea järel kuni pingelise temponi (0.11 s)
@@ -1136,10 +1436,6 @@
         }
       }
 
-      if (goalFillEl && goalScoreEl.textContent !== String(Math.round(displayedScore))) {
-        goalFillEl.style.width = Math.min(100, displayedScore / GOAL_TOP * 100).toFixed(1) + '%';
-        goalScoreEl.textContent = String(Math.round(displayedScore));
-      }
       if (Math.abs(score - displayedScore) > 0.5) {
         displayedScore += (score - displayedScore) * Math.min(1, dt * 12);
         if (scoreEl) scoreEl.textContent = String(Math.round(displayedScore));
@@ -1155,6 +1451,7 @@
     function forceWin() {
       if (destroyed) return;
       lines = Math.max(lines, 8);
+      stopsDone = Math.max(stopsDone, 1);
       level = Math.max(level, 3);
       bestCombo = Math.max(bestCombo, 3);
       if (score < 1260) score = 1260;
@@ -1179,6 +1476,18 @@
       bestCombo = 0;
       expressCleared = 0;
       elapsedSec = 0;
+      phase = 'play';
+      phaseT = 0;
+      stopIdx = 0;
+      stopProgress = 0;
+      stopsDone = 0;
+      xidSeq = 0;
+      xidCounted = new Set();
+      puffs = [];
+      stamps = [];
+      driveBob = 0;
+      lastTimeShown = -1;
+      clearDriveStyle();
       dropAccum = 0;
       lockAccum = 0;
       lockResets = 0;
@@ -1200,6 +1509,7 @@
       refillQueue();
       spawnNextPiece();
       updateHudDom();
+      updateStopHud();
       Core.emit(container, 'scorechange', { module: 'parcel-tetris', score: 0, delta: 0 }, opts.onScoreChange);
       rafId = window.requestAnimationFrame(tick);
     }
