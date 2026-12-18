@@ -67,6 +67,48 @@
       { id: 'juku', bg: 'kool', text: 'Mida Juku ei õpi, seda Juhan ei tea', extra: ['tahab'], means: 'Mis noorelt õppimata jääb, seda vanana ei oska.', sky: ['#d98f5c', '#f6dcae'], book: { title: 'Tagumine pink', genre: 'Kooliromaan' } }
     ]
   ];
+  /* Ühenda vanasõnad (mangud/uhenda-vanasonad): sama mäng mis Ühenda paarid, sisu siit. [algus, lõpp, tähendus]. decoys = väljamõeldud lõpud. */
+  const HALVES = [
+    { sub: 'Leia igale algusele õige lõpp', pairs: [
+      ['Tasa sõuad,', 'kaugele jõuad', 'Kes ei kiirusta, peab kauem vastu.'],
+      ['Vaga vesi,', 'sügav põhi', 'Vaikses inimeses võib palju peidus olla.'],
+      ['Hommik on', 'õhtust targem', 'Suur otsus võib öö oodata.']
+    ] },
+    { sub: 'Nüüd on vanasõnu neli', pairs: [
+      ['Kuidas küla koerale,', 'nõnda koer külale', 'Sind koheldakse nii, nagu sina teisi.'],
+      ['Üheksa korda mõõda,', 'üks kord lõika', 'Kontrolli enne, kui tagasiteed enam pole.'],
+      ['Kus suitsu,', 'seal tuld', 'Igal jutul on mingi põhjus.'],
+      ['Kes kannatab,', 'see kaua elab', 'Kannatlikkus tasub end ära.']
+    ] },
+    { sub: 'Kaks lõppu on välja mõeldud. Ära lase end petta', decoys: ['see saab labida endale', 'seda vaatab telefonist'], pairs: [
+      ['Kes teisele auku kaevab,', 'see ise sisse kukub', 'Kuri plaan tuleb ringiga tagasi.'],
+      ['Mida Juku ei õpi,', 'seda Juhan ei tea', 'Noorelt õppimata asja vanana ei oska.'],
+      ['Käbi ei kuku', 'kännust kaugele', 'Lapsed on oma vanemate nägu.'],
+      ['Töö kiidab', 'tegijat', 'Hea töö räägib ise enda eest.']
+    ] },
+    { sub: 'Mida vanasõna tähendab?', pairs: [
+      ['Hirmul on suured silmad', 'Kartes paistab kõik hullem'],
+      ['Igal oinal oma mihklipäev', 'Igaühe tund tuleb kord kätte'],
+      ['Tühi kott ei seisa püsti', 'Söömata ei jaksa tööd teha'],
+      ['Kes ees, see mees', 'Kiirem saab parema osa']
+    ] },
+    { sub: 'Viimane voor. Üks lõpp on liigne', decoys: ['kui tuvi pannil'], pairs: [
+      ['Parem varblane peos', 'kui tuvi katusel', 'Väike kindel asi on parem kui suur lubadus.'],
+      ['Parem hilja', 'kui mitte kunagi', 'Ka hiline algus on algus.'],
+      ['Julge hundi', 'rind on rasvane', 'Kes julgeb, see saab.'],
+      ['Rääkimine hõbe,', 'vaikimine kuld', 'Vahel on targem vait olla.'],
+      ['Kus viga näed laita,', 'seal tule ja aita', 'Ära ainult kritiseeri, löö käed külge.']
+    ] }
+  ].map(function (r, n) {
+    return { sub: r.sub, decoys: r.decoys, pairs: r.pairs.map(function (p, i) { return { id: 'v' + n + i, leftLabel: p[0], rightLabel: p[1], means: p[2] }; }) };
+  });
+  const isSayings = /\/uhenda-vanasonad(\.html)?$/.test(location.pathname);
+  const CONNECT = isSayings ? {
+    title: 'Ühenda vanasõnad', endTitle: 'Vanasõnad on sul selged!', codePrefix: 'TARKUS', textOnly: true, lockRounds: true, rounds: HALVES,
+    goals: [{ score: 2600, pct: 15 }, { score: 3100, pct: 20 }],
+    statsKey: 'ad_connect_vanasona_stats_v1', leaderboardKey: 'ad_connect_vanasona_lb_v1',
+    leaderboardRows: [{ name: 'Kärt V.', score: 3610, timeSec: 68 }, { name: 'Romet K.', score: 3380, timeSec: 82 }, { name: 'Sandra L.', score: 3050, timeSec: 95 }, { name: 'Mihkel A.', score: 2720, timeSec: 110 }, { name: 'Oskar T.', score: 2390, timeSec: 131 }]
+  } : { title: 'Ühenda paarid', codePrefix: 'KINO', goals: [{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }] };
   function drinks() {
     return [
       ['Tropic Monkeys', '#e3a646', ['mango', 'ananass', 'banaan', 'sidrun', 'oun']],
@@ -217,7 +259,7 @@
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
-      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO', goals: [{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }] },
+      connectOptions: CONNECT,
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
       drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },

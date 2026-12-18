@@ -66,7 +66,7 @@
 
   const DEFAULT_GOALS = Object.freeze([{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }]);
   const STATS_KEY = 'ad_connect_stats_v1';
-  const MAX_LABEL = 24;
+  const MAX_LABEL = 24, MAX_TEXT_LABEL = 32; // teine: ilma ikoonideta komplekt (opts.textOnly)
 
   // Vigane sisend ei viska viga, vaid annab null. Kutsuja kasutab siis vaikeväärtust.
   function cleanText(v, max) {
@@ -75,13 +75,15 @@
     return t && t.length <= max ? t : null;
   }
   // Silt: liiga pikk tekst lõigatakse 24 märgini, tühi silt on viga. Tekst läheb alati escHtml'i kaudu lehele.
-  function cleanLabel(v) {
+  function cleanLabel(v, max) {
     const t = cleanText(v, 1000);
-    return t ? t.slice(0, MAX_LABEL).trim() : null;
+    return t ? t.slice(0, max || MAX_LABEL).trim() : null;
   }
   function cleanIcon(v) { return typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : ''; }
 
-  function normalizeRounds(input) {
+  // Lisaks paaridele: pairs[].means = tähendus õige paari järel, decoys = kuni 3 liigset lõppu paremas tulbas.
+  function normalizeRounds(input, textOnly) {
+    const max = textOnly ? MAX_TEXT_LABEL : MAX_LABEL;
     try {
       if (!Array.isArray(input) || input.length < 1 || input.length > 6) return DEFAULT_ROUNDS;
       const seen = {};
@@ -95,12 +97,14 @@
         for (let j = 0; j < r.pairs.length; j += 1) {
           const p = r.pairs[j];
           if (!p || typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(p.id) || seen[p.id]) return DEFAULT_ROUNDS;
-          const l = cleanLabel(p.leftLabel), rt = cleanLabel(p.rightLabel);
+          const l = cleanLabel(p.leftLabel, max), rt = cleanLabel(p.rightLabel, max);
           if (!l || !rt) return DEFAULT_ROUNDS;
           seen[p.id] = true;
-          pairs.push({ id: p.id, leftLabel: l, rightLabel: rt, leftIcon: cleanIcon(p.leftIcon), rightIcon: cleanIcon(p.rightIcon) });
+          pairs.push({ id: p.id, leftLabel: l, rightLabel: rt, leftIcon: cleanIcon(p.leftIcon), rightIcon: cleanIcon(p.rightIcon), means: cleanText(p.means, 80) });
         }
-        out.push({ sub: sub, pairs: pairs });
+        const decoys = (Array.isArray(r.decoys) ? r.decoys : []).map(function (d) { return cleanLabel(d, max); }).filter(Boolean).slice(0, 3)
+          .map(function (t, n) { return { id: 'liigne' + i + '-' + n, rightLabel: t, rightIcon: '', decoy: true }; });
+        out.push({ sub: sub, pairs: pairs, decoys: decoys });
       }
       return out;
     } catch (_) { return DEFAULT_ROUNDS; }
@@ -149,44 +153,44 @@
     return out;
   }
 
-  function loadLeaderboard() {
+  function loadLeaderboard(key, fallback) {
     try {
-      const raw = window.localStorage && window.localStorage.getItem(LB_KEY);
+      const raw = window.localStorage && window.localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof Core.sanitizeLeaderboardRows === 'function') {
-          return Core.sanitizeLeaderboardRows(parsed, DEFAULT_LB, 8);
+          return Core.sanitizeLeaderboardRows(parsed, fallback, 8);
         }
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
     } catch (_) {}
-    return DEFAULT_LB.map(function (r) { return Object.assign({}, r); });
+    return fallback.map(function (r) { return Object.assign({}, r); });
   }
 
-  function saveLeaderboard(rows) {
+  function saveLeaderboard(key, rows) {
     try {
       if (window.localStorage) {
-        window.localStorage.setItem(LB_KEY, JSON.stringify(rows.slice(0, 8)));
+        window.localStorage.setItem(key, JSON.stringify(rows.slice(0, 8)));
       }
     } catch (_) {}
   }
 
-  function loadStats() {
+  function loadStats(key) {
     try {
-      const raw = window.localStorage && window.localStorage.getItem(STATS_KEY);
+      const raw = window.localStorage && window.localStorage.getItem(key);
       const o = raw ? JSON.parse(raw) : null;
       if (o && typeof o === 'object' && o.pairs && typeof o.pairs === 'object') return o;
     } catch (_) {}
     return { pairs: {} };
   }
 
-  function saveStats(st) {
+  function saveStats(key, st) {
     try {
       const keys = Object.keys(st.pairs);
       if (keys.length > 200) {
         keys.sort(function (a, b) { return st.pairs[b].n - st.pairs[a].n; }).slice(200).forEach(function (k) { delete st.pairs[k]; });
       }
-      if (window.localStorage) window.localStorage.setItem(STATS_KEY, JSON.stringify(st));
+      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(st));
     } catch (_) {}
   }
 
@@ -195,7 +199,9 @@
     if (!containerEl) return null;
 
     const opts = options || {};
-    const ROUNDS = normalizeRounds(opts.rounds);
+    const ROUNDS = normalizeRounds(opts.rounds, opts.textOnly);
+    const lbKey = opts.leaderboardKey || LB_KEY, lbRows = opts.leaderboardRows || DEFAULT_LB, statsKey = opts.statsKey || STATS_KEY;
+    const locked = Boolean(opts.lockRounds); // voorud ainult järjest, nupud näitavad seisu
     const GOALS = normalizeGoals(opts.goals);
     const TOTAL_PAIRS = ROUNDS.reduce(function (n, r) { return n + r.pairs.length; }, 0);
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--connect') : null;
@@ -237,9 +243,9 @@
       roundIdx = idx;
       const spec = ROUNDS[idx] || ROUNDS[0];
       leftItems = shuffleArr(spec.pairs);
-      rightItems = shuffleArr(spec.pairs);
+      rightItems = shuffleArr(spec.pairs.concat(spec.decoys || []));
       // Väldi identseid ridu, kui võimalik
-      if (rightItems.length > 1 && rightItems.every(function (r, i) { return r.id === leftItems[i].id; })) {
+      if (rightItems.length > 1 && leftItems.every(function (l, i) { return l.id === rightItems[i].id; })) {
         rightItems.push(rightItems.shift());
       }
       matchedMap = {};
@@ -510,6 +516,8 @@
 
     function labelOf(id, side) {
       for (let i = 0; i < ROUNDS.length; i += 1) {
+        const d = (ROUNDS[i].decoys || []).find(function (x) { return x.id === id; });
+        if (d) return d.rightLabel;
         for (let j = 0; j < ROUNDS[i].pairs.length; j += 1) {
           if (ROUNDS[i].pairs[j].id === id) return side === 'left' ? ROUNDS[i].pairs[j].leftLabel : ROUNDS[i].pairs[j].rightLabel;
         }
@@ -521,16 +529,16 @@
     function recordWrong(sideA, idA, idB) {
       const l = sideA === 'left' ? idA : idB, r = sideA === 'left' ? idB : idA, key = l + ':' + r;
       wrongCounts[key] = (wrongCounts[key] || 0) + 1;
-      const st = loadStats();
+      const st = loadStats(statsKey);
       const e = st.pairs[key] || { n: 0 };
       e.n += 1; e.l = labelOf(l, 'left'); e.r = labelOf(r, 'right');
       st.pairs[key] = e;
-      saveStats(st);
+      saveStats(statsKey, st);
       Core.emit(containerEl, 'wrong', { module: 'connect-game', idA: idA, idB: idB }, opts.onWrong);
     }
 
     function hardestPair() {
-      const st = loadStats();
+      const st = loadStats(statsKey);
       let best = null;
       Object.keys(st.pairs).forEach(function (k) {
         const e = st.pairs[k];
@@ -562,6 +570,8 @@
         syncNodeClasses();
 
         const roundSpec = ROUNDS[roundIdx];
+        const hit = roundSpec.pairs.find(function (p) { return p.id === idA; });
+        if (hit && hit.means) hint(hit.means);
         if (Object.keys(matchedMap).length >= roundSpec.pairs.length) {
           completedRounds[roundIdx] = true;
           if (roundIdx + 1 < ROUNDS.length) {
@@ -572,7 +582,7 @@
               if (destroyed || sid !== sessionSeq) return;
               prepareRound(roundIdx + 1);
               renderBoard();
-            }, 950);
+            }, hit && hit.means ? 2000 : 950);
           } else {
             stopClock();
             if (roundStartTs > 0) {
@@ -586,14 +596,15 @@
             animateScoreRoll(score);
             Core.emit(containerEl, 'scorechange', { module: 'connect-game', score: score, delta: winBonus }, opts.onScoreChange);
             Core.emit(containerEl, 'complete', buildResult(), opts.onComplete);
-            transitionToEnd();
+            if (hit && hit.means) { const sid = sessionSeq; roundTimer = setTimeout(function () { roundTimer = null; if (!destroyed && sid === sessionSeq) transitionToEnd(); }, 1600); } else transitionToEnd();
           }
         }
         return;
       }
 
       // Vale paar
-      hint('Need ei käi kokku. Proovi teist.', true);
+      const isDecoy = (ROUNDS[roundIdx].decoys || []).some(function (d) { return d.id === idA || d.id === idB; });
+      hint(isDecoy ? 'Selle lõpu mõtlesime ise välja. Proovi teist.' : 'Need ei käi kokku. Proovi teist.', true);
       mistakes += 1;
       streak = 0;
       recordWrong(sideA, idA, idB);
@@ -656,8 +667,8 @@
         btn.classList.toggle('is-done', Boolean(completedRounds[idx]) && idx !== roundIdx);
       });
       if (!boardEl) return;
-      boardEl.dataset.n = spec.pairs.length;
-      boardEl.classList.toggle('is-dense', spec.pairs.length > 5);
+      boardEl.dataset.n = rightItems.length;
+      boardEl.classList.toggle('is-dense', rightItems.length > 5);
       boardEl.classList.remove('is-entering'); void boardEl.offsetWidth; boardEl.classList.add('is-entering');
 
       const leftHtml = leftItems.map(function (item) {
@@ -695,7 +706,7 @@
     }
 
     function buildBoardRows() {
-      const base = loadLeaderboard().filter(function (r) { return !r.isYou; });
+      const base = loadLeaderboard(lbKey, lbRows).filter(function (r) { return !r.isYou; });
       const merged = base.concat([{ name: savedName || 'Sina', score: score, timeSec: elapsedSec, isYou: true }]);
       merged.sort(function (a, b) {
         if (b.score !== a.score) return b.score - a.score;
@@ -736,7 +747,7 @@
       if (endPhase === 'win-score') {
         endStage.innerHTML =
           '<div class="pm-memo-end-card">' + icon('trophy') +
-            '<h4 class="pm-memo-end-title">Kõik paarid ühendatud!</h4>' +
+            '<h4 class="pm-memo-end-title">' + escHtml(opts.endTitle || 'Kõik paarid ühendatud!') + '</h4>' +
             '<div class="pm-memo-end-score">' + res.score + ' pt</div>' +
             '<div class="pm-memo-end-meta">' +
               '<span class="pm-memo-end-pill">' + ROUNDS.length + ' vooru</span>' +
@@ -803,7 +814,7 @@
           const input = form.querySelector('[data-cn-lb-name]');
           savedName = (input ? String(input.value || '').trim() : '') || 'Sina';
           addedToBoard = true;
-          saveLeaderboard(buildBoardRows());
+          saveLeaderboard(lbKey, buildBoardRows());
           renderEndOverlay();
         });
       }
@@ -823,11 +834,11 @@
     function renderShell() {
       if (destroyed) return;
       const lvlBtnsHtml = ROUNDS.map(function (r, idx) {
-        return '<button type="button" class="pm-cn-lvl-btn' + (idx === roundIdx ? ' is-active' : '') + '" data-cn-lvl="' + idx + '" aria-label="Voor ' + (idx + 1) + '">' + (idx + 1) + '</button>';
+        return '<button type="button" class="pm-cn-lvl-btn' + (idx === roundIdx ? ' is-active' : '') + '" data-cn-lvl="' + idx + '" aria-label="Voor ' + (idx + 1) + '"' + (locked ? ' disabled' : '') + '>' + (idx + 1) + '</button>';
       }).join('');
 
       containerEl.innerHTML =
-        '<div class="pm-cn-root">' +
+        '<div class="pm-cn-root' + (opts.textOnly ? ' is-text' : '') + '">' +
           '<div class="gu-head">' +
             '<h3 class="gu-title">' + escHtml(opts.title || 'Ühenda paarid') + '</h3>' +
             '<span class="gu-stat"><span class="pm-kohuke-score-wrap" data-cn-score-wrap><strong data-cn-score>0 pt</strong></span><span data-cn-time>00:00</span></span>' +
