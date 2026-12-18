@@ -571,6 +571,7 @@
     const btn = function (key, label, icon, extra) { return '<button type="button" class="pm-sol-btn" data-sol-' + key + (extra || '') + ' aria-label="' + label + '" title="' + label + '">' + icon + '</button>'; };
     container.innerHTML =
       '<div class="pm-sol-root" data-sol-root>' +
+        '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="sol-gold" x2=".35" y2="1"><stop stop-color="#f6dba0"/><stop offset=".5" stop-color="#d3a455"/><stop offset="1" stop-color="#ecc985"/></linearGradient></svg>' +
         '<i class="pm-sol-prop pm-sol-prop--cup"></i><i class="pm-sol-prop pm-sol-prop--bun"></i><i class="pm-sol-prop pm-sol-prop--beans"></i>' +
         '<header class="pm-sol-head">' +
           '<h3 class="pm-sol-title">' + esc(opts.title || 'Kohvipasjanss') + '</h3>' +
@@ -578,7 +579,7 @@
         '</header>' +
         '<div class="pm-sol-club"><p class="pm-sol-say" data-sol-say aria-live="polite"></p>' +
           '<div class="pm-sol-order" data-sol-order aria-live="polite" hidden></div>' +
-          '<button type="button" class="pm-sol-stamps" data-sol-card-open disabled><span class="pm-sol-stamps__row" data-sol-stamps></span><strong class="pm-sol-stamps__code" data-sol-code hidden></strong></button></div>' +
+          '<button type="button" class="pm-sol-stamps" data-sol-card-open disabled><span class="pm-sol-stamps__col"><span class="pm-sol-stamps__row" data-sol-stamps></span><span class="pm-sol-track" data-sol-track></span></span><strong class="pm-sol-stamps__code" data-sol-code hidden></strong></button></div>' +
         '<div class="pm-sol-stage" data-sol-stage>' +
           '<div class="pm-sol-board" data-sol-board>' +
             '<div class="pm-sol-upper">' +
@@ -611,7 +612,18 @@
           '</div>' +
         '</div>' +
       '</div>';
-    if (opts.mark) container.firstElementChild.style.setProperty('--sol-mark', 'url("' + opts.mark + '")');
+    // Kaardi selg: kuldsed initsiaalid ornamendi keskel. Logoga klient saab initsiaalide asemel oma märgi (opts.mark).
+    const brand = window.Brand && window.Brand.get ? window.Brand : null;
+    const monogram = opts.monogram !== undefined ? String(opts.monogram) : brand && !brand.get().logo ? brand.initials() : '';
+    if (monogram) {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340"><linearGradient id="g" x2=".3" y2="1"><stop stop-color="#f8dfa4"/><stop offset=".55" stop-color="#dcb063"/><stop offset="1" stop-color="#f0cf8c"/></linearGradient><text x="120" y="170" dy=".355em" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="' + (monogram.length > 1 ? 47 : 62) + '" fill="url(#g)">' + esc(monogram) + '</text></svg>';
+      container.firstElementChild.style.setProperty('--sol-mark', 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27') + '")');
+    } else if (opts.mark) {
+      container.firstElementChild.style.setProperty('--sol-mark', 'url("' + opts.mark + '")');
+      container.firstElementChild.classList.add('has-logo');
+    }
+    // Näidisbrändiga on kaardi selg kohvipruun, kliendi brändiga kliendi värvi.
+    if (brand && brand.isCustom && brand.isCustom()) container.firstElementChild.classList.add('is-branded');
 
     const rootEl = container.querySelector('[data-sol-root]');
     const stageEl = container.querySelector('[data-sol-stage]');
@@ -635,6 +647,8 @@
     const sayEl = container.querySelector('[data-sol-say]');
     const orderEl = container.querySelector('[data-sol-order]');
     const stampsEl = container.querySelector('[data-sol-stamps]');
+    const trackEl = container.querySelector('[data-sol-track]');
+    trackEl.innerHTML = '<i class="pm-sol-track__fill"></i>' + goals.map(function (g) { return '<i class="pm-sol-track__goal" style="left:' + g.done + '%"></i>'; }).join('');
     const cardBtn = container.querySelector('[data-sol-card-open]');
     const codeEl = container.querySelector('[data-sol-code]');
     const finishBtn = container.querySelector('[data-sol-finish]');
@@ -926,7 +940,7 @@
       const gap = phone ? Math.max(3, Math.min(6, Math.floor(w * 0.012))) : Math.min(12, Math.floor(w * 0.012));
       const across = Math.max(cols, 6); // ülemises reas on alati kuus pesa
       const availW = w - 4 - gap * (across - 1);
-      const cardW = Math.max(32, Math.min(phone ? 92 : 122, Math.floor(availW / across), Math.floor((h - 14) / 3.35 / 1.417)));
+      const cardW = Math.max(32, Math.min(phone ? 92 : 156, Math.floor(availW / across), Math.floor((h - 14) / 3.35 / 1.417)));
       const cardH = Math.round(cardW * 1.417);
       rootEl.classList.toggle('is-small', cardW < 74);
 
@@ -944,8 +958,8 @@
         if (u > maxUp) maxUp = u;
       }
       const availTabH = Math.max(cardH + 20, h - cardH - 18);
-      const rawStepDown = Math.round(cardH * (phone ? 0.16 : 0.11));
-      const rawStepUp = Math.round(cardH * (phone ? 0.40 : 0.215));
+      const rawStepDown = Math.round(cardH * (phone ? 0.16 : 0.12));
+      const rawStepUp = Math.round(cardH * (phone ? 0.40 : 0.25));
       const neededH = cardH + maxDown * rawStepDown + maxUp * rawStepUp;
       const scale = neededH > availTabH ? (availTabH - cardH) / Math.max(1, neededH - cardH) : 1;
       const stepDown = Math.max(3, Math.floor(rawStepDown * scale));
@@ -959,6 +973,8 @@
       stageEl.style.setProperty('--sol-card-h', cardH + 'px');
       rootEl.style.setProperty('--sol-card-w', cardW + 'px');
       rootEl.style.setProperty('--sol-card-h', cardH + 'px');
+      // Päis, tellimus ja nupud lõpevad samal joonel mis kaardid.
+      rootEl.style.setProperty('--sol-board-w', (across * cardW + (across - 1) * gap) + 'px');
       stageEl.style.setProperty('--sol-step-up', stepUp + 'px');
       stageEl.style.setProperty('--sol-step-down', stepDown + 'px');
       stageEl.style.setProperty('--sol-waste-fan', wasteFan + 'px');
@@ -1401,6 +1417,9 @@
       rootEl.classList.toggle('has-call', auto || !shuffleBtn.hidden || !finishBtn.hidden);
       drawOrder();
       stampsEl.innerHTML = stampsHtml();
+      const doneNow = Math.max(state.bestCount, getFoundationsCount());
+      trackEl.firstElementChild.style.width = (doneNow / state.spec.totalCards * 100).toFixed(1) + '%';
+      goals.forEach(function (g, i) { trackEl.children[i + 1].classList.toggle('is-got', doneNow >= cardsFor(g)); });
       const goal = earnedGoal();
       cardBtn.disabled = !goal || state.completed;
       codeEl.hidden = !goal;
