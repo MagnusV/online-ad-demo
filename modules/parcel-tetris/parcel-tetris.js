@@ -32,9 +32,9 @@
     if (i < 0) return 0;
     return i < LIMITS.length ? LIMITS[i] : LIMITS[LIMITS.length - 1] + LIMIT_STEP * (i - LIMITS.length + 1);
   }
-  // Tagumine surve: sekundid, millega riba täitub (peatus 1 kuni 5). Edasi lüheneb aeg iga peatusega kordaja decay võrra kuni min-ini
-  // (boti mõõtmine: 9 s miinimumiga mäng ei lõpe).
-  const SURVE = { seconds: [22, 17, 13, 11, 9], decay: 0.93, min: 0.7, relief: 0.4, warn: 0.8, grace: 1.0 };
+  // Tagumine surve: sekundid, millega riba täitub (peatus 1, 2, ...; viimane arv on miinimum). relief[n] = mitu osa ribast n täis rida maha võtab (3+ rida nullib).
+  // calm = rahu peatuse alguses (riba ei täitu), warn = hoiatuse piir, grace = armuaeg enne kaotust.
+  const SURVE = { seconds: [32, 27, 23, 20, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5.5], relief: [0, 0.55, 0.8], combo: 0.1, warn: 0.7, grace: 1.5, calm: 8 };
   // Peatus: uksed kinni, tempel, uksed lahti, alumised read sõidavad sügavusse
   const HALT = { close: 0.6, hold: 1.1, open: 1.5, total: 2.2, rows: 6 };
   const LOSE_SECONDS = 1.8;
@@ -43,7 +43,7 @@
   const DIFFS = {
     rahulik: { nimi: 'Rahulik', drop: 1.25, fill: 1.3, ghost: true, preview: 3 },
     tavaline: { nimi: 'Tavaline', drop: 1, fill: 1, ghost: true, preview: 3 },
-    meister: { nimi: 'Meister', drop: 0.78, fill: 0.8, ghost: false, preview: 1 }
+    meister: { nimi: 'Meister', drop: 0.78, fill: 1 / 1.2, ghost: false, preview: 1 }
   };
   const LEVEL_PCT = [0, 10, 15, 20];                       // läbitud peatuste arv (3 või rohkem = 20 %)
   const SPRINT = { seconds: 30, codes: [[600, 10], [1200, 15], [2000, 20]] };
@@ -72,7 +72,7 @@
   // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
   // Kadumispunkt on auto tagaseina keskel. Sügavus tuleb auto mahust: tagasein on vanBackScale eesava laiusest,
   // auto on vanDepthCells kastiruudu sügav, kast on boxDepthCells ruutu paks. Kast näib paksem, kui vanDepthCells on väiksem (3 kuni 8).
-  const PERSPECTIVE = { vanBackScale: 0.80, vanDepthCells: 5, boxDepthCells: 1, bottom: 0.55, side: 0.75, top: 0.9, fallback: '#c99a60', max: 200 };
+  const PERSPECTIVE = { vanBackScale: 0.80, vanDepthCells: 5, boxDepthCells: 1, bottom: 0.45, side: 0.63, top: 1.06, fallback: '#c99a60', max: 200 };
   PERSPECTIVE.depth = 1 - (1 - PERSPECTIVE.vanBackScale) * PERSPECTIVE.boxDepthCells / PERSPECTIVE.vanDepthCells;
   // Auto vedrutus, amplituud ruutudes: ddy = -omega^2 * y - 2 * zeta * omega * vel
   const SUSPENSION = { omega: 12, zeta: 0.28, ampBase: 0.10, ampPerCell: 0.025, ampMax: 0.5, softAmp: 0.08, lineAmp: 0.12 };
@@ -233,6 +233,8 @@
     let surve = 0;                // tagumise surve riba 0..1
     let surveRng = mulberry32(4);
     let surveGrace = 0;           // armuaeg, kui põhi on täis (s)
+    let surveCalm = 0;            // rahu peatuse alguses (s)
+    let runStartMs = 0;           // mängu algus (debug-logi jaoks)
     let surveRows = 0;            // selle mängu lisaread
     let surveWarned = false;
     let shipped = false;          // selle peatuse read on juba ära viidud
@@ -752,6 +754,7 @@
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
     let vanCache = null;
+    let vignette = null;
     // Iga spritelehe ruudu külgede värvid (k * 2 + v), arvutatakse ühe korra
     const sideTone = [];
     // Kastide külgede joonistuse töömälu, kaadris uusi objekte ei tehta
@@ -1668,6 +1671,10 @@
       if (!shipped) shipRows();
       stopIdx = stopsDone;
       applyDiff();
+      surve = 0;
+      surveGrace = 0;
+      surveWarned = false;
+      surveCalm = SURVE.calm;
       phase = 'play';
       phaseT = 0;
       updateFeatures(false);
@@ -1679,9 +1686,7 @@
     // ---------- Tagumine surve ----------
     function surveSeconds() {
       const list = SURVE.seconds;
-      const last = list.length - 1;
-      const base = stopIdx <= last ? list[stopIdx] : Math.max(SURVE.min, list[last] * Math.pow(SURVE.decay, stopIdx - last));
-      return base * DIFFS[diffKey].fill / SURVE_FAST;
+      return list[Math.min(stopIdx, list.length - 1)] * DIFFS[diffKey].fill / SURVE_FAST;
     }
 
     function updateSurve(dt) {
@@ -1690,6 +1695,7 @@
         if (surveGrace <= 0) { surveGrace = 0; pushSurveRow(true); }
         return;
       }
+      if (surveCalm > 0) { surveCalm -= dt * SURVE_FAST; return; }
       surve = Math.min(1, surve + dt / surveSeconds());
       if (surve >= SURVE.warn) {
         if (!surveWarned) { surveWarned = true; rumble(); }
@@ -1697,19 +1703,22 @@
       if (surve >= 1) pushSurveRow(false);
     }
 
-    // Põhjast tuleb üks lisarida (9 pakki, 1 auk). Kui ülemine rida on täis, saab mängija kõigepealt 1 s armuaega.
+    // Põhjast tuleb üks lisarida (8 pakki, 2 auku, mitte kõrvuti). Kui ülemine rida on täis, saab mängija kõigepealt armuaega.
     function pushSurveRow(afterGrace) {
       if (grid[0].some(Boolean)) {
-        if (afterGrace) { topOut(); return; }
+        if (afterGrace) { topOut('lisarida'); return; }
         surveGrace = SURVE.grace;
         rumble();
         floaters.push({ x: boardX + COLS * cellSize * 0.5, y: boardY + cellSize * 3, text: 'Viimane võimalus', life: 0, maxLife: 1.0 });
         return;
       }
       const hole = Math.floor(surveRng() * COLS);
+      const others = [];
+      for (let c = 0; c < COLS; c += 1) { if (Math.abs(c - hole) >= 2) others.push(c); }
+      const hole2 = others[Math.floor(surveRng() * others.length)];
       const row = new Array(COLS).fill(null);
       for (let c = 0; c < COLS; c += 1) {
-        if (c === hole) continue;
+        if (c === hole || c === hole2) continue;
         row[c] = { k: Math.floor(surveRng() * 7), v: c % 2, isExpress: false, due: 0, xid: 0, glass: 0, gift: '' };
       }
       grid = grid.slice(1);
@@ -1732,7 +1741,8 @@
 
     function relieveSurve(rows) {
       if (modeName !== 'tarne') return;
-      surve = (rows >= 4 || rhythmMult > 1) ? 0 : Math.max(0, surve - SURVE.relief * rows);
+      const cut = (rows < SURVE.relief.length ? SURVE.relief[rows] : 1) + (rhythmMult > 1 ? SURVE.combo : 0);
+      surve = Math.max(0, surve - cut);
       surveGrace = 0;
     }
 
@@ -1746,9 +1756,10 @@
     }
 
     // Uus tükk ei mahu või pakid lähevad üle lae
-    function topOut() {
+    function topOut(why) {
       if (modeName !== 'tarne') { finishGame('topout'); return; }
       if (finished || phase === 'lose') return;
+      if (DEBUG_SFX) console.log('[pakiladu] kaotus: põhjus=' + (why || 'uus tükk ei mahu') + ', raskus=' + diffKey + ', peatusi=' + stopsDone + ', lisaridu=' + surveRows + ', täis ridu=' + lines + ', elas=' + Math.round((performance.now() - runStartMs) / 1000) + ' s (mänguaeg ' + Math.round(elapsedSec) + ' s), punkte=' + score);
       phase = 'lose';
       phaseT = 0;
       current = null;
@@ -1795,6 +1806,7 @@
       bonusPending = false;
       surve = 0;
       surveGrace = 0;
+      surveCalm = SURVE.calm;
       surveRows = 0;
       surveWarned = false;
       shipped = false;
@@ -1835,6 +1847,7 @@
       resetSurprise(true);
       tutT = 0;
       startRun();
+      runStartMs = performance.now();
     }
 
     function showStart() {
@@ -2418,7 +2431,7 @@
       }
 
       const over = p.shape.some(function (row, r) { return p.y + r < 0 && row.some(Boolean); });
-      if (over && modeName === 'tarne') { topOut(); return; }
+      if (over && modeName === 'tarne') { topOut('pakk üle lae'); return; }
 
       if (!Core.prefersReducedMotion()) {
         const amp = hardDroppedDist > 1 ? Math.min(SUSPENSION.ampMax, SUSPENSION.ampBase + SUSPENSION.ampPerCell * hardDroppedDist) * 1.25 : SUSPENSION.softAmp;
@@ -3140,6 +3153,12 @@
         while (j >= 0 && bxD[bxOrder[j]] < bxD[i]) { bxOrder[j + 1] = bxOrder[j]; j -= 1; }
         bxOrder[j + 1] = i;
       }
+      if (n > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, .12)';
+        ctx.beginPath();
+        for (let i = 0; i < n; i += 1) ctx.rect(Math.round(bxX[i]) - 3, Math.round(bxY[i]) + bxW[i] - 3, s + 6, s + 6);
+        ctx.fill();
+      }
       // koordinaadid täisarvuks, et alapikslid ei vibreeriks (võnkumine lisatakse pärast)
       for (let o = 0; o < n; o += 1) {
         const i = bxOrder[o];
@@ -3335,6 +3354,7 @@
       cargoDark.height = cargoCanvas.height;
       cargoCtx.imageSmoothingQuality = 'high';
       cargoDirty = true;
+      buildVignette(dpr);
       buildVan();
     }
 
@@ -3405,6 +3425,23 @@
         ctx.fillRect(x - 12, y + h, w + 24, Math.round(cellSize * 1.4));
         ctx.globalAlpha = 1;
       }
+    }
+
+    // Õrn vinjett laua servadest (üks eelrenderdatud pilt)
+    function buildVignette(dpr) {
+      const w = Math.max(2, Math.round(COLS * cellSize * dpr));
+      const h = Math.max(2, Math.round(ROWS * cellSize * dpr));
+      vignette = document.createElement('canvas');
+      vignette.width = w;
+      vignette.height = h;
+      const c = vignette.getContext('2d');
+      c.translate(w / 2, h / 2);
+      c.scale(w / 2, h / 2);
+      const g = c.createRadialGradient(0, 0, 0.55, 0, 0, 1.35);
+      g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      g.addColorStop(1, 'rgba(0, 0, 0, .5)');
+      c.fillStyle = g;
+      c.fillRect(-1, -1, 2, 2);
     }
 
     function drawPlate(text, y, alpha, bx, bw) {
@@ -3529,8 +3566,9 @@
       if (vanCache) drawVanBrand(bx, by, k);
       if (cineOn) drawCineLamps(bx, by);
       // sisemus tagaplaanile
-      ctx.fillStyle = 'rgba(24, 20, 18, .34)';
+      ctx.fillStyle = 'rgba(24, 20, 18, .505)';   // sisu 25 % tumedam kui enne (.34), pakid joonistatakse selle peale
       ctx.fillRect(bx, by, bw, bh);
+      if (vignette) ctx.drawImage(vignette, Math.round(bx), Math.round(by), bw, bh);
       ctx.beginPath();
       ctx.rect(bx, by, bw, bh);
       ctx.clip();
