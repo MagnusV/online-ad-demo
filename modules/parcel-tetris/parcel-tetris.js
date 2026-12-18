@@ -34,6 +34,10 @@
   };
   const LEVEL_PCT = [0, 10, 15, 20];                       // läbitud tasemete arv (3 või rohkem = 20 %)
   const SPRINT = { seconds: 30, codes: [[600, 10], [1200, 15], [2000, 20]] };
+  // Sissejuhatus ja taustamuusika (WebAudio, ilma failideta)
+  const CINE = { total: 3.0, calmFade: 0.8, lamp1: 0.55, lamp2: 0.8, slam: 1.0, slamDur: 0.18, count: 1.5, countStep: 0.4, stamp: 2.7 };
+  const MUSIC = { vol: 0.12, bpmMin: 100, bpmMax: 118 };
+  const CHORDS = [[110, 130.81, 164.81], [87.31, 110, 130.81], [130.81, 164.81, 196], [98, 123.47, 146.83], [110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83], [98, 123.47, 146.83]];
   const PROGRESS_KEY = 'ad_mod_parcel_tetris_progress';
   function loadProgress() {
     const d = { diff: 'tavaline', best: { rahulik: 0, tavaline: 0, meister: 0 } };
@@ -285,7 +289,20 @@
       return DIFFS[d] ? d : null;
     })();
     let diffKey = urlDiff || loadProgress().diff;
-    let hold = null;              // 'start' | 'card' | null: mäng ootab klõpsu
+    let hold = null;              // 'start' | 'card' | 'intro' | null: mäng ootab klõpsu
+    let cineT = -1;               // sissejuhatuse aeg (s), -1 = pole
+    let cineCalm = false;
+    let cineHeld = null;          // sissejuhatuse ajal peidetud esimene pakk
+    let cineSlam = false;
+    let stickerCv = null;
+    let stickerU = { w: 1, h: 1, k: 1 };
+    let musicOn = false;
+    let musicGain = null;
+    let cineBus = null;
+    let noiseBuf = null;
+    let musicTimer = null;
+    let mNext = 0;
+    let mStep = 0;
     let levelT = 0;               // taseme aeg (s)
     let timeLimit = 60;
     let goalN = 4;
@@ -418,7 +435,175 @@
       } catch (_) {}
     }
 
+    function audio() {
+      if (!soundOn || destroyed) return null;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try {
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!musicGain) {
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = MUSIC.vol;
+          musicGain.connect(audioCtx.destination);
+        }
+      } catch (_) { return null; }
+      return audioCtx;
+    }
+
+    function noiseBuffer(a) {
+      if (!noiseBuf) {
+        noiseBuf = a.createBuffer(1, Math.round(a.sampleRate * 0.4), a.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+      }
+      return noiseBuf;
+    }
+
+    // Üks toon: ostsillaator + ümbrik, pärast lõppu ühendused lahti (ei kasva ajaga)
+    function note(a, dest, type, f0, f1, t, dur, vol) {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(dest);
+      o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    }
+
+    function noiseHit(a, dest, t, dur, vol, hz, type) {
+      const n = a.createBufferSource();
+      const fl = a.createBiquadFilter();
+      const g = a.createGain();
+      n.buffer = noiseBuffer(a);
+      fl.type = type;
+      fl.frequency.value = hz;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      n.connect(fl);
+      fl.connect(g);
+      g.connect(dest);
+      n.onended = function () { try { n.disconnect(); fl.disconnect(); g.disconnect(); } catch (_) {} };
+      n.start(t);
+      n.stop(t + dur + 0.02);
+    }
+
+    function musicWanted() { return musicOn && !hold && !finished && soundOn && !document.hidden; }
+
+    function musicBpm() {
+      return MUSIC.bpmMin + (MUSIC.bpmMax - MUSIC.bpmMin) * (modeName === 'tarne' ? stopIdx / (LEVELS.length - 1) : Math.min(1, (level - 1) / 8));
+    }
+
+    function musicStep(a, t, step, sd) {
+      const bar = step >> 4;
+      const s = step & 15;
+      const ch = CHORDS[bar];
+      if (s === 0 || s === 8) {
+        note(a, musicGain, 'sine', 130, 45, t, 0.14, 0.9);
+      }
+      if ((s & 1) === 0) note(a, musicGain, 'triangle', (s & 2) ? ch[2] : ch[0], 0, t, sd * 1.9, 0.5);
+      const ti = [0, 1, 2, 1][s & 3];
+      note(a, musicGain, 'square', ch[ti] * ((bar >= 4 && (s & 3) === 3) ? 8 : 4), 0, t, sd * 0.8, 0.09);
+      if (s === 2 || s === 6 || s === 10 || s === 14) noiseHit(a, musicGain, t, 0.035, 0.3, 7000, 'highpass');
+    }
+
+    function musicPump() {
+      const a = audioCtx;
+      if (!a || destroyed) return;
+      if (!musicWanted()) { mNext = a.currentTime + 0.05; return; }
+      if (a.state === 'suspended') a.resume();
+      if (mNext < a.currentTime - 0.3) mNext = a.currentTime + 0.05;
+      const sd = 60 / musicBpm() / 4;
+      while (mNext < a.currentTime + 0.12) {
+        musicStep(a, mNext, mStep, sd);
+        mNext += sd;
+        mStep = (mStep + 1) % 128;
+      }
+    }
+
+    function startMusic() {
+      musicOn = true;
+      const a = audio();
+      if (!a) return;
+      if (musicGain) musicGain.gain.setTargetAtTime(MUSIC.vol, a.currentTime, 0.02);
+      if (musicTimer) return;
+      mNext = a.currentTime + 0.05;
+      mStep = 0;
+      musicTimer = window.setInterval(musicPump, 25);
+    }
+
+    function stopMusic() {
+      musicOn = false;
+      if (musicTimer) { window.clearInterval(musicTimer); musicTimer = null; }
+    }
+
+    function applyMute() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      if (musicGain) musicGain.gain.setTargetAtTime(soundOn ? MUSIC.vol : 0, t, 0.02);
+      if (cineBus) cineBus.gain.setTargetAtTime(soundOn ? 1 : 0, t, 0.02);
+      if (soundOn && musicOn && !musicTimer) startMusic();
+    }
+
+    // Lühike lõpuhelin: võit (4 nooti üles) või kaotus (madal langev)
+    function playSting(kind) {
+      if (DEBUG_SFX) console.log('[pakiladu] sfx sting-' + kind);
+      const a = audio();
+      if (!a) return;
+      const t = a.currentTime + 0.02;
+      if (kind === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (fr, i) { note(a, a.destination, 'triangle', fr, 0, t + i * 0.12, 0.22, 0.14); });
+      } else {
+        note(a, a.destination, 'sawtooth', 196, 98, t, 0.5, 0.07);
+        note(a, a.destination, 'sawtooth', 147, 70, t + 0.28, 0.6, 0.07);
+      }
+    }
+
+    // Sissejuhatuse heli: mootoridisin, uksekõlks, loendus ja tempel (kõik ühe siini kaudu, mida saab vahelejätmisel vaigistada)
+    function cineSound() {
+      const a = audio();
+      if (!a) return;
+      cineBus = a.createGain();
+      cineBus.gain.value = 1;
+      cineBus.connect(a.destination);
+      const t0 = a.currentTime + 0.02;
+      const o = a.createOscillator();
+      const fl = a.createBiquadFilter();
+      const g = a.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(44, t0);
+      o.frequency.linearRampToValueAtTime(70, t0 + 1.0);
+      fl.type = 'lowpass';
+      fl.frequency.setValueAtTime(90, t0);
+      fl.frequency.exponentialRampToValueAtTime(420, t0 + 0.45);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.2, t0 + 0.3);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + 1.05);
+      o.connect(fl);
+      fl.connect(g);
+      g.connect(cineBus);
+      o.onended = function () { try { o.disconnect(); fl.disconnect(); g.disconnect(); } catch (_) {} };
+      o.start(t0);
+      o.stop(t0 + 1.1);
+      const ts = t0 + CINE.slam + CINE.slamDur;
+      noiseHit(a, cineBus, ts, 0.09, 0.5, 1800, 'bandpass');
+      note(a, cineBus, 'sine', 90, 50, ts, 0.16, 0.6);
+      note(a, cineBus, 'sine', 440, 0, t0 + CINE.count, 0.18, 0.22);
+      note(a, cineBus, 'sine', 440, 0, t0 + CINE.count + CINE.countStep, 0.18, 0.22);
+      note(a, cineBus, 'sine', 880, 0, t0 + CINE.count + CINE.countStep * 2, 0.26, 0.22);
+      note(a, cineBus, 'square', 660, 0, t0 + CINE.stamp, 0.12, 0.12);
+    }
+
     function closeAudio() {
+      stopMusic();
+      musicGain = null;
+      cineBus = null;
       if (audioCtx) {
         try { audioCtx.close(); } catch (_) {}
         audioCtx = null;
@@ -733,33 +918,230 @@
       c.fillStyle = '#16181a';
       c.font = '700 32px "Instrument Sans", sans-serif';
       c.fillText('PAKK 24', 572, 1101);
-      if (opts.brand) {
-        c.fillStyle = inks.a;
-        c.font = '800 38px Gabarito, sans-serif';
-        c.fillText(String(opts.brand).slice(0, 22), 572, 73, 440);
-      }
+      buildSticker(k);
+    }
+
+    // Uksekleebis eraldi pildina, et seda saaks sissejuhatuses "lüüa" kohale
+    function buildSticker(kk) {
+      stickerCv = null;
       const st = stickerImg();
-      if (st) {
-        // Kleebis kummalgi uksepaneelil: valge ümar-nelinurk, pehme vari, -2 ja +2 kraadi, logo 62 % paneeli laiusest
-        const panelW = 165;
-        const sz = fitSize(st, panelW * 0.62, panelW * 0.62);
-        const pad = 10;
-        [[144, 760, -2], [992, 760, 2]].forEach(function (p) {
-          c.save();
-          c.translate(p[0], p[1]);
-          c.rotate(p[2] * Math.PI / 180);
-          c.shadowColor = 'rgba(0, 0, 0, .3)';
-          c.shadowBlur = 14;
-          c.shadowOffsetY = 4;
-          c.fillStyle = '#ffffff';
-          roundRectPath(c, -sz.w / 2 - pad, -sz.h / 2 - pad, sz.w + pad * 2, sz.h + pad * 2, 14);
-          c.fill();
-          c.shadowColor = 'transparent';
-          c.shadowBlur = 0;
-          c.shadowOffsetY = 0;
-          c.drawImage(st, -sz.w / 2, -sz.h / 2, sz.w, sz.h);
-          c.restore();
+      if (!st) return;
+      const panelW = 165;
+      const sz = fitSize(st, panelW * 0.62, panelW * 0.62);
+      const pad = 10;
+      const m = 24;
+      const W = sz.w + pad * 2 + m * 2;
+      const H = sz.h + pad * 2 + m * 2;
+      stickerCv = document.createElement('canvas');
+      stickerCv.width = Math.max(1, Math.round(W * kk));
+      stickerCv.height = Math.max(1, Math.round(H * kk));
+      const c = stickerCv.getContext('2d');
+      c.scale(kk, kk);
+      c.shadowColor = 'rgba(0, 0, 0, .3)';
+      c.shadowBlur = 14;
+      c.shadowOffsetY = 4;
+      c.fillStyle = '#ffffff';
+      roundRectPath(c, m, m, sz.w + pad * 2, sz.h + pad * 2, 14);
+      c.fill();
+      c.shadowColor = 'transparent';
+      c.shadowBlur = 0;
+      c.shadowOffsetY = 0;
+      c.drawImage(st, m + pad, m + pad, sz.w, sz.h);
+      stickerU = { w: W, h: H, k: kk };
+    }
+
+    function easeOutCubic(x) { const y = 1 - Math.max(0, Math.min(1, x)); return 1 - y * y * y; }
+
+    // Kaubiku brändi nimi katusel ja uksekleebised joonistatakse igal kaadril (kiired), et need saaks sissejuhatuses animeerida
+    function drawVanBrand(bx, by, k) {
+      const cine = hold === 'intro' && cineT >= 0 && !cineCalm;
+      if (opts.brand) {
+        const full = String(opts.brand).slice(0, 22);
+        let n = full.length;
+        if (cine && cineT < CINE.slam + 0.5) n = cineT < CINE.slam ? 0 : Math.min(full.length, Math.ceil((cineT - CINE.slam) / 0.5 * full.length));
+        let fs = 38 * k;
+        ctx.font = '800 ' + fs.toFixed(1) + 'px Gabarito, sans-serif';
+        let w = ctx.measureText(full).width;
+        if (w > 440 * k) { fs *= 440 * k / w; ctx.font = '800 ' + fs.toFixed(1) + 'px Gabarito, sans-serif'; w = 440 * k; }
+        const x0 = bx + (572 - VAN.x) * k - w / 2;
+        const y0 = by + (73 - VAN.y) * k;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = inks.a;
+        if (n > 0) {
+          const part = full.slice(0, n);
+          ctx.fillText(part, x0, y0);
+          if (cine && n < full.length + 1) {
+            const lx = x0 + ctx.measureText(part).width;
+            const ga = Math.max(0, 1 - ((cineT - CINE.slam) / 0.5 * full.length - (n - 1)));
+            ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.7 * ga).toFixed(2) + ')';
+            ctx.fillRect(lx - fs * 0.12, y0 - fs * 0.45, fs * 0.12, fs * 0.9);
+          }
+        }
+        ctx.textAlign = 'center';
+      }
+      if (!stickerCv) return;
+      let sc = 1;
+      let al = 1;
+      if (cine) {
+        const u = (cineT - CINE.slam) / CINE.slamDur;
+        if (u < 0) al = 0;
+        else sc = 1.6 - 0.6 * easeOutCubic(u);
+        al = u < 0 ? 0 : Math.min(1, u * 3);
+      }
+      if (al <= 0) return;
+      const dw = stickerU.w * k * sc;
+      const dh = stickerU.h * k * sc;
+      ctx.globalAlpha = al;
+      [[144, 760, -2], [992, 760, 2]].forEach(function (p) {
+        ctx.save();
+        ctx.translate(bx + (p[0] - VAN.x) * k, by + (p[1] - VAN.y) * k);
+        ctx.rotate(p[2] * Math.PI / 180);
+        ctx.drawImage(stickerCv, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+      if (cine && !cineSlam && cineT >= CINE.slam + CINE.slamDur) {
+        cineSlam = true;
+        [[144, 760], [992, 760]].forEach(function (p) {
+          const px = bx + (p[0] - VAN.x) * k;
+          const py = by + (p[1] - VAN.y) * k + cellSize * 1.2;
+          for (let i = 0; i < 5; i += 1) addPuff(px + (i - 2) * cellSize * 0.4, py, cellSize * 0.18, cellSize * 0.9, (i - 2) * cellSize * 0.8, -cellSize * 0.2, 0.5, '#efe6d4');
         });
+      }
+    }
+
+    // Laelambid süttivad ükshaaval (kerge vilkumine enne püsivat valgust)
+    function drawCineLamps(bx, by) {
+      const lamps = [[2.5, 0.35, 7.35, 0.7, CINE.lamp1], [3.5, 1.15, 6.4, 1.45, CINE.lamp2]];
+      for (let i = 0; i < lamps.length; i += 1) {
+        const L = lamps[i];
+        const x = bx + L[0] * cellSize;
+        const y = by + L[1] * cellSize;
+        const w = (L[2] - L[0]) * cellSize;
+        const h = Math.max(4, (L[3] - L[1]) * cellSize);
+        const u = cineT - L[4];
+        let on = 0;
+        if (u > 0) on = u < 0.18 ? (Math.sin(u * 90) > -0.2 ? 0.5 : 0.1) : 1;
+        ctx.fillStyle = 'rgba(14, 12, 12, ' + (0.8 * (1 - on)).toFixed(2) + ')';
+        ctx.fillRect(x - 3, y - 2, w + 6, h + 4);
+        if (on > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(255, 190, 110, ' + (0.45 * on).toFixed(2) + ')';
+          ctx.fillRect(x - 4, y - 3, w + 8, h + 6);
+          const cone = ctx.createLinearGradient(0, y + h, 0, y + h + cellSize * 3);
+          cone.addColorStop(0, 'rgba(255, 226, 170, ' + (0.2 * on).toFixed(2) + ')');
+          cone.addColorStop(1, 'rgba(255, 226, 170, 0)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(x, y + h);
+          ctx.lineTo(x + w, y + h);
+          ctx.lineTo(x + w * 1.12, y + h + cellSize * 3);
+          ctx.lineTo(x - w * 0.12, y + h + cellSize * 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+
+    // Ekraanikiht: tume, vinjett, valgusvihk, viirud, loendus, tempel, sähvatus
+    function drawCineOver() {
+      const t = cineT;
+      if (cineCalm) return;
+      const m = Math.min(cw, ch);
+      let dark = 0;
+      if (t < 0.4) dark = 0.92;
+      else if (t < 1.0) dark = 0.92 * (1 - easeOutCubic((t - 0.4) / 0.6));
+      if (dark > 0.01) {
+        ctx.fillStyle = 'rgba(6, 6, 10, ' + dark.toFixed(3) + ')';
+        ctx.fillRect(0, 0, cw, ch);
+      }
+      const va = t < 1.5 ? 0.55 * (1 - Math.max(0, (t - 1.0) / 0.5)) : 0;
+      if (va > 0.01) {
+        const g = ctx.createRadialGradient(cw / 2, ch / 2, m * 0.25, cw / 2, ch / 2, Math.max(cw, ch) * 0.7);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        g.addColorStop(1, 'rgba(0, 0, 0, ' + va.toFixed(3) + ')');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+      if (t < 0.4) {
+        const bxp = -cw * 0.3 + (cw * 1.6) * (t / 0.4);
+        ctx.fillStyle = 'rgba(255, 244, 220, .16)';
+        ctx.beginPath();
+        ctx.moveTo(bxp, 0);
+        ctx.lineTo(bxp + cw * 0.18, 0);
+        ctx.lineTo(bxp + cw * 0.1, ch);
+        ctx.lineTo(bxp - cw * 0.08, ch);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (t >= 0.4 && t < 1.0) {
+        const p = (t - 0.4) / 0.6;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        for (let gi = 0; gi < 3; gi += 1) {
+          ctx.globalAlpha = Math.max(0, (1 - p) * (0.3 - gi * 0.08));
+          ctx.beginPath();
+          for (let i = 0; i < 18; i += 1) {
+            const an = (i / 18) * Math.PI * 2 + gi * 0.11;
+            const r0 = m * (0.38 + gi * 0.07 + p * 0.1);
+            const r1 = r0 + m * (0.28 - gi * 0.05);
+            ctx.moveTo(cw / 2 + Math.cos(an) * r0, ch / 2 + Math.sin(an) * r0 * 1.1);
+            ctx.lineTo(cw / 2 + Math.cos(an) * r1, ch / 2 + Math.sin(an) * r1 * 1.1);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (t >= CINE.count && t < CINE.stamp) {
+        const idx = Math.min(2, Math.floor((t - CINE.count) / CINE.countStep));
+        const u = ((t - CINE.count) - idx * CINE.countStep) / CINE.countStep;
+        const num = String(3 - idx);
+        const fs = m * 0.34 * (1.18 - 0.18 * easeOutCubic(u * 2));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 ' + Math.round(fs) + 'px Gabarito, sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(4, fs * 0.08);
+        ctx.strokeStyle = 'rgba(18, 16, 36, .85)';
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = Math.min(1, 1.6 - u);
+        ctx.strokeText(num, cw / 2, ch / 2);
+        ctx.fillText(num, cw / 2, ch / 2);
+        ctx.globalAlpha = Math.max(0, 0.7 * (1 - u));
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cw / 2, ch / 2, m * (0.16 + 0.34 * u), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (t >= CINE.stamp) {
+        const u = (t - CINE.stamp) / (CINE.total - CINE.stamp);
+        const pop = 1 + 0.35 * (1 - easeOutCubic(u * 3));
+        ctx.save();
+        ctx.translate(cw / 2, ch / 2);
+        ctx.rotate(-6 * Math.PI / 180);
+        ctx.scale(pop, pop);
+        const fs = m * 0.15;
+        ctx.font = '800 ' + Math.round(fs) + 'px Gabarito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText('TARNE!').width;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-tw / 2 - fs * 0.4, -fs * 0.75, tw + fs * 0.8, fs * 1.5);
+        ctx.strokeStyle = colors.a;
+        ctx.lineWidth = Math.max(3, fs * 0.08);
+        ctx.strokeRect(-tw / 2 - fs * 0.4, -fs * 0.75, tw + fs * 0.8, fs * 1.5);
+        ctx.fillStyle = '#16181a';
+        ctx.fillText('TARNE!', 0, 0);
+        ctx.restore();
+        const fl = Math.max(0, 0.85 - (t - CINE.stamp) * 4);
+        if (fl > 0.01) {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + fl.toFixed(3) + ')';
+          ctx.fillRect(0, 0, cw, ch);
+        }
       }
     }
 
@@ -971,10 +1353,11 @@
         bestScore = score;
         saveBestScore(bestScore);
       }
-      if (reason === 'force-win') {
+      if (reason === 'force-win' || reason === 'delivered') {
         playSfx('clear');
+        playSting('win');
       } else {
-        playSfx('gameover');
+        playSting('lose');
       }
       updateHudDom();
       const res = buildResultPayload();
@@ -1214,6 +1597,7 @@
 
     function showLevelCard() {
       hold = 'card';
+      playSting('win');
       const pct = LEVEL_PCT[Math.min(3, stopsDone)];
       const code = pct ? (opts.codePrefix || 'PAKK') + pct : '';
       winEl.innerHTML =
@@ -1333,15 +1717,64 @@
       Object.keys(DIFFS).forEach(function (k) {
         btns += '<button type="button"' + (k === diffKey ? ' class="is-def"' : '') + ' data-pt-diff="' + k + '">' + DIFFS[k].nimi + '</button>';
       });
-      if (modeName === 'tarne' && best >= 1 && best < LEVELS.length) btns += '<button type="button" data-pt-resume>Jätka tasemelt ' + (best + 1) + '</button>';
+      let more = '';
+      if (modeName === 'tarne' && best >= 1 && best < LEVELS.length) more = '<button type="button" data-pt-resume>Jätka tasemelt ' + (best + 1) + '</button>';
+      const brandSrc = opts.logo || opts.markUri || '';
+      const mark = brandSrc ? '<img class="pt-logo pt-logo--start" src="' + Core.escapeHtml(brandSrc) + '" alt="">' : '<p class="pt-card__stat"><strong>' + Core.escapeHtml(opts.mark || '') + '</strong></p>';
       winEl.innerHTML =
-        '<div class="pt-card" role="dialog" aria-label="Raskusaste"><h4>Vali raskus</h4>' +
+        '<div class="pt-card" role="dialog" aria-label="Pakiladu">' + mark + '<h4>' + Core.escapeHtml(opts.title || 'Pakiladu') + '</h4>' +
           '<p class="pt-card__meta">' + label + '</p>' +
           '<div class="pt-card__actions pt-diff">' + btns + '</div>' +
+          '<div class="pt-card__actions pt-play"><button type="button" data-pt-play>Mängi</button>' + more + '</div>' +
           '<p class="pt-card__meta pt-diff__hint">Rahulik: aeglasem, eesmärgid väiksemad. Meister: kiirem, ilma vihjeta.</p></div>';
       winEl.hidden = false;
-      const def = winEl.querySelector('.is-def');
-      if (def) def.focus({ preventScroll: true });
+      winEl.style.opacity = '';
+      const pl = winEl.querySelector('[data-pt-play]');
+      if (pl) pl.focus({ preventScroll: true });
+    }
+
+    // Sissejuhatus 3 s: tume ekraan, kaamera sisse, lambid, logo kleebised, loendus, tempel
+    function startCine() {
+      cineCalm = Core.prefersReducedMotion();
+      hold = 'intro';
+      cineT = 0;
+      cineSlam = false;
+      introT = -1;
+      tutT = -1;
+      if (!cineCalm) {
+        winEl.hidden = true;
+        winEl.innerHTML = '';
+      }
+      cineHeld = current;
+      current = null;
+      audio();
+      if (!cineCalm) cineSound();
+    }
+
+    function endCine() {
+      if (hold !== 'intro') return;
+      cineT = -1;
+      hold = null;
+      winEl.hidden = true;
+      winEl.innerHTML = '';
+      winEl.style.opacity = '';
+      if (cineBus) {
+        const a = audioCtx;
+        try { cineBus.gain.setTargetAtTime(0, a.currentTime, 0.015); } catch (_) {}
+        const bus = cineBus;
+        window.setTimeout(function () { try { bus.disconnect(); } catch (_) {} }, 400);
+        cineBus = null;
+      }
+      if (cineHeld) {
+        current = cineHeld;
+        cineHeld = null;
+        visualX = current.x;
+        visualY = current.y - (Core.prefersReducedMotion() ? 0 : FX.spawnLift);
+      }
+      startMusic();
+      startIntro();
+      tutT = stopIdx === 0 ? 0 : -1;
+      lastTs = 0;
     }
 
     // Oma juhuarvude generaator, et põhimängu juhuarvud ei muutuks
@@ -2385,6 +2818,22 @@
 
     function renderFrame(dt) {
       ctx.clearRect(0, 0, cw, ch);
+      const cineOn = hold === 'intro' && cineT >= 0 && !cineCalm;
+      if (cineOn) {
+        ctx.save();
+        const ds = 1 + 0.25 * (1 - easeOutCubic((cineT - 0.4) / 0.6));
+        let shx = 0;
+        let shy = 0;
+        const su = cineT - (CINE.slam + CINE.slamDur);
+        if (su >= 0 && su < 0.25) {
+          const sa = 6 * (1 - su / 0.25);
+          shx = Math.sin(su * 120) * sa;
+          shy = Math.cos(su * 95) * sa * 0.5;
+        }
+        ctx.translate(cw / 2 + shx, ch / 2 + shy);
+        ctx.scale(ds, ds);
+        ctx.translate(-cw / 2, -ch / 2);
+      }
 
       if (Math.abs(boardBounceY) > 0.1 || Math.abs(boardBounceVel) > 0.3) {
         // sammudeks jagatud, et vedru püsiks stabiilne ka pika kaadri korral
@@ -2454,6 +2903,8 @@
         }
       }
       if (vanCache) ctx.drawImage(vanCache, bx - VAN.x * k, by - VAN.y * k, VAN.w * k, VAN.h * k);
+      if (vanCache) drawVanBrand(bx, by, k);
+      if (cineOn) drawCineLamps(bx, by);
       // sisemus tagaplaanile
       ctx.fillStyle = 'rgba(24, 20, 18, .34)';
       ctx.fillRect(bx, by, bw, bh);
@@ -2785,6 +3236,10 @@
         ctx.globalAlpha = 1;
       }
       ctx.restore();
+      if (cineOn) {
+        ctx.restore();
+        drawCineOver();
+      }
     }
 
     function tick(ts) {
@@ -2800,6 +3255,13 @@
       const dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) * 0.001)) : 0.016;
       lastTs = ts;
       animClock += dt;
+      if (hold === 'intro') {
+        cineT += dt;
+        if (cineCalm) {
+          winEl.style.opacity = Math.max(0, 1 - cineT / CINE.calmFade).toFixed(3);
+          if (cineT >= CINE.calmFade) endCine();
+        } else if (cineT >= CINE.total) endCine();
+      }
       if (introT >= 0) { introT += dt; if (introT >= INTRO.show) introT = -1; }
       if (tutT >= 0) { tutT += dt; if (tutT >= TUT.seconds) tutT = -1; }
 
@@ -2999,6 +3461,7 @@
     }
 
     function onKeyDown(ev) {
+      if (hold === 'intro' && !destroyed && (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); endCine(); return; }
       if (destroyed || finished || hold || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -3076,6 +3539,7 @@
     }
 
     function onCanvasPointerDown(ev) {
+      if (hold === 'intro') { endCine(); return; }
       if (destroyed || finished || hold) return;
       tutT = -1;
       if (mode === 'bonus') { bonusPtr = ev.pointerId; trayTarget = Math.max(0, bonusPointerX(ev)); return; }
@@ -3116,6 +3580,7 @@
 
     // Viivituseta pointerdown juhtimine nuppudele (vasak/parem toetab ka allhoidmist!)
     function onRootPointerDown(ev) {
+      if (hold === 'intro' && !ev.target.closest('[data-pt-sound]')) { endCine(); return; }
       if (destroyed || finished || hold) return;
       tutT = -1;
       if (mode === 'bonus') {
@@ -3164,14 +3629,27 @@
       if (ev.target.closest('[data-pt-sound]')) {
         soundOn = !soundOn;
         drawSoundBtn();
+        applyMute();
         return;
       }
       if (ev.target.closest('[data-pt-skip]')) { endBonus(true); return; }
       const dBtn = ev.target.closest('[data-pt-diff]');
-      if (dBtn) { beginRun(dBtn.getAttribute('data-pt-diff'), 0); return; }
-      if (ev.target.closest('[data-pt-resume]')) {
+      if (dBtn && hold === 'start') {
+        diffKey = dBtn.getAttribute('data-pt-diff');
+        showStart();
+        const sel = winEl.querySelector('.is-def');
+        if (sel) sel.focus({ preventScroll: true });
+        return;
+      }
+      if (ev.target.closest('[data-pt-play]') && hold === 'start') {
+        beginRun(diffKey, 0);
+        startCine();
+        return;
+      }
+      if (ev.target.closest('[data-pt-resume]') && hold === 'start') {
         const pr = loadProgress();
-        beginRun(pr.diff, Math.min(LEVELS.length - 1, pr.best[pr.diff]));
+        beginRun(diffKey, Math.min(LEVELS.length - 1, pr.best[diffKey]));
+        startCine();
         return;
       }
       if (ev.target.closest('[data-pt-nextlvl]')) { nextLevel(); return; }
