@@ -14,6 +14,13 @@
       return { label: p[0], prize: p[1], code: p[2], defaultWeight: p[3], fill: fill, text: Brand.inkOn(fill), isGrandPrize: i === 7 };
     });
   }
+  /* Ava lukk: sõnum iga ukse taga, viimane on pakkumine. Komplekti valib lingi osa teema=pank|turva|kindlustus. */
+  const LOCK_SETS = {
+    pank: ['Kontohaldus 0 € kuus', 'Kaardimaksed teenustasuta', 'Hoiused on tagatud', 'Liitumispakkumine: kolm esimest kuud tasuta'],
+    turva: ['Paigaldus 0 €', 'Häirele reageerime 10 minutiga', 'Kaamerapilt otse telefoni', 'Liitumispakkumine: esimene kuu tasuta'],
+    kindlustus: ['Pakkumine kolme minutiga', 'Kahjust saab teatada telefonis', 'Omavastutus alates 0 €', 'Liitumispakkumine: kodukindlustus 15% soodsam']
+  };
+  const lockSet = LOCK_SETS[new URLSearchParams(location.search).get('teema')] || LOCK_SETS.pank;
   /* Kingiotsija: kellele × mis rõõmu teeb × eelarve = üks konkreetne soovitus. [pilt, nimi, põhjendus] */
   const FINDER = {
     code: 'KINK10',
@@ -129,7 +136,7 @@
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
       connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO', goals: [{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }] },
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
-      lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
+      lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)), doors: 4, difficulty: 'keskmine', codeValues: [10, 15, 25], messages: lockSet },
       drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
       parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },

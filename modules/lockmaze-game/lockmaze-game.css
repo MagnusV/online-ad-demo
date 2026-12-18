@@ -46,5 +46,12 @@
   .lk-root { --s: min(100cqh - 20px, 100cqw - 460px); } .lk-stage { position: absolute; top: 50%; left: 50%; margin: 0; transform: translate(-50%, -50%); } .lk-head { z-index: 2; align-items: flex-start; height: auto; padding: 26px 24px 0 32px; pointer-events: none; } .lk-head > * { pointer-events: auto; } .lk-title { font-size: 38px; } .lk-score { font-size: 17px; text-align: right; } .lk-score strong { display: block; font-size: 50px; line-height: .95; } .lk-sound { margin-top: -2px; }
   .lk-info { position: absolute; z-index: 2; top: 82px; left: 32px; display: grid; width: 190px; padding: 0; font-size: 18px; } .lk-dots { width: 190px; } .lk-hint { position: absolute; z-index: 2; bottom: 30px; left: 32px; width: 210px; min-height: 0; padding: 0; font-size: 20px; text-align: left; text-wrap: pretty; }
 }
+/* Käiguloendur, vihjega ketas, sõnum avaneva ukse taga */
+.lk-moves { flex: none; font-variant-numeric: tabular-nums; } .lk-moves.is-over { color: #ffb3a1; }
+.lk-ring.is-tip i { animation: lk-tip 1s ease-in-out infinite; } @keyframes lk-tip { 50% { filter: brightness(1.5); } }
+.lk-gain span { display: block; white-space: nowrap; } .lk-gain em { display: block; margin-top: 8px; font-size: 20px; font-style: normal; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.lk-gain.has-msg { width: min(78%, 340px); text-align: center; } .lk-gain.has-msg.is-on { animation-duration: 2.5s; }
+.lk-root.is-calm .lk-gain.is-on { opacity: 1; }
+.lk-card .lk-card__offer { margin-top: 10px; font-weight: 700; }
 .is-cut * { transition: none !important; } .is-cut .lk-door { transition: none !important; }
 .lk-root.is-calm *, .lk-root.is-calm *::after { transition: none !important; animation: none !important; }

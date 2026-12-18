@@ -330,7 +330,7 @@ window.ITEMS = [
   "w": 1,
   "time": "1–3 minutit",
   "fit": "pank, turvafirma, kindlustus",
-  "sees": "uksed, aare, sooduskoodid",
+  "sees": "uste arv, raskusaste, sõnum iga ukse taga, sooduskoodid",
   "b": 1
  },
  {
