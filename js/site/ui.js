@@ -27,7 +27,7 @@
     $('[data-fn]').textContent = feed.n; $('[data-sm]').textContent = it().s === 'ostetav' ? 'Ostetava video punktid on joonistatud toodete küljes, seepärast ülekannet siin all ei ole.' : note; $('[data-snd]').setAttribute('aria-pressed', String(sound)); $('[data-snd]').textContent = sound ? 'Heli sees' : 'Heli väljas';
   }
 
-  function src() { const x = it(); return x.k === 'mang' ? 'mangud/' + x.s + SITE.ext + '?' + q() + '&ainult=mang' + lg() : x.k === 'video' ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&o=' + opt + '&' + q() + lg() : x.k === 'special' ? 'vaade/' + x.s + SITE.ext + '?o=' + opt : onair() ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&' + q() : 'vaade/banner' + SITE.ext; }
+  function src() { const x = it(); return x.k === 'mang' ? 'mangud/' + x.s + SITE.ext + '?' + q() + '&ainult=mang' + (x.o && opt && opt !== 'pallid' ? '&skin=' + opt : '') + lg() : x.k === 'video' ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&o=' + opt + '&' + q() + lg() : x.k === 'special' ? 'vaade/' + x.s + SITE.ext + '?o=' + opt : onair() ? 'vaade/video' + SITE.ext + '?f=' + x.s + '&' + q() : 'vaade/banner' + SITE.ext; }
   function load(swap) {
     const w = onair() && stageWin();
     if (w && frame.children.length === 1) { w.Stage.play(it().s, opt, Brand.get()); return; }   // ülekanne jookseb edasi

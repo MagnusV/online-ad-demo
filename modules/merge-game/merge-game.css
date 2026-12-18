@@ -83,3 +83,14 @@
 
 /* Vihje */
 .mg-tip { position: absolute; z-index: 6; left: 50%; top: 3%; max-width: 92%; margin: 0; padding: 8px 14px; transform: translateX(-50%); border-radius: 14px; background: #fff; color: var(--ink); font: 600 14px/1.25 var(--gu-font); text-align: center; pointer-events: none; animation: mg-tip 3.6s both; } @keyframes mg-tip { 0% { opacity: 0; transform: translate(-50%, 8px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* Kuumus: ahel 3+ annab 8 s kordaja ×2 */
+.is-fever .mg-score { background: #ff8a1f; color: #2b1200; box-shadow: 0 0 0 3px rgba(255, 210, 31, .55), 0 0 22px rgba(255, 138, 31, .7); } .is-fever .mg-score::after { content: '×2'; margin-left: 6px; font: 800 15px/1 var(--gu-font); }
+.is-fever .mg-cart { animation: mg-fever 1s ease-in-out infinite; } .is-fever-end .mg-cart { animation-duration: .35s; }
+@keyframes mg-fever { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 138, 31, .45)); } 50% { filter: drop-shadow(0 0 22px rgba(255, 210, 31, .95)); } }
+@media (prefers-reduced-motion: reduce) { .is-fever .mg-cart { animation: none; filter: drop-shadow(0 0 14px rgba(255, 170, 31, .8)); } }
+
+/* Tulemuskaart: kopeeri kood ja poe link */
+.mg-card .mg-card__code { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.mg-copy { min-height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font: 700 14px/1 var(--gu-font); box-shadow: inset 0 0 0 2px #cfd3e6; cursor: pointer; } .mg-copy.is-ok { background: #12a594; color: #fff; box-shadow: none; }
+.mg-shop { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: -6px 0 12px; border-radius: 16px; background: #ffd21f; color: #2b1e00; font: 800 17px/1 var(--gu-font); text-decoration: none; }

@@ -11,7 +11,7 @@
   'use strict';
   const AdModules = (window.AdModules = window.AdModules || {});
   const Core = AdModules.Core, esc = Core.escapeHtml, A = 'assets/mangud/';
-  const RAD = [0.46, 0.62, 0.80, 1.00, 1.24, 1.50, 1.80, 2.14, 2.50, 2.95, 0.80], TILE = [0, 1, 2, 4, 5, 6, 7, 8, 9], TOP = 9, JOK = 10, LIMIT = 10.9, HOLD = 12.75;
+  const RAD = [0.46, 0.62, 0.80, 1.00, 1.24, 1.50, 1.80, 2.14, 2.50, 2.95, 0.80, 0.86, 0.86], TILE = [0, 1, 2, 4, 5, 6, 7, 8, 9], TOP = 9, JOK = 10, BOM = 11, MAG = 12, LIMIT = 10.9, HOLD = 12.75;
   const CAM = { w: 11.6, h: 15.08, zc: 5.35, k: 0.978 }, ROOF = 14.25;
   const svg = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   const ICON = {
@@ -22,7 +22,8 @@
   const sound = function (n, v) { if (Core.Sound) Core.Sound.play(n, v); };
   const buzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
   const SKINS = {
-    joulu: { atlas: 'pallid-joulu.webp', title: 'Jõuluralli', names: ['Hõbekuul', 'Punane kuul', 'Triibuline kuul', 'Täpiline kuul', 'Kullakuul', 'Lumehelbekuul', 'Tähekuul', 'Rombikuul', 'Kingikuul', 'Hiigelkuul'], gloss: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }
+    joulu: { atlas: 'pallid-joulu.webp', title: 'Jõuluralli', names: ['Hõbekuul', 'Punane kuul', 'Triibuline kuul', 'Täpiline kuul', 'Kullakuul', 'Lumehelbekuul', 'Tähekuul', 'Rombikuul', 'Kingikuul', 'Hiigelkuul'], gloss: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+    puuvili: { atlas: 'pallid-puuvili.webp', title: 'Puuviljaralli', names: ['Mustikas', 'Kirss', 'Maasikas', 'Sidrun', 'Õun', 'Apelsin', 'Greip', 'Melon', 'Arbuus', 'Hiigelarbuus'], gloss: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }
   };
   const COLORS = ['#ff8a1f', '#ffffff', '#d3ea2c', '#12a594', '#e0218a', '#ffffff', '#ffd21f', '#e8701a', '#f23b3b', '#ffffff'];
 
@@ -30,11 +31,11 @@
     const host = Core.resolveContainer(target);
     if (!host) return null;
     const opts0 = options || {};
-    function urlSkin() { try { return new URLSearchParams(window.top.location.search).get('skin'); } catch (_) { try { return new URLSearchParams(window.location.search).get('skin'); } catch (__) { return null; } } }
+    function urlSkin() { let v = null; try { v = new URLSearchParams(window.location.search).get('skin'); } catch (_) {} if (!v) { try { v = new URLSearchParams(window.top.location.search).get('skin'); } catch (_) {} } return v; }
     const skin = SKINS[opts0.skin || urlSkin()] || null, opts = skin ? Object.assign({}, opts0, { title: skin.title, names: skin.names, gloss: skin.gloss }) : opts0;
     const calm = Core.prefersReducedMotion(), names = opts.names || [], gloss = opts.gloss || [], prefix = opts.codePrefix || 'PALL', big = names[TOP] || 'Hiigelpall';
     const goals = opts.goals || [{ score: 250, pct: 10 }, { score: 900, pct: 15 }, { score: 2200, pct: 20 }], bb = opts.ball || { c1: '#2540D9', c2: '#FFC2DD' };
-    let balls, held, next, next2, slowT = 0, tipSeen = {}, aim, quest, questsDone = 0, sinceJ = 0, qLeft = 0, cool, score, seen, drops, merges, chain, chainT, bestChain, over, phase, shakes, time, fx, acc, last = 0, raf = 0, dead = false, dirty = true, dpr = 1, U = 30, W = 0, H = 0, uid = 0, dragging = false;
+    let sinceS = 0, feverT = 0, rescued = false, balls, held, next, next2, slowT = 0, tipSeen = {}, aim, quest, questsDone = 0, sinceJ = 0, qLeft = 0, cool, score, seen, drops, merges, chain, chainT, bestChain, over, phase, shakes, time, fx, acc, last = 0, raf = 0, dead = false, dirty = true, dpr = 1, U = 30, W = 0, H = 0, uid = 0, dragging = false;
     const BEST = 'ad_mod_merge_best'; let best = 0; try { best = Number(localStorage.getItem(BEST)) || 0; } catch (_) {}
 
     host.innerHTML =
@@ -65,11 +66,25 @@
       gr.addColorStop(0, '#ffeb8a'); gr.addColorStop(0.7, '#ffc933'); gr.addColorStop(1, '#dc9a12'); g.fillStyle = gr; g.beginPath(); g.arc(r, r, r * 0.994, 0, 7); g.fill(); g.translate(r, r); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath();
       for (let k = 0; k < 8; k += 1) { const a = k * Math.PI / 4 - Math.PI / 2, d = k % 2 ? r * 0.15 : r * 0.55; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); return c;
     }
+    function bombBall(px) {
+      const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), r = px / 2, gr = g.createRadialGradient(r * 0.8, r * 0.75, 0, r, r, r);
+      gr.addColorStop(0, '#5a6078'); gr.addColorStop(0.7, '#1d2033'); gr.addColorStop(1, '#0a0b16'); g.fillStyle = gr; g.beginPath(); g.arc(r, r, r * 0.994, 0, 7); g.fill();
+      g.strokeStyle = '#d9b36a'; g.lineWidth = r * 0.09; g.lineCap = 'round'; g.beginPath(); g.moveTo(r * 1.15, r * 0.3); g.quadraticCurveTo(r * 1.35, r * 0.1, r * 1.55, r * 0.22); g.stroke();
+      g.fillStyle = '#ff8a1f'; g.beginPath(); for (let k = 0; k < 8; k += 1) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.07 : r * 0.2; g.lineTo(r * 1.55 + Math.cos(a) * d, r * 0.22 + Math.sin(a) * d); } g.closePath(); g.fill();
+      g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(r * 1.55, r * 0.22, r * 0.07, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '800 ' + Math.round(r * 0.8) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', r, r * 1.12); return c;
+    }
+    function magnetBall(px) {
+      const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), r = px / 2, gr = g.createRadialGradient(r * 0.8, r * 0.75, 0, r, r, r);
+      gr.addColorStop(0, '#ff7a7a'); gr.addColorStop(0.7, '#e02a2a'); gr.addColorStop(1, '#8e1212'); g.fillStyle = gr; g.beginPath(); g.arc(r, r, r * 0.994, 0, 7); g.fill();
+      g.lineCap = 'butt'; g.lineWidth = r * 0.34; g.strokeStyle = '#fff'; g.beginPath(); g.arc(r, r * 1.02, r * 0.38, Math.PI, 0, true); g.lineTo(r * 1.38, r * 1.5); g.moveTo(r * 0.62, r * 1.02); g.lineTo(r * 0.62, r * 1.5); g.stroke();
+      g.strokeStyle = '#2f6bff'; g.beginPath(); g.moveTo(r * 0.62, r * 1.3); g.lineTo(r * 0.62, r * 1.5); g.moveTo(r * 1.38, r * 1.3); g.lineTo(r * 1.38, r * 1.5); g.stroke(); return c;
+    }
     function bake() {
       if (!ready || !W) return;
-      for (let i = 0; i <= JOK; i += 1) { const px = Math.max(8, Math.round(RAD[i] * 2 * U * dpr * 1.012)); tiles[i] = { a: i === TOP ? brandBall(px) : i === JOK ? goldBall(px) : tile(TILE[i], px), b: tile(gloss[i] || i === JOK ? 11 : 10, px) }; }
-      const ic = function (i) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), t = tiles[i]; g.imageSmoothingQuality = 'high'; g.drawImage(i === TOP || i === JOK ? t.a : tile(TILE[i], 96), 0, 0, 96, 96); g.drawImage(tile(gloss[i] || i === JOK ? 11 : 10, 96), 0, 0, 96, 96); return c; };
-      if (!icons.length || icons.logo !== logo.naturalWidth) { icons = []; for (let i = 0; i <= JOK; i += 1) icons.push(ic(i).toDataURL()); icons.logo = logo.naturalWidth; paintLine(); }
+      for (let i = 0; i <= MAG; i += 1) { const px = Math.max(8, Math.round(RAD[i] * 2 * U * dpr * 1.012)); tiles[i] = { a: i === TOP ? brandBall(px) : i === JOK ? goldBall(px) : i === BOM ? bombBall(px) : i === MAG ? magnetBall(px) : tile(TILE[i], px), b: tile(gloss[i] || i >= JOK ? 11 : 10, px) }; }
+      const ic = function (i) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), t = tiles[i]; g.imageSmoothingQuality = 'high'; g.drawImage(i === TOP || i >= JOK ? t.a : tile(TILE[i], 96), 0, 0, 96, 96); g.drawImage(tile(gloss[i] || i >= JOK ? 11 : 10, 96), 0, 0, 96, 96); return c; };
+      if (!icons.length || icons.logo !== logo.naturalWidth) { icons = []; for (let i = 0; i <= MAG; i += 1) icons.push(ic(i).toDataURL()); icons.logo = logo.naturalWidth; paintLine(); }
       paintNext(); dirty = true;
     }
     let icons = [];
@@ -124,11 +139,11 @@
     }
     let thudAt = 0;
     function thud(v) { if (time - thudAt > 0.09) { thudAt = time; sound('flip'); if (v > 16) buzz(5); } }
-    function canMerge(a, b) { const ja = a.l === JOK, jb = b.l === JOK; if (ja && jb) return false; if (ja) return b.l < TOP; if (jb) return a.l < TOP; return a.l === b.l; }
+    function canMerge(a, b) { if (a.l > JOK || b.l > JOK) return false; const ja = a.l === JOK, jb = b.l === JOK; if (ja && jb) return false; if (ja) return b.l < TOP; if (jb) return a.l < TOP; return a.l === b.l; }
     function merge(a, b) {
       const jk = a.l === JOK || b.l === JOK, lv = a.l === JOK ? b.l : a.l;
       a.gone = b.gone = true; merges += 1; chain = chainT > 0 ? chain + 1 : 1; chainT = 1.1; bestChain = Math.max(bestChain, chain);
-      const l = lv + 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, pts = Math.round((l + 1) * (l + 2) / 2 * (1 + 0.5 * (chain - 1)));
+      const l = lv + 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, pts = Math.round((l + 1) * (l + 2) / 2 * (1 + 0.5 * (chain - 1))) * (feverT > 0 ? 2 : 1);
       if (l <= TOP) {
         const c = ball(l, x, z); c.r = RAD[l] * 0.72; c.vx = (a.vx + b.vx) / 2; c.vz = (a.vz + b.vz) / 2 + 1.5; c.a = l === TOP ? 0 : (a.l === JOK ? b.a : a.a); c.age = 1; c.hot = 1; balls.push(c);
         if (jk) shout('Joker!');
@@ -136,8 +151,9 @@
         if (l === TOP) { shout(big + '!'); confetti(); sound('win'); buzz([30, 40, 60]); }
       } else { confetti(); sound('win'); }
       add(l >= TOP ? pts + 400 : pts);
-      sound('match', Math.min(5, chain + Math.floor(l / 3))); if (l > 3) buzz(6 + l * 2);
+      sound('match', Math.min(5, chain + 1)); if (l > 3) buzz(6 + l * 2);
       questHit(l);
+      if (chain >= 3 && phase === 'play') { if (feverT <= 0) { shout('Kuumus ×2!'); sound('win'); buzz([15, 25, 15]); } feverT = 8; root.classList.add('is-fever'); root.classList.remove('is-fever-end'); }
       if (chain === 4) sound('win'); if (chain === 5) confetti();
       if (!calm && l >= 5 && cart.animate) { const m = Math.min(7, 1 + (l - 4) * 1.4); cart.animate([{ transform: 'none' }, { transform: 'translate(' + (-m) + 'px,' + (m * 0.5) + 'px)' }, { transform: 'translate(' + m * 0.8 + 'px,' + (-m * 0.3) + 'px)' }, { transform: 'translate(' + (-m * 0.4) + 'px,0)' }, { transform: 'none' }], { duration: 260 + l * 20 }); }
       if (l === TOP && !calm) slowT = 0.6;
@@ -165,7 +181,7 @@
       if (!icons.length) return;
       q('line').innerHTML = q('strip').innerHTML = icons.slice(0, TOP + 1).map(function (s, i) { return '<li class="' + (i <= seen ? 'is-on' : i === TOP ? 'is-aim' : '') + (i === hit ? ' is-hit' : '') + '" style="--s:' + (0.5 + i * 0.05) + '"><img src="' + s + '" alt=""><span>' + esc(i <= seen || i === TOP ? names[i] || '' : '?') + '</span></li>'; }).join('');
     }
-    function paintNext() { if (!icons.length) return; [['next', function () { return next; }], ['next2', function () { return next2; }]].forEach(function (p) { const c = q(p[0]), g = c.getContext('2d'), i = new Image(), l = p[1](); i.onload = function () { if (l !== p[1]()) return; const s = 120 * (l === JOK ? 0.8 : 0.5 + l * 0.11); g.clearRect(0, 0, 120, 120); g.drawImage(i, 60 - s / 2, 60 - s / 2, s, s); }; i.src = icons[l]; }); }
+    function paintNext() { if (!icons.length) return; [['next', function () { return next; }], ['next2', function () { return next2; }]].forEach(function (p) { const c = q(p[0]), g = c.getContext('2d'), i = new Image(), l = p[1](); i.onload = function () { if (l !== p[1]()) return; const s = 120 * (l >= JOK ? 0.8 : 0.5 + l * 0.11); g.clearRect(0, 0, 120, 120); g.drawImage(i, 60 - s / 2, 60 - s / 2, s, s); }; i.src = icons[l]; }); }
 
     // ---- väljakutsed ----
     function newQuest() {
@@ -189,13 +205,13 @@
     }
 
     // ---- käik ----
-    function pick() { if (drops >= 6 && (sinceJ += 1) >= 12 && Math.random() < 0.4) { sinceJ = 0; return JOK; } return pickRaw(); }
+    function pick() { sinceS += 1; if (drops >= 10 && sinceS >= 14 && Math.random() < 0.35) { sinceS = 0; sinceJ = Math.max(0, sinceJ - 4); return balls.length >= 14 ? BOM : balls.length >= 6 && Math.random() < 0.5 ? MAG : BOM; } if (drops >= 6 && (sinceJ += 1) >= 12 && Math.random() < 0.4) { sinceJ = 0; return JOK; } return pickRaw(); }
     function pickRaw() { const r = Math.random(), m = drops < 4 ? 2 : 5, w = [0.30, 0.27, 0.21, 0.13, 0.09].slice(0, m); let t = r * w.reduce(function (a, b) { return a + b; }, 0); for (let i = 0; i < m; i += 1) { t -= w[i]; if (t <= 0) return i; } return 0; }
     function clampAim(x) { const r = held == null ? 0.5 : RAD[held]; return Math.max(r - 5, Math.min(5 - r, x)); }
     function drop(x) {
       if (phase !== 'play' || held == null) return false;
       if (x != null) aim = clampAim(x);
-      const b = ball(held, aim, HOLD); b.x += (Math.random() - 0.5) * 0.01; b.vz = -4; b.a = 0; balls.push(b); drops += 1; held = null; cool = 0.42; q('hint').classList.add('is-off'); dirty = true; return true;
+      const b = ball(held, aim, HOLD); b.x += (Math.random() - 0.5) * 0.01; b.vz = -4; b.a = 0; balls.push(b); drops += 1; held = null; cool = 0.2; buzz(4); q('hint').classList.add('is-off'); dirty = true; return true;
     }
     function shake() {
       if (phase !== 'play' || !shakes || balls.length < 3) return;
@@ -204,16 +220,37 @@
     }
     function paintShake() { const b = q('shake'); b.lastElementChild.textContent = shakes; b.disabled = !shakes; b.setAttribute('aria-label', 'Raputa käru, jäänud ' + shakes); b.title = 'Raputa käru'; }
 
+    function boom(b) {
+      const R = 3.4; let n = 0, pts = 0; b.gone = true;
+      balls.forEach(function (o) { if (o.gone || o === b) return; const dx = o.x - b.x, dz = o.z - b.z, d = Math.sqrt(dx * dx + dz * dz);
+        if (d < R + o.r && o.l < TOP) { o.gone = true; n += 1; pts += (o.l > JOK ? 1 : o.l + 1) * 3; if (!calm) fx.push({ k: 'ring', x: o.x, z: o.z, r: o.r, t: 0, d: 0.3 }); }
+        else if (d < R * 2.2) { const f = 9 / Math.max(0.6, d); o.vx += dx / Math.max(0.1, d) * f; o.vz += Math.abs(dz) / Math.max(0.1, d) * f * 0.5 + 2; o.age = 0; } });
+      if (!calm) { fx.push({ k: 'ring', x: b.x, z: b.z, r: R, t: 0, d: 0.45 }); if (cart.animate) cart.animate([{ transform: 'none' }, { transform: 'translate(-9px,4px)' }, { transform: 'translate(8px,-3px)' }, { transform: 'translate(-4px,0)' }, { transform: 'none' }], { duration: 320 }); }
+      balls = balls.filter(function (o) { return !o.gone; }); pts = Math.round(pts * (feverT > 0 ? 2 : 1)); add(pts); shout('Bumm! +' + pts); sound('win'); buzz([40, 30, 60]); dirty = true;
+    }
+    function specials(dt) {
+      for (let i = 0; i < balls.length; i += 1) {
+        const b = balls[i]; if (b.gone) continue;
+        if (b.l === BOM && (b.age > 1.1 || (b.age > 0.4 && Math.abs(b.vz) + Math.abs(b.vx) < 0.6))) { boom(b); return; }
+        if (b.l === MAG && b.age > 0.4) {
+          b.mt = (b.mt || 0) + dt; b.hot = 0.5 + 0.5 * Math.sin(b.mt * 18);
+          balls.forEach(function (o) { if (o === b || o.l >= TOP && o.l !== JOK) return; const dx = b.x - o.x, dz = b.z - o.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 7 && d > 0.01) { const f = 30 * dt * Math.min(1, 3 / d); o.vx += dx / d * f; o.vz += dz / d * f; o.age = 0; } });
+          if (b.mt > 1.2) { b.gone = true; balls = balls.filter(function (o) { return !o.gone; }); shout('Valmis!'); sound('miss'); dirty = true; return; }
+        }
+      }
+    }
     function advance(dt) {
       if (slowT > 0) { slowT -= dt; dt *= 0.35; }
       time += dt; acc += dt;
       while (acc >= STEP) { acc -= STEP; if (phase === 'play') step(); }
+      if (phase === 'play') specials(dt);
       if (chainT > 0) chainT -= dt;
+      if (feverT > 0) { feverT -= dt; if (feverT <= 2 && !root.classList.contains('is-fever-end')) root.classList.add('is-fever-end'); if (feverT <= 0 || phase !== 'play') { feverT = 0; root.classList.remove('is-fever', 'is-fever-end'); } }
       if (phase === 'play' && quest && quest.k === 'quick' && !quest.fin) { quest.left -= dt; if (quest.left <= 0) newQuest(); else if (Math.ceil(quest.left) !== qLeft) { qLeft = Math.ceil(quest.left); paintQuest(); } }
       if (phase === 'play') {
-        if (held == null) { cool -= dt; if (cool <= 0) { held = next; next = next2; next2 = pick(); aim = clampAim(aim); heldT = 0; paintNext(); if (held === JOK) { shout('Kuldpall!'); sound('match', 4); tip('joker', 'Kuldpall ühineb igaühega. Sihi suurele pallile.'); } else if (drops === 3) tip('quest', 'Täida väljakutse ja saa boonuspunkte.'); } } else heldT += dt;
+        if (held == null) { cool -= dt; if (cool <= 0) { held = next; next = next2; next2 = pick(); aim = clampAim(aim); heldT = 0; paintNext(); if (held === JOK) { shout('Kuldpall!'); sound('match', 4); tip('joker', 'Kuldpall ühineb igaühega. Sihi suurele pallile.'); } else if (held === BOM) { shout('Pomm!'); sound('match', 2); tip('bomb', 'Pomm lõhub ümbruse. Sihi tihedasse kohta.'); } else if (held === MAG) { shout('Magnet!'); sound('match', 3); tip('magnet', 'Magnet tõmbab pallid kokku. Sihi sama värvi palle.'); } else if (drops === 3) tip('quest', 'Täida väljakutse ja saa boonuspunkte.'); } } else heldT += dt;
         let high = 0; balls.forEach(function (b) { if (b.age > 1.3 && b.z + b.r > LIMIT) high = 1; });
-        over = high ? over + dt : Math.max(0, over - dt * 2); if (over > 2.2) end();
+        over = high ? over + dt : Math.max(0, over - dt * 2); if (over > 2.4) { if (!rescued) { rescued = true; over = 0.5; shout('Veel üks võimalus!'); sound('miss'); buzz([20, 30, 20]); balls.forEach(function (b) { b.vz += 6 + Math.random() * 5; b.vx += (Math.random() - 0.5) * 12; b.age = 0; }); } else end(); }
         const help = over > 0.6 && shakes > 0 && balls.length >= 3; if (help !== helpOn) { helpOn = help; q('shake').classList.toggle('is-help', help); }
       }
       for (let i = fx.length - 1; i >= 0; i -= 1) { const f = fx[i]; f.t += dt; if (f.t > f.d) { fx.splice(i, 1); continue; } if (f.vx != null) { f.x += f.vx * dt; f.z += f.vz * dt; f.vz -= (f.k === 'bit' ? 14 : 18) * dt; if (f.k === 'bit') { f.vx *= 0.98; f.a += dt * 6; } } }
@@ -239,6 +276,7 @@
         if (held != null) {
           let z = RAD[held]; balls.forEach(function (b) { const d = Math.abs(b.x - aim), s = b.r + RAD[held]; if (d < s) z = Math.max(z, b.z + Math.sqrt(s * s - d * d)); });
           cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2.5 * dpr; cx.lineCap = 'round'; cx.setLineDash([1, 9 * dpr]); cx.beginPath(); cx.moveTo(px(aim) * dpr, py(HOLD - RAD[held] - 0.1) * dpr); cx.lineTo(px(aim) * dpr, py(Math.min(z, HOLD - 1)) * dpr); cx.stroke(); cx.setLineDash([]);
+          cx.globalAlpha = 0.28; put(held, px(aim), py(Math.min(z, HOLD - 1)), RAD[held], 0, 0); cx.globalAlpha = 1;
           const pop = calm ? 1 : Math.min(1, heldT / 0.16); put(held, px(aim), py(HOLD), RAD[held] * (0.5 + 0.5 * pop * (1 + 0.25 * (1 - pop))), 0, 0);
         }
       }
@@ -272,14 +310,15 @@
     }
     function card() {
       phase = 'end'; const r = result(), rec = score > best; if (rec) { best = score; try { localStorage.setItem(BEST, String(best)); } catch (_) {} }
-      const g = goals[0], o = q('over'); sound('win'); Core.emit(host, 'complete', r, opts.onComplete); o.hidden = false;
+      const g = goals[0], o = q('over'); sound('win'); Core.emit(host, 'complete', r, opts.onComplete); o.hidden = false; if (r.rewardCode) Core.emit(host, 'code', { module: 'merge-game', rewardCode: r.rewardCode, score: r.score }, opts.onCode);
       o.innerHTML = '<div class="mg-card" role="dialog" aria-label="Tulemus"><img class="mg-card__ball" src="' + (icons[seen] || '') + '" alt=""><h3>' + (seen === TOP ? big + ' käes!' : rec && score ? 'Sinu uus rekord' : 'Käru sai täis') + '</h3>' + (seen === TOP ? '' : '<p class="mg-card__sub">Suurim pall: ' + esc((names[seen] || '').toLowerCase()) + '</p>') + '<p class="mg-card__score">' + r.score + ' pt</p>' + (r.merges ? '<p class="mg-card__sub">Ühendusi ' + r.merges + (r.bestChain > 1 ? ', parim seeria ×' + r.bestChain : '') + (r.quests ? ', väljakutseid ' + r.quests : '') + '</p>' : '') + (rec ? '' : '<p class="mg-card__sub">Rekord ' + best + ' pt</p>') +
-        (r.rewardCode ? '<p class="mg-card__code">Sinu kood <strong>' + esc(r.rewardCode) + '</strong></p>' : '<p class="mg-card__code">Koodini −' + g.pct + '% jäi ' + (g.score - score) + ' pt</p>') +
+        (r.rewardCode ? '<p class="mg-card__code">Sinu kood <strong>' + esc(r.rewardCode) + '</strong><button type="button" class="mg-copy" data-mg-copy>Kopeeri</button></p>' + (opts.shopUrl ? '<a class="mg-shop" data-mg-shop href="' + esc(opts.shopUrl) + '" target="_blank" rel="noopener">Kasuta poes</a>' : '') : '<p class="mg-card__code">Koodini −' + g.pct + '% jäi ' + (g.score - score) + ' pt</p>') +
         '<div class="mg-card__row"><button type="button" class="mg-go" data-mg-again>Veel üks kord</button><button type="button" class="mg-alt" data-mg-continue>Edetabel</button></div></div>';
       if (seen === TOP) confetti();
     }
     function start() {
-      balls = []; fx = []; held = 0; next = 1; aim = 0; cool = 0; score = drops = merges = chain = chainT = bestChain = over = time = acc = 0; seen = 1; shakes = 2; shownPct = 0; phase = 'play'; heldT = 0; thudAt = 0; next2 = pick(); helpOn = false; sinceJ = 0; questsDone = 0; quest = null; newQuest(); q('shake').classList.remove('is-help');
+      Core.emit(host, 'start', { module: 'merge-game', skin: skin ? opts0.skin || urlSkin() : '' }, opts.onStart);
+      balls = []; fx = []; held = 0; next = 1; aim = 0; cool = 0; score = drops = merges = chain = chainT = bestChain = over = time = acc = 0; seen = 1; shakes = 2; shownPct = 0; phase = 'play'; heldT = 0; thudAt = 0; next2 = pick(); helpOn = false; rescued = false; sinceS = 0; feverT = 0; root.classList.remove('is-fever', 'is-fever-end'); sinceJ = 0; questsDone = 0; quest = null; newQuest(); q('shake').classList.remove('is-help');
       q('over').hidden = true; q('hint').classList.remove('is-off'); paintShake(); paintLine(); paintNext(); add(0); dirty = true;
     }
 
@@ -289,8 +328,12 @@
     function down(ev) { if (phase !== 'play' || ev.button > 0) return; dragging = true; aim = clampAim(at(ev)); dirty = true; }
     function up(ev) { if (!dragging) return; dragging = false; if (ev.type === 'pointerup') drop(at(ev)); }
     function key(ev) { const d = { ArrowLeft: -0.5, ArrowRight: 0.5 }[ev.key]; if (d) { aim = clampAim(aim + d); dirty = true; ev.preventDefault(); } else if (ev.key === ' ' || ev.key === 'ArrowDown' || ev.key === 'Enter') { drop(); ev.preventDefault(); } }
+    function fallbackCopy(t) { try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } catch (_) {} }
     function click(ev) {
       const on = function (k) { return ev.target.closest('[data-mg-' + k + ']'); };
+      if (on('copy')) { const code = result().rewardCode, btn = on('copy'), ok = function () { btn.textContent = 'Kopeeritud'; btn.classList.add('is-ok'); setTimeout(function () { btn.textContent = 'Kopeeri'; btn.classList.remove('is-ok'); }, 1800); Core.emit(host, 'codecopy', { module: 'merge-game', rewardCode: code }, opts.onCodeCopy); };
+        try { navigator.clipboard.writeText(code).then(ok, function () { fallbackCopy(code); ok(); }); } catch (_) { fallbackCopy(code); ok(); } return; }
+      if (on('shop')) { Core.emit(host, 'shopclick', { module: 'merge-game', rewardCode: result().rewardCode }, opts.onShopClick); return; }
       if (on('shake')) shake(); else if (on('new') || on('again')) start(); else if (on('take')) end();
       else if (on('sound')) { if (Core.Sound) q('sound').innerHTML = ICON.sound(Core.Sound.toggle()); }
       else if (on('continue')) { const r = result(); Core.emit(host, 'submit', r, opts.onSubmit); if (typeof opts.onContinue === 'function') opts.onContinue(r); }
