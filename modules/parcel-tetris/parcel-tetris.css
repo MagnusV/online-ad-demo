@@ -45,3 +45,6 @@
 .pt-fast.is-new, [data-pt-order].is-new { animation: pt-new .6s ease-out 2; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .pt-fast.is-new, [data-pt-order].is-new { animation-duration: .01s; animation-iteration-count: 1; } }
 @container pt (max-width: 899px) { .pt-root:has(.pt-fast:not([hidden])) > .pt-sound { transform: translateY(-43px); } }
+.pt-card__actions button.is-def { background: var(--acc); color: #fff; box-shadow: none; }
+.pt-diff button:first-child:not(.is-def) { background: none; box-shadow: inset 0 0 0 1.500px var(--ink); color: var(--ink); }
+.pt-diff__hint { margin-top: 12px; font-size: 13px; }
