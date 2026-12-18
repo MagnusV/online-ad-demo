@@ -49,3 +49,5 @@
 .pt-diff button:first-child:not(.is-def) { background: none; box-shadow: inset 0 0 0 1.500px var(--ink); color: var(--ink); }
 .pt-diff__hint { margin-top: 12px; font-size: 13px; }
 .pt-logo { display: block; width: auto; height: 56px; max-width: 180px; margin: 0 auto 8px; object-fit: contain; }
+.pt-logo--start { height: 72px; max-width: 220px; }
+.pt-play { margin-top: 10px; }
