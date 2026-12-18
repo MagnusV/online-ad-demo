@@ -60,6 +60,9 @@
   const GLASS_BREAK_DIST = 6;     // klaasipakk puruneb, kui kõva kukutus on pikem
   const STOP_SECONDS = 1.5;       // peatuse vaheanimatsioon
   const END_SECONDS = 1.3;        // uste sulgumine mängu lõpus
+  // Mängutunde efektid: ainult joonistus ja heli, mänguseisu need ei puuduta
+  const FX = { move: 0.04, rot: 0.08, land: 0.12, wob: 0.16, freeze: 0.08, slowDur: 0.4, slowMul: 0.35, zoom: 0.04, hold: 0.14, spawnLift: 1.7, particleMax: 200 };
+  function easeOutBack(t) { const u = t - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u; }
   const STOPS = [
     { text: 'Täida 4 rida', need: 4, kind: 'lines', pct: 10 },
     { text: 'Laadi 2 ekspressi õigel ajal', need: 2, kind: 'express', pct: 15 },
@@ -105,6 +108,20 @@
     let current = null;
     const nextQueue = [];   // järgmised kolm pakki, esimene tuleb esimesena
     const NEXT_COUNT = 3;
+    let rotT = 1;                         // pöörde animatsioon 0..1
+    const rotFX = new Float32Array(4);
+    const rotFY = new Float32Array(4);
+    let landT = 1;                        // maandumise lamenemine 0..1
+    const landR = new Int8Array(4);
+    const landC = new Int8Array(4);
+    let landN = 0;
+    let wobT = 1;                         // virna võnkumine 0..1
+    let wobTop = 0;
+    let wobAmp = 0;
+    let freezeT = 0;                      // rea täitumise visuaalne seisak
+    let slowT = 0;                        // aegluubi ülejäänud reaalaeg
+    let holdHideT = 0;
+    let flyers = [];                      // Hoia-lahtrisse lendavad pakid
     let phase = 'play';       // 'play' | 'stop' (vaheanimatsioon, pakk ei lange) | 'ending' (uksed sulguvad)
     let phaseT = 0;
     let stopIdx = 0;
@@ -201,6 +218,22 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
           osc.start(now);
           osc.stop(now + 0.23);
+        } else if (kind === 'slam') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (kind === 'express') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1320, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.start(now);
+          osc.stop(now + 0.18);
         } else if (kind === 'gameover') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(280, now);
@@ -295,6 +328,7 @@
     const bxV = new Int8Array(PERSPECTIVE.max);
     const bxG = new Float32Array(PERSPECTIVE.max);
     const bxT = new Float32Array(PERSPECTIVE.max);   // ekspressi taimer 0..1, -1 = pole ekspress
+    const bxS = new Float32Array(PERSPECTIVE.max);   // lamenemine (scaleY), 1 = tavaline
     const bxGl = new Int8Array(PERSPECTIVE.max);     // 1 = klaasipakk, 2 = purunenud klaas
     const bxOrder = new Int16Array(PERSPECTIVE.max);
     let bxN = 0;
@@ -569,7 +603,7 @@
 
     function spawnSparks(px, py, color, count) {
       if (Core.prefersReducedMotion()) return;
-      for (let i = 0; i < count; i += 1) {
+      for (let i = 0; i < count && sparks.length < FX.particleMax; i += 1) {
         const ang = Math.random() * Math.PI * 2;
         const spd = 45 + Math.random() * 115;
         sparks.push({
@@ -674,7 +708,8 @@
       current = takeNextPiece();
       activatePiece(current);
       visualX = current.x;
-      visualY = current.y;
+      visualY = current.y - (Core.prefersReducedMotion() ? 0 : FX.spawnLift);
+      rotT = 1;
       holdUsedThisTurn = false;
       lockAccum = 0;
       lockResets = 0;
@@ -690,6 +725,9 @@
     function holdCurrentPiece() {
       if (!current || finished || phase !== 'play' || holdUsedThisTurn) return;
       const prevCurrent = clonePiece(current);
+      const hadHeld = Boolean(heldPiece);
+      const ovx = visualX;
+      const ovy = visualY;
       if (heldPiece) {
         current = clonePiece(heldPiece);
         heldPiece = prevCurrent;
@@ -701,6 +739,17 @@
       activatePiece(current);
       visualX = current.x;
       visualY = current.y;
+      rotT = 1;
+      if (!Core.prefersReducedMotion()) {
+        const slot = holdSlotCenter();
+        addFlyer(prevCurrent, boardX + (ovx + prevCurrent.shape[0].length * 0.5) * cellSize, boardY + (ovy + prevCurrent.shape.length * 0.5) * cellSize, slot.x, slot.y, cellSize, cellSize * 0.55);
+        if (hadHeld) {
+          addFlyer(current, slot.x, slot.y, boardX + (current.x + current.shape[0].length * 0.5) * cellSize, boardY + (current.y + current.shape.length * 0.5) * cellSize, cellSize * 0.55, cellSize);
+          holdHideT = FX.hold;
+        } else {
+          visualY = current.y - FX.spawnLift;
+        }
+      }
       holdUsedThisTurn = true;
       lockAccum = 0;
       lockResets = 0;
@@ -754,6 +803,52 @@
       updateStopHud();
     }
 
+    function addPuff(x, y, r, vr, vx, vy, max, col) {
+      if (puffs.length >= FX.particleMax) return;
+      puffs.push({ x: x, y: y, r: r, vr: vr, vx: vx, vy: vy, life: 0, max: max, col: col });
+    }
+
+    // Maandumine: tolm paberivärvi osakestest (6, kõva kukutuse puhul 12) ja pakkide lamenemine
+    function landFx(p, hard, placedR, placedC, placedN) {
+      if (Core.prefersReducedMotion()) { landN = 0; return; }
+      landN = placedN;
+      for (let i = 0; i < placedN; i += 1) { landR[i] = placedR[i]; landC[i] = placedC[i]; }
+      landT = 0;
+      const n = hard ? 12 : 6;
+      const x0 = boardX + p.x * cellSize;
+      const w = p.shape[0].length * cellSize;
+      const y = boardY + (p.y + p.shape.length) * cellSize - 2;
+      for (let i = 0; i < n; i += 1) {
+        const u = (i + 0.5) / n;
+        addPuff(x0 + u * w, y, cellSize * (0.1 + (i % 3) * 0.04), cellSize * (0.5 + (i % 2) * 0.3), (u - 0.5) * cellSize * (hard ? 3.2 : 2), -cellSize * (0.25 + (i % 3) * 0.1), 0.32 + (i % 4) * 0.05, '#efe6d4');
+      }
+    }
+
+    // Virna ülemised kaks rida võnguvad 1 px, madalal virnal vähem
+    function startWobble() {
+      if (Core.prefersReducedMotion()) return;
+      let top = ROWS;
+      for (let r = 0; r < ROWS && top === ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) { if (grid[r][c]) { top = r; break; } }
+      }
+      if (top >= ROWS) return;
+      wobTop = top;
+      wobAmp = Math.min(1, (ROWS - top) / 8);
+      wobT = 0;
+    }
+
+    // Hoia: pakk lendab lahtrisse, vahetuv pakk tuleb sealt tagasi
+    function holdSlotCenter() {
+      const rr = rootEl.getBoundingClientRect();
+      const hr = holdCanvas.getBoundingClientRect();
+      return { x: hr.left - rr.left + hr.width * 0.5, y: hr.top - rr.top + hr.height * 0.5 };
+    }
+
+    function addFlyer(piece, fx, fy, tx, ty, s0, s1) {
+      if (flyers.length >= 4) return;
+      flyers.push({ shape: piece.spec ? piece.spec.shape : piece.shape, k: piece.k, fx: fx, fy: fy, tx: tx, ty: ty, s0: s0, s1: s1, t: 0 });
+    }
+
     // Rida täis: tolmupahvak ja tempel TARNITUD (õrnalt hajuv, kui liikumine pole soovitud)
     function deliverFx(midRow, rows) {
       const calm = Core.prefersReducedMotion();
@@ -763,7 +858,7 @@
       if (calm) return;
       for (let i = 0; i < 8 + rows * 4; i += 1) {
         const u = (i * 0.6180339) % 1;
-        puffs.push({ x: boardX + u * COLS * cellSize, y: cy + ((i % 3) - 1) * cellSize * 0.35, r: cellSize * (0.4 + (i % 4) * 0.12), vr: cellSize * (1.3 + (i % 3) * 0.4), vx: (u - 0.5) * cellSize * 2.4, life: 0, max: 0.7 + (i % 4) * 0.12 });
+        addPuff(boardX + u * COLS * cellSize, cy + ((i % 3) - 1) * cellSize * 0.35, cellSize * (0.4 + (i % 4) * 0.12), cellSize * (1.3 + (i % 3) * 0.4), (u - 0.5) * cellSize * 2.4, 0, 0.7 + (i % 4) * 0.12, '#d9cdbd');
       }
     }
 
@@ -775,6 +870,9 @@
     function lockCurrentPiece(hardDroppedDist) {
       if (!current || finished) return;
       const p = current;
+      const placedR = [0, 0, 0, 0];
+      const placedC = [0, 0, 0, 0];
+      let placedN = 0;
       // Klaasipakk puruneb pika kõva kukutuse korral, pehme kukutus on ohutu
       const broke = p.isGlass && hardDroppedDist > GLASS_BREAK_DIST;
       for (let r = 0; r < p.shape.length; r += 1) {
@@ -784,14 +882,17 @@
           const gx = p.x + c;
           if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
             grid[gy][gx] = { k: p.k, v: (r + c) % 2, isExpress: p.isExpress, due: p.due, xid: p.xid, glass: p.isGlass ? (broke ? 2 : 1) : 0 };
+            if (placedN < 4) { placedR[placedN] = gy; placedC[placedN] = gx; placedN += 1; }
           }
         }
       }
 
       if (!Core.prefersReducedMotion()) {
-        const amp = hardDroppedDist > 1 ? Math.min(SUSPENSION.ampMax, SUSPENSION.ampBase + SUSPENSION.ampPerCell * hardDroppedDist) : SUSPENSION.softAmp;
+        const amp = hardDroppedDist > 1 ? Math.min(SUSPENSION.ampMax, SUSPENSION.ampBase + SUSPENSION.ampPerCell * hardDroppedDist) * 1.25 : SUSPENSION.softAmp;
         boardBounceVel = cellSize * SUSPENSION.omega * amp;
       }
+      landFx(p, hardDroppedDist > 1, placedR, placedC, placedN);
+      playSfx(hardDroppedDist > 1 ? 'slam' : 'lock');
 
       const cx = boardX + (p.x + p.shape[0].length * 0.5) * cellSize;
       const cy = boardY + (p.y + p.shape.length * 0.5) * cellSize;
@@ -837,7 +938,7 @@
         const kept = [];
         for (let r = ROWS - 1; r >= 0; r -= 1) {
           if (fullRows.indexOf(r) >= 0) {
-            if (!calm) pushed.push({ y: r, cells: grid[r], t: 0 });
+            if (!calm) pushed.push({ y: r, cells: grid[r], t: -FX.freeze / .46 });
             spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (r + 0.5) * cellSize, '#e6c08c', 12);
           } else {
             offs[ROWS - 1 - kept.length] = ROWS - 1 - kept.length - r;
@@ -846,7 +947,9 @@
         }
         while (kept.length < ROWS) kept.push(new Array(COLS).fill(null));
         grid = kept.reverse();
-        settle = calm ? null : { offs: offs, t: 0 };
+        landN = 0;
+        if (!calm) freezeT = FX.freeze;
+        settle = calm ? null : { offs: offs, t: -FX.freeze / .26 };
         lines += fullRows.length;
         const mult = Math.min(6, Math.max(1, combo) + (fullRows.length > 1 ? fullRows.length - 1 : 0));
         const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : (fullRows.length === 3 ? 480 : 800));
@@ -855,6 +958,7 @@
         const clearPts = baseClear * mult * expressMult;
         const tag = (onTimeExpress ? 'Õigeaegselt ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
         playSfx('clear');
+        if (onTimeExpress) playSfx('express');
         // Kuva kombo ja punktid täpselt puhastatud rea kohal
         addScore(clearPts, boardX + COLS * cellSize * 0.5, boardY + Math.max(0.5, topClearedRow) * cellSize, tag);
         updateLevelProgress();
@@ -863,14 +967,15 @@
         deliverFx(midRow, cleared);
         if (cleared >= 4 && !Core.prefersReducedMotion()) {
           boardBounceVel = Math.max(boardBounceVel, cellSize * SUSPENSION.omega * SUSPENSION.lineAmp * 2.6);
+          slowT = FX.slowDur;
         }
         advanceStop(cleared, newExpress);
       } else {
-        playSfx('lock');
         buzz(10);
         combo = 0;
       }
 
+      startWobble();
       updateHudDom();
       spawnNextPiece();
     }
@@ -897,6 +1002,19 @@
         const kx = kicks[i][0];
         const ky = kicks[i][1];
         if (!collides(current, current.x + kx, current.y + ky, rotated)) {
+          if (!Core.prefersReducedMotion()) {
+            const hh = current.shape.length;
+            let ri = 0;
+            for (let nr = 0; nr < rotated.length; nr += 1) {
+              for (let nc = 0; nc < rotated[nr].length; nc += 1) {
+                if (!rotated[nr][nc] || ri >= 4) continue;
+                rotFX[ri] = (current.x + (nr)) - (current.x + kx + nc);
+                rotFY[ri] = (current.y + (hh - 1 - nc)) - (current.y + ky + nr);
+                ri += 1;
+              }
+            }
+            rotT = 0;
+          }
           current.shape = rotated;
           current.x += kx;
           current.y += ky;
@@ -946,8 +1064,8 @@
       lockCurrentPiece(dist);
     }
 
-    function drawPack(g, x, y, size, k, v) {
-      if (sheet) g.drawImage(sheet, k * PX + 1, v * PX + 1, PX - 2, PX - 2, x, y, size, size);
+    function drawPack(g, x, y, size, k, v, h) {
+      if (sheet) g.drawImage(sheet, k * PX + 1, v * PX + 1, PX - 2, PX - 2, x, y, size, h || size);
       else {
         g.fillStyle = '#c99a60';
         g.fillRect(x + 1, y + 1, size - 2, size - 2);
@@ -955,7 +1073,7 @@
     }
 
     // Kast jõuab joonistusse kahes osas: kõigepealt kõik küljed (kaugeim kadumispunktist esimesena), siis kõik eesseinad
-    function queueBox(x, y, k, v, glow, timer, glass) {
+    function queueBox(x, y, k, v, glow, timer, glass, sy) {
       if (bxN >= PERSPECTIVE.max) return;
       bxX[bxN] = x;
       bxY[bxN] = y;
@@ -964,6 +1082,7 @@
       bxG[bxN] = glow;
       bxT[bxN] = timer;
       bxGl[bxN] = glass;
+      bxS[bxN] = sy;
       const dx = x + cellSize * .5 - vpX;
       const dy = y + cellSize * .5 - vpY;
       bxD[bxN] = dx * dx + dy * dy;
@@ -1039,9 +1158,9 @@
       for (let o = 0; o < n; o += 1) {
         const i = bxOrder[o];
         const x0 = bxX[i];
-        const y0 = bxY[i];
+        const y0 = bxY[i] + s * (1 - bxS[i]);
         const x1 = x0 + s;
-        const y1 = y0 + s;
+        const y1 = bxY[i] + s;
         const tone = sheet ? (sideTone[bxK[i] * 2 + bxV[i]] || fbTone) : fbTone;
         // tagasein
         const tx0 = vpX + (x0 - vpX) * dp;
@@ -1054,7 +1173,7 @@
         else if (vpY < y0 - .5) drawQuad(x0, y0, x1, y0, tx1, ty0, tx0, ty0, tone.top);
       }
       for (let i = 0; i < n; i += 1) {
-        drawPack(ctx, bxX[i], bxY[i], s, bxK[i], bxV[i]);
+        drawPack(ctx, bxX[i], bxY[i] + s * (1 - bxS[i]), s, bxK[i], bxV[i], s * bxS[i]);
         if (bxG[i] > 0.04) {
           ctx.fillStyle = 'rgba(255, 248, 230, ' + (bxG[i] * 0.28).toFixed(2) + ')';
           ctx.fillRect(bxX[i], bxY[i], s, s);
@@ -1217,6 +1336,25 @@
       vpY = by + bh - 7.25 * cellSize;
       bxN = 0;
 
+      // visuaalsete efektide taimerid
+      landT = Math.min(1, landT + dt / FX.land);
+      wobT = Math.min(1, wobT + dt / FX.wob);
+      rotT = Math.min(1, rotT + dt / FX.rot);
+      if (freezeT > 0) freezeT -= dt;
+      if (holdHideT > 0) holdHideT -= dt;
+      const wobOff = (wobT < 1 && !calmMotion) ? Math.sin(wobT * Math.PI * 4) * (1 - wobT) * wobAmp : 0;
+
+      ctx.save();
+      if (slowT > 0 && !calmMotion) {
+        // 4 rea kaamera: väike lähendus, mis lõdveneb tagasi
+        const zp = Math.min(1, slowT / FX.slowDur);
+        const z = 1 + FX.zoom * zp * zp * (3 - 2 * zp);
+        const zx = bx + bw * .5;
+        const zy = by + bh * .5;
+        ctx.translate(zx, zy);
+        ctx.scale(z, z);
+        ctx.translate(-zx, -zy);
+      }
       ctx.save();
       // vari põrandal ja kaubik
       const k = cellSize / VAN.cell;
@@ -1243,14 +1381,15 @@
         const row = pushed[i];
         row.t += dt / .46;
         if (row.t >= 1) { pushed.splice(i, 1); continue; }
-        const z = row.t * row.t * (3 - 2 * row.t);
+        const tt = row.t < 0 ? 0 : row.t;
+        const z = tt * tt * (3 - 2 * tt);
         const f = 46 / (46 + z * 14);
         ctx.globalAlpha = row.t > .7 ? (1 - row.t) / .3 : 1;
         for (let c = 0; c < COLS; c += 1) {
           const x = vpX + (bx + c * cellSize - vpX) * f;
           const y = vpY + (by + row.y * cellSize - vpY) * f;
           drawPack(ctx, x, y, cellSize * f, row.cells[c].k, row.cells[c].v);
-          ctx.fillStyle = 'rgba(15, 12, 10, ' + (z * .6).toFixed(2) + ')';
+          ctx.fillStyle = row.t < 0 ? 'rgba(255, 255, 255, .62)' : 'rgba(15, 12, 10, ' + (z * .6).toFixed(2) + ')';
           ctx.fillRect(x, y, cellSize * f, cellSize * f);
         }
         ctx.globalAlpha = 1;
@@ -1259,7 +1398,7 @@
       if (settle) {
         settle.t += dt / .26;
         if (settle.t >= 1) settle = null;
-        else sink = 1 - settle.t * settle.t;
+        else sink = settle.t < 0 ? 1 : 1 - settle.t * settle.t;
       }
 
       // Ohukõrguse hoiatushelk ülemisel piiril, kui torn kerkib tipu 3 rea sisse
@@ -1282,7 +1421,12 @@
         for (let c = 0; c < COLS; c += 1) {
           const cell = grid[r][c];
           if (cell) {
-            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0);
+            let sy = 1;
+            if (landT < 1) {
+              for (let li = 0; li < landN; li += 1) { if (landR[li] === r && landC[li] === c) sy = 1 - 0.06 * (1 - landT); }
+            }
+            const wy = (wobOff !== 0 && r >= wobTop && r <= wobTop + 1) ? wobOff : 0;
+            queueBox(bx + c * cellSize, by + (r - (sink ? settle.offs[r] * sink : 0)) * cellSize + wy, cell.k, cell.v, 0, cell.isExpress ? Math.max(0, Math.min(1, (cell.due - elapsedSec) / EXPRESS_SECONDS)) : -1, cell.glass || 0, sy);
           }
         }
       }
@@ -1300,10 +1444,13 @@
       }
 
       if (current && !finished) {
-        const lerpX = Core.prefersReducedMotion() ? 1 : Math.min(1, dt * 26);
-        const lerpY = Core.prefersReducedMotion() ? 1 : Math.min(1, dt * 22);
-        visualX += (current.x - visualX) * lerpX;
-        visualY += (current.y - visualY) * lerpY;
+        // sujuv liikumine: x 40 ms, y veidi pehmemalt. Rea täitumisel on visuaalne seisak 80 ms.
+        const lerpX = calmMotion ? 1 : 1 - Math.exp(-3 * dt / FX.move);
+        const lerpY = calmMotion ? 1 : Math.min(1, dt * 22);
+        if (freezeT <= 0) {
+          visualX += (current.x - visualX) * lerpX;
+          visualY += (current.y - visualY) * lerpY;
+        }
 
         const gy = getGhostY(current);
         if (gy > current.y) {
@@ -1318,13 +1465,17 @@
         }
         drawGhostBoxes();
         const lockGlow = isGrounded(current) && lockAccum > 0 ? Math.min(1, lockAccum / LOCK_DELAY) : 0;
+        const rm = rotT < 1 ? 1 - easeOutBack(rotT) : 0;
+        let ci = 0;
         for (let r = 0; r < current.shape.length; r += 1) {
           for (let c = 0; c < current.shape[r].length; c += 1) {
             if (!current.shape[r][c]) continue;
-            if (current.y + r >= 0) {
-              const cx = bx + (visualX + c) * cellSize;
-              const cy = by + (visualY + r) * cellSize;
-              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0);
+            const oi = ci;
+            ci += 1;
+            if (current.y + r >= 0 && holdHideT <= 0) {
+              const cx = bx + (visualX + c + (rm !== 0 && oi < 4 ? rotFX[oi] * rm : 0)) * cellSize;
+              const cy = by + (visualY + r + (rm !== 0 && oi < 4 ? rotFY[oi] * rm : 0)) * cellSize;
+              queueBox(cx, cy, current.k, (r + c) % 2, lockGlow, current.isExpress ? Math.max(0, Math.min(1, (current.due - elapsedSec) / EXPRESS_SECONDS)) : -1, current.isGlass ? 1 : 0, 1);
             }
           }
         }
@@ -1362,8 +1513,9 @@
         if (pf.life >= pf.max) { puffs.splice(i, 1); continue; }
         pf.r += pf.vr * dt;
         pf.x += pf.vx * dt;
+        pf.y += pf.vy * dt;
         ctx.globalAlpha = (1 - pf.life / pf.max) * .5;
-        ctx.fillStyle = '#d9cdbd';
+        ctx.fillStyle = pf.col;
         ctx.beginPath();
         ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
         ctx.fill();
@@ -1400,6 +1552,22 @@
         ctx.fillText(fl.text, fl.x, fyy + 1);
       }
       ctx.globalAlpha = 1;
+
+      // Hoia: lendavad pakid
+      for (let i = flyers.length - 1; i >= 0; i -= 1) {
+        const fl = flyers[i];
+        fl.t += dt / FX.hold;
+        if (fl.t >= 1) { flyers.splice(i, 1); continue; }
+        const e = fl.t * fl.t * (3 - 2 * fl.t);
+        const sz = fl.s0 + (fl.s1 - fl.s0) * e;
+        const px = fl.fx + (fl.tx - fl.fx) * e - fl.shape[0].length * sz * .5;
+        const py = fl.fy + (fl.ty - fl.fy) * e - fl.shape.length * sz * .5;
+        for (let r = 0; r < fl.shape.length; r += 1) {
+          for (let c = 0; c < fl.shape[r].length; c += 1) {
+            if (fl.shape[r][c]) drawPack(ctx, px + c * sz, py + r * sz, sz, fl.k, (r + c) % 2);
+          }
+        }
+      }
 
       // Tempel TARNITUD
       for (let i = stamps.length - 1; i >= 0; i -= 1) {
@@ -1461,6 +1629,7 @@
         ctx.fillText(nextText, bx + bw * .5, by2 + bh2 * .72);
         ctx.globalAlpha = 1;
       }
+      ctx.restore();
     }
 
     function tick(ts) {
@@ -1538,7 +1707,10 @@
         if (scoreEl) scoreEl.textContent = String(Math.round(score));
       }
 
-      renderFrame(dt);
+      // aegluubis aeglustub ainult joonistus, mängu ajastus jääb samaks
+      const vdt = slowT > 0 ? dt * FX.slowMul : dt;
+      if (slowT > 0) slowT -= dt;
+      renderFrame(vdt);
       rafId = window.requestAnimationFrame(tick);
     }
 
@@ -1579,6 +1751,14 @@
       xidCounted = new Set();
       puffs = [];
       stamps = [];
+      rotT = 1;
+      landN = 0;
+      landT = 1;
+      wobT = 1;
+      freezeT = 0;
+      slowT = 0;
+      holdHideT = 0;
+      flyers = [];
       driveBob = 0;
       lastTimeShown = -1;
       clearDriveStyle();
