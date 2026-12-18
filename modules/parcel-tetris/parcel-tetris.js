@@ -91,7 +91,11 @@
     let destroyed = false;
     let grid = createEmptyGrid();
     let current = null;
-    let nextPiece = null;
+    const nextQueue = [];   // järgmised kolm pakki, esimene tuleb esimesena
+    const NEXT_COUNT = 3;
+    const GOAL_MID = 1500;   // sooduse lävendid, samad mis tulemuse arvutuses (10 % kuni 1500, 15 % alates 1500, 20 % alates 4000)
+    const GOAL_TOP = 4000;
+    const GOAL_TICK_PCT = GOAL_MID / GOAL_TOP * 100;
     let heldPiece = null;
     let holdUsedThisTurn = false;
     let pieceCounter = 0;
@@ -211,11 +215,17 @@
         '</div>' +
         '<div class="pt-slots">' +
           '<button type="button" class="pt-slot" data-pt-hold-btn title="Pane pakk kõrvale (C)"><span>Hoia</span><canvas data-pt-hold width="208" height="120"></canvas></button>' +
-          '<div class="pt-slot"><span>Järgmine</span><canvas data-pt-next width="208" height="120"></canvas></div>' +
+          '<div class="pt-slot"><span>Järgmine</span><canvas data-pt-next width="208" height="176" style="aspect-ratio: 208 / 176"></canvas></div>' +
         '</div>' +
         '<button type="button" class="pt-sound" data-pt-sound aria-label="Heli" title="Heli"></button>' +
         '<div class="pt-stage" data-pt-stage></div>' +
         '<div class="pt-controls" data-pt-controls>' +
+          '<div class="pt-goal" data-pt-goal aria-label="Sooduse lävendid" style="grid-column: 1 / -1; position: relative; height: 20px; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .16); font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
+            '<i data-pt-goal-fill style="position: absolute; inset: 0 auto 0 0; width: 0; background: var(--acc); opacity: .5"></i>' +
+            '<span style="position: absolute; left: 6px"><b data-pt-goal-score>0</b> punkti</span>' +
+            '<span style="position: absolute; left: ' + GOAL_TICK_PCT + '%; top: 0; bottom: 0; padding-left: 4px; border-left: 2px solid var(--ink)">15 % ' + GOAL_MID + '</span>' +
+            '<span style="position: absolute; right: 6px">20 % ' + GOAL_TOP + '</span>' +
+          '</div>' +
           '<button type="button" data-pt-act="left" aria-label="Vasakule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
           '<button type="button" data-pt-act="right" aria-label="Paremale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
           '<button type="button" data-pt-act="rotate" aria-label="Pööra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></svg></button>' +
@@ -236,6 +246,8 @@
     const holdCtx = holdCanvas.getContext('2d');
     const holdBtnWrap = container.querySelector('[data-pt-hold-btn]');
     const scoreEl = container.querySelector('[data-pt-score]');
+    const goalFillEl = container.querySelector('[data-pt-goal-fill]');
+    const goalScoreEl = container.querySelector('[data-pt-goal-score]');
     const linesEl = container.querySelector('[data-pt-lines]');
     const levelEl = container.querySelector('[data-pt-level]');
     const winEl = container.querySelector('[data-pt-win]');
@@ -540,16 +552,41 @@
 
     function drawMiniPreview(targetCtx, targetCanvas, piece) {
       if (!targetCtx || !targetCanvas) return;
-      const w = targetCanvas.width;
-      const h = targetCanvas.height;
-      targetCtx.clearRect(0, 0, w, h);
+      targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      drawPieceIn(targetCtx, piece, 0, 0, targetCanvas.width, targetCanvas.height, 52);
+    }
+
+    // Esimene pakk täissuuruses ülal, kaks järgmist väiksemana all kõrvuti
+    function drawNextQueue() {
+      if (!nextCtx || !nextCanvas) return;
+      const w = nextCanvas.width;
+      const h = nextCanvas.height;
+      const topH = Math.round(h * 0.62);
+      nextCtx.clearRect(0, 0, w, h);
+      drawPieceIn(nextCtx, nextQueue[0], 0, 0, w, topH, 52);
+      const half = Math.floor(w / 2);
+      drawPieceIn(nextCtx, nextQueue[1], 0, topH, half, h - topH, 28);
+      drawPieceIn(nextCtx, nextQueue[2], half, topH, w - half, h - topH, 28);
+    }
+
+    function refillQueue() {
+      while (nextQueue.length < NEXT_COUNT) nextQueue.push(createNextPieceObj());
+    }
+
+    function takeNextPiece() {
+      const p = nextQueue.shift() || createNextPieceObj();
+      refillQueue();
+      return p;
+    }
+
+    function drawPieceIn(targetCtx, piece, rx, ry, w, h, maxSz) {
       if (!piece) return;
       const sh = piece.spec ? piece.spec.shape : piece.shape;
       const pw = sh[0].length;
       const ph = sh.length;
-      const sz = Math.min(Math.floor((w - 6) / pw), Math.floor((h - 4) / ph), 52);
-      const ox = Math.floor((w - pw * sz) * 0.5);
-      const oy = Math.floor((h - ph * sz) * 0.5);
+      const sz = Math.min(Math.floor((w - 6) / pw), Math.floor((h - 4) / ph), maxSz);
+      const ox = rx + Math.floor((w - pw * sz) * 0.5);
+      const oy = ry + Math.floor((h - ph * sz) * 0.5);
       for (let r = 0; r < ph; r += 1) {
         for (let c = 0; c < pw; c += 1) {
           if (sh[r][c]) {
@@ -569,15 +606,14 @@
     }
 
     function spawnNextPiece() {
-      current = nextPiece || createNextPieceObj();
-      nextPiece = createNextPieceObj();
+      current = takeNextPiece();
       visualX = current.x;
       visualY = current.y;
       holdUsedThisTurn = false;
       lockAccum = 0;
       lockResets = 0;
       dropAccum = 0;
-      drawMiniPreview(nextCtx, nextCanvas, nextPiece);
+      drawNextQueue();
       drawMiniPreview(holdCtx, holdCanvas, heldPiece);
       syncHoldAvailabilityUi();
       if (collides(current, current.x, current.y)) {
@@ -593,9 +629,8 @@
         heldPiece = prevCurrent;
       } else {
         heldPiece = prevCurrent;
-        current = nextPiece || createNextPieceObj();
-        nextPiece = createNextPieceObj();
-        drawMiniPreview(nextCtx, nextCanvas, nextPiece);
+        current = takeNextPiece();
+        drawNextQueue();
       }
       visualX = current.x;
       visualY = current.y;
@@ -609,6 +644,11 @@
       if (collides(current, current.x, current.y)) {
         finishGame('topout');
       }
+    }
+
+    function buzz(ms) {
+      if (Core.prefersReducedMotion() || typeof navigator.vibrate !== 'function') return;
+      try { navigator.vibrate(ms); } catch (_) {}
     }
 
     function lockCurrentPiece(hardDroppedDist) {
@@ -653,6 +693,7 @@
         combo += 1;
         if (combo > bestCombo) bestCombo = combo;
         if (hadExpressInRow) expressCleared += 1;
+        buzz(30);
         const calm = Core.prefersReducedMotion();
         const offs = new Array(ROWS).fill(0);
         const kept = [];
@@ -669,8 +710,8 @@
         grid = kept.reverse();
         settle = calm ? null : { offs: offs, t: 0 };
         lines += fullRows.length;
-        const mult = Math.min(4, Math.max(1, combo) + (fullRows.length > 1 ? fullRows.length - 1 : 0));
-        const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : 480);
+        const mult = Math.min(6, Math.max(1, combo) + (fullRows.length > 1 ? fullRows.length - 1 : 0));
+        const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : (fullRows.length === 3 ? 480 : 800));
         const expressMult = hadExpressInRow ? 2 : 1;
         const clearPts = baseClear * mult * expressMult;
         const tag = (hadExpressInRow ? 'Ekspress ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
@@ -680,6 +721,7 @@
         updateLevelProgress();
       } else {
         playSfx('lock');
+        buzz(10);
         combo = 0;
       }
 
@@ -1094,6 +1136,10 @@
         }
       }
 
+      if (goalFillEl && goalScoreEl.textContent !== String(Math.round(displayedScore))) {
+        goalFillEl.style.width = Math.min(100, displayedScore / GOAL_TOP * 100).toFixed(1) + '%';
+        goalScoreEl.textContent = String(Math.round(displayedScore));
+      }
       if (Math.abs(score - displayedScore) > 0.5) {
         displayedScore += (score - displayedScore) * Math.min(1, dt * 12);
         if (scoreEl) scoreEl.textContent = String(Math.round(displayedScore));
@@ -1150,7 +1196,8 @@
       winEl.innerHTML = '';
       if (scoreEl) scoreEl.textContent = '0';
       resizeCanvas();
-      nextPiece = createNextPieceObj();
+      nextQueue.length = 0;
+      refillQueue();
       spawnNextPiece();
       updateHudDom();
       Core.emit(container, 'scorechange', { module: 'parcel-tetris', score: 0, delta: 0 }, opts.onScoreChange);
@@ -1191,6 +1238,18 @@
         ev.preventDefault();
         if (!ev.repeat) holdCurrentPiece();
       }
+    }
+
+    // Aken kaotab fookuse: hoitud klahvid ei jää "kinni"
+    function releaseHeldInput() {
+      heldDir = 0;
+      softDropHeld = false;
+      dasAccum = 0;
+      arrAccum = 0;
+    }
+
+    function onVisibility() {
+      if (document.hidden) releaseHeldInput();
     }
 
     function onKeyUp(ev) {
@@ -1290,6 +1349,8 @@
     window.addEventListener('pointerup', onCanvasPointerUp);
     window.addEventListener('pointercancel', onCanvasPointerUp);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', releaseHeldInput);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('keyup', onKeyUp);
 
     if (typeof window.ResizeObserver === 'function') {
@@ -1315,7 +1376,7 @@
       if (destroyed) return;
       buildSheet();
       buildVan();
-      drawMiniPreview(nextCtx, nextCanvas, nextPiece);
+      drawNextQueue();
       drawMiniPreview(holdCtx, holdCanvas, heldPiece);
     });
 
@@ -1344,6 +1405,8 @@
         window.removeEventListener('pointercancel', onCanvasPointerUp);
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
+        window.removeEventListener('blur', releaseHeldInput);
+        document.removeEventListener('visibilitychange', onVisibility);
         container.innerHTML = '';
         Core.emit(container, 'close', { module: 'parcel-tetris' }, opts.onClose);
       }
