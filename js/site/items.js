@@ -377,7 +377,7 @@ window.ITEMS = [
   "k": "mang",
   "s": "angry-kremlins",
   "n": "Angry Kremlins",
-  "t": "Satiiriline ragulkamäng: traktorist, NAFO, päevalilleseeme ja bavovna lõhuvad propagandakindlusi. 23 taset telerite, puuride, lõhkekastide, rahnude ja künkadega.",
+  "t": "Satiiriline ragulkamäng: traktorist, NAFO, päevalilleseeme ja bavovna lõhuvad propagandakindlusi. 25 taset telerite, valjuhääldite, punkrite, okastraadi, puuride ja lõhkekastidega.",
   "w": 1,
   "time": "mõni minut kuni pool tundi",
   "b": 0,

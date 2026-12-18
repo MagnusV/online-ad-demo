@@ -27,6 +27,7 @@
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
   function propsArt(o) {
+    if (o.stone) o.concrete = { tex: o.stone.tex, frame: o.stone.frame, shards: o.stone.shards, cracks: o.stone.cracks };
     ['sign', 'facade'].forEach(function (m) { o[m] = { states: [BASE + 'img/' + m + '-0.webp', BASE + 'img/' + m + '-1.webp'], fallen: BASE + 'img/' + m + '-fallen.webp' }; });
     return o;
   }
@@ -117,7 +118,7 @@
     function config() {
       // gravitatsiooni muutes muudame ka jõudu nii, et kaugus jääb samaks (tasemed jäävad läbitavaks)
       var D = Sling.DEFAULTS, k = Math.sqrt(set.gravity / D.gravity);
-      return { foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
+      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
     }
     function mountGame(level) {
       if (api) api.destroy();
@@ -193,7 +194,7 @@
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row('Plokid', mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
