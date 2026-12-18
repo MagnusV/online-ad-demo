@@ -505,6 +505,49 @@
         { x: 1390, y: 42 },
         { x: 1415, y: 160 }
       ]
+    },
+    {
+      name: 'Punker',
+      shots: ['heavy', 'bomb', 'basic', 'heavy'],
+      stars: [1, 29000, 35000],
+      blocks: [
+        { x: 900, y: 15, w: 120, h: 30, mat: 'wire' },
+        { x: 1150, y: 55, w: 140, h: 110, mat: 'concrete', shape: 'frame', t: 20 },
+        { x: 1150, y: 122, w: 180, h: 24, mat: 'concrete' },
+        { x: 1090, y: 169, w: 24, h: 70, mat: 'brick' },
+        { x: 1210, y: 169, w: 24, h: 70, mat: 'brick' },
+        { x: 1150, y: 216, w: 150, h: 24, mat: 'brick' },
+        { x: 1150, y: 247, w: 120, h: 30, mat: 'wire' },
+        { x: 1330, y: 45, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
+        { x: 1390, y: 45, w: 24, h: 90, mat: 'brick' }
+      ],
+      targets: [
+        { x: 1150, y: 52, type: 'tough' },
+        { x: 1150, y: 160 },
+        { x: 1440, y: 26 }
+      ]
+    },
+    {
+      name: 'Kõnepult',
+      shots: ['basic', 'split', 'boost', 'bomb'],
+      stars: [1, 24000, 30000],
+      blocks: [
+        { x: 1000, y: 60, w: 24, h: 120, mat: 'wood' },
+        { x: 1080, y: 60, w: 24, h: 120, mat: 'wood' },
+        { x: 1040, y: 132, w: 130, h: 24, mat: 'wood' },
+        { x: 1040, y: 179, w: 60, h: 70, mat: 'speaker' },
+        { x: 1155, y: 15, w: 120, h: 30, mat: 'wire' },
+        { x: 1230, y: 55, w: 24, h: 110, mat: 'brick' },
+        { x: 1350, y: 55, w: 24, h: 110, mat: 'brick' },
+        { x: 1290, y: 122, w: 150, h: 24, mat: 'brick' },
+        { x: 1470, y: 46, w: 110, h: 92, mat: 'facade' }
+      ],
+      targets: [
+        { x: 1040, y: 26 },
+        { x: 1290, y: 32, type: 'tough' },
+        { x: 1290, y: 160 },
+        { x: 1560, y: 26 }
+      ]
     }
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = LEVELS;
