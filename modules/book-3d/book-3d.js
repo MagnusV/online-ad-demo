@@ -1,5 +1,5 @@
 /**
- * AdModules.Book3DGame: iseseisvalt eksporditav 24-leheküljeline 3D-raamatumäng
+ * AdModules.Book3DGame — iseseisvalt eksporditav 24-leheküljeline 3D-raamatumäng
  * Rahvajuttude ainetel interaktiivne peitepildiraamat.
  * Virtualiseeritud 4 CanvasTexture-iga 3D-raamat (paksenevad leheplokid, 1 sujuv pöörduv 3D-leht,
  * ACESFilmicToneMapping, matt paber, köitevari, Focus Zoom, 6 lamedat 3D-eset, Herbaarium Lk 23–24,
@@ -76,7 +76,7 @@
       stamp: 'MÕISA AIT • SALAVÕTI',
       riddle: '„Mõisa aida uks ei avane palja sõnaga…“',
       desc: 'Raske sepisvõti, mis avab mõisa viljaaida salaukse.',
-      story: '„Paruni aidas leidub kõike, peaasi, et kubjas öösel magab.“'
+      story: '„Paruni aidas leidub kõike — peaasi, et kubjas öösel magab.“'
     },
     {
       id: 'contract',
@@ -86,7 +86,7 @@
       stamp: 'KOLM TILKA • NOVEMBER',
       riddle: '„Kolm punast tilka pärgamendil…“',
       desc: 'Kolme punase tilgaga kinnitatud lepinguleht ristteelt.',
-      story: '„Vanapagan armastab korda: sõstar või veri, paber olgu alla kirjutatud.“'
+      story: '„Vanapagan armastab korda — sõstar või veri, paber olgu alla kirjutatud.“'
     },
     {
       id: 'brooch',
@@ -106,7 +106,7 @@
       stamp: 'KRATI TÖÖTUBA • PLAAN',
       riddle: '„Kuidas vankrirattast ja luuast kratt saab…“',
       desc: 'Krati meisterdamise salajane paberjoonis töötoast.',
-      story: '„Vana luud, vankriratas ja paras ports kavalust, ja töötegija ongi valmis.“'
+      story: '„Vana luud, vankriratas ja paras ports kavalust — ja töötegija ongi valmis.“'
     },
     {
       id: 'fern',
@@ -126,19 +126,19 @@
       'Vares kraaksatab teeviida otsas ja pöörab pea kõrvale.'
     ],
     granary: [
-      'Vana viljatünn kriiksatab vaikselt. Siin magab vaid hiirepere.',
+      'Vana viljatünn kriiksatab vaikselt — siin magab vaid hiirepere.',
       'Mõisa aida palgid lõhnavad vilja järele, aga kirst on tühi.'
     ],
     rehetare: [
       'Ahjukolle hõõgub soojemalt, kuid salavõtit tuha seest ei paista.',
-      'Rehetare suits lõhnab leiva järele. Uuri rahulikult nurki.'
+      'Rehetare suits lõhnab leiva järele — uuri rahulikult nurki.'
     ],
     forest: [
       'Öökull vaatab sind kahtlustavalt, aga hõberaha tal küll pole.',
-      'Kuuseoksad liiguvad kergelt. Metsas liigub keegi kikivarvul.'
+      'Kuuseoksad liiguvad kergelt — metsas liigub keegi kikivarvul.'
     ],
     kratt: [
-      'Vana vankriratas kääksatab. Kratt ootab veel hinge sisse.',
+      'Vana vankriratas kääksatab — kratt ootab veel hinge sisse.',
       'Luuavarred seisavad nurgas vagusi.'
     ],
     manor: [
@@ -161,25 +161,25 @@
     { type: 'story', chapter: 'EESSÕNA', title: 'Novembriöö', quote: '„November on pime ja mudane aeg, mil tark mees hoiab silmad lahti ja laterna ligi.“', lines: ['Sirvi rahulikult 24 lehekülge,', 'uuri gravüüre lähemalt ja leia', '6 kadunud eset lehtede vahelt.'], motif: 'map' },
     { type: 'scene', chapter: '1. NOVEMBER', title: 'Kuuvalge risttee', lines: ['Udune risttee, kus Vanapaganaga', 'hõbedat ja lepinguid kaalutakse.'], scene: 'crossroads' },
 
-    { type: 'story', chapter: 'I PEATÜKK • MÕISA AIT', title: 'Aida saladused', quote: '„Paruni aidas jagub kraami kõigile, kui vaid õige võti taskus on.“', lines: ['Mõisa viljaait seisab künka serval.', 'Raskete palkide ja viljakottide', 'vahel võib peituda nii mõndagi.'], motif: 'key' },
+    { type: 'story', chapter: 'I PEATÜKK • MÕISA AIT', title: 'Aida saladused', quote: '„Paruni aidas jagub kraami kõigile — kui vaid õige võti taskus on.“', lines: ['Mõisa viljaait seisab künka serval.', 'Raskete palkide ja viljakottide', 'vahel võib peituda nii mõndagi.'], motif: 'key' },
     { type: 'scene', chapter: '3. NOVEMBER', title: 'Mõisa ait', lines: ['Tammepalgid, raudhinged ja kirstud', 'novembrikuu kuuvalges vaikuses.'], scene: 'granary' },
 
     { type: 'story', chapter: 'MÕISA KAMBER', title: 'Hõbe ja küünlavalgus', quote: '„Hõbesõlg ei tuhmu ka kõige paksemas sügisudus.“', lines: ['Mõisahäärberi akende taga', 'varjuvad vanad aarded ja', 'hoolikalt peidetud kirjarullid.'], motif: 'crest' },
     { type: 'scene', chapter: '6. NOVEMBER', title: 'Mõisahäärber', lines: ['Kõrged kaaraknad ja raudvärav', 'sügisvihmas pargi serval.'], scene: 'manor' },
 
-    { type: 'story', chapter: 'II PEATÜKK • REHETARE', title: 'Vana rehepapp', quote: '„Kiirustades ei leia keegi õiget rada. Istu kolde ette ja mõtle.“', lines: ['Suitsuses rehetares praksub koldetuli.', 'Vaata hoolega palkseinu, aknalaudu', 'ja roigas-aia varje.'], motif: 'hearth' },
+    { type: 'story', chapter: 'II PEATÜKK • REHETARE', title: 'Vana rehepapp', quote: '„Kiirustades ei leia keegi õiget rada — istu kolde ette ja mõtle.“', lines: ['Suitsuses rehetares praksub koldetuli.', 'Vaata hoolega palkseinu, aknalaudu', 'ja roigas-aia varje.'], motif: 'hearth' },
     { type: 'scene', chapter: '9. NOVEMBER', title: 'Rehetare õhtu', lines: ['Pikk rookatus, tõusev suitsujuga', 'ja kolde soe kuma öös.'], scene: 'rehetare' },
 
-    { type: 'story', chapter: 'KRATI TÖÖTUBA', title: 'Meistri märkmed', quote: '„Vankriratas, kaks luuda ja kuldne mõte: nii sünnib abimees.“', lines: ['Õhtuti nikerdab külarahvas kuuris', 'kratte, kes aitaksid talve üle elada.', 'Otsi paberjooniseid ja märke.'], motif: 'wheel' },
+    { type: 'story', chapter: 'KRATI TÖÖTUBA', title: 'Meistri märkmed', quote: '„Vankriratas, kaks luuda ja kuldne mõte — nii sünnib abimees.“', lines: ['Õhtuti nikerdab külarahvas kuuris', 'kratte, kes aitaksid talve üle elada.', 'Otsi paberjooniseid ja märke.'], motif: 'wheel' },
     { type: 'scene', chapter: '12. NOVEMBER', title: 'Kratitegu', lines: ['Vankriratas, luuavarred ja pada', 'ärkavad sädemetest ellu.'], scene: 'kratt' },
 
     { type: 'story', chapter: 'III PEATÜKK • RISTTEE', title: 'Nelja tee kaart', quote: '„Ristteel ei tasu kunagi kõike kohe ära lubada.“', lines: ['Keskööl kohtuvad neli metsateed.', 'Pärgamendilehed ja vanad mündid', 'jäävad tihti kivi või posti varju.'], motif: 'map' },
-    { type: 'scene', chapter: '15. NOVEMBER', title: 'Nelja tee rist', lines: ['Kaks viita, kivid ja udu,', 'kesköise kaubategemise paik.'], scene: 'crossroads' },
+    { type: 'scene', chapter: '15. NOVEMBER', title: 'Nelja tee rist', lines: ['Kaks viita, kivid ja udu —', 'kesköise kaubategemise paik.'], scene: 'crossroads' },
 
     { type: 'story', chapter: 'AIDA SALAUKS', title: 'Keldri jahedus', quote: '„Vana tünni taga on alati rohkem ruumi kui pealt paistab.“', lines: ['Tühjade viljakottide ja kirstude', 'kõrval võib helkida metall või', 'kokku volditud paberileht.'], motif: 'key' },
     { type: 'scene', chapter: '18. NOVEMBER', title: 'Aida salakamber', lines: ['Paksude müüride ja tünnide vahel', 'valitseb sügav novembriöö rahu.'], scene: 'granary' },
 
-    { type: 'story', chapter: 'KOLDE ÄÄRES', title: 'Õhtujutud', quote: '„Kes tasa sõuab, see kaugele jõuab, ka peitepildiraamatus.“', lines: ['Kasuta julgelt luupi või tee', 'topeltklõps lehel, et uurida', 'gravüüri peeneid jooni lähemalt.'], motif: 'hearth' },
+    { type: 'story', chapter: 'KOLDE ÄÄRES', title: 'Õhtujutud', quote: '„Kes tasa sõuab, see kaugele jõuab — ka peitepildiraamatus.“', lines: ['Kasuta julgelt luupi või tee', 'topeltklõps lehel, et uurida', 'gravüüri peeneid jooni lähemalt.'], motif: 'hearth' },
     { type: 'scene', chapter: '20. NOVEMBER', title: 'Rehetare tagahoov', lines: ['Roigas-aed, puuriidad ja suitsune', 'korsten hilissügise taevas.'], scene: 'rehetare' },
 
     { type: 'story', chapter: 'IV PEATÜKK • ÖINE METS', title: 'Kuusiku sosinad', quote: '„Öökull näeb kõike, aga ei räägi kellelegi.“', lines: ['Tiheda kuusiku samblavaibal ja', 'kiviaia pragudes hoitakse haruldasi', 'sõnajalaõisi ja hõbedat.'], motif: 'owl' },
@@ -592,7 +592,7 @@
     ctx.fillText(info.title, w * 0.5, 102, w - 84);
 
     if (info.type === 'herbarium') {
-      // Viimane lehepaar (Lk 23–24): "Leidude kogu" (Herbaarium), 3 pesa kummalgi lehel
+      // Viimane lehepaar (Lk 23–24): "Leidude kogu" (Herbaarium) — 3 pesa kummalgi lehel
       ctx.fillStyle = '#5c3b24';
       ctx.font = 'italic 15px Georgia, serif';
       ctx.fillText('Klõpsa leitud esemel, et seda lähemalt 3D-s uurida', w * 0.5, 128, w - 80);
@@ -739,7 +739,7 @@
     ctx.fillStyle = '#7c5333';
     ctx.font = 'bold 16px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('· ' + (pageIdx + 1) + ' ·', w * 0.5, h - 38);
+    ctx.fillText('— ' + (pageIdx + 1) + ' —', w * 0.5, h - 38);
 
     // Pehme tume köitevari lehe sisemises servas
     const spineShadowW = Math.round(w * 0.2);
@@ -801,12 +801,7 @@
     let destroyed = false;
     let phase = 'START'; // START -> OPENING -> PLAYING -> ITEM_SHOWCASE -> FINALE -> WIN | TIMEOUT -> DATA_CAPTURE
     let playMode = 'calm'; // 'calm' (vaikimisi rahulik avastamine) | 'timed' (ajapeale jaht)
-    // Mänguloogika (leidmine, punktid, aeg, vihje, tulemus) on failis book-engine.js. Kui see puudub, kasutatakse vana loogikat selles failis.
-    const Engine = AdModules.BookEngine || null;
-    let eng = null;
-    let resetCount = 0;
-    let symbols = assignSymbols();
-    resetCount = 0; // mount lõpus kutsutav reset() võtab esimese paigutuse samast seemnest
+    let symbols = assignAllSixSymbols();
     let foundCount = 0;
     let score = 0;
     let displayedScore = 0;
@@ -1034,51 +1029,8 @@
       if (heroCardEl) heroCardEl.hidden = true;
     }
 
-    function nextSeed() {
-      const n = resetCount;
-      resetCount += 1;
-      if (typeof opts.seed === 'number' && isFinite(opts.seed)) return Math.floor(opts.seed) + n;
-      if (typeof opts.seed === 'string' && opts.seed) return n ? (opts.seed + '#' + n) : opts.seed;
-      return Math.floor(Math.random() * 4294967296);
-    }
-
-    // Esemete paigutus tuleb mootorist (seemnega), vana loogika kasutab Math.random-it.
-    function assignSymbols() {
-      if (!Engine) return assignAllSixSymbols();
-      const seed = nextSeed();
-      if (!eng) eng = Engine.create({ seed: seed, mode: playMode, book: book });
-      else Engine.reset(eng, seed);
-      return eng.symbols.map(function (es) {
-        const meta = SYMBOLS.find(function (m) { return m.id === es.id; }) || {};
-        return {
-          id: es.id,
-          name: meta.name,
-          shortName: meta.shortName,
-          icon: meta.icon,
-          stamp: meta.stamp,
-          riddle: meta.riddle,
-          desc: meta.desc,
-          story: meta.story,
-          pageIdx: es.pageIdx,
-          u: es.u,
-          v: es.v,
-          found: false,
-          visualFound: false
-        };
-      });
-    }
-
-    function syncFromEngine() {
-      if (!eng) return;
-      foundCount = eng.foundCount;
-      elapsedCalmSec = eng.elapsedCalmSec;
-      timeLeft = eng.timeLeft;
-      maxTimeForBar = eng.maxTimeForBar;
-    }
-
     function setPhase(nextPhase) {
       phase = nextPhase;
-      if (eng && phase === 'PLAYING') Engine.start(eng);
       if (phase !== 'PLAYING') hideLoupe();
     }
 
@@ -1348,7 +1300,6 @@
     }
 
     function buildResultPayload() {
-      if (eng) return Engine.getResult(eng);
       const rewardCode = book.codePrefix + (foundCount >= SYMBOLS.length ? '20' : (foundCount >= 3 ? '15' : '10'));
       return {
         module: 'book-3d',
@@ -1402,7 +1353,7 @@
       }
       if (riddleEl) {
         const nextSym = symbols.find(function (s) { return !s.found; });
-        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 6 eset leitud. Vaata Leidude kogu (Lk 23–24)!';
+        riddleEl.textContent = nextSym ? nextSym.riddle : 'Kõik 6 eset leitud — vaata Leidude kogu (Lk 23–24)!';
       }
       if (zoomBtn) {
         const isZoomed = zoomState.target !== 'none';
@@ -1472,29 +1423,19 @@
 
     function triggerHint() {
       if (destroyed || phase !== 'PLAYING') return;
-      let nearest = null;
-      let targetSpread = 0;
-      if (eng) {
-        const h = Engine.hint(eng, currentSpread);
-        nearest = h && h.symbolId ? symbols.find(function (s) { return s.id === h.symbolId; }) : null;
-        if (nearest) targetSpread = h.spread;
-      } else {
-        const unfound = symbols.filter(function (s) { return !s.found; });
-        if (unfound.length) {
-          nearest = unfound[0];
-          let bestDist = Infinity;
-          for (let i = 0; i < unfound.length; i += 1) {
-            const sp = Math.floor(unfound[i].pageIdx / 2);
-            const d = Math.abs(sp - currentSpread);
-            if (d < bestDist) { bestDist = d; nearest = unfound[i]; }
-          }
-          targetSpread = Math.floor(nearest.pageIdx / 2);
-        }
-      }
-      if (!nearest) {
+      const unfound = symbols.filter(function (s) { return !s.found; });
+      if (!unfound.length) {
         showToast('💡 Kõik 6 eset on leitud! Vaata Leidude kogu (Lk 23–24).', false, 2000);
         return;
       }
+      let nearest = unfound[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < unfound.length; i += 1) {
+        const sp = Math.floor(unfound[i].pageIdx / 2);
+        const d = Math.abs(sp - currentSpread);
+        if (d < bestDist) { bestDist = d; nearest = unfound[i]; }
+      }
+      const targetSpread = Math.floor(nearest.pageIdx / 2);
       const targetChapter = (PAGE_CONTENT[nearest.pageIdx] || {}).title || ('Lk ' + (nearest.pageIdx + 1));
       if (prevBtn) prevBtn.classList.remove('is-hint-glow');
       if (nextBtn) nextBtn.classList.remove('is-hint-glow');
@@ -1518,21 +1459,13 @@
 
     function finishGame(reason) {
       if (phase === 'WIN' || phase === 'TIMEOUT') return;
-      if (eng) {
-        Engine.finish(eng, reason);
-        syncFromEngine();
-      }
       setPhase(reason === 'timeout' ? 'TIMEOUT' : 'WIN');
       if (startEl) startEl.hidden = true;
       dismissOnboarding();
       setFocusZoom('none');
       if (reason === 'win' || reason === 'force-win') {
-        if (eng) {
-          setScoreTarget(eng.score);
-        } else {
-          const bonus = playMode === 'timed' ? Math.max(100, Math.round(timeLeft * 10)) : 200;
-          setScoreTarget(score + bonus);
-        }
+        const bonus = playMode === 'timed' ? Math.max(100, Math.round(timeLeft * 10)) : 200;
+        setScoreTarget(score + bonus);
         playVictoryChord();
       }
       updateHud();
@@ -2092,7 +2025,7 @@
 
       showHeroCard(
         '🏆 KÕIK 6 ESET LEITUD!',
-        'Kõik esemed on jäädvustatud Leidude kogusse. Avame sinu tulemuse ja raamatupakkumise.',
+        'Kõik esemed on jäädvustatud Leidude kogusse — avame sinu tulemuse ja raamatupakkumise.',
         'Sooduskood ' + book.codePrefix + '20'
       );
 
@@ -2202,23 +2135,14 @@
 
     function collectSymbol(sym, worldHitPos, clientX, clientY) {
       if (!sym || sym.found || phase !== 'PLAYING') return;
-      let pts = 250;
-      if (eng) {
-        const found = Engine.collect(eng, sym.id);
-        if (!found.ok) return;
-        sym.found = true;
-        pts = found.delta;
-        syncFromEngine();
-        setScoreTarget(eng.score);
-      } else {
-        sym.found = true;
-        foundCount += 1;
-        if (playMode === 'timed') {
-          timeLeft += FIND_TIME_BONUS;
-          maxTimeForBar = Math.max(maxTimeForBar, timeLeft);
-        }
-        setScoreTarget(score + pts);
+      sym.found = true;
+      foundCount += 1;
+      if (playMode === 'timed') {
+        timeLeft += FIND_TIME_BONUS;
+        maxTimeForBar = Math.max(maxTimeForBar, timeLeft);
       }
+      const pts = 250;
+      setScoreTarget(score + pts);
       spawnFloatingPopup('+' + pts + ' pt' + (playMode === 'timed' ? (' • +' + FIND_TIME_BONUS + ' s') : ''), 'is-bonus', clientX, clientY, 1200);
       const isFinal = foundCount >= SYMBOLS.length;
       markPageDirty(sym.pageIdx);
@@ -2494,24 +2418,9 @@
       return tex;
     }
 
-    // Eelkontroll: kui brauser ei anna WebGL-konteksti, ei kutsu THREE.WebGLRenderer-it (see logiks konsooli vea) ja mäng läheb kohe 2D varuvariandile.
-    function probeWebGL() {
-      try {
-        const cv = document.createElement('canvas');
-        const gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
-        if (!gl) return false;
-        const ext = gl.getExtension && gl.getExtension('WEBGL_lose_context');
-        if (ext && ext.loseContext) ext.loseContext();
-        return true;
-      } catch (_) {
-        return false;
-      }
-    }
-
     function initThreeBook() {
       const THREE = window.THREE;
       if (!THREE || !THREE.WebGLRenderer) return false;
-      if (!probeWebGL()) return false;
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2838,17 +2747,7 @@
 
       // Aus kell/taimer: liigub AINULT olekus PLAYING
       if (phase === 'PLAYING') {
-        if (eng) {
-          const prevS = Math.floor(elapsedCalmSec);
-          const tk = Engine.tick(eng, dt);
-          syncFromEngine();
-          if (playMode === 'calm') {
-            if (Math.floor(elapsedCalmSec) !== prevS) updateTimeVisuals();
-          } else {
-            updateTimeVisuals();
-            if (tk.timedOut) finishGame('timeout');
-          }
-        } else if (playMode === 'calm') {
+        if (playMode === 'calm') {
           const prevS = Math.floor(elapsedCalmSec);
           elapsedCalmSec += dt;
           if (Math.floor(elapsedCalmSec) !== prevS) updateTimeVisuals();
@@ -3030,14 +2929,8 @@
       coverOpening = false;
       applyCoverOpenProgress(1);
       symbols.forEach(function (s) { s.found = true; s.visualFound = true; });
-      if (eng) {
-        Engine.completeAll(eng);
-        syncFromEngine();
-        setScoreTarget(eng.score);
-      } else {
-        foundCount = SYMBOLS.length;
-        if (score < 1500) setScoreTarget(1500);
-      }
+      foundCount = SYMBOLS.length;
+      if (score < 1500) setScoreTarget(1500);
       markPageDirty(-1);
       redrawCurrentSpread();
       finishGame('force-win');
@@ -3071,7 +2964,7 @@
         turnLeaf.backMesh.visible = false;
       }
       if (turnShadowMesh) turnShadowMesh.visible = false;
-      symbols = assignSymbols();
+      symbols = assignAllSixSymbols();
       foundCount = 0;
       score = 0;
       displayedScore = 0;
@@ -3428,7 +3321,6 @@
       const modeBtn = ev.target.closest('[data-b3d-mode]');
       if (modeBtn && phase === 'START') {
         playMode = modeBtn.getAttribute('data-b3d-mode') === 'timed' ? 'timed' : 'calm';
-        if (eng) Engine.setMode(eng, playMode);
         rootEl.querySelectorAll('[data-b3d-mode]').forEach(function (b) {
           const active = b.getAttribute('data-b3d-mode') === playMode;
           b.classList.toggle('is-active', active);
@@ -3491,7 +3383,6 @@
       if (ev.target.closest('[data-b3d-restart]')) { reset(); return; }
       if (ev.target.closest('[data-b3d-continue]')) {
         setPhase('DATA_CAPTURE');
-        if (eng) Engine.markCaptured(eng);
         const payload = buildResultPayload();
         Core.emit(container, 'submit', payload, opts.onSubmit);
         if (typeof opts.onContinue === 'function') { try { opts.onContinue(payload); } catch (_) {} }
