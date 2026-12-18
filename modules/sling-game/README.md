@@ -52,6 +52,11 @@ Kolm võimalust (`window.SLING_SHELL.characters` või `Sling.mount(el, { charact
 
 Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõlemat liidest.
 
+### Vastased (vaikimisi kestas)
+
+Kuus karikatuuri (`img/foe-1..6.webp`, Magnus Vulpi kunst, lähtepilt ja lõikaja `art/foes/`), igaühel neli olekut: ootel, hirmul, pekstud (`hit` ja `hurt`), KO.
+Tasemel saab sihtmärgile anda `who: 'foe-5'`. Kui pole antud, jagab kest (`foeOrder`) need kõrguse järgi: kõrgeim sihtmärk saab `foe-5`, järgmine `foe-6`, siis `foe-3`, `foe-1`, `foe-2`, `foe-4`.
+
 ### Kuulide tegelased (vaikimisi kestas)
 
 | Kuul | Tegelane | Roll | Lehe read |

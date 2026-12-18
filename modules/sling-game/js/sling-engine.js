@@ -43,6 +43,7 @@
     // sammu järjest tõstavad kordajat comboStep võrra (x1, x1.25, x1.5 ...).
     scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150 }, scoreTarget: 5000, scoreShotLeft: 10000,
     comboWindow: 90, comboStep: 0.25, comboMax: 2,   // kombo kehtib ainult plokkidele, kordaja kuni 2
+    foeOrder: null,                // tegelased sihtmärkidele (who), kui tasemel pole: kõrgeim saab esimese, järgmised kordamööda
     aimDots: 12,                   // sihtimisjoone täppe (0 = ilma sihtimisjooneta)
     pierce: { glass: 0.75 },       // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki. Puit ja kivi peatavad kuuli (nendega kukkus andestavus 0%-le)
     blastMassExp: 0.5,             // plahvatuse tõuge ~ (mass)^-exp: 1 = füüsikaliselt täpne, 0.5 = kivi liigub siiski märgatavalt, 0 = mass ei loe   // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki
@@ -196,10 +197,15 @@
       var r = t.r || def.r;
       var body = M.Bodies.circle(t.x, GROUND_Y - t.y, r, { density: def.density, friction: 0.6, restitution: 0.2, collisionFilter: DYN });
       flatBottom(body);
-      body.sl = { kind: 'target', type: t.type || 'basic', r: r, hp: def.hp, maxHp: def.hp };
+      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp };
       g.targets.push(body);
       M.Composite.add(world, body);
     });
+
+    if (cfg.foeOrder && cfg.foeOrder.length) {
+      g.targets.slice().sort(function (a, b) { return a.position.y - b.position.y || a.position.x - b.position.x; })
+        .forEach(function (t, i) { if (!t.sl.who) t.sl.who = cfg.foeOrder[i % cfg.foeOrder.length]; });
+    }
 
     function loadNext() {
       var type = g.queue.shift();
@@ -324,7 +330,7 @@
       t.comboPts += pts - base; t.bestCombo = Math.max(t.bestCombo, g.combo);
       emit(isT ? 'targetDown' : 'break',
         { mat: body.sl.mat, type: body.sl.type, x: body.position.x, y: body.position.y, points: pts, combo: isT ? 1 : g.combo, mult: mult, size: body.sl.r || Math.max(body.sl.w, body.sl.h) / 2,
-          w: body.sl.w, h: body.sl.h, bottom: body.bounds.max.y, text: body.sl.text });
+          w: body.sl.w, h: body.sl.h, bottom: body.bounds.max.y, text: body.sl.text, who: body.sl.who });
     }
 
     function outOfWorld(b) {
@@ -717,14 +723,14 @@
     Object.keys(opts.effects || {}).forEach(function (k) { var im = new Image(); im.onload = function () { fxImg[k] = im; }; im.src = opts.effects[k]; });
     function onEvent(type, d) {
       if (type === 'break' || type === 'targetDown') {
-        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
+        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: d.who ? '#e9a27c' : colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
         floats.push({ x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? 'kombo x' + d.mult : '' });
       }
       if (type === 'won') saveBest(d.stars);
       if (type === 'ready') syncQueue(true);
       if (type === 'hit' && d.kind === 'target') hitAt[d.id] = game.steps;
       if (type === 'break' && matArt[d.mat] && matArt[d.mat].fallen) fallen.push({ k: d.mat, x: d.x, y: d.bottom, w: d.w, t: 0 });
-      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.type, t: 0 });
+      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who || d.type, t: 0 });
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
@@ -736,7 +742,7 @@
     function colorOf(kind, key) {
       var c = game.cfg;
       if (kind === 'block') return c.materials[key].color;
-      if (kind === 'target') return c.targets[key].color;
+      if (kind === 'target') return (c.targets[key] || c.targets.basic).color;
       return c.projectiles[key].color;
     }
 
@@ -1279,7 +1285,7 @@
         ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 7, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 0.12; ctx.fillStyle = '#8fd0ff'; ctx.fill(); ctx.restore();
       }
-      for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
+      for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.who || b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
       for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 } }); }
       // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks
       for (i = 0; i < ghosts.length; i++) {

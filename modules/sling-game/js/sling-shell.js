@@ -14,12 +14,15 @@
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
     var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
+    var f = function (n) { return { sheet: BASE + 'img/foe-' + n + '.webp', size: 256, scale: 1.6, anims: A({ idle: 0, scared: 1, hit: 2, hurt: 2, ko: 3 }) }; };
     var c = function (k, rows) { return { sheet: BASE + 'img/char-' + k + '.webp', size: 256, scale: 1.6, anims: A(rows) }; };
     return {
       'projectile:heavy': c('heavy', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // traktorist
       'projectile:basic': c('basic', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // NAFO
       'projectile:split': c('split', { idle: 0, aim: 0, fly: 1, hit: 2, dizzy: 2 }),   // päevalilleseeme
-      'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 })      // bavovna
+      'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 }),     // bavovna
+      // vastased (img/foe-1..6.webp, Magnus Vulpi karikatuurid): ootel, hirmul, pekstud, KO
+      'target:foe-1': f(1), 'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6)
     };
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
@@ -114,7 +117,7 @@
     function config() {
       // gravitatsiooni muutes muudame ka jõudu nii, et kaugus jääb samaks (tasemed jäävad läbitavaks)
       var D = Sling.DEFAULTS, k = Math.sqrt(set.gravity / D.gravity);
-      return { gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
+      return { foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
     }
     function mountGame(level) {
       if (api) api.destroy();
