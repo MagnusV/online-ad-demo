@@ -51,7 +51,7 @@
       ]
     },
     {
-      "source": "/assets/(.*)",
+      "source": "/naidised",
       "headers": [
         {
           "key": "Cache-Control",
@@ -60,7 +60,34 @@
       ]
     },
     {
-      "source": "/(naidised|index|tv|mangud/(.*))",
+      "source": "/index",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/tv",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mangud/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
