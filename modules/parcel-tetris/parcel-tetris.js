@@ -62,6 +62,14 @@
   const END_SECONDS = 1.3;        // uste sulgumine mängu lõpus
   // Mängutunde efektid: ainult joonistus ja heli, mänguseisu need ei puuduta
   const FX = { move: 0.04, rot: 0.08, land: 0.12, wob: 0.16, freeze: 0.08, slowDur: 0.4, slowMul: 0.35, zoom: 0.04, hold: 0.14, spawnLift: 1.7, particleMax: 200 };
+  // Kaubiku sügavusse kuhjuvad täis read: 8 kohta, 4 sügavust, kaks korrust. Ainult joonistus.
+  const CARGO_SLOTS = 8;
+  const CARGO_DEPTHS = 4;
+  const CARGO_TINT_A = [0, 0.14, 0.27, 0.41, 0.55];   // sügavuse tase 1..4: kuni 55 % tumedam, tagaseina värvi poole
+  const CARGO_TINT_RGB = 'rgba(50, 34, 24, ';
+  const CARGO_TINT = CARGO_TINT_A.map(function (a) { return CARGO_TINT_RGB + a + ')'; });
+  const CARGO_F = [1, 1, 1, 1, 1];                      // sügavuse taseme mõõtkava, arvutatakse PERSPECTIVE.depth põhjal
+  for (let zi = 1; zi <= CARGO_DEPTHS; zi += 1) CARGO_F[zi] = Math.pow(PERSPECTIVE.depth, zi);
   function easeOutBack(t) { const u = t - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u; }
   const STOPS = [
     { text: 'Täida 4 rida', need: 4, kind: 'lines', pct: 10 },
@@ -108,6 +116,14 @@
     let current = null;
     const nextQueue = [];   // järgmised kolm pakki, esimene tuleb esimesena
     const NEXT_COUNT = 3;
+    const cargoSlots = new Array(CARGO_SLOTS).fill(null);  // iga koht: 10 lahtrit { k, v, isExpress } või null
+    let cargoNext = 0;                    // järgmine koht (ring: uus asendab kõige vanema)
+    let cargoCount = 0;
+    let cargoDirty = false;
+    let cargoOut = null;                  // peatuse vahetusel väljalibisemine { t }
+    let cargoDpr = 1;
+    const cargoCanvas = document.createElement('canvas');
+    const cargoCtx = cargoCanvas.getContext('2d');
     let rotT = 1;                         // pöörde animatsioon 0..1
     const rotFX = new Float32Array(4);
     const rotFY = new Float32Array(4);
@@ -414,6 +430,7 @@
         }
       });
       buildSideTones();
+      cargoDirty = true;
     }
 
     function buildVan() {
@@ -795,6 +812,7 @@
       } else {
         phase = 'stop';
         stopBanner = 'Peatus ' + stopIdx + ' täidetud';
+        if (cargoCount > 0 || pushed.length > 0) cargoOut = { t: 0 };
       }
       heldDir = 0;
       softDropHeld = false;
@@ -847,6 +865,71 @@
     function addFlyer(piece, fx, fy, tx, ty, s0, s1) {
       if (flyers.length >= 4) return;
       flyers.push({ shape: piece.spec ? piece.spec.shape : piece.shape, k: piece.k, fx: fx, fy: fy, tx: tx, ty: ty, s0: s0, s1: s1, t: 0 });
+    }
+
+    function addCargoRow(row) {
+      const cells = new Array(COLS);
+      for (let c = 0; c < COLS; c += 1) {
+        const src = row.cells[c];
+        cells[c] = { k: src.k, v: src.v, isExpress: Boolean(src.isExpress) };
+      }
+      if (!cargoSlots[row.slot]) cargoCount += 1;
+      cargoSlots[row.slot] = cells;
+      cargoDirty = true;
+    }
+
+    function clearCargo() {
+      for (let i = 0; i < CARGO_SLOTS; i += 1) cargoSlots[i] = null;
+      cargoCount = 0;
+      cargoNext = 0;
+      cargoOut = null;
+      cargoDirty = true;
+    }
+
+    // Eelrenderdatud tagaosa: tagant ettepoole, igal sügavusel kaks korrust, tumenemine sügavusega
+    function renderCargo() {
+      cargoDirty = false;
+      if (cargoCanvas.width < 2 || cargoCanvas.height < 2) return;
+      const bwr = COLS * cellSize;
+      const bhr = ROWS * cellSize;
+      const vx = bwr * .5;
+      const vy = bhr - 7.25 * cellSize;
+      const dp = PERSPECTIVE.depth;
+      cargoCtx.setTransform(cargoDpr, 0, 0, cargoDpr, 0, 0);
+      cargoCtx.clearRect(0, 0, bwr, bhr);
+      for (let z = CARGO_DEPTHS; z >= 1; z -= 1) {
+        const fz = CARGO_F[z];
+        for (let fl = 0; fl < 2; fl += 1) {
+          const cells = cargoSlots[fl * CARGO_DEPTHS + (CARGO_DEPTHS - z)];
+          if (!cells) continue;
+          const yTop = (ROWS - 1 - fl) * cellSize;
+          const y0 = vy + (yTop - vy) * fz;
+          const y1 = vy + (yTop + cellSize - vy) * fz;
+          const yb = vy + (yTop - vy) * fz * dp;
+          for (let c = 0; c < COLS; c += 1) {
+            const x0 = vx + (c * cellSize - vx) * fz;
+            const x1 = vx + ((c + 1) * cellSize - vx) * fz;
+            const cell = cells[c];
+            const tone = sheet ? (sideTone[cell.k * 2 + cell.v] || fbTone) : fbTone;
+            // ülemine külg
+            const tx0 = vx + (x0 - vx) * dp;
+            const tx1 = vx + (x1 - vx) * dp;
+            cargoCtx.fillStyle = tone.top;
+            cargoCtx.beginPath();
+            cargoCtx.moveTo(x0, y0);
+            cargoCtx.lineTo(x1, y0);
+            cargoCtx.lineTo(tx1, yb);
+            cargoCtx.lineTo(tx0, yb);
+            cargoCtx.closePath();
+            cargoCtx.fill();
+            drawPack(cargoCtx, x0, y0, x1 - x0, cell.k, cell.v, y1 - y0);
+          }
+          const xa = vx + (0 - vx) * fz;
+          const xb = vx + (COLS * cellSize - vx) * fz;
+          cargoCtx.fillStyle = CARGO_TINT[z];
+          cargoCtx.fillRect(xa, yb, xb - xa, y1 - yb);
+        }
+      }
     }
 
     // Rida täis: tolmupahvak ja tempel TARNITUD (õrnalt hajuv, kui liikumine pole soovitud)
@@ -938,7 +1021,8 @@
         const kept = [];
         for (let r = ROWS - 1; r >= 0; r -= 1) {
           if (fullRows.indexOf(r) >= 0) {
-            if (!calm) pushed.push({ y: r, cells: grid[r], t: -FX.freeze / .46 });
+            pushed.push({ y: r, cells: grid[r], t: calm ? 0 : -FX.freeze / .55, slot: cargoNext % CARGO_SLOTS });
+            cargoNext += 1;
             spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (r + 0.5) * cellSize, '#e6c08c', 12);
           } else {
             offs[ROWS - 1 - kept.length] = ROWS - 1 - kept.length - r;
@@ -1300,6 +1384,10 @@
       boardX = Math.round(rect.left - all.left + (rect.width - cellSize * COLS) * .5);
       boardY = Math.round(top + cellSize * 1.75);
       rootEl.style.setProperty('--floor', Math.round(boardY + cellSize * 17.1) + 'px');
+      cargoDpr = dpr;
+      cargoCanvas.width = Math.round(COLS * cellSize * dpr);
+      cargoCanvas.height = Math.round(ROWS * cellSize * dpr);
+      cargoDirty = true;
       buildVan();
     }
 
@@ -1376,20 +1464,48 @@
       ctx.rect(bx, by, bw, bh);
       ctx.clip();
 
-      // Täis read liiguvad sügavusse kadumispunkti poole
+      // Kaubiku tagaosa: varem täis saanud read (eelrenderdatud), peatuse vahetusel libisevad välja
+      let cargoOffX = 0;
+      let cargoAlpha = 1;
+      if (cargoOut) {
+        cargoOut.t += dt / STOP_SECONDS;
+        if (cargoOut.t >= 1) {
+          clearCargo();
+        } else {
+          const ce = cargoOut.t * cargoOut.t * (3 - 2 * cargoOut.t);
+          if (calmMotion) cargoAlpha = 1 - cargoOut.t;
+          else cargoOffX = -ce * bw * 1.15;
+        }
+      }
+      if (cargoDirty) renderCargo();
+      if (cargoCount > 0) {
+        ctx.globalAlpha = cargoAlpha;
+        ctx.drawImage(cargoCanvas, bx + cargoOffX, by, bw, bh);
+        ctx.globalAlpha = 1;
+      }
+
+      // Täis read liiguvad oma sügavusse ja jäävad sinna kuhjuma (vähendatud liikumisel ilmuvad hajumisega)
       for (let i = pushed.length - 1; i >= 0; i -= 1) {
         const row = pushed[i];
-        row.t += dt / .46;
-        if (row.t >= 1) { pushed.splice(i, 1); continue; }
+        row.t += dt / .55;
+        if (row.t >= 1) {
+          if (!cargoOut) addCargoRow(row);
+          pushed.splice(i, 1);
+          continue;
+        }
         const tt = row.t < 0 ? 0 : row.t;
-        const z = tt * tt * (3 - 2 * tt);
-        const f = 46 / (46 + z * 14);
-        ctx.globalAlpha = row.t > .7 ? (1 - row.t) / .3 : 1;
+        const e = calmMotion ? 1 : tt * tt * (3 - 2 * tt);
+        const rz = CARGO_DEPTHS - (row.slot % CARGO_DEPTHS);
+        const rfl = Math.floor(row.slot / CARGO_DEPTHS) % 2;
+        const f = 1 + (CARGO_F[rz] - 1) * e;
+        const rowY = row.y + ((ROWS - 1 - rfl) - row.y) * e;
+        ctx.globalAlpha = calmMotion ? Math.max(0, row.t) * cargoAlpha : cargoAlpha;
+        const tint = row.t < 0 ? 'rgba(255, 255, 255, .62)' : CARGO_TINT_RGB + (CARGO_TINT_A[rz] * e).toFixed(2) + ')';
         for (let c = 0; c < COLS; c += 1) {
-          const x = vpX + (bx + c * cellSize - vpX) * f;
-          const y = vpY + (by + row.y * cellSize - vpY) * f;
+          const x = vpX + (bx + c * cellSize - vpX) * f + cargoOffX;
+          const y = vpY + (by + rowY * cellSize - vpY) * f;
           drawPack(ctx, x, y, cellSize * f, row.cells[c].k, row.cells[c].v);
-          ctx.fillStyle = row.t < 0 ? 'rgba(255, 255, 255, .62)' : 'rgba(15, 12, 10, ' + (z * .6).toFixed(2) + ')';
+          ctx.fillStyle = tint;
           ctx.fillRect(x, y, cellSize * f, cellSize * f);
         }
         ctx.globalAlpha = 1;
@@ -1751,6 +1867,7 @@
       xidCounted = new Set();
       puffs = [];
       stamps = [];
+      clearCargo();
       rotT = 1;
       landN = 0;
       landT = 1;
