@@ -3,9 +3,10 @@ import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const rate of [1, 4]) {
   const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
+  if (process.env.NOART) await p.addInitScript(() => { window.SLING_SHELL = { materialArt: false }; });
   const cdp = await p.context().newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-  await p.goto('http://localhost:8125/index.html?tase=4&intro=0');
+  await p.goto('http://localhost:8125/index.html?tase=10&intro=0');
   await p.waitForTimeout(1200);
   const r = await p.evaluate(() => new Promise(res => {
     const api = window.__api, times = [];

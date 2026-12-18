@@ -549,6 +549,38 @@ function greedyMove(st) {
   return best;
 }
 
+test('lõpuvaatemäng: iga käik annab 50 punkti, käigud saavad otsa ja laud jääb täis', () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const st = Engine.createLevel(1 + (seed % 8), seed);
+    assert.equal(Engine.finale(st).steps.length, 0, 'Võitmata tasemel lõppu ei ole');
+    st.targets.forEach((t) => { t.remaining = 0; });
+    st.jellyRemaining = 0;
+    st.jelly.forEach((row) => row.fill(0));
+    st.moves = seed % 23;
+    const before = st.score;
+    const moves = st.moves;
+    const fin = Engine.finale(st);
+    assert.equal(fin.converted.length, moves);
+    assert.equal(fin.bonus, moves * Engine.MOVE_BONUS);
+    assert.equal(st.score - before, moves * Engine.MOVE_BONUS);
+    assert.equal(fin.steps.reduce((a, x) => a + x.gained, 0), moves * Engine.MOVE_BONUS);
+    assert.ok(fin.steps.length <= moves);
+    assert.equal(st.moves, 0);
+    assert.ok(Engine.isWon(st) && !Engine.isLost(st));
+    st.board.forEach((row) => row.forEach((p) => assert.ok(p && !p.bonus)));
+  }
+});
+
+test('lühike kampaania: kolm taset, kuldpaber teisel', () => {
+  assert.equal(Engine.SHORT_LEVELS.length, 3);
+  Engine.SHORT_LEVELS.forEach((cfg, i) => {
+    const st = Engine.createLevel(i + 1, 5, Engine.SHORT_LEVELS);
+    assert.equal(st.level, i + 1);
+    assert.equal(st.moves, cfg.moves);
+    assert.equal(st.jellyTotal > 0, i > 0);
+  });
+});
+
 test('ahne robot 200 mängu taseme kohta: võiduprotsendid õiges vahemikus', () => {
   const RUNS = 200;
   const rows = [];

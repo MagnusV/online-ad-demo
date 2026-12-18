@@ -19,7 +19,8 @@ const res = await p.evaluate(async () => {
   } });
   await new Promise(r => setTimeout(r, 400));
   const pix = () => { const c = host.querySelector('canvas'), g = api.game, v = api.view, t = g.targets[1] || g.targets[0];
-    const d = c.getContext('2d').getImageData(Math.round(((t.position.x - v.camX) * v.s) * (c.width / v.cw)), Math.round((v.ch - (900 - t.position.y) * v.s) * (c.width / v.cw)), 1, 1).data; return [d[0], d[1], d[2]].join(','); };
+    const q = v.toScreen(t.position.x, t.position.y);
+    const d = c.getContext('2d').getImageData(Math.round(q.x * (c.width / v.cw)), Math.round(q.y * (c.width / v.cw)), 1, 1).data; return [d[0], d[1], d[2]].join(','); };
   const idlePix = pix();
   // jälgime olekuid: ühendame target:basic jaoks ajutiselt draw-i, et olekuid lugeda
   const saveSheet = null;

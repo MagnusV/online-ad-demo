@@ -167,6 +167,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "uhenda-vanasonad",
+  "n": "Ühenda vanasõnad",
+  "t": "Ühenda vanasõna algus õige lõpuga. Osa lõppe on välja mõeldud.",
+  "w": 0,
+  "time": "1–3 minutit",
+  "fit": "raamatupood, kirjastus, meediamaja, kool, muuseum",
+  "sees": "laused, liigsed lõpud, tähendused, voorude arv, auhinnapiirid",
+  "b": 0
+ },
+ {
+  "k": "mang",
   "s": "joogibaar",
   "n": "Joogibaar",
   "t": "Jäta tellimus meelde, viska koostisosad blenderisse ja sega täpselt parajaks.",
@@ -273,10 +284,28 @@ window.ITEMS = [
   "n": "Kolm ritta",
   "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
   "w": 1,
-  "time": "3–15 minutit",
+  "time": "umbes 2 minutit, pikk versioon kuni 15",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
-  "sees": "tooted, taust, tasemed, sooduskoodid",
-  "b": 0
+  "sees": "tooted, taust, tasemed, keel, sooduskoodid",
+  "b": 0,
+  "o": [
+   [
+    "luhike",
+    "Lühike"
+   ],
+   [
+    "pikk",
+    "Pikk"
+   ],
+   [
+    "fi",
+    "Soome"
+   ],
+   [
+    "en",
+    "Inglise"
+   ]
+  ]
  },
  {
   "k": "mang",
@@ -348,11 +377,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "angry-kremlins",
   "n": "Angry Kremlins",
-  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Neli taset ja viis eri kuuli.",
+  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Kümme taset, viis eri kuuli, igaüks tugev oma materjali vastu.",
   "w": 1,
-  "time": "mõni minut",
+  "time": "mõni minut kuni pool tundi",
   "fit": "meelelahutus, kampaania, oma mäng",
-  "sees": "tasemed (redaktoriga), kuulid ja oskused, tegelased, helid",
+  "sees": "pealkiri ja tekstid, gravitatsioon, purunemine, lisakuulid, sihtimisjoon, tasemed (redaktoriga), statistika",
   "b": 0
  },
  {

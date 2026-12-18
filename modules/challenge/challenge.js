@@ -15,6 +15,19 @@
   const SCORE_DEC_RE = /^(0|[1-9]\d{0,7})$/;
   const SIG_RE = /^[0-9a-z]{7}$/;
   const PII_PARAMS = ['name', 'email', 'phone', 'tel', 'nimi', 'epost'];
+  // Nähtavad tekstid. Mäng võib anda oma keele: opts.texts.challenge
+  const TEXTS = {
+    invite: 'Kutsu sõber võistlema', copied: 'Link kopeeritud', link: 'Väljakutse link', title: 'Väljakutse',
+    point: 'punkt', points: 'punkti', share: 'Sain {n} {w}. Sinu kord.', shareAny: 'Proovi see skoor üle lüüa.',
+    intro: 'Sõber sai {n} {w}. Sinu kord.', ahead: 'Oled sõbrast ees', behind: 'Veel {n} {w} sõbrani', tied: 'Viigis sõbraga',
+    win: 'Võitsid', loss: 'Sõber jäi peale', tie: 'Viik',
+    winLine: 'Võit. Sina {a}, sõber {n} {w}.', lossLine: 'Kaotus. Sina {a}, sõber {n} {w}.', tieLine: 'Viik. Mõlemal {n} {w}.'
+  };
+  function textOf(texts, key, n, a) {
+    const t = Object.assign({}, TEXTS, texts);
+    const word = Math.abs(Number(n)) === 1 ? t.point : t.points;
+    return String(t[key]).replace('{n}', n).replace('{w}', word).replace('{a}', a);
+  }
   const COPY_FEEDBACK_MS = 2000;
 
   function emitEvent(target, eventName, detail, callback) {
@@ -261,7 +274,7 @@
     return /abort|cancel/i.test(msg);
   }
 
-  function showFallbackInput(fallbackContainer, button, url, doc) {
+  function showFallbackInput(fallbackContainer, button, url, doc, texts) {
     const d = doc || root.document;
     let box = fallbackContainer || null;
     if (!box && button && button.parentNode && d && typeof d.createElement === 'function') {
@@ -275,7 +288,7 @@
         inp.readOnly = true;
         inp.className = 'ch-fallback__input';
         inp.setAttribute('data-challenge-input', '');
-        inp.setAttribute('aria-label', 'Väljakutse link');
+        inp.setAttribute('aria-label', textOf(texts, 'link'));
         box.appendChild(inp);
         button.parentNode.appendChild(box);
       }
@@ -289,7 +302,7 @@
       input.readOnly = true;
       input.className = 'ch-fallback__input';
       input.setAttribute('data-challenge-input', '');
-      input.setAttribute('aria-label', 'Väljakutse link');
+      input.setAttribute('aria-label', textOf(texts, 'link'));
       box.appendChild(input);
     }
     if (input) {
@@ -301,15 +314,15 @@
     }
   }
 
-  function flashButtonCopied(button) {
+  function flashButtonCopied(button, texts) {
     if (!button) return;
     if (!button._chOrigLabel) {
-      button._chOrigLabel = button.textContent || 'Kutsu sõber võistlema';
+      button._chOrigLabel = button.textContent || textOf(texts, 'invite');
     }
     if (button._chCopyTimer) {
       clearTimeout(button._chCopyTimer);
     }
-    button.textContent = 'Link kopeeritud';
+    button.textContent = textOf(texts, 'copied');
     if (button.classList) button.classList.add('is-copied');
     button._chCopyTimer = setTimeout(function () {
       button._chCopyTimer = 0;
@@ -348,22 +361,22 @@
           return nav.clipboard.writeText(url);
         }).then(function () {
           if (fallbackContainer) fallbackContainer.hidden = true;
-          flashButtonCopied(button);
+          flashButtonCopied(button, opts.texts);
           return { ok: true, method: 'clipboard', url: url };
         }, function () {
-          showFallbackInput(fallbackContainer, button, url, doc);
+          showFallbackInput(fallbackContainer, button, url, doc, opts.texts);
           return { ok: false, method: 'fallback', url: url };
         });
       }
-      showFallbackInput(fallbackContainer, button, url, doc);
+      showFallbackInput(fallbackContainer, button, url, doc, opts.texts);
       return Promise.resolve({ ok: false, method: 'fallback', url: url });
     }
 
     if (isPhoneDevice(nav, win) && nav && typeof nav.share === 'function') {
       const scoreVal = opts.score != null ? Math.max(0, Math.floor(Number(opts.score) || 0)) : null;
       const shareData = {
-        title: opts.title || 'Väljakutse',
-        text: opts.text || (scoreVal != null ? ('Sain ' + scoreVal + ' ' + pointsWord(scoreVal) + '. Sinu kord.') : 'Proovi see skoor üle lüüa.'),
+        title: opts.title || textOf(opts.texts, 'title'),
+        text: opts.text || (scoreVal != null ? textOf(opts.texts, 'share', scoreVal) : textOf(opts.texts, 'shareAny')),
         url: url
       };
       return Promise.resolve().then(function () {
@@ -409,6 +422,8 @@
     const gameId = cfg.game || '';
     const opts = cfg.opts || {};
 
+    const texts = (opts.texts && opts.texts.challenge) || null;
+    const say = function (key, n, a) { return textOf(texts, key, n, a); };
     const active = resolveChallengeOption(opts.challenge);
     const isActive = Boolean(active);
     let finishedEmitted = false;
@@ -440,15 +455,15 @@
       if (!isActive) return '';
       const target = active.score;
       if (!hasMoved) {
-        return 'Sõber sai ' + target + ' ' + pointsWord(target) + '. Sinu kord.';
+        return say('intro', target);
       }
       const score = Math.max(0, Math.floor(Number(currentScore) || 0));
-      if (score > target) return 'Oled sõbrast ees';
+      if (score > target) return say('ahead');
       if (score < target) {
         const diff = target - score;
-        return 'Veel ' + diff + ' ' + pointsWord(diff) + ' sõbrani';
+        return say('behind', diff);
       }
-      return 'Viigis sõbraga';
+      return say('tied');
     }
 
     function updateStatusEl(el, currentScore, hasMoved) {
@@ -478,9 +493,9 @@
     function cardHeading(finalScore, fallbackHeading) {
       if (!isActive) return fallbackHeading;
       const res = outcome(finalScore);
-      if (res === 'win') return 'Võitsid';
-      if (res === 'loss') return 'Sõber jäi peale';
-      return 'Viik';
+      if (res === 'win') return say('win');
+      if (res === 'loss') return say('loss');
+      return say('tie');
     }
 
     function verdictHtml(finalScore) {
@@ -489,20 +504,20 @@
       const target = active.score;
       const res = outcome(score);
       if (res === 'win') {
-        return '<p class="ch-verdict ch-verdict--win" data-challenge-result data-outcome="win">Võit. Sina ' + score + ', sõber ' + target + ' ' + pointsWord(target) + '.</p>';
+        return '<p class="ch-verdict ch-verdict--win" data-challenge-result data-outcome="win">' + say('winLine', target, score) + '</p>';
       }
       if (res === 'loss') {
-        return '<p class="ch-verdict ch-verdict--loss" data-challenge-result data-outcome="loss">Kaotus. Sina ' + score + ', sõber ' + target + ' ' + pointsWord(target) + '.</p>';
+        return '<p class="ch-verdict ch-verdict--loss" data-challenge-result data-outcome="loss">' + say('lossLine', target, score) + '</p>';
       }
-      return '<p class="ch-verdict ch-verdict--tie" data-challenge-result data-outcome="tie">Viik. Mõlemal ' + score + ' ' + pointsWord(score) + '.</p>';
+      return '<p class="ch-verdict ch-verdict--tie" data-challenge-result data-outcome="tie">' + say('tieLine', score) + '</p>';
     }
 
     function shareButtonHtml() {
-      return '<button type="button" data-challenge-share>Kutsu sõber võistlema</button>';
+      return '<button type="button" data-challenge-share>' + say('invite') + '</button>';
     }
 
     function fallbackHtml() {
-      return '<div class="ch-fallback" data-challenge-fallback hidden><input type="text" class="ch-fallback__input" data-challenge-input readonly aria-label="Väljakutse link" /></div>';
+      return '<div class="ch-fallback" data-challenge-fallback hidden><input type="text" class="ch-fallback__input" data-challenge-input readonly aria-label="' + say('link') + '" /></div>';
     }
 
     function finish(finalScore) {
@@ -546,7 +561,8 @@
         url: url,
         seed: seed,
         score: cleanScore,
-        title: gameTitle || 'Väljakutse',
+        title: gameTitle || say('title'),
+        texts: texts,
         button: buttonEl,
         fallbackContainer: fallbackContainer
       });
