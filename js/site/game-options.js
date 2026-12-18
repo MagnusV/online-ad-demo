@@ -131,7 +131,7 @@
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
       drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
-      parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
+      parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), logo: b.logo || '', markUri: Brand.uri(Brand.markSvg(240, 240)), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
           ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
