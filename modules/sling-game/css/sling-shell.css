@@ -31,3 +31,17 @@
   @media (prefers-reduced-motion: reduce) { .stars span { transition: none; } }
   .card p.rot { display: none; font-weight: 700; color: #b5402f; }
   @media (orientation: portrait) and (max-width: 600px) { .card p.rot { display: block; } }
+  /* lõpuakna punktid ja statistika */
+  .tally { margin: 6px 0 0; text-align: left; font-size: 14px; }
+  .tally div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee; }
+  .tally dt { color: #555; } .tally dd { margin: 0; font-weight: 700; text-align: right; }
+  .note { font-size: 13px; color: #666 !important; }
+  .lvtab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .lvtab th, .lvtab td { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: right; }
+  .lvtab th:first-child, .lvtab td:first-child { text-align: left; }
+  /* seaded */
+  #setFields { display: grid; gap: 10px; text-align: left; }
+  #setFields label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+  #setFields input[type=text], #setFields select { font: inherit; font-weight: 400; min-height: 40px; border: 1px solid #ccc; border-radius: 10px; padding: 0 10px; }
+  #setFields input[type=range] { width: 100%; min-height: 32px; }
+  .acts button { flex: 0 1 auto; }

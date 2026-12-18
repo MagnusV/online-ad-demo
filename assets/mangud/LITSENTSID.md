@@ -12,5 +12,5 @@ Suhkruvaba kabe failid (`kabelaud*`, `kabenupud*`, `kabelina*`, `kabe-*`) on oma
 
 Vanasõnapusle pildid (`vs-*`) on oma paberstseenid ja renderdused. Font Literata: SIL Open Font License 1.1. Raamatupealkirjad on välja mõeldud. Font Gloock: SIL Open Font License 1.1.
 
-Angry Kremlins (`modules/sling-game/`): füüsika Matter.js 0.20.0, MIT License, Copyright (c) Liam Brummitt (https://github.com/liabru/matter-js). Tegelased, ragulka ja helid on koodis joonistatud ja sünteesitud (enda töö).
+Angry Kremlins (`modules/sling-game/`): füüsika Matter.js 0.20.0, MIT License, Copyright (c) Liam Brummitt (https://github.com/liabru/matter-js). Tegelased, ragulka ja helid on koodis joonistatud ja sünteesitud (enda töö). Plokkide tekstuurid, raamid ja praod (`modules/sling-game/img/`) on tehtud Blenderis protseduuriliselt, skript `modules/sling-game/art/make-textures.py` (enda töö).
 - `kolm-maal.webp`, `kolm-maal-taust.webp`: omaniku AI-abil tehtud kujundus (18.12.2026), pakendite nimed eemaldatud. Kuldpaber on koodiga joonistatud. Vahvel ja kuldne alus varasemast pildist `kolm-sokolaad.webp`.

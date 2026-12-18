@@ -308,6 +308,11 @@
         var fp = Math.round(r.forgiving * 100);
         line(fp >= 40, 'Andestavus ' + fp + '%: nii tihti võidab hea mängija väikese käeveaga' + (fp < 40 ? '. Tase on habras, õnnestub ainult täpse tabamusega.' : ''));
       }
+      if (r.won) {
+        // tähed roboti parima tulemuse järgi (sama valem mis tools/stars.mjs)
+        var win = level.targets.length * D.scoreTarget, s2 = Math.max(win + 2000, Math.floor(r.score * 0.75 / 1000) * 1000), s3 = Math.max(s2 + 3000, Math.floor(r.score * 0.92 / 1000) * 1000);
+        box.appendChild(el('button', { 'class': 'chip', text: 'Pane tähed: ' + s2 + ' / ' + s3, on: { click: function () { push(); level.stars = [1, s2, s3]; refresh(); } } }));
+      }
       box.appendChild(el('div', { 'class': 'hint', text: 'Aeg ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s. Robot on ahne, osav inimene võib saada rohkem.' }));
     };
   };

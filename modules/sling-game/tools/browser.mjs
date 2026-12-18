@@ -13,7 +13,7 @@ for (const [w, h] of SIZES) {
   // leia ragulka ekraanil ja tõmba
   const a = await p.evaluate(() => {
     const api = window.__api, v = api.view, g = api.game;
-    return { x: (g.anchor.x - v.camX) * v.s, y: v.ch - (900 - g.anchor.y) * v.s, f: v.finger };
+    const q = v.toScreen(g.anchor.x, g.anchor.y); return { x: q.x, y: q.y, f: v.finger };
   });
   await p.mouse.move(a.x, a.y); await p.mouse.down();
   await p.mouse.move(a.x - 0.8 * a.f, a.y + 0.6 * a.f, { steps: 8 });
