@@ -464,8 +464,8 @@
       if (byCup) { caps += 1; add(140, o); claim(o); } else lost += 1;
       if (byCup) { chain += 1; SND.play('take', chain); vib(16); } else { SND.play('lost'); vib(30); }
       if (o.v < 0) {
-        burst(o, 'sugar', calm ? 0 : 22);
-        tween(230, function (u) { o.sy = 1 - 0.85 * u; o.sx = 1 + 0.25 * u; o.a = 1 - u * u; }, function () { drop(o); });
+        burst(o, 'sugar', calm ? 0 : 40);
+        tween(170, function (u) { const f = 1 - 0.55 * u; o.sx = o.sy = f; o.a = 1 - u * u * u; }, function () { drop(o); });
       } else {
         const s = o.x >= 0 ? 1 : -1, x = o.x, y = o.y;
         tween(560, function (u) { o.x = x + s * 0.55 * u; o.y = y - 0.10 * u; o.z = 3.2 * u * (1.35 - u); o.rot = s * 260 * u; o.a = 1 - Math.pow(u, 4); }, function () { drop(o); });
@@ -481,9 +481,9 @@
     function burst(o, type, num) {
       if (calm) return;
       for (let k = 0; k < num; k += 1) {
-        const e = document.createElement('i'), a = Math.random() * 6.283, v = (0.012 + Math.random() * 0.035) / n;
+        const big = type === 'sugar', e = document.createElement('i'), a = Math.random() * 6.283, v = (big ? 0.016 + Math.random() * 0.05 : 0.012 + Math.random() * 0.035) / n;
         e.className = 'kb-bit is-' + type + (k % 3); layer.appendChild(e);
-        bits.push({ el: e, x: o.x, y: o.y, z: 0.35 + Math.random() * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.05 + Math.random() * 0.10, r: 0.07 + Math.random() * 0.09, life: 34 + Math.random() * 22 });
+        bits.push({ el: e, x: o.x, y: o.y, z: 0.35 + Math.random() * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: (big ? 0.07 : 0.05) + Math.random() * 0.10, r: big ? 0.11 + Math.random() * 0.17 : 0.07 + Math.random() * 0.09, life: (big ? 46 : 34) + Math.random() * 26 });
       }
       kick();
     }
