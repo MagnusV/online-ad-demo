@@ -127,7 +127,7 @@
       twinOptions: { chipText: '🍩 ' + b.name },
       solitaireOptions: { title: 'Kohvipasjanss', codePrefix: 'KOHV', mark: Brand.cardBack() },
       checkersOptions: { title: 'Suhkruvaba kabe', codePrefix: 'KABE' },
-      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO' },
+      connectOptions: { title: 'Ühenda paarid', codePrefix: 'KINO', goals: [{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }] },
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
       drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },

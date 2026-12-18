@@ -26,7 +26,7 @@
   // Juhtmete toonid järjest, et ristuvaid juhtmeid saaks eristada.
   const WIRES = Object.freeze(['#ffb054', '#ffe2ae', '#ff8a58', '#e2c15c', '#f3a896', '#d3c9a4', '#ffc9a0']);
 
-  const ROUNDS = Object.freeze([
+  const DEFAULT_ROUNDS = Object.freeze([
     { sub: 'Tõmba joon asjade vahele, mis kokku käivad', pairs: [
       { id: 'snack', leftIcon: 'popcorn', leftLabel: 'Popkorn', rightIcon: 'cup-with-straw', rightLabel: 'Jook' },
       { id: 'ticket', leftIcon: 'admission-tickets', leftLabel: 'Kinopilet', rightIcon: 'seat', rightLabel: 'Kinotool' },
@@ -64,7 +64,62 @@
     ] }
   ]);
 
+  const DEFAULT_GOALS = Object.freeze([{ score: 2600, pct: 15 }, { score: 4200, pct: 25 }]);
+  const STATS_KEY = 'ad_connect_stats_v1';
+  const MAX_LABEL = 24;
+
+  // Vigane sisend ei viska viga, vaid annab null. Kutsuja kasutab siis vaikeväärtust.
+  function cleanText(v, max) {
+    if (typeof v !== 'string') return null;
+    const t = v.replace(/\s+/g, ' ').trim();
+    return t && t.length <= max ? t : null;
+  }
+  // Silt: liiga pikk tekst lõigatakse 24 märgini, tühi silt on viga. Tekst läheb alati escHtml'i kaudu lehele.
+  function cleanLabel(v) {
+    const t = cleanText(v, 1000);
+    return t ? t.slice(0, MAX_LABEL).trim() : null;
+  }
+  function cleanIcon(v) { return typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : ''; }
+
+  function normalizeRounds(input) {
+    try {
+      if (!Array.isArray(input) || input.length < 1 || input.length > 6) return DEFAULT_ROUNDS;
+      const seen = {};
+      const out = [];
+      for (let i = 0; i < input.length; i += 1) {
+        const r = input[i];
+        if (!r || !Array.isArray(r.pairs) || r.pairs.length < 2 || r.pairs.length > 8) return DEFAULT_ROUNDS;
+        const sub = r.sub == null ? 'Ühenda paarid' : cleanText(r.sub, 80);
+        if (!sub) return DEFAULT_ROUNDS;
+        const pairs = [];
+        for (let j = 0; j < r.pairs.length; j += 1) {
+          const p = r.pairs[j];
+          if (!p || typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(p.id) || seen[p.id]) return DEFAULT_ROUNDS;
+          const l = cleanLabel(p.leftLabel), rt = cleanLabel(p.rightLabel);
+          if (!l || !rt) return DEFAULT_ROUNDS;
+          seen[p.id] = true;
+          pairs.push({ id: p.id, leftLabel: l, rightLabel: rt, leftIcon: cleanIcon(p.leftIcon), rightIcon: cleanIcon(p.rightIcon) });
+        }
+        out.push({ sub: sub, pairs: pairs });
+      }
+      return out;
+    } catch (_) { return DEFAULT_ROUNDS; }
+  }
+
+  // Kaks piiri kasvavas järjekorras (vales järjekorras piirid sorditakse). Vigane sisend annab vaikepiirid.
+  function normalizeGoals(input) {
+    try {
+      if (!Array.isArray(input) || input.length !== 2) return DEFAULT_GOALS;
+      const g = input.map(function (x) { return { score: Math.round(Number(x && x.score)), pct: Math.round(Number(x && x.pct)) }; });
+      if (g.some(function (x) { return !(x.score > 0 && x.score <= 100000 && x.pct >= 1 && x.pct <= 99); })) return DEFAULT_GOALS;
+      g.sort(function (a, b) { return a.score - b.score; });
+      if (g[0].score === g[1].score) return DEFAULT_GOALS;
+      return g;
+    } catch (_) { return DEFAULT_GOALS; }
+  }
+
   function icon(name) {
+    if (!name) return '';
     return '<span class="pm-cn-ico" aria-hidden="true"><svg><use href="' + ICON_FILE + '#' + name + '"/></svg></span>';
   }
 
@@ -116,11 +171,33 @@
     } catch (_) {}
   }
 
+  function loadStats() {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(STATS_KEY);
+      const o = raw ? JSON.parse(raw) : null;
+      if (o && typeof o === 'object' && o.pairs && typeof o.pairs === 'object') return o;
+    } catch (_) {}
+    return { pairs: {} };
+  }
+
+  function saveStats(st) {
+    try {
+      const keys = Object.keys(st.pairs);
+      if (keys.length > 200) {
+        keys.sort(function (a, b) { return st.pairs[b].n - st.pairs[a].n; }).slice(200).forEach(function (k) { delete st.pairs[k]; });
+      }
+      if (window.localStorage) window.localStorage.setItem(STATS_KEY, JSON.stringify(st));
+    } catch (_) {}
+  }
+
   function mount(target, options) {
     const containerEl = Core.resolveContainer(target);
     if (!containerEl) return null;
 
     const opts = options || {};
+    const ROUNDS = normalizeRounds(opts.rounds);
+    const GOALS = normalizeGoals(opts.goals);
+    const TOTAL_PAIRS = ROUNDS.reduce(function (n, r) { return n + r.pairs.length; }, 0);
     const panelHost = containerEl.closest ? containerEl.closest('.pm-gm-panel--connect') : null;
 
     let roundIdx = 0;
@@ -140,6 +217,7 @@
     let streak = 0;
     let totalMatches = 0;
     let mistakes = 0;
+    let wrongCounts = {}; // 'idVasak:idParem' -> arv selles mängus
     let roundStartTs = 0;
     let elapsedSec = 0;
     let endPhase = 'play'; // 'play' | 'win-score' | 'leaderboard'
@@ -278,13 +356,14 @@
 
     function buildResult() {
       const prefix = opts.codePrefix || 'KINO';
-      const code = prefix + (score >= 4200 ? '25' : (score >= 2600 ? '15' : '10'));
+      const code = prefix + (score >= GOALS[1].score ? GOALS[1].pct : (score >= GOALS[0].score ? GOALS[0].pct : '10'));
       return {
         module: 'connect-game',
         score: score,
         rounds: ROUNDS.length,
         matches: totalMatches,
         mistakes: mistakes,
+        wrongPairs: Object.keys(wrongCounts).map(function (k) { return { id: k, wrong: wrongCounts[k] }; }),
         elapsedSec: elapsedSec,
         completed: endPhase !== 'play',
         rewardCode: code
@@ -429,6 +508,37 @@
       blank = false;
     }
 
+    function labelOf(id, side) {
+      for (let i = 0; i < ROUNDS.length; i += 1) {
+        for (let j = 0; j < ROUNDS[i].pairs.length; j += 1) {
+          if (ROUNDS[i].pairs[j].id === id) return side === 'left' ? ROUNDS[i].pairs[j].leftLabel : ROUNDS[i].pairs[j].rightLabel;
+        }
+      }
+      return id;
+    }
+
+    // Vale ühendus: loendur paari kohta (vasak:parem), sündmus ja selle seadme kogu.
+    function recordWrong(sideA, idA, idB) {
+      const l = sideA === 'left' ? idA : idB, r = sideA === 'left' ? idB : idA, key = l + ':' + r;
+      wrongCounts[key] = (wrongCounts[key] || 0) + 1;
+      const st = loadStats();
+      const e = st.pairs[key] || { n: 0 };
+      e.n += 1; e.l = labelOf(l, 'left'); e.r = labelOf(r, 'right');
+      st.pairs[key] = e;
+      saveStats(st);
+      Core.emit(containerEl, 'wrong', { module: 'connect-game', idA: idA, idB: idB }, opts.onWrong);
+    }
+
+    function hardestPair() {
+      const st = loadStats();
+      let best = null;
+      Object.keys(st.pairs).forEach(function (k) {
+        const e = st.pairs[k];
+        if (e && e.n > 0 && typeof e.l === 'string' && typeof e.r === 'string' && (!best || e.n > best.n)) best = e;
+      });
+      return best;
+    }
+
     function attemptConnect(sideA, idA, sideB, idB) {
       if (destroyed || endPhase !== 'play') return;
       if (sideA === sideB) return;
@@ -486,6 +596,7 @@
       hint('Need ei käi kokku. Proovi teist.', true);
       mistakes += 1;
       streak = 0;
+      recordWrong(sideA, idA, idB);
       const penalty = -Math.min(15, score);
       score = Math.max(0, score - 15);
       if (penalty !== 0) {
@@ -593,6 +704,13 @@
       return merged.slice(0, 5);
     }
 
+    function hardLine() {
+      const h = hardestPair();
+      if (!h) return '';
+      return '<p class="pm-cn-hard" style="margin:.5em 0 0;font-size:.85em;opacity:.85">Kõige raskem paar: ' + escHtml(h.l) + ' ja ' + escHtml(h.r) +
+        '<br><small>Näed seda ainult sellel seadmel. Päris kliendil tuleb see koondina kliendi vaates.</small></p>';
+    }
+
     function renderEndOverlay() {
       if (destroyed) return;
       const boardEl = containerEl.querySelector('[data-cn-board]');
@@ -624,7 +742,7 @@
               '<span class="pm-memo-end-pill">' + ROUNDS.length + ' vooru</span>' +
               '<span class="pm-memo-end-pill">Paarid: ' + res.matches + '</span>' +
               '<span class="pm-memo-end-pill">Aeg: ' + timeStr + '</span>' +
-            '</div>' +
+            '</div>' + hardLine() +
             '<div class="pm-memo-end-actions">' +
               '<button type="button" class="pm-cn-cta" data-cn-to-board>Edetabel</button>' +
               '<button type="button" class="pm-cn-reset" data-cn-end-restart>Mängi uuesti</button>' +
@@ -766,9 +884,9 @@
       ROUNDS[ROUNDS.length - 1].pairs.forEach(function (p) {
         matchedMap[p.id] = { pts: 0, col: WIRES[0], from: 'left', t: 1, p: null };
       });
-      totalMatches = Math.max(totalMatches, 25);
+      totalMatches = Math.max(totalMatches, TOTAL_PAIRS);
       elapsedSec = Math.max(elapsedSec, 28);
-      score = Math.max(score, 2650);
+      score = Math.max(score, GOALS[0].score + 50);
       displayedScore = score;
       paintClock();
       syncNodeClasses();
@@ -789,6 +907,7 @@
       streak = 0;
       totalMatches = 0;
       mistakes = 0;
+      wrongCounts = {};
       roundStartTs = 0;
       elapsedSec = 0;
       endPhase = 'play';
