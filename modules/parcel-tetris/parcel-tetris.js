@@ -72,6 +72,9 @@
   const BG_H = 512;
   const BG_FADE = 0.4;        // kellaaegade vahe 400 ms (vähendatud liikumisel 200 ms)
   const BG_FADE_CALM = 0.2;
+  // Ajanäidu värvid: 0 % punane, 100 % roheline (HSL), eelarvutatud
+  const TIMER_COL = [];
+  for (let ti = 0; ti <= 100; ti += 1) TIMER_COL.push('hsl(' + Math.round(118 * Math.pow(ti / 100, 1.25)) + ', 88%, 56%)');
   const CARGO_SLOTS = 8;
   const CARGO_DEPTHS = 4;
   const CARGO_TINT_A = [0, 0.18, 0.36, 0.54, 0.72];   // sügavuse tase 1..4: kuni 72 % tumedam, tagaseina värvi poole
@@ -396,7 +399,7 @@
     const gK = new Int8Array(8);
     const gV = new Int8Array(8);
     const gLand = new Int8Array(8);
-    const gOrd = new Int8Array(8);
+    const gMask = new Int8Array(36);   // paki ruudud 6x6 ruudustikul (1 ruudu ääris), kontuuri arvutuseks
     let gN = 0;
     let vpX = 0;
     let vpY = 0;
@@ -1251,20 +1254,30 @@
     }
 
     // Ekspressi taimer: ring pakil tühjeneb 12 sekundi jooksul
+    // Ajanäit: sujuv kaar iga kaadriga, värv HSL-is rohelisest oranžiks ja punaseks, viimasel 3 s pulss
     function drawTimerRing(x, y, s, frac) {
       const cx = x + s * .5;
       const cy = y + s * .5;
       const r = s * .27;
-      ctx.lineWidth = Math.max(2, s * .09);
+      const secs = frac * EXPRESS_SECONDS;
+      const pulse = (secs <= 3 && secs > 0 && !Core.prefersReducedMotion()) ? .5 + .5 * Math.sin(animClock * 11) : 0;
+      const baseW = Math.min(cargoDpr >= 2 ? 4 : 3, s * .17);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = baseW;
       ctx.strokeStyle = 'rgba(20, 24, 28, .55)';
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
-      if (frac <= 0) return;
-      ctx.strokeStyle = frac > .25 ? '#ffffff' : '#ff5a4a';
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, -Math.PI * .5, -Math.PI * .5 + Math.PI * 2 * frac);
-      ctx.stroke();
+      if (frac > 0) {
+        ctx.lineWidth = baseW + pulse * 1.2;
+        ctx.strokeStyle = TIMER_COL[Math.max(0, Math.min(TIMER_COL.length - 1, Math.round(frac * 100)))];
+        ctx.globalAlpha = 1 - pulse * .25;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI * .5, -Math.PI * .5 + Math.PI * 2 * frac);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineCap = 'butt';
     }
 
     // Taust joonistatakse kaubiku taha, kuhu kere ei ulatu. Eelrenderdatud pildid, kaadris uusi objekte ei looda.
@@ -1339,72 +1352,101 @@
       gN += 1;
     }
 
-    function ghostQuad(a, b, c, d, e, f, g, h, color, alpha) {
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(a, b);
-      ctx.lineTo(c, d);
-      ctx.lineTo(e, f);
-      ctx.lineTo(g, h);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = .55;
-      ctx.stroke();
-    }
-
-    // Kohavihje: poolläbipaistev maht samas perspektiivis kui päris kastid, paki enda tooniga
+    // Kohavihje: kogu paki kontuur (ruutude liidu välisserv). Ees pidev kontuur ja kerge täide, taga õhuke joon
+    // samas perspektiivis kui kastid, välisnurkadest ühendusjooned. Joonistatakse enne päris kaste.
     function drawGhostBoxes() {
       const n = gN;
       gN = 0;
       if (n === 0) return;
       const dp = PERSPECTIVE.depth;
       const s = cellSize;
-      const breath = Core.prefersReducedMotion() ? 0 : Math.sin(animClock * Math.PI * 2 / 1.2) * .05;
+      const breath = Core.prefersReducedMotion() ? 0 : Math.sin(animClock * Math.PI * 2 / 1.2) * .04;
+      let minX = gX[0];
+      let minY = gY[0];
+      for (let i = 1; i < n; i += 1) { if (gX[i] < minX) minX = gX[i]; if (gY[i] < minY) minY = gY[i]; }
+      gMask.fill(0);
+      for (let i = 0; i < n; i += 1) {
+        gMask[(Math.round((gY[i] - minY) / s) + 1) * 6 + Math.round((gX[i] - minX) / s) + 1] = 1;
+      }
+      const tone = sheet ? (sideTone[gK[0] * 2 + gV[0]] || fbTone) : fbTone;
+      const ox = minX - s;
+      const oy = minY - s;
+      // taga: sama kontuur kadumispunkti poole tagaseina sügavusele, ainult joon
       ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = .22 + breath;
       ctx.strokeStyle = '#ffffff';
-      for (let i = 0; i < n; i += 1) {
-        let j = i - 1;
-        while (j >= 0 && gD[gOrd[j]] < gD[i]) { gOrd[j + 1] = gOrd[j]; j -= 1; }
-        gOrd[j + 1] = i;
-      }
-      const sideA = .18 + breath;
-      for (let o = 0; o < n; o += 1) {
-        const i = gOrd[o];
-        const x0 = gX[i];
-        const y0 = gY[i];
-        const x1 = x0 + s;
-        const y1 = y0 + s;
-        const tone = sheet ? (sideTone[gK[i] * 2 + gV[i]] || fbTone) : fbTone;
-        const tx0 = vpX + (x0 - vpX) * dp;
-        const tx1 = vpX + (x1 - vpX) * dp;
-        const ty0 = vpY + (y0 - vpY) * dp;
-        const ty1 = vpY + (y1 - vpY) * dp;
-        if (vpX > x1 + .5) ghostQuad(x1, y0, x1, y1, tx1, ty1, tx1, ty0, tone.side, sideA);
-        else if (vpX < x0 - .5) ghostQuad(x0, y0, x0, y1, tx0, ty1, tx0, ty0, tone.side, sideA);
-        if (vpY > y1 + .5) ghostQuad(x0, y1, x1, y1, tx1, ty1, tx0, ty1, tone.bottom, sideA);
-        else if (vpY < y0 - .5) ghostQuad(x0, y0, x1, y0, tx1, ty0, tx0, ty0, tone.top, sideA);
-      }
-      const frontA = .28 + breath;
-      for (let i = 0; i < n; i += 1) {
-        const tone = sheet ? (sideTone[gK[i] * 2 + gV[i]] || fbTone) : fbTone;
-        ctx.globalAlpha = frontA;
-        ctx.fillStyle = tone.front;
-        ctx.fillRect(gX[i] + 1, gY[i] + 1, s - 2, s - 2);
-        ctx.globalAlpha = .7;
-        ctx.strokeRect(gX[i] + 1.5, gY[i] + 1.5, s - 3, s - 3);
-        if (gLand[i]) {
-          // maandumiskoha heledam joon ja pehme hele riba selle kohal
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = .6 + breath;
-          ctx.fillRect(gX[i], gY[i] + s - 2, s, 2);
-          ctx.globalAlpha = .22;
-          ctx.fillRect(gX[i], gY[i] + s - 5, s, 3);
-          ctx.globalAlpha = .1;
-          ctx.fillRect(gX[i], gY[i] + s - 8, s, 3);
+      ctx.beginPath();
+      for (let r = 1; r < 5; r += 1) {
+        for (let c = 1; c < 5; c += 1) {
+          if (!gMask[r * 6 + c]) continue;
+          const x0 = ox + c * s;
+          const y0 = oy + r * s;
+          const x1 = x0 + s;
+          const y1 = y0 + s;
+          if (!gMask[r * 6 + c - 1]) { ghostEdge(x0, y0, x0, y1, dp); }
+          if (!gMask[r * 6 + c + 1]) { ghostEdge(x1, y0, x1, y1, dp); }
+          if (!gMask[(r - 1) * 6 + c]) { ghostEdge(x0, y0, x1, y0, dp); }
+          if (!gMask[(r + 1) * 6 + c]) { ghostEdge(x0, y1, x1, y1, dp); }
         }
       }
+      ctx.stroke();
+      // ühendusjooned ainult välisnurkadest (ees tagasi)
+      ctx.globalAlpha = .18;
+      ctx.beginPath();
+      for (let r = 1; r < 6; r += 1) {
+        for (let c = 1; c < 6; c += 1) {
+          const cnt = gMask[(r - 1) * 6 + c - 1] + gMask[(r - 1) * 6 + c] + gMask[r * 6 + c - 1] + gMask[r * 6 + c];
+          if (cnt !== 1) continue;
+          const vx = ox + c * s;
+          const vy = oy + r * s;
+          ctx.moveTo(vx + .5, vy + .5);
+          ctx.lineTo(Math.round(vpX + (vx - vpX) * dp) + .5, Math.round(vpY + (vy - vpY) * dp) + .5);
+        }
+      }
+      ctx.stroke();
+      // ees: kerge täide paki tooniga
+      ctx.fillStyle = tone.front;
+      ctx.globalAlpha = .16 + breath;
+      for (let i = 0; i < n; i += 1) ctx.fillRect(gX[i], gY[i], s, s);
+      // kerge sisemine helk ülaserval
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < n; i += 1) {
+        const r = Math.round((gY[i] - minY) / s) + 1;
+        const c = Math.round((gX[i] - minX) / s) + 1;
+        if (gMask[(r - 1) * 6 + c]) continue;
+        ctx.globalAlpha = .16 + breath;
+        ctx.fillRect(gX[i], gY[i], s, Math.max(2, Math.round(s * .14)));
+        ctx.globalAlpha = .07 + breath * .5;
+        ctx.fillRect(gX[i], gY[i] + Math.max(2, Math.round(s * .14)), s, Math.max(2, Math.round(s * .14)));
+      }
+      // ees: pidev 2 px kontuur
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = .85 + breath;
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      for (let r = 1; r < 5; r += 1) {
+        for (let c = 1; c < 5; c += 1) {
+          if (!gMask[r * 6 + c]) continue;
+          const x0 = ox + c * s;
+          const y0 = oy + r * s;
+          const x1 = x0 + s;
+          const y1 = y0 + s;
+          if (!gMask[r * 6 + c - 1]) { ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
+          if (!gMask[r * 6 + c + 1]) { ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
+          if (!gMask[(r - 1) * 6 + c]) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); }
+          if (!gMask[(r + 1) * 6 + c]) { ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); }
+        }
+      }
+      ctx.stroke();
+      ctx.lineJoin = 'miter';
       ctx.globalAlpha = 1;
+    }
+
+    // Tagumise kontuuri serv: sama kadumispunkt ja sügavus mis kastidel, täisarvuline pooleteise pikslini
+    function ghostEdge(xa, ya, xb, yb, dp) {
+      ctx.moveTo(Math.round(vpX + (xa - vpX) * dp) + .5, Math.round(vpY + (ya - vpY) * dp) + .5);
+      ctx.lineTo(Math.round(vpX + (xb - vpX) * dp) + .5, Math.round(vpY + (yb - vpY) * dp) + .5);
     }
 
     function updateLevelProgress() {
@@ -1436,6 +1478,7 @@
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingQuality = 'high';   // 192 px ruudud väikseks: pehme allavalimine ilma servapikslite värelemiseta
 
       cellSize = Math.max(12, Math.floor(Math.min(rect.width / 12.7, rect.height / 20.9)));
       const top = rect.top - all.top + (rect.height - cellSize * 20.9) * .5;
@@ -1447,6 +1490,7 @@
       cargoCanvas.height = Math.round(ROWS * cellSize * dpr);
       cargoDark.width = cargoCanvas.width;
       cargoDark.height = cargoCanvas.height;
+      cargoCtx.imageSmoothingQuality = 'high';
       cargoDirty = true;
       buildVan();
     }
@@ -1590,7 +1634,7 @@
       if (cargoDirty) renderCargo();
       if (cargoCount > 0) {
         ctx.globalAlpha = cargoAlpha;
-        ctx.drawImage(cargoCanvas, bx + cargoOffX, by, bw, bh);
+        ctx.drawImage(cargoCanvas, Math.round(bx + cargoOffX), Math.round(by), bw, bh);
         // aktiivse virna kohal olevad kuhjatud read on veel tumedamad
         let topRow = ROWS;
         for (let tr = 0; tr < ROWS && topRow === ROWS; tr += 1) {
@@ -1604,7 +1648,7 @@
           ctx.beginPath();
           ctx.rect(bx + cargoOffX, by, bw, cargoLineY);
           ctx.clip();
-          ctx.drawImage(cargoDark, bx + cargoOffX, by, bw, bh);
+          ctx.drawImage(cargoDark, Math.round(bx + cargoOffX), Math.round(by), bw, bh);
           ctx.restore();
         }
         ctx.globalAlpha = 1;
