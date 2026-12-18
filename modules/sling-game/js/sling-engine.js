@@ -41,8 +41,9 @@
     minImpact: 3, graceSteps: 60,
     // Punktid: plokk materjali järgi, vaenlane, iga alles jäänud kuul. Kombo: purunemised kuni comboWindow
     // sammu järjest tõstavad kordajat comboStep võrra (x1, x1.25, x1.5 ...).
-    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300 }, scoreTarget: 5000, scoreShotLeft: 10000,
+    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150 }, scoreTarget: 5000, scoreShotLeft: 10000,
     comboWindow: 90, comboStep: 0.25, comboMax: 2,   // kombo kehtib ainult plokkidele, kordaja kuni 2
+    foeOrder: null,                // tegelased sihtmärkidele (who), kui tasemel pole: kõrgeim saab esimese, järgmised kordamööda
     aimDots: 12,                   // sihtimisjoone täppe (0 = ilma sihtimisjooneta)
     pierce: { glass: 0.75 },       // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki. Puit ja kivi peatavad kuuli (nendega kukkus andestavus 0%-le)
     blastMassExp: 0.5,             // plahvatuse tõuge ~ (mass)^-exp: 1 = füüsikaliselt täpne, 0.5 = kivi liigub siiski märgatavalt, 0 = mass ei loe   // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki
@@ -71,6 +72,10 @@
       tv:    { density: 0.0014, hp: 16, friction: 0.6, restitution: 0.1, shards: [0.5, 0.5, 4], shardArt: 'glass', color: '#3b3f46', edge: '#1f2226',
                tv: { r: 230, shield: 0.55, push: 0.045, period: 80 } },
       // puur: kuul lendab läbi, aga kaotab kiirust (keep = alles jääv osa, raske kuul kaotab vähem). Puur saab kahju ja puruneb
+      // Potjomkini papp: pildiga (opts.materialArt[mat].states/fallen). Silt: kuul lendab läbi, tekst plokilt (text).
+      // Maalitud müür: näeb välja nagu tellis, aga on vineer, kaks tabamust ja pikali.
+      sign:   { density: 0.0004, hp: 6, friction: 0.6, restitution: 0.05, sprite: true, cage: { keep: 0.9 }, color: '#d9b98a', edge: '#8a6a3c' },
+      facade: { density: 0.0006, hp: 10, friction: 0.7, restitution: 0.05, sprite: true, color: '#c9553b', edge: '#7a2c1c' },
       cage:  { density: 0.0016, hp: 45, friction: 0.7, restitution: 0.05, shards: [1, 0.12, 5], cage: { keep: 0.5 }, color: '#6d737b', edge: '#3c4046' }
     },
     // Maastik (level.terrain): liikumatud kumerad hulknurgad, mulla ja muru värv
@@ -128,7 +133,7 @@
       queue: (level.shots || ['basic', 'basic', 'basic']).slice(),
       current: null, blocks: [], targets: [], spent: [], debris: [], terrain: [], blasts: [],
       combo: 0, lastKill: -999,
-      tally: { targets: 0, targetPts: 0, blocks: { glass: 0, wood: 0, stone: 0, tnt: 0, tv: 0, cage: 0 }, blockPts: 0, comboPts: 0, bestCombo: 0, shotsLeft: 0, shotPts: 0 },
+      tally: { targets: 0, targetPts: 0, blocks: { glass: 0, wood: 0, stone: 0, tnt: 0, tv: 0, cage: 0, sign: 0, facade: 0 }, blockPts: 0, comboPts: 0, bestCombo: 0, shotsLeft: 0, shotPts: 0 },
       flyT: 0, slowT: 0, settleT: 0
     };
     function emit(type, data) { if (onEvent) onEvent(type, data || {}); }
@@ -156,13 +161,13 @@
     }
     g.shapeVerts = shapeVerts;
     (level.blocks || []).forEach(function (b) {
-      var mat = cfg.materials[b.mat || 'wood'], shape = b.shape || (mat.cage ? 'frame' : 'rect'), ang = (b.angle || 0) * Math.PI / 180;
+      var mat = cfg.materials[b.mat || 'wood'], shape = b.shape || (mat.cage && !mat.sprite ? 'frame' : 'rect'), ang = (b.angle || 0) * Math.PI / 180;
       var opt = {
         isStatic: !!mat.fixed,
         density: mat.density || 0.001, friction: mat.friction, restitution: mat.restitution == null ? 0.05 : mat.restitution,
         collisionFilter: mat.fixed ? { category: 1, mask: 0xFFFFFFFF, group: 0 } : mat.cage ? CAGE : DYN
       };
-      if (mat.cage && !b.t) b = merge(b, { t: 6 });
+      if (shape === 'frame' && mat.cage && !b.t) b = merge(b, { t: 6 });
       var cx = b.x, cy = GROUND_Y - b.y, body, verts = null;
       if (shape === 'circle') body = M.Bodies.circle(cx, cy, b.w / 2, opt);
       else if (shape === 'tri' || shape === 'wedge') {
@@ -182,7 +187,7 @@
         if (ang) M.Body.setAngle(body, ang);
       } else body = M.Bodies.rectangle(cx, cy, b.w, b.h, opt);
       if (shape === 'rect' || shape === 'circle') { if (ang) M.Body.setAngle(body, ang); }
-      body.sl = { kind: 'block', mat: b.mat || 'wood', shape: shape, verts: verts, t: shape === 'frame' ? (b.t || Math.round(Math.min(b.w, b.h) * 0.16)) : 0,
+      body.sl = { kind: 'block', mat: b.mat || 'wood', shape: shape, text: b.text || null, verts: verts, t: shape === 'frame' ? (b.t || Math.round(Math.min(b.w, b.h) * 0.16)) : 0,
         w: b.w, h: b.h, hp: mat.fixed ? null : mat.hp * (shape === 'frame' ? 0.8 : 1), maxHp: mat.hp * (shape === 'frame' ? 0.8 : 1) };
       g.blocks.push(body);
       M.Composite.add(world, body);
@@ -192,10 +197,15 @@
       var r = t.r || def.r;
       var body = M.Bodies.circle(t.x, GROUND_Y - t.y, r, { density: def.density, friction: 0.6, restitution: 0.2, collisionFilter: DYN });
       flatBottom(body);
-      body.sl = { kind: 'target', type: t.type || 'basic', r: r, hp: def.hp, maxHp: def.hp };
+      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp };
       g.targets.push(body);
       M.Composite.add(world, body);
     });
+
+    if (cfg.foeOrder && cfg.foeOrder.length) {
+      g.targets.slice().sort(function (a, b) { return a.position.y - b.position.y || a.position.x - b.position.x; })
+        .forEach(function (t, i) { if (!t.sl.who) t.sl.who = cfg.foeOrder[i % cfg.foeOrder.length]; });
+    }
 
     function loadNext() {
       var type = g.queue.shift();
@@ -319,7 +329,8 @@
       if (isT) { t.targets++; t.targetPts += base; } else { t.blocks[body.sl.mat] = (t.blocks[body.sl.mat] || 0) + 1; t.blockPts += base; }
       t.comboPts += pts - base; t.bestCombo = Math.max(t.bestCombo, g.combo);
       emit(isT ? 'targetDown' : 'break',
-        { mat: body.sl.mat, type: body.sl.type, x: body.position.x, y: body.position.y, points: pts, combo: isT ? 1 : g.combo, mult: mult, size: body.sl.r || Math.max(body.sl.w, body.sl.h) / 2 });
+        { mat: body.sl.mat, type: body.sl.type, x: body.position.x, y: body.position.y, points: pts, combo: isT ? 1 : g.combo, mult: mult, size: body.sl.r || Math.max(body.sl.w, body.sl.h) / 2,
+          w: body.sl.w, h: body.sl.h, bottom: body.bounds.max.y, text: body.sl.text, who: body.sl.who });
     }
 
     function outOfWorld(b) {
@@ -708,17 +719,18 @@
     });
 
     // efektipildid (opts.effects: { blast, split, bonk }): lühike animatsioon sündmuse kohas
-    var fxImg = {}, fxs = [];
+    var fxImg = {}, fxs = [], fallen = [];
     Object.keys(opts.effects || {}).forEach(function (k) { var im = new Image(); im.onload = function () { fxImg[k] = im; }; im.src = opts.effects[k]; });
     function onEvent(type, d) {
       if (type === 'break' || type === 'targetDown') {
-        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
+        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: d.who ? '#e9a27c' : colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
         floats.push({ x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? 'kombo x' + d.mult : '' });
       }
       if (type === 'won') saveBest(d.stars);
       if (type === 'ready') syncQueue(true);
       if (type === 'hit' && d.kind === 'target') hitAt[d.id] = game.steps;
-      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.type, t: 0 });
+      if (type === 'break' && matArt[d.mat] && matArt[d.mat].fallen) fallen.push({ k: d.mat, x: d.x, y: d.bottom, w: d.w, t: 0 });
+      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who || d.type, t: 0 });
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
@@ -730,7 +742,7 @@
     function colorOf(kind, key) {
       var c = game.cfg;
       if (kind === 'block') return c.materials[key].color;
-      if (kind === 'target') return c.targets[key].color;
+      if (kind === 'target') return (c.targets[key] || c.targets.basic).color;
       return c.projectiles[key].color;
     }
 
@@ -849,6 +861,8 @@
       load(src.tex, function (im) { a.tex = im; a.pat = null; });
       load(src.frame, function (im) { a.frame = im; });
       load(src.shards, function (im) { a.shards = im; });
+      (src.states || []).forEach(function (u, i) { load(u, function (im) { a.states = a.states || []; a.states[i] = im; }); });
+      load(src.fallen, function (im) { a.fallen = im; });
       (src.cracks || []).forEach(function (u, i) { load(u, function (im) { a.cracks[i] = im; }); });
     });
     // 9-slice: nurgad paigal, servad venivad, keskosa ei joonistata (seal on tekstuur)
@@ -929,6 +943,33 @@
       else if (sl.verts) { ctx.moveTo(sl.verts[0].x, sl.verts[0].y); for (var k = 1; k < sl.verts.length; k++) ctx.lineTo(sl.verts[k].x, sl.verts[k].y); ctx.closePath(); }
       else if (sl.shape === 'frame') { ctx.rect(-w / 2, -h / 2, w, h); ctx.rect(-w / 2 + sl.t, -h / 2 + sl.t, w - 2 * sl.t, h - 2 * sl.t); }
       else ctx.rect(-w / 2, -h / 2, w, h);
+    }
+
+    // Pildiga plokk (silt, maalitud müür): olek elu järgi, sildil tekst laual
+    function drawStateBlock(b) {
+      var sl = b.sl, a = matArt[sl.mat], hp = sl.hp == null ? 1 : sl.hp / sl.maxHp, im = (hp < 0.55 && a.states[1]) || a.states[0];
+      ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
+      ctx.drawImage(im, -sl.w / 2, -sl.h / 2, sl.w, sl.h);
+      if (sl.text) signText(sl.text, sl.w, sl.h, hp < 0.55);
+      ctx.restore();
+    }
+    // tekst sildi laual (laud on pildi ülemised ~70%), mahutatakse kahele reale
+    function signText(txt, w, h, broken) {
+      var bw = w * 0.8, bh = h * 0.5, cy = -h / 2 + h * 0.33, words = txt.split(' '), lines = [txt], best = null;
+      for (var k = 1; k < words.length; k++) {
+        var l1 = words.slice(0, k).join(' '), l2 = words.slice(k).join(' '), d = Math.abs(l1.length - l2.length);
+        if (!best || d < best.d) best = { d: d, l: [l1, l2] };
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3b2a14';
+      var fs = Math.min(bh * 0.55, 30);
+      ctx.font = '800 ' + fs + 'px system-ui, sans-serif';
+      if (ctx.measureText(txt).width > bw && best) {
+        lines = best.l; fs = Math.min(bh * 0.42, 26); ctx.font = '800 ' + fs + 'px system-ui, sans-serif';
+      }
+      var wmax = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
+      if (wmax > bw) { fs *= bw / wmax; ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; }
+      if (broken) ctx.rotate(-0.06);
+      for (var i = 0; i < lines.length; i++) ctx.fillText(lines[i], 0, cy + (i - (lines.length - 1) / 2) * fs * 1.1);
     }
 
     // Teler: korpus, värelev ekraan diktori siluetiga, antennid. Praod ekraanil elu järgi.
@@ -1205,6 +1246,7 @@
       for (i = 0; i < game.blocks.length; i++) {
         b = game.blocks[i];
         var m = c.materials[b.sl.mat];
+        if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { drawStateBlock(b); continue; }
         if (b.sl.mat === 'tnt' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || (b.sl.shape && b.sl.shape !== 'rect')) { drawShapeBlock(b, m); continue; }
         if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) continue;
         if (drawMatBlock(b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp == null ? null : b.sl.hp / b.sl.maxHp, b.id)) continue;
@@ -1217,6 +1259,13 @@
         }
         ctx.restore();
       }
+      for (i = fallen.length - 1; i >= 0; i--) {
+        var fa = fallen[i], fim = matArt[fa.k].fallen, fw = fa.w * 1.15, fh = fw * fim.height / fim.width;
+        ctx.globalAlpha = fa.t < 120 ? 1 : Math.max(0, 1 - (fa.t - 120) / 60);
+        ctx.drawImage(fim, fa.x - fw / 2, fa.y - fh, fw, fh);
+        if (++fa.t > 180) fallen.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
       for (i = 0; i < game.debris.length; i++) {
         b = game.debris[i]; var dm = c.materials[b.sl.mat];
         ctx.globalAlpha = Math.min(1, b.sl.life / 30);
@@ -1236,7 +1285,7 @@
         ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 7, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 0.12; ctx.fillStyle = '#8fd0ff'; ctx.fill(); ctx.restore();
       }
-      for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
+      for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.who || b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
       for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 } }); }
       // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks
       for (i = 0; i < ghosts.length; i++) {
