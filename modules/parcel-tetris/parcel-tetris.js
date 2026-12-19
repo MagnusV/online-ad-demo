@@ -53,11 +53,13 @@
   const CHORDS = [[110, 130.81, 164.81], [87.31, 110, 130.81], [130.81, 164.81, 196], [98, 123.47, 146.83], [110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83], [98, 123.47, 146.83]];
   const PROGRESS_KEY = 'ad_mod_parcel_tetris_progress';
   function loadProgress() {
-    const d = { diff: 'tavaline', best: { rahulik: 0, tavaline: 0, meister: 0 } };
+    const d = { diff: 'tavaline', best: { rahulik: 0, tavaline: 0, meister: 0 }, found: [], seen: [] };
     try {
       const o = JSON.parse(window.localStorage.getItem(PROGRESS_KEY) || 'null');
       if (o) {
         if (DIFFS[o.diff]) d.diff = o.diff;
+        if (Array.isArray(o.found)) d.found = COLLECT.filter(function (k) { return o.found.indexOf(k) >= 0; });
+        if (Array.isArray(o.seen)) d.seen = o.seen.map(String).slice(0, 60);
         if (o.best) { Object.keys(d.best).forEach(function (k) { d.best[k] = Math.max(0, Math.min(999, Number(o.best[k]) || 0)); }); }
       }
     } catch (_) {}
@@ -111,9 +113,68 @@
   const GIFT = 8;
   const GIFT_SPEC = Object.freeze({ id: 'Y', k: GIFT, shape: [[1]], surprise: true });
   const SURP = { every: 8, afterSpecial: 3, shake: 0.6, hop: 0.5, calmOpen: 0.3, shakePx: 3, slowFor: 8, slowMul: 0.6, goldPts: 300, brandPts: 150, bannerSec: 2.4, confettiMax: 60 };
-  const SURP_KINDS = [['valk', 25], ['taite', 25], ['kuld', 20], ['aeglus', 15], ['laeng', 10], ['brand', 5]];
-  const SURP_LABEL = { valk: 'Välk!', taite: 'Täitekast!', kuld: 'Kuldpakk +300', aeglus: 'Aeglustus', laeng: 'Kiirtarne +1', brand: 'Brändiüllatus +150' };
-  const SURP_NOTES = { valk: [659, 988, 1319], taite: [523, 659, 784], kuld: [784, 988, 1175, 1568], aeglus: [392, 330, 262], laeng: [880, 1175], brand: [523, 659, 784, 1047, 1319] };
+  const SURP_KINDS = [['valk', 25], ['taite', 25], ['kuld', 20], ['aeglus', 15], ['laeng', 10], ['brand', 5], ['kulm', 15], ['topelt', 15], ['enn', 15], ['kraana', 15], ['kullarida', 15]];
+  // Uued üllatused avanevad määratud peatusest
+  const SURP_FROM = { kulm: 3, topelt: 4, enn: 5, kraana: 6, kullarida: 7 };
+  const SURP_INFO = {
+    brand: { nimi: 'Brändiüllatus', kirjeldus: 'logo lendab välja ja annab lisapunkte' },
+    valk: { nimi: 'Välk', kirjeldus: 'rida, kuhu kast maandus, saab kohe täis' },
+    taite: { nimi: 'Täitekast', kirjeldus: 'väikesed pakid täidavad auke' },
+    kuld: { nimi: 'Kuldpakk', kirjeldus: 'annab korraga palju punkte' },
+    aeglus: { nimi: 'Aeglustus', kirjeldus: 'pakid kukuvad mõnda aega aeglasemalt' },
+    laeng: { nimi: 'Kiirtarne', kirjeldus: 'saad ühe kiirtarne varuks' },
+    kulm: { nimi: 'Külmik', kirjeldus: 'surve riba külmub mõneks sekundiks' },
+    topelt: { nimi: 'Topelt', kirjeldus: 'järgmised pakid annavad kaks korda punkte' },
+    enn: { nimi: 'Ennustaja', kirjeldus: 'näed mõnda aega kuut järgmist pakki' },
+    kraana: { nimi: 'Kraana', kirjeldus: 'tõstab kõrgeima veeru tipust pakid ära' },
+    kullarida: { nimi: 'Kullarida', kirjeldus: 'järgmine täis rida annab kolm korda punkte' }
+  };
+  const COLLECT = ['brand', 'valk', 'taite', 'kuld', 'aeglus', 'laeng', 'kulm', 'topelt', 'enn', 'kraana', 'kullarida'];
+  // Erilaen: iga 5. peatus, üks lisareegel ja rohkem punkte
+  const ERI = {
+    ekspress: { nimi: 'Ekspresspäev', kirjeldus: 'ekspresspakke tuleb rohkem', expressEvery: 3 },
+    klaas: { nimi: 'Õrn kaup', kirjeldus: 'klaaspakke tuleb rohkem', glassEvery: 5 },
+    kink: { nimi: 'Kingipäev', kirjeldus: 'kingikaste tuleb rohkem', giftEvery: 5 }
+  };
+  const ERI_ORDER = ['ekspress', 'klaas', 'kink'];
+  const ERI_MULT = 1.25;
+  // Peatused 11 kuni 39: üle ühe peatuse üks uus asi (üllatuse tugevdus ja keerdkäik vaheldumisi)
+  const UPGRADES = [
+    { nimi: 'Kingitulv', kirjeldus: 'kingikast tuleb iga 7. paki asemel', set: { giftEvery: 7 } },
+    { nimi: 'Kuldsem kuld', kirjeldus: 'Kuldpakk annab 500 punkti', set: { goldPts: 500 } },
+    { nimi: 'Suurem tellimus', kirjeldus: 'tellimus annab 600 punkti', set: { orderPts: 600 } },
+    { nimi: 'Tugevam külm', kirjeldus: 'Külmik hoiab riba 9 sekundit', set: { kulmSec: 9 } },
+    { nimi: 'Pikem rütm', kirjeldus: 'rütmi hoidmiseks on 10 sekundit', set: { rhythmSec: 10 } },
+    { nimi: 'Pikem ennustus', kirjeldus: 'Ennustaja näitab 25 sekundit', set: { ennSec: 25 } },
+    { nimi: 'Pikk aeglustus', kirjeldus: 'Aeglustus kestab 12 sekundit', set: { slowSec: 12 } },
+    { nimi: 'Topeltlaen', kirjeldus: 'Topelt kehtib neljale pakile', set: { x2Pieces: 4 } },
+    { nimi: 'Suur kraana', kirjeldus: 'Kraana tõstab ära kolm ruutu', set: { craneCells: 3 } },
+    { nimi: 'Täis täitekast', kirjeldus: 'Täitekast täidab kuni 6 ruutu', set: { fillExtra: 2 } },
+    { nimi: 'Brändiboonus', kirjeldus: 'Brändiüllatus annab 300 punkti', set: { brandPts: 300 } },
+    { nimi: 'Kuldne rida', kirjeldus: 'Kullarida annab neli korda punkte', set: { goldMult: 4 } },
+    { nimi: 'Külmhoone', kirjeldus: 'Külmik hoiab riba 12 sekundit', set: { kulmSec: 12 } },
+    { nimi: 'Õnnepäev', kirjeldus: 'erilaen annab 40 % rohkem punkte', set: { eriMult: 1.4 } },
+    { nimi: 'Meistrikaup', kirjeldus: 'tellimus annab 800 punkti', set: { orderPts: 800 } }
+  ];
+  // LEVEL_CONTENT[n - 1] = peatus n: unlock (üllatus, 'kast', tugevduse number või tühi), erilaen, kirjeldus
+  const LEVEL_CONTENT = (function () {
+    const unlock = ['', 'kast', 'kulm', 'topelt', 'enn', 'kraana', 'kullarida', '', '', ''];
+    const text = ['Tavaline tarne, sea koorem paika.', 'Koormasse ilmuvad üllatuskastid.', SURP_INFO.kulm.kirjeldus, SURP_INFO.topelt.kirjeldus, SURP_INFO.enn.kirjeldus, SURP_INFO.kraana.kirjeldus, SURP_INFO.kullarida.kirjeldus, 'Koorem läheb tihedamaks.', 'Koorem läheb tihedamaks.', 'Kümnes peatus, erilaen.'];
+    const list = [];
+    for (let n = 1; n <= 40; n += 1) {
+      let u = n <= 10 ? unlock[n - 1] : '';
+      let k = n <= 10 ? text[n - 1] : 'Koorem läheb tihedamaks.';
+      if (n > 10 && n % 2 === 1) { u = (n - 11) / 2; k = UPGRADES[u].kirjeldus; }
+      list.push({ n: n, unlock: u, erilaen: n % 5 === 0 ? ERI_ORDER[(n / 5 - 1) % ERI_ORDER.length] : '', kirjeldus: k });
+    }
+    return list;
+  })();
+  // Pärast 40. peatust kordub tsükkel 11 kuni 40; surve riba täitub iga peatusega 3 % kiiremini, aga mitte alla 8 s
+  function contentFor(n) { return LEVEL_CONTENT[n <= 40 ? n - 1 : ((n - 11) % 30) + 10]; }
+  const LATE = { from: 40, faster: 0.97, minSec: 8 };
+  const NEWS_SECONDS = 3;
+  const CRANE_SECONDS = 0.9;
+  const SURP_NOTES = { valk: [659, 988, 1319], taite: [523, 659, 784], kuld: [784, 988, 1175, 1568], aeglus: [392, 330, 262], laeng: [880, 1175], brand: [523, 659, 784, 1047, 1319], kulm: [1568, 1319, 1047, 784], topelt: [587, 587, 1175, 1175], enn: [440, 554, 659, 880], kraana: [196, 247, 294, 392], kullarida: [1047, 1319, 1568, 2093] };
   // Tarnekäik: lõputu. Iga peatus avab ühe sooduse sammu (10, 15, 20 %), mäng lõpeb, kui koorem saab täis.
   const EXPRESS_SECONDS = 12;     // ekspresspaki taimer
   const GLASS_BREAK_DIST = 6;     // klaasipakk puruneb, kui kõva kukutus on pikem
@@ -315,10 +376,25 @@
     let surpBanner = null;
     let flashRow = null;
     let giftTone = null;
+    let kulmT = 0;                // Külmik: surve riba seisab (s)
+    let kulmMax = 6;
+    let slowMax = SURP.slowFor;
+    let x2Left = 0;               // Topelt: mitu pakki veel
+    let lockMult = 1;             // lukustuva paki punktikordaja
+    let ennT = 0;                 // Ennustaja (s)
+    let ennMax = 15;
+    let goldRow = false;          // Kullarida ootab järgmist täis rida
+    let crane = null;             // Kraana animatsioon { c, cells, t }
+    let newsT = -1;               // uudiskaardi aeg (s), -1 = peidus
+    const DEBUG_STOP = (function () {
+      const q = window.location.search || '';
+      const m = /[?&]tase=(\d{1,3})(&|$)/.exec(q);
+      return m && /[?&]debug=1(&|$)/.test(q) ? Math.max(1, Number(m[1])) : 0;
+    })();
     const SURP_FORCE = (function () {
       const m = /[?&]surprise=([a-zäõöü]+)/i.exec(window.location.search || '');
       if (!m || !/[?&]debug=1(&|$)/.test(window.location.search || '')) return '';
-      const v = m[1].toLowerCase().replace('ä', 'a').replace('bränd', 'brand');
+      const v = m[1].toLowerCase().replace('bränd', 'brand').replace('ä', 'a').replace('ü', 'u');
       return SURP_KINDS.some(function (x) { return x[0] === v; }) ? v : '';
     })();
     let order = null;             // { k, bonus }
@@ -673,6 +749,9 @@
         '</div>' +
         '<button type="button" class="pt-sound" data-pt-sound aria-label="Heli" title="Heli"></button>' +
         '<button type="button" class="pt-skip" data-pt-skip hidden>Jäta vahele</button>' +
+        '<div class="pt-news" data-pt-news role="status" hidden></div>' +
+        '<button type="button" class="pt-bookbtn" data-pt-bookbtn>Kogu</button>' +
+        '<div class="pt-book" data-pt-book hidden></div>' +
         '<div class="pt-stage" data-pt-stage></div>' +
         '<div class="pt-controls" data-pt-controls>' +
           '<div class="pt-goal" data-pt-goal aria-label="Sooduse sammud: 1 peatus 10 %, 2 peatust 15 %, 3 peatust 20 %" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: 20px; font: 600 11px/20px var(--gu-font, system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap;">' +
@@ -711,6 +790,9 @@
     const winEl = container.querySelector('[data-pt-win]');
     const soundBtnEl = container.querySelector('[data-pt-sound]');
     const skipEl = container.querySelector('[data-pt-skip]');
+    const newsEl = container.querySelector('[data-pt-news]');
+    const bookBtn = container.querySelector('[data-pt-bookbtn]');
+    const bookEl = container.querySelector('[data-pt-book]');
     const orderEl = container.querySelector('[data-pt-order]');
     const orderIconEl = container.querySelector('[data-pt-order-icon]');
     const orderCtx = orderIconEl ? orderIconEl.getContext('2d') : null;
@@ -1296,7 +1378,9 @@
         for (let c = 0; c < COLS; c += 1) { if (grid[r][c]) { topRow = r; break; } }
       }
       // Üllatuskast: iga 8. paki asemel, kõige varem 3 paki järel ekspressist või klaasist. Pakijada seemet see ei kuluta.
-      if (featureOn('yllatus') && sinceGift >= SURP.every - 1 && sinceSpecial >= SURP.afterSpecial) {
+      const eri = eriNow();
+      const giftEvery = (eri && eri.giftEvery) || mod('giftEvery', SURP.every);
+      if (featureOn('yllatus') && sinceGift >= giftEvery - 1 && sinceSpecial >= SURP.afterSpecial) {
         sinceGift = 0;
         return makeGiftPiece();
       }
@@ -1311,24 +1395,38 @@
       sinceI = pick === 0 ? 0 : sinceI + 1;
       const spec = PIECES[pick];
       pieceCounter += 1;
-      const isE = featureOn('express') && pieceCounter % 4 === 0;
-      const isG = featureOn('glass') && pieceCounter % 4 !== 0 && pieceCounter % 9 === 0;
+      const exEvery = (eri && eri.expressEvery) || 4;
+      const glEvery = (eri && eri.glassEvery) || 9;
+      const isE = featureOn('express') && pieceCounter % exEvery === 0;
+      const isG = featureOn('glass') && !isE && pieceCounter % glEvery === 0;
       sinceGift += 1;
       sinceSpecial = (isE || isG) ? 0 : sinceSpecial + 1;
       return makePieceFromSpec(spec, isE, isG);
     }
 
+    // Kas seda liiki üllatus saab praeguses peatuses tulla
+    function kindOpen(k) {
+      if (k === 'laeng') return featureOn('fast');
+      if (!SURP_FROM[k]) return true;
+      return modeName === 'tarne' && stopIdx + 1 >= SURP_FROM[k];
+    }
+
+    // Valik tehakse avamisel: esimene kast on alati Brändiüllatus, siis esimese võimalusega veel avastamata uus üllatus
     function pickSurprise() {
       let kind = '';
       if (SURP_FORCE) kind = SURP_FORCE;
       else if (giftsMade === 0) kind = 'brand';
-      const fillN = 3 + (surpRng() < 0.5 ? 0 : 1);
+      const fillN = 3 + (surpRng() < 0.5 ? 0 : 1) + mod('fillExtra', 0);
+      if (!kind) {
+        const found = loadProgress().found;
+        Object.keys(SURP_FROM).forEach(function (k) { if (!kind && kindOpen(k) && found.indexOf(k) < 0) kind = k; });
+      }
       if (!kind) {
         let tot = 0;
-        for (let i = 0; i < SURP_KINDS.length; i += 1) { if (SURP_KINDS[i][0] !== 'laeng' || featureOn('fast')) tot += SURP_KINDS[i][1]; }
+        for (let i = 0; i < SURP_KINDS.length; i += 1) { if (kindOpen(SURP_KINDS[i][0])) tot += SURP_KINDS[i][1]; }
         let x = surpRng() * tot;
         for (let i = 0; i < SURP_KINDS.length; i += 1) {
-          if (SURP_KINDS[i][0] === 'laeng' && !featureOn('fast')) continue;
+          if (!kindOpen(SURP_KINDS[i][0])) continue;
           x -= SURP_KINDS[i][1];
           if (x < 0) { kind = SURP_KINDS[i][0]; break; }
         }
@@ -1340,9 +1438,7 @@
 
     function makeGiftPiece() {
       const q = makePieceFromSpec(GIFT_SPEC, false, false);
-      const sp = pickSurprise();
-      q.gift = sp.kind;
-      q.fillN = sp.fillN;
+      q.gift = 'kast';
       return q;
     }
 
@@ -1380,8 +1476,11 @@
       }
     }
 
+    function scored(n) { return Math.round(n * lockMult * (eriNow() ? mod('eriMult', ERI_MULT) : 1)); }
+
     function addScore(delta, fxX, fxY, labelOverride) {
       if (!delta) return;
+      delta = scored(delta);
       score = Math.max(0, score + delta);
       if (bestScore > 0 && score > bestScore && !recordBrokenThisRun) {
         recordBrokenThisRun = true;
@@ -1455,6 +1554,7 @@
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
           (modeName === 'tarne' ? '<p class="pt-card__meta">Aeg ' + clockText(elapsedSec) + '</p><p class="pt-card__meta">Peatusi läbitud: ' + shownStops(stopsDone) + ', kaugeim: ' + shownStops(Math.max(stopsDone, loadProgress().best[diffKey])) + '</p>' : '') +
           (surprisesOpened > 0 || featureOn('yllatus') ? '<p class="pt-card__meta">Üllatusi avatud: ' + surprisesOpened + '</p>' : '') +
+          (modeName === 'tarne' ? '<p class="pt-card__meta">Avastatud: ' + loadProgress().found.length + '/' + COLLECT.length + '</p>' : '') +
           (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks peatus.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
           '<div class="pt-card__actions">' + finalButtons(reason, res) + '</div></div>';
       winEl.hidden = false;
@@ -1475,10 +1575,16 @@
       if (!nextCtx || !nextCanvas) return;
       const w = nextCanvas.width;
       const h = nextCanvas.height;
-      const topH = nextCount > 1 ? Math.round(h * 0.62) : h;
+      const topH = nextCount > 3 ? Math.round(h * 0.44) : nextCount > 1 ? Math.round(h * 0.62) : h;
       nextCtx.clearRect(0, 0, w, h);
       drawPieceIn(nextCtx, nextQueue[0], 0, 0, w, topH, 52);
       if (nextCount < 2) return;
+      if (nextCount > 3) {
+        const third = Math.floor(w / 3);
+        const rowH = Math.floor((h - topH) / 2);
+        for (let i = 1; i < 6; i += 1) drawPieceIn(nextCtx, nextQueue[i], ((i - 1) % 3) * third, topH + Math.floor((i - 1) / 3) * rowH, third, rowH, 18);
+        return;
+      }
       const half = Math.floor(w / 2);
       drawPieceIn(nextCtx, nextQueue[1], 0, topH, half, h - topH, 28);
       drawPieceIn(nextCtx, nextQueue[2], half, topH, w - half, h - topH, 28);
@@ -1690,12 +1796,16 @@
       startIntro();
       updateStopHud();
       updateHudDom();
+      showNews();
     }
 
     // ---------- Tagumine surve ----------
     function surveSeconds() {
       const list = SURVE.seconds;
-      return list[Math.min(stopIdx, list.length - 1)] * DIFFS[diffKey].fill / SURVE_FAST;
+      let base = list[Math.min(stopIdx, list.length - 1)];
+      const late = stopIdx + 1 - LATE.from;
+      if (late > 0) base = Math.max(Math.min(base, LATE.minSec), base * Math.pow(LATE.faster, late));
+      return base * DIFFS[diffKey].fill / SURVE_FAST;
     }
 
     function updateSurve(dt) {
@@ -1705,6 +1815,7 @@
         return;
       }
       if (surveCalm > 0) { surveCalm -= dt * SURVE_FAST; return; }
+      if (kulmT > 0) return;
       surve = Math.min(1, surve + dt / surveSeconds());
       if (surve >= SURVE.warn) {
         if (!surveWarned) { surveWarned = true; rumble(); }
@@ -1787,7 +1898,7 @@
 
     function applyDiff() {
       const d = DIFFS[diffKey];
-      nextCount = d.preview;
+      nextCount = ennT > 0 ? 6 : d.preview;
       ghostOn = d.ghost;
     }
 
@@ -1857,6 +1968,19 @@
       tutT = 0;
       startRun();
       runStartMs = performance.now();
+      if (DEBUG_STOP > 1 && modeName === 'tarne') {
+        stopsDone = DEBUG_STOP - 1;
+        stopIdx = stopsDone;
+        score = limitAt(stopsDone);
+        displayedScore = score;
+        applyDiff();
+        updateFeatures(true);
+        startIntro();
+        updateStopHud();
+        updateHudDom();
+        showNews();
+      }
+      updateBookBtn();
     }
 
     function showStart() {
@@ -2262,10 +2386,11 @@
       const prev = order ? order.k : 0;
       let k = 1 + Math.floor(orderRng() * 6);
       if (k === prev) k = 1 + (k % 6);
-      order = { k: k, bonus: ORDER.bonus };
+      order = { k: k, bonus: mod('orderPts', ORDER.bonus) };
       orderT = ORDER.seconds;
       orderBlinkOn = false;
       if (orderEl) orderEl.style.opacity = '1';
+      if (orderEl && orderEl.lastChild && orderEl.lastChild.nodeType === 3) orderEl.lastChild.textContent = ' reas +' + order.bonus;
       drawOrderIcon();
     }
 
@@ -2427,6 +2552,8 @@
       let placedN = 0;
       // Klaasipakk puruneb pika kõva kukutuse korral, pehme kukutus on ohutu
       const broke = p.isGlass && hardDroppedDist > GLASS_BREAK_DIST;
+      lockMult = 1;
+      if (!p.gift && x2Left > 0) { lockMult = 2; x2Left -= 1; }
       for (let r = 0; r < p.shape.length; r += 1) {
         for (let c = 0; c < p.shape[r].length; c += 1) {
           if (!p.shape[r][c]) continue;
@@ -2469,6 +2596,7 @@
         return;
       }
       settleRows();
+      lockMult = 1;
       if (hardDroppedDist > 1) startWobble();
       updateHudDom();
       spawnNextPiece();
@@ -2504,7 +2632,7 @@
         // Tarnerütm: iga täis rida taimeris pikendab seda ja tõstab kordajat (1 kuni 4)
         if (featureOn('rhythm')) {
           rhythmMult = rhythmT > 0 ? Math.min(RHYTHM.max, rhythmMult + 1) : 1;
-          rhythmT = RHYTHM.seconds;
+          rhythmT = mod('rhythmSec', RHYTHM.seconds);
         }
         combo = rhythmMult;
         if (combo > bestCombo) bestCombo = combo;
@@ -2534,8 +2662,10 @@
         const baseClear = fullRows.length === 1 ? 120 : (fullRows.length === 2 ? 280 : (fullRows.length === 3 ? 480 : 800));
         // Ekspress õigel ajal annab x3, hilinemisel x1 (miinust ei ole)
         const expressMult = onTimeExpress ? 3 : 1;
-        const clearPts = Math.min(CLEAR_CAP, baseClear * Math.max(mult, expressMult));
-        const tag = (onTimeExpress ? 'Õigeaegselt ' : mult > 1 ? mult + 'x ' : 'Rida täis ') + '+' + clearPts;
+        let clearPts = Math.min(CLEAR_CAP, baseClear * Math.max(mult, expressMult));
+        let goldTag = '';
+        if (goldRow) { goldRow = false; const gm = mod('goldMult', 3); clearPts *= gm; goldTag = 'Kullarida x' + gm + ' '; }
+        const tag = (goldTag || (onTimeExpress ? 'Õigeaegselt ' : mult > 1 ? mult + 'x ' : 'Rida täis ')) + '+' + scored(clearPts);
         playSfx('clear');
         if (onTimeExpress) playSfx('express');
         // Kuva kombo ja punktid täpselt puhastatud rea kohal
@@ -2549,7 +2679,7 @@
           slowT = FX.slowDur;
         }
         if (orderHit && order && featureOn('order')) {
-          addScore(order.bonus, boardX + COLS * cellSize * 0.5, boardY + Math.max(2.5, topClearedRow - 1.5) * cellSize, 'Tellimus +' + order.bonus);
+          addScore(order.bonus, boardX + COLS * cellSize * 0.5, boardY + Math.max(2.5, topClearedRow - 1.5) * cellSize, 'Tellimus +' + scored(order.bonus));
           playSfx('levelup');
           spawnSparks(boardX + COLS * cellSize * 0.5, boardY + (topClearedRow + 0.5) * cellSize, '#ffd24a', 14);
           newOrder();
@@ -2646,65 +2776,110 @@
       drawQuad(x + sz * m0, y, x + sz * m1, y, xa + (xb - xa) * m1, yb, xa + (xb - xa) * m0, yb, ribbonColor());
     }
 
-    function drawSurpIcon(kind, cx, cy, r, alpha) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.fillStyle = kind === 'kuld' ? '#f2b632' : kind === 'aeglus' ? '#a9d8ff' : kind === 'laeng' ? '#7fdc9a' : kind === 'valk' ? '#ffe066' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(20, 20, 30, .75)';
-      ctx.lineWidth = Math.max(1.5, r * 0.12);
-      ctx.stroke();
+    function drawSurpIcon(kind, cx, cy, r, alpha, target) {
+      const g = target || ctx;
+      g.save();
+      g.globalAlpha = Math.max(0, Math.min(1, alpha));
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.fillStyle = kind === 'kulm' ? '#bfefff' : kind === 'topelt' || kind === 'kullarida' ? '#ffd24a' : kind === 'enn' ? '#d9c6ff' : kind === 'kraana' ? '#ffb27a' : kind === 'taite' ? '#e8c39a' : kind === 'kuld' ? '#f2b632' : kind === 'aeglus' ? '#a9d8ff' : kind === 'laeng' ? '#7fdc9a' : kind === 'valk' ? '#ffe066' : '#ffffff';
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(20, 20, 30, .75)';
+      g.lineWidth = Math.max(1.5, r * 0.12);
+      g.stroke();
       if (kind === 'valk') {
-        ctx.fillStyle = '#2a2a38';
-        ctx.beginPath();
-        ctx.moveTo(cx + r * 0.1, cy - r * 0.7);
-        ctx.lineTo(cx - r * 0.35, cy + r * 0.1);
-        ctx.lineTo(cx - r * 0.02, cy + r * 0.1);
-        ctx.lineTo(cx - r * 0.15, cy + r * 0.7);
-        ctx.lineTo(cx + r * 0.4, cy - r * 0.15);
-        ctx.lineTo(cx + r * 0.05, cy - r * 0.15);
-        ctx.closePath();
-        ctx.fill();
+        g.fillStyle = '#2a2a38';
+        g.beginPath();
+        g.moveTo(cx + r * 0.1, cy - r * 0.7);
+        g.lineTo(cx - r * 0.35, cy + r * 0.1);
+        g.lineTo(cx - r * 0.02, cy + r * 0.1);
+        g.lineTo(cx - r * 0.15, cy + r * 0.7);
+        g.lineTo(cx + r * 0.4, cy - r * 0.15);
+        g.lineTo(cx + r * 0.05, cy - r * 0.15);
+        g.closePath();
+        g.fill();
       } else if (kind === 'aeglus') {
-        ctx.strokeStyle = '#2a4a78';
-        ctx.lineWidth = Math.max(1.5, r * 0.14);
-        ctx.beginPath();
+        g.strokeStyle = '#2a4a78';
+        g.lineWidth = Math.max(1.5, r * 0.14);
+        g.beginPath();
         for (let i = 0; i < 3; i += 1) {
           const an = i * Math.PI / 3;
-          ctx.moveTo(cx + Math.cos(an) * r * 0.62, cy + Math.sin(an) * r * 0.62);
-          ctx.lineTo(cx - Math.cos(an) * r * 0.62, cy - Math.sin(an) * r * 0.62);
+          g.moveTo(cx + Math.cos(an) * r * 0.62, cy + Math.sin(an) * r * 0.62);
+          g.lineTo(cx - Math.cos(an) * r * 0.62, cy - Math.sin(an) * r * 0.62);
         }
-        ctx.stroke();
+        g.stroke();
       } else if (kind === 'kuld') {
-        ctx.strokeStyle = 'rgba(120, 78, 0, .8)';
-        ctx.lineWidth = Math.max(1.5, r * 0.12);
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.58, 0, Math.PI * 2);
-        ctx.stroke();
+        g.strokeStyle = 'rgba(120, 78, 0, .8)';
+        g.lineWidth = Math.max(1.5, r * 0.12);
+        g.beginPath();
+        g.arc(cx, cy, r * 0.58, 0, Math.PI * 2);
+        g.stroke();
       } else if (kind === 'laeng') {
-        ctx.fillStyle = '#1c4a2c';
-        ctx.font = '800 ' + Math.round(r * 1.1) + 'px Gabarito, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('+1', cx, cy + r * 0.05);
+        g.fillStyle = '#1c4a2c';
+        g.font = '800 ' + Math.round(r * 1.1) + 'px Gabarito, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('+1', cx, cy + r * 0.05);
+      } else if (kind === 'kulm') {
+        g.strokeStyle = '#0b5a77';
+        g.lineWidth = Math.max(1.5, r * 0.14);
+        g.strokeRect(cx - r * 0.38, cy - r * 0.62, r * 0.76, r * 1.24);
+        g.beginPath();
+        g.moveTo(cx - r * 0.38, cy - r * 0.12);
+        g.lineTo(cx + r * 0.38, cy - r * 0.12);
+        g.moveTo(cx + r * 0.16, cy - r * 0.45);
+        g.lineTo(cx + r * 0.16, cy - r * 0.28);
+        g.moveTo(cx + r * 0.16, cy + r * 0.08);
+        g.lineTo(cx + r * 0.16, cy + r * 0.32);
+        g.stroke();
+      } else if (kind === 'topelt' || kind === 'kullarida') {
+        g.fillStyle = '#4a3200';
+        g.font = '800 ' + Math.round(r * 0.95) + 'px Gabarito, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(kind === 'topelt' ? 'x2' : 'x3', cx, cy + (kind === 'kullarida' ? -r * 0.18 : r * 0.05));
+        if (kind === 'kullarida') { for (let i = -1; i <= 1; i += 1) g.fillRect(cx + i * r * 0.42 - r * 0.17, cy + r * 0.3, r * 0.34, r * 0.34); }
+      } else if (kind === 'enn') {
+        g.strokeStyle = '#3a2470';
+        g.lineWidth = Math.max(1.5, r * 0.13);
+        g.beginPath();
+        g.ellipse(cx, cy, r * 0.66, r * 0.4, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = '#3a2470';
+        g.beginPath();
+        g.arc(cx, cy, r * 0.2, 0, Math.PI * 2);
+        g.fill();
+      } else if (kind === 'kraana') {
+        g.strokeStyle = '#5a2a08';
+        g.lineWidth = Math.max(1.5, r * 0.15);
+        g.beginPath();
+        g.moveTo(cx, cy - r * 0.68);
+        g.lineTo(cx, cy);
+        g.arc(cx - r * 0.2, cy, r * 0.2, 0, Math.PI);
+        g.stroke();
+        g.fillStyle = '#5a2a08';
+        g.fillRect(cx - r * 0.3, cy + r * 0.3, r * 0.6, r * 0.36);
+      } else if (kind === 'taite') {
+        g.fillStyle = '#6b4318';
+        g.fillRect(cx - r * 0.5, cy - r * 0.05, r * 0.45, r * 0.45);
+        g.fillRect(cx + r * 0.05, cy - r * 0.05, r * 0.45, r * 0.45);
+        g.fillRect(cx - r * 0.22, cy - r * 0.55, r * 0.45, r * 0.45);
       } else {
         const st = stickerImg();
         if (st) {
           const sz = fitSize(st, r * 1.5, r * 1.5);
-          ctx.drawImage(st, cx - sz.w / 2, cy - sz.h / 2, sz.w, sz.h);
+          g.drawImage(st, cx - sz.w / 2, cy - sz.h / 2, sz.w, sz.h);
         } else {
-          ctx.fillStyle = colors.a;
-          ctx.font = '800 ' + Math.round(r * 0.9) + 'px Gabarito, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(opts.mark || '?').slice(0, 2), cx, cy + r * 0.05);
+          g.fillStyle = colors.a;
+          g.font = '800 ' + Math.round(r * 0.9) + 'px Gabarito, sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(String(opts.mark || '?').slice(0, 2), cx, cy + r * 0.05);
         }
       }
-      ctx.restore();
+      g.restore();
     }
 
     function giftSound(step, kind) {
@@ -2725,9 +2900,10 @@
     }
 
     function startGift(p, gy) {
-      const kind = p.gift;
+      const sp = pickSurprise();
+      const kind = sp.kind;
       if (DEBUG_SFX) console.log('[pakiladu] gift ' + kind);
-      gf = { kind: kind, r: gy, c: p.x, t: 0, rev: false, snd: false, fills: null, fillN: p.fillN || 3 };
+      gf = { kind: kind, r: gy, c: p.x, t: 0, rev: false, snd: false, fills: null, fillN: sp.fillN };
       current = null;
       lockAccum = 0;
     }
@@ -2751,7 +2927,7 @@
       const cx = boardX + (g.c + 0.5) * sz;
       const cy = boardY + (g.r + 0.5) * sz;
       giftSound('open', g.kind);
-      floaters.push({ x: Math.max(boardX + 70, Math.min(boardX + COLS * sz - 70, cx)), y: Math.max(24, cy - sz * 1.6), text: SURP_LABEL[g.kind], life: 0, maxLife: 1.3 });
+      floaters.push({ x: Math.max(boardX + 70, Math.min(boardX + COLS * sz - 70, cx)), y: Math.max(24, cy - sz * 1.6), text: surpLabel(g.kind), life: 0, maxLife: 1.3 });
       if (g.kind === 'taite') {
         const cand = [];
         for (let r = Math.max(g.r, 3); r < ROWS; r += 1) {
@@ -2787,6 +2963,7 @@
       const cx = boardX + (g.c + 0.5) * sz;
       const cy = boardY + (g.r + 0.5) * sz;
       surprisesOpened += 1;
+      discover(g.kind);
       buzz(18);
       grid[g.r][g.c] = packFor(g.c);
       if (g.kind === 'valk') {
@@ -2801,19 +2978,221 @@
         }
         spawnSparks(cx, boardY + (g.r + 1) * sz, '#ffffff', 8 + n * 2);
       } else if (g.kind === 'kuld') {
-        addScore(SURP.goldPts, cx, cy, '');
+        addScore(mod('goldPts', SURP.goldPts), cx, cy, '');
       } else if (g.kind === 'aeglus') {
-        slowFallT = SURP.slowFor;
+        slowMax = mod('slowSec', SURP.slowFor);
+        slowFallT = slowMax;
       } else if (g.kind === 'laeng') {
         if (ladu >= 1) addScore(100, cx, cy, 'Laeng täis +100');
         else giveFast();
       } else if (g.kind === 'brand') {
-        addScore(SURP.brandPts, cx, cy, '');
+        addScore(mod('brandPts', SURP.brandPts), cx, cy, '');
         surpBanner = { t: 0 };
+      } else if (g.kind === 'kulm') {
+        kulmMax = mod('kulmSec', 6);
+        kulmT = kulmMax;
+      } else if (g.kind === 'topelt') {
+        x2Left = mod('x2Pieces', 3);
+      } else if (g.kind === 'enn') {
+        ennMax = mod('ennSec', 15);
+        ennT = ennMax;
+        nextCount = 6;
+        refillQueue();
+      } else if (g.kind === 'kraana') {
+        liftColumn(mod('craneCells', 2));
+      } else if (g.kind === 'kullarida') {
+        goldRow = true;
       }
       settleRows();
       updateHudDom();
       spawnNextPiece();
+    }
+
+    function surpLabel(k) {
+      if (k === 'kuld') return 'Kuldpakk +' + mod('goldPts', SURP.goldPts);
+      if (k === 'brand') return 'Brändiüllatus +' + mod('brandPts', SURP.brandPts);
+      return SURP_INFO[k].nimi + '!';
+    }
+
+    // Kraana: kõrgeima veeru ülemised täidetud ruudud tõstetakse ära
+    function liftColumn(n) {
+      let col = -1;
+      let top = ROWS;
+      for (let c = 0; c < COLS; c += 1) {
+        for (let r = 0; r < top; r += 1) { if (grid[r][c]) { top = r; col = c; break; } }
+      }
+      if (col < 0) return;
+      const cells = [];
+      for (let r = top; r < ROWS && cells.length < n; r += 1) {
+        if (grid[r][col]) { cells.push({ r: r, k: grid[r][col].k, v: grid[r][col].v }); grid[r][col] = null; }
+      }
+      crane = Core.prefersReducedMotion() ? null : { c: col, cells: cells, t: 0 };
+    }
+
+    function drawCrane(bx, by, dt) {
+      if (!crane) return;
+      crane.t += dt;
+      if (crane.t >= CRANE_SECONDS) { crane = null; return; }
+      const sz = cellSize;
+      const down = Math.min(1, crane.t / 0.25);
+      const up = Math.max(0, (crane.t - 0.3) / (CRANE_SECONDS - 0.3));
+      const lift = up * up * (crane.cells[0].r + 3) * sz;
+      const x = Math.round(bx + crane.c * sz);
+      const hookY = by + crane.cells[0].r * sz * down - lift;
+      ctx.strokeStyle = '#f2b632';
+      ctx.lineWidth = Math.max(2, sz * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(x + sz / 2, by - sz);
+      ctx.lineTo(x + sz / 2, hookY);
+      ctx.moveTo(x + sz * 0.15, hookY);
+      ctx.lineTo(x + sz * 0.85, hookY);
+      ctx.stroke();
+      for (let i = 0; i < crane.cells.length; i += 1) {
+        const q = crane.cells[i];
+        drawPack(ctx, x, Math.round(by + q.r * sz - lift), sz, q.k, q.v);
+      }
+    }
+
+    // ---------- Avastused, uudised ja erilaen ----------
+    function contentNow() { return modeName === 'tarne' ? contentFor(stopIdx + 1) : null; }
+
+    function eriNow() {
+      const c = contentNow();
+      return c && c.erilaen ? ERI[c.erilaen] : null;
+    }
+
+    // Peatustel 11+ saadud tugevdused kehtivad edasi
+    function mod(key, base) {
+      let v = base;
+      if (modeName !== 'tarne') return v;
+      for (let i = 0; i < UPGRADES.length; i += 1) {
+        if (11 + i * 2 <= stopIdx + 1 && UPGRADES[i].set[key] !== undefined) v = UPGRADES[i].set[key];
+      }
+      return v;
+    }
+
+    function discover(kind) {
+      const pr = loadProgress();
+      if (pr.found.indexOf(kind) >= 0) return;
+      pr.found.push(kind);
+      saveProgress(pr);
+      updateBookBtn();
+      if (DEBUG_SFX) console.log('[pakiladu] avastus ' + kind + ' peatusel ' + (stopIdx + 1));
+    }
+
+    // Uudiskaart peatuse alguses: mäng jätkub, kaart on laua kohal
+    function showNews() {
+      const c = contentNow();
+      if (!c || !newsEl) return;
+      const n = stopIdx + 1;
+      const pr = loadProgress();
+      let rows = '';
+      const row = function (tag, nimi, kirjeldus) { rows += '<p><b>' + tag + ':</b> ' + Core.escapeHtml(nimi + ', ' + kirjeldus) + '</p>'; };
+      if (SURP_FROM[c.unlock] && n <= 40) {
+        if (pr.found.indexOf(c.unlock) < 0) row('UUS', SURP_INFO[c.unlock].nimi, SURP_INFO[c.unlock].kirjeldus);
+      } else if (c.unlock !== '' && n <= 40) {
+        const id = 'p' + n;
+        if (pr.seen.indexOf(id) < 0) {
+          const u = c.unlock === 'kast' ? { nimi: 'Üllatuskast', kirjeldus: 'kingikast annab üllatuse' } : UPGRADES[c.unlock];
+          row('UUS', u.nimi, u.kirjeldus);
+          pr.seen.push(id);
+          saveProgress(pr);
+        }
+      }
+      if (c.erilaen) row('ERILAEN', ERI[c.erilaen].nimi, ERI[c.erilaen].kirjeldus + ', punktid +' + Math.round((mod('eriMult', ERI_MULT) - 1) * 100) + ' %');
+      if (!rows) return;
+      newsEl.innerHTML = rows;
+      newsEl.hidden = false;
+      newsT = 0;
+      placeNews();
+      if (elapsedSec > 1) playSfx('express');   // mitte kohe lehe avamisel (testhüpe), enne klõpsu heli ei käivitu
+    }
+
+    function placeNews() {
+      if (!newsEl || newsEl.hidden) return;
+      newsEl.style.left = Math.round(boardX) + 'px';
+      newsEl.style.width = Math.round(COLS * cellSize) + 'px';
+      newsEl.style.top = Math.max(2, Math.round(boardY - newsEl.offsetHeight - 3)) + 'px';
+    }
+
+    function hideNews() {
+      newsT = -1;
+      if (newsEl) { newsEl.hidden = true; newsEl.innerHTML = ''; }
+    }
+
+    function updateBookBtn() {
+      if (bookBtn) {
+        bookBtn.textContent = 'Kogu ' + loadProgress().found.length + '/' + COLLECT.length;
+        bookBtn.hidden = modeName !== 'tarne';
+      }
+    }
+
+    function openBook() {
+      if (!bookEl || !bookEl.hidden || (hold && hold !== 'start') || finished) return;
+      const found = loadProgress().found;
+      let items = '';
+      COLLECT.forEach(function (k) {
+        const has = found.indexOf(k) >= 0;
+        items += '<button type="button" data-pt-item="' + k + '"' + (has ? ' class="is-found"' : '') + ' aria-label="' + Core.escapeHtml(has ? SURP_INFO[k].nimi : 'Avastamata üllatus') + '"><canvas width="96" height="96"></canvas></button>';
+      });
+      bookEl.innerHTML = '<div class="pt-book__card" role="dialog" aria-label="Kogu"><h4>Avastatud ' + found.length + '/' + COLLECT.length + '</h4><div class="pt-book__grid">' + items + '</div><p data-pt-bookinfo>Puuduta ikooni.</p><button type="button" data-pt-bookclose>Sulge</button></div>';
+      Array.prototype.forEach.call(bookEl.querySelectorAll('[data-pt-item]'), function (btn) {
+        const k = btn.getAttribute('data-pt-item');
+        const g = btn.firstChild.getContext('2d');
+        drawSurpIcon(k, 48, 48, 42, 1, g);
+        if (found.indexOf(k) < 0) {
+          g.globalCompositeOperation = 'source-in';
+          g.fillStyle = '#b9bfc1';
+          g.fillRect(0, 0, 96, 96);
+        }
+      });
+      bookEl.hidden = false;
+      if (!hold) { hold = 'book'; heldDir = 0; softDropHeld = false; }
+      bookEl.querySelector('[data-pt-bookclose]').focus({ preventScroll: true });
+    }
+
+    function closeBook() {
+      if (!bookEl || bookEl.hidden) return;
+      bookEl.hidden = true;
+      bookEl.innerHTML = '';
+      if (hold === 'book') { hold = null; lastTs = 0; }
+    }
+
+    function bookInfo(k) {
+      const el = bookEl.querySelector('[data-pt-bookinfo]');
+      if (!el) return;
+      const has = loadProgress().found.indexOf(k) >= 0;
+      el.textContent = has ? SURP_INFO[k].nimi + ': ' + SURP_INFO[k].kirjeldus : 'Veel avastamata' + (SURP_FROM[k] ? ', ilmub alates peatusest ' + SURP_FROM[k] : '');
+    }
+
+    // Aktiivsed efektid ikoonidena laua paremas servas
+    function drawEffects(bx, by, bw) {
+      const list = [];
+      if (slowFallT > 0) list.push(['aeglus', slowFallT / slowMax, '']);
+      if (kulmT > 0) list.push(['kulm', kulmT / kulmMax, '']);
+      if (ennT > 0) list.push(['enn', ennT / ennMax, '']);
+      if (x2Left > 0) list.push(['topelt', 1, String(x2Left)]);
+      if (goldRow) list.push(['kullarida', 1, 'x' + mod('goldMult', 3)]);
+      const r = Math.max(9, cellSize * 0.55);
+      for (let i = 0; i < list.length; i += 1) {
+        const x = bx + bw - r - 4;
+        const y = by + cellSize * 2.2 + i * (r * 2 + 8);
+        drawSurpIcon(list[i][0], x, y, r, 1);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, list[i][1])));
+        ctx.stroke();
+        if (list[i][2]) {
+          ctx.font = '800 ' + Math.round(r * 0.9) + 'px Gabarito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(18, 16, 36, .85)';
+          ctx.fillRect(x - r - 2, y + r * 0.2, r * 1.4, r);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(list[i][2], x - r * 0.6 - 2, y + r * 0.72);
+        }
+      }
     }
 
     // Kasti avanemise jooniste kiht (kaas, valgusvihk, sisu hüpe, lendavad pakid)
@@ -2868,27 +3247,10 @@
       if (slowFallT > 0) {
         ctx.fillStyle = 'rgba(90, 170, 255, .1)';
         ctx.fillRect(bx, by, bw, bh);
-        const cxn = bx + bw - 24;
-        const cyn = by + 24;
-        ctx.fillStyle = 'rgba(14, 24, 44, .65)';
-        ctx.beginPath();
-        ctx.arc(cxn, cyn, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#a9d8ff';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(cxn, cyn, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slowFallT / SURP.slowFor));
-        ctx.stroke();
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        for (let i = 0; i < 3; i += 1) {
-          const an = i * Math.PI / 3;
-          ctx.moveTo(cxn + Math.cos(an) * 8, cyn + Math.sin(an) * 8);
-          ctx.lineTo(cxn - Math.cos(an) * 8, cyn - Math.sin(an) * 8);
-        }
-        ctx.stroke();
-        ctx.lineCap = 'butt';
+      }
+      if (kulmT > 0) {
+        ctx.fillStyle = 'rgba(150, 225, 255, .12)';
+        ctx.fillRect(bx, by, bw, bh);
       }
       if (flashRow) {
         flashRow.t += dt;
@@ -2971,6 +3333,14 @@
       confetti = [];
       surpBanner = null;
       flashRow = null;
+      kulmT = 0;
+      x2Left = 0;
+      lockMult = 1;
+      ennT = 0;
+      goldRow = false;
+      crane = null;
+      hideNews();
+      closeBook();
       if (full) { giftsMade = 0; surprisesOpened = 0; sinceGift = 0; sinceSpecial = 9; }
     }
 
@@ -3356,6 +3726,11 @@
         skipEl.style.left = (boardX + COLS * cellSize - 6) + 'px';
         skipEl.style.top = Math.round(boardY + cellSize * 3.2) + 'px';
       }
+      if (bookBtn) {
+        bookBtn.style.left = Math.round(boardX + COLS * cellSize) + 'px';
+        bookBtn.style.top = Math.round(boardY + ROWS * cellSize + 2) + 'px';
+      }
+      placeNews();
       cargoDpr = dpr;
       cargoCanvas.width = Math.round(COLS * cellSize * dpr);
       cargoCanvas.height = Math.round(ROWS * cellSize * dpr);
@@ -3400,7 +3775,7 @@
       ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
       const fh = Math.round(h * Math.max(0, Math.min(1, surve)));
       const dim = hot && !calm && Math.floor(animClock * 6) % 2 === 1;
-      ctx.fillStyle = hot ? (dim ? '#ffd0c8' : '#ef4444') : '#f2b632';
+      ctx.fillStyle = kulmT > 0 ? '#7fd3ff' : hot ? (dim ? '#ffd0c8' : '#ef4444') : '#f2b632';
       ctx.fillRect(x, y + h - fh, w, fh);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(x - 2, Math.round(y + h * (1 - SURVE.warn)), w + 4, 1);
@@ -3759,6 +4134,15 @@
       }
 
       drawBoxes();
+      if (x2Left > 0 && current && !finished) {
+        ctx.strokeStyle = '#ffd24a';
+        ctx.lineWidth = 2.5;
+        for (let r = 0; r < current.shape.length; r += 1) {
+          for (let c = 0; c < current.shape[r].length; c += 1) {
+            if (current.shape[r][c] && current.y + r >= 0) ctx.strokeRect(Math.round(bx + (visualX + c) * cellSize) + 1, Math.round(by + (visualY + r) * cellSize) + 1, cellSize - 2, cellSize - 2);
+          }
+        }
+      }
       drawGiftFx(bx, by);
       // uksed: sprindi lõpus ja tarnepeatuses (liikumise vähendamisel hajub kate)
       if (phase === 'ending') drawDoors(bx, by, bw, bh, Math.min(1, phaseT / END_SECONDS), calmMotion);
@@ -3832,6 +4216,8 @@
       ctx.globalAlpha = 1;
 
       drawSurpriseOverlay(bx, by, bw, bh, dt);
+      drawCrane(bx, by, dt);
+      drawEffects(bx, by, bw);
 
       // Hoia: lendavad pakid
       for (let i = flyers.length - 1; i >= 0; i -= 1) {
@@ -3983,6 +4369,12 @@
         elapsedSec += dt;
         levelT += dt;
         if (slowFallT > 0) slowFallT = Math.max(0, slowFallT - dt);
+        if (kulmT > 0) kulmT = Math.max(0, kulmT - dt);
+        if (ennT > 0) {
+          ennT -= dt;
+          if (ennT <= 0) { ennT = 0; nextCount = DIFFS[diffKey].preview; drawNextQueue(); }
+        }
+        if (newsT >= 0) { newsT += dt; if (newsT >= NEWS_SECONDS) hideNews(); }
         if (gf) updateGift(dt);
         if (modeName === 'tarne' && !gf && phase === 'play') updateSurve(dt);
         if (rhythmT > 0) {
@@ -4143,6 +4535,7 @@
     }
 
     function onKeyDown(ev) {
+      if (hold === 'book' && !destroyed && ev.key === 'Escape') { ev.preventDefault(); closeBook(); return; }
       if (hold === 'intro' && !destroyed && (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); endCine(); return; }
       if (destroyed || finished || hold || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
@@ -4315,6 +4708,10 @@
         return;
       }
       if (ev.target.closest('[data-pt-skip]')) { endBonus(true); return; }
+      if (ev.target.closest('[data-pt-bookbtn]')) { openBook(); return; }
+      if (ev.target.closest('[data-pt-bookclose]')) { closeBook(); return; }
+      const item = ev.target.closest('[data-pt-item]');
+      if (item) { bookInfo(item.getAttribute('data-pt-item')); return; }
       const dBtn = ev.target.closest('[data-pt-diff]');
       if (dBtn && hold === 'start') {
         diffKey = dBtn.getAttribute('data-pt-diff');
