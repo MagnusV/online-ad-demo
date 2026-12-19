@@ -11,5 +11,5 @@ window.SITE = {
     { id: 'film', n: 'Näidisfilm', u: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
     { id: 'stseen', n: 'Joonistus', u: '' }
   ],
-  defaultBrand: { name: 'Sinu bränd', c1: '#2540D9', c2: '#FFC2DD', logo: '' }
+  defaultBrand: { name: 'Hommik', c1: '#B4235A', c2: '#FFD9A8', logo: '' }
 };
