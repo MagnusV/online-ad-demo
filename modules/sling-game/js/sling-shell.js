@@ -247,7 +247,7 @@
         setTimeout(function () { endScreen(won, d); }, 900);
       }
     }
-    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', bomb: 'plahvatab' }[a] || a; }
+    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab' }[a] || a; }
 
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
     function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }

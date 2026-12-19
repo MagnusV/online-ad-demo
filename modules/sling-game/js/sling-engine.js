@@ -99,7 +99,9 @@
       heavy: { r: 34, density: 0.006, power: 1.3, vs: { stone: 2, wood: 1.1, glass: 0.9, concrete: 1.6, brick: 1.5 }, color: '#3b4a5a' },
       // Oskus käivitub lennu ajal puudutusega (useAbility).
       split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 14 },
-      boost: { r: 24, density: 0.005, power: 1.3, vs: { wood: 2, glass: 1, stone: 0.6, concrete: 0.4, brick: 0.8 }, color: '#e8c63a', ability: 'boost', boost: 2.2, minSpeed: 22 },
+      // flamingo: puudutusel muneb, muna kukub otse alla ja plahvatab esimesel puudutusel; tagasilöögist sööstab lind üles ja edasi
+      boost: { r: 24, density: 0.005, power: 1.3, vs: { wood: 2, glass: 1, stone: 0.6, concrete: 0.4, brick: 0.8 }, color: '#e8c63a', ability: 'egg', boost: 1.6, minSpeed: 16, lift: 6,
+        egg: { r: 13, density: 0.012, drop: 9, blastR: 95, blastDmg: 85, blastPush: 11 } },
       // blastPush: kiiruse muutus keskmise puitposti (mass ~3.5) jaoks; raskem lendab vähem, kergem rohkem (kuni 1.8x)
       bomb:  { r: 30, density: 0.005, power: 1, color: '#2b2b2b', ability: 'bomb', fuse: 45, blastR: 150, blastDmg: 130, blastPush: 16 }
     },
@@ -251,6 +253,9 @@
         var va = M.Body.getVelocity(a), vb = M.Body.getVelocity(b);
         var rel = Math.abs((va.x - vb.x) * n.x + (va.y - vb.y) * n.y);
         var cur = g.current;
+        // muna ei reageeri kuulidele (lind, teised munad), plahvatab kõige muu vastu
+        if (a.sl && a.sl.egg) { if (!(b.sl && b.sl.kind === 'projectile') && !a.sl.cracked) { a.sl.cracked = true; eggs.push(a); } continue; }
+        if (b.sl && b.sl.egg) { if (!(a.sl && a.sl.kind === 'projectile') && !b.sl.cracked) { b.sl.cracked = true; eggs.push(b); } continue; }
         if (cur && a.sl && b.sl && (a.sl.kind === 'projectile' || b.sl.kind === 'projectile') && !cur.hitAt) cur.hitAt = g.steps;
         if (cur && !cur.hitAt && cur.body && (a === cur.body || b === cur.body)) cur.hitAt = g.steps;
         if (cur && cur.body && (a === cur.body || b === cur.body) && cur.def.ability === 'bomb' && !cur.used && !cur.fuse) cur.fuse = cur.def.fuse;
@@ -488,6 +493,17 @@
       emit(ev || 'blast', { x: pos.x, y: pos.y, r: R });
     }
 
+    // munad, mis said puudutuse: plahvatavad sammu lõpus (kollisioonisündmuse sees keha ei eemaldata)
+    var eggs = [];
+    function eggStep() {
+      while (eggs.length) {
+        var e = eggs.shift(), cur = g.current, ed = e.sl.eggDef, pos = { x: e.position.x, y: e.position.y };
+        M.Composite.remove(world, e);
+        if (cur) { var ix = cur.extra.indexOf(e); if (ix >= 0) cur.extra.splice(ix, 1); }
+        blastAt(pos, ed.blastR, ed.blastDmg, ed.blastPush, null);
+      }
+    }
+
     function explode() {
       var cur = g.current, b = cur.body, def = cur.def, pos = { x: b.position.x, y: b.position.y };
       M.Composite.remove(world, b);
@@ -515,6 +531,15 @@
         }
       } else if (def.ability === 'bomb') {
         explode();
+      } else if (def.ability === 'egg') {
+        var ed = def.egg, eb = M.Bodies.circle(b.position.x, b.position.y + def.r + ed.r + 2, ed.r, { density: ed.density, friction: 0.5, restitution: 0.1, frictionAir: 0, collisionFilter: PROJ });
+        eb.sl = { kind: 'projectile', type: 'egg', egg: true, eggDef: ed, r: ed.r, power: 1, vs: null };
+        // muna: linnu horisontaalkiirus pooleks, otse alla
+        M.Body.setVelocity(eb, { x: v.x * 0.35, y: Math.max(v.y, 0) + ed.drop });
+        M.Composite.add(world, eb); cur.extra.push(eb);
+        // tagasilöök: lind kergeneb, sööstab lennu suunas ja üles
+        var ns2 = Math.max(sp * def.boost, def.minSpeed);
+        M.Body.setVelocity(b, { x: v.x / sp * ns2, y: v.y / sp * ns2 - def.lift });
       }
       emit('ability', { type: cur.type, ability: def.ability, x: b.position.x, y: b.position.y });
       return true;
@@ -557,7 +582,7 @@
       }
       g.steps++;
       var i, all;
-      propaganda();
+      eggStep(); propaganda();
       var cb = g.current;
       if (cb && cb.body && cb.def.bonk && cb.hitAt && !cb.bonked && !cb.exploded) {
         cb.bonked = true;
@@ -1240,13 +1265,26 @@
     function projState(b, hitStep) {
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
-      else if (game.current && game.current.used && game.current.def.ability === 'boost') st.state = 'boost';
+      else if (game.current && game.current.used && (game.current.def.ability === 'boost' || game.current.def.ability === 'egg')) st.state = 'boost';
       return st;
     }
 
     // Tegelase joonistamine: deformatsioon, pööre, siis spriteleht, oma joonistus, pilt või sisseehitatud nägu.
     // Elav pilt ilma lisakaadriteta: hingamine, õõtsumine, värin, tabamuse järel tarretisena võbelemine, haavatult kõikumine.
     // Pöördepunkt on tegelase all (seisab maas). Seeme x järgi, et kõik ei hingaks koos.
+    // flamingo muna (ajutine, kuni tuleb joonistatud muna): kreemjas, tumepruun kontuur nagu tegelastel
+    function drawEgg(r) {
+      ctx.rotate(-0.3);
+      var g2 = ctx.createRadialGradient(-r * 0.3, -r * 0.5, r * 0.1, 0, 0, r * 1.3);
+      g2.addColorStop(0, '#fffaf0'); g2.addColorStop(0.6, '#f3e6cf'); g2.addColorStop(1, '#d9c3a0');
+      ctx.fillStyle = g2; ctx.strokeStyle = '#5a2a22'; ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.beginPath(); ctx.moveTo(0, -r * 1.25);
+      ctx.bezierCurveTo(r * 0.95, -r * 1.2, r * 1.05, r * 0.95, 0, r * 0.95);
+      ctx.bezierCurveTo(-r * 1.05, r * 0.95, -r * 0.95, -r * 1.2, 0, -r * 1.25);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(230,130,150,.55)';   // roosad täpid
+      [[0.35, -0.2, 0.16], [-0.3, 0.25, 0.13], [0.15, 0.5, 0.1]].forEach(function (q) { ctx.beginPath(); ctx.arc(q[0] * r, q[1] * r, q[2] * r, 0, Math.PI * 2); ctx.fill(); });
+    }
     function lifeAnim(st, r, x) {
       if (reduced) return;
       var t = st.t || 0, sd = (x * 0.037) % 6.28, k = 0, rot = 0, jx = 0;
@@ -1282,6 +1320,7 @@
         ctx.drawImage(chars[ck], fr * sz, (an.row || 0) * sz, sz, sz, -r * sc, -r * sc, r * 2 * sc, r * 2 * sc);
         ctx.restore(); return;
       }
+      if (ck === 'projectile:egg' && !images[ck]) { drawEgg(r); ctx.restore(); return; }
       var img = (hpRatio < 0.6 && images[ck + ':hurt']) || images[ck];
       if (img) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; }
       ctx.fillStyle = colorOf(kind, key);

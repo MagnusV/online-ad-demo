@@ -139,7 +139,7 @@ PNG, läbipaistev taust. Kui pilt puudub, joonistab mootor kohatäitja.
 Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 
 - `split`: jaguneb kolmeks
-- `boost`: kiireneb umbes kaks korda
+- `boost` (flamingo, oskus `egg`): muneb, muna kukub otse alla ja plahvatab esimesel puudutusel (raadius 95, kahju 85), tagasilöögist sööstab lind umbes 1,6 korda kiiremini edasi ja üles. Muna ei põrka kuulidega. Muna on praegu koodis joonistatud, kuni tuleb joonistatud kunst (`projectile:egg`).
 - `bomb`: plahvatab puudutusest või ise 0,75 s pärast esimest lööki
 
 ## Tase
@@ -228,7 +228,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
 | 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
 | 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
-| 16 Saar | õhus saar | boost, basic, bomb | 2 viset | 31% |
+| 16 Saar | õhus saar | bomb, boost, basic, basic | 2 viset | 13% |
 | 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
 | 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
 | 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |

@@ -15,9 +15,13 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'VIGA ') + msg); if (!c) fai
   const lvl = { shots: ['boost'], blocks: [], targets: [{ x: 1500, y: 26 }] };
   const g = Sling.createGame(lvl); for (let i = 0; i < 90; i++) g.step();
   g.launch(-120, 60); for (let i = 0; i < 10; i++) g.step();
-  const v0 = g.current.body.speed; g.useAbility(); g.step();
-  ok(g.current.body.speed > v0 * 1.8, `boost kiirendab (${v0.toFixed(1)} -> ${g.current.body.speed.toFixed(1)})`);
+  const v0 = g.current.body.speed, y0 = g.current.body.velocity.y; g.useAbility(); g.step();
+  ok(g.current.body.speed > v0 * 1.3, `flamingo sööstab pärast munemist (${v0.toFixed(1)} -> ${g.current.body.speed.toFixed(1)})`);
+  ok(g.current.extra.length === 1 && g.current.extra[0].sl.egg, 'muna on maailmas');
   ok(g.useAbility() === false, 'oskus käivitub ainult korra');
+  const blasts = []; g.on && g.on('blast', e => blasts.push(e));
+  for (let i = 0; i < 200 && g.current.extra.length; i++) g.step();
+  ok(g.current.extra.length === 0, 'muna plahvatas maandudes ja kadus');
 }
 {
   const lvl = { shots: ['split'], blocks: [], targets: [{ x: 1500, y: 26 }] };

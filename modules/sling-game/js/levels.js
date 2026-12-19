@@ -4,7 +4,7 @@
  * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
- *   boost (kiirendab, tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
+ *   boost (flamingo: muneb, muna plahvatab all, lind sööstab edasi; tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
  * stars: punktid 1, 2 ja 3 tähe jaoks (tools/stars.mjs arvutab roboti parima tulemuse järgi).
  * Õppimiskõver: 1 sihtimine, 2 torni ümberlükkamine, 3 split, 4 boost, 5 heavy, 6 bomb, 7 kuni 10 segud,
  *   11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid, 16 saar, 17 kuni 20 segud.
@@ -68,7 +68,7 @@
     {
       name: 'Puukuur',
       shots: ['boost', 'boost', 'basic'],
-      stars: [1, 27000, 33000],
+      stars: [1, 28000, 34000],
       blocks: [
         { x: 1060, y: 40, w: 24, h: 80, mat: 'wood' },
         { x: 1140, y: 40, w: 24, h: 80, mat: 'wood' },
@@ -118,7 +118,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic'],
-      stars: [1, 33000, 41000],
+      stars: [1, 40000, 49000],
       blocks: [
         { x: 900, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1000, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -307,8 +307,8 @@
     },
     {
       name: 'Saar',
-      shots: ['boost', 'basic', 'bomb'],
-      stars: [1, 24000, 29000],
+      shots: ['bomb', 'boost', 'basic', 'basic'],
+      stars: [1, 32000, 39000],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
       ],
@@ -530,7 +530,7 @@
     {
       name: 'Kõnepult',
       shots: ['basic', 'split', 'boost', 'bomb'],
-      stars: [1, 25000, 31000],
+      stars: [1, 25000, 30000],
       blocks: [
         { x: 1000, y: 60, w: 24, h: 120, mat: 'wood' },
         { x: 1080, y: 60, w: 24, h: 120, mat: 'wood' },
@@ -552,7 +552,7 @@
     {
       name: 'Sild',
       shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 39000, 48000],
+      stars: [1, 32000, 40000],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: sild suleti plaanipäraseks remondiks', 'Riigitelevisioon: sillal toimub hea tahte žest'], lost: ['Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
