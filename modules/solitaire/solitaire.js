@@ -546,7 +546,7 @@
     let animClearTimer = null;
     let clockInterval = null;
     let autoTimer = null;
-    let snapBackTimer = null;
+    const live = new Map(); // käimasolevad kaardilennud: jätkuvad ka siis, kui laud vahepeal uuesti joonistatakse
     let isBusy = false;
     let paused = false; // koodi aken on lahti, mäng ootab
     let dragState = null;
@@ -680,7 +680,6 @@
       if (animClearTimer) { clearTimeout(animClearTimer); animClearTimer = null; }
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-      if (snapBackTimer) { clearTimeout(snapBackTimer); snapBackTimer = null; }
       if (resizeRafId && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(resizeRafId);
         resizeRafId = null;
@@ -930,6 +929,18 @@
       };
     }
 
+    // Muutuja uuesti kirjutamine paneb brauseri kogu laua stiile arvutama, seepärast ainult muutuse korral.
+    function setVar(el, name, value) { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
+    // Joonistab ainult need pesad, mille sisu muutus. Ülejäänud kaardid jäävad puutumata ja nende animatsioon jookseb edasi.
+    function drawParts(box, parts) {
+      const old = box._parts || [];
+      if (old.length !== parts.length || box.children.length !== parts.length) box.innerHTML = parts.join('');
+      else {
+        const was = Array.from(box.children);
+        parts.forEach(function (html, n) { if (old[n] !== html) { const t = document.createElement('template'); t.innerHTML = html; was[n].replaceWith(t.content); } });
+      }
+      box._parts = parts;
+    }
     function updateLayoutMetrics() {
       if (destroyed || !stageEl || !state) return;
       const cols = state.spec.cols;
@@ -966,18 +977,18 @@
       const stepUp = Math.max(9, Math.floor(rawStepUp * scale));
       const wasteFan = Math.round(cardW * (phone ? 0.2 : 0.3));
 
-      stageEl.style.setProperty('--sol-cols', String(cols));
-      stageEl.style.setProperty('--sol-across', String(across));
-      stageEl.style.setProperty('--sol-gap', gap + 'px');
-      stageEl.style.setProperty('--sol-card-w', cardW + 'px');
-      stageEl.style.setProperty('--sol-card-h', cardH + 'px');
-      rootEl.style.setProperty('--sol-card-w', cardW + 'px');
-      rootEl.style.setProperty('--sol-card-h', cardH + 'px');
+      setVar(stageEl, '--sol-cols', String(cols));
+      setVar(stageEl, '--sol-across', String(across));
+      setVar(stageEl, '--sol-gap', gap + 'px');
+      setVar(stageEl, '--sol-card-w', cardW + 'px');
+      setVar(stageEl, '--sol-card-h', cardH + 'px');
+      setVar(rootEl, '--sol-card-w', cardW + 'px');
+      setVar(rootEl, '--sol-card-h', cardH + 'px');
       // Päis, tellimus ja nupud lõpevad samal joonel mis kaardid.
-      rootEl.style.setProperty('--sol-board-w', (across * cardW + (across - 1) * gap) + 'px');
-      stageEl.style.setProperty('--sol-step-up', stepUp + 'px');
-      stageEl.style.setProperty('--sol-step-down', stepDown + 'px');
-      stageEl.style.setProperty('--sol-waste-fan', wasteFan + 'px');
+      setVar(rootEl, '--sol-board-w', (across * cardW + (across - 1) * gap) + 'px');
+      setVar(stageEl, '--sol-step-up', stepUp + 'px');
+      setVar(stageEl, '--sol-step-down', stepDown + 'px');
+      setVar(stageEl, '--sol-waste-fan', wasteFan + 'px');
     }
 
     function cardHtml(card, extraCls, dataAttrs) {
@@ -1010,7 +1021,8 @@
       const m = {};
       if (Core.prefersReducedMotion()) return m;
       boardEl.querySelectorAll('[data-card-id],[data-fly-id]').forEach(function (e) { if (e.style.visibility !== 'hidden') m[e.dataset.cardId || e.dataset.flyId] = spot(e); });
-      dragLayerEl.querySelectorAll('[data-ghost-id]').forEach(function (e) { const q = spot(e); q.drag = true; m[e.dataset.ghostId] = q; });
+      // Käest lastud kaart alustab täpselt sealt, sama kalde ja suurusega, nagu ta käes oli.
+      if (dragState && dragState.released) dragLayerEl.querySelectorAll('[data-ghost-id]').forEach(function (e) { const q = spot(e); q.drag = true; q.rot = dragState.lean; q.size = dragState.size; m[e.dataset.ghostId] = q; });
       return m;
     }
     function spot(e) { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
@@ -1024,8 +1036,9 @@
     }
 
     // Üks kaart liigub kaarega oma kohale. o.flip: 'up' keerab selja pealt näoks, 'down' näo pealt seljaks.
-    // o.flipAt: millal pööre algab (0..1), o.lift: kui kõrgele tõuseb, o.ms, o.delay.
-    function glide(e, dx, dy, o) {
+    // o.flipAt: millal pööre algab (0..1), o.lift: kui kõrgele tõuseb, o.ms, o.delay, o.rot ja o.size: kalle ja suurus alguses.
+    // gone: mitu ms lennust on juba möödas (jätkamisel).
+    function glide(e, dx, dy, o, gone) {
       const N = 28, land = 0.8, card = [], back = [], w = cssNum('--sol-card-w', 60);
       const flipAt = o.flipAt || 0, dir = dx > 0 ? 1 : -1;
       const smooth = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
@@ -1034,7 +1047,7 @@
         const settle = t > land ? Math.sin((t - land) / (1 - land) * Math.PI) : 0;
         const f = smooth(Math.max(0, Math.min(1, (q - flipAt) / (1 - flipAt))));
         const deg = o.flip === 'up' ? 180 * (1 - f) : o.flip === 'down' ? 180 * f : 0;
-        card.push({ offset: t, transform: 'translate(' + (dx * (1 - go)).toFixed(1) + 'px,' + (dy * (1 - go) - up * o.lift).toFixed(1) + 'px) perspective(' + Math.round(w * 7) + 'px) rotateZ(' + (dir * -up * (o.tilt || 0) + settle * dir * 0.8).toFixed(2) + 'deg) rotateY(' + (dir * deg).toFixed(1) + 'deg) scale(' + (1 + up * (o.grow || 0) - settle * 0.03).toFixed(3) + ')' });
+        card.push({ offset: t, transform: 'translate(' + (dx * (1 - go)).toFixed(1) + 'px,' + (dy * (1 - go) - up * o.lift).toFixed(1) + 'px) perspective(' + Math.round(w * 7) + 'px) rotateZ(' + (dir * -up * (o.tilt || 0) + settle * dir * 0.8 + (o.rot || 0) * (1 - go)).toFixed(2) + 'deg) rotateY(' + (dir * deg).toFixed(1) + 'deg) scale(' + (1 + up * (o.grow || 0) - settle * 0.03 + ((o.size || 1) - 1) * (1 - go)).toFixed(3) + ')' });
         back.push({ offset: t, opacity: deg > 90 ? 1 : 0 });
       }
       const time = { duration: o.ms, delay: o.delay || 0, fill: 'both' };
@@ -1042,11 +1055,22 @@
         const b = document.createElement('i');
         b.className = 'pm-sol-back pm-sol-back--turn';
         e.appendChild(b);
-        b.animate(back, time);
+        const turn = b.animate(back, time);
+        if (gone) turn.currentTime = gone;
       }
-      const an = e.animate(card, time);
+      const an = e.animate(card, time), id = e.dataset.cardId || e.dataset.flyId;
+      if (gone) an.currentTime = gone;
+      if (!o.ghost) e._fly = an;
+      let rec = null;
+      if (id && !o.ghost) {
+        const R = stageBox || stageEl.getBoundingClientRect(), me = live.get(id);
+        rec = gone && me ? me : { x: o.toX + dx - R.left, y: o.toY + dy - R.top, o: o, at: performance.now(), end: o.ms + (o.delay || 0) };
+        live.set(id, rec);
+      }
       an.onfinish = function () {
         if (o.ghost) { e.remove(); return; }
+        if (live.get(id) === rec) live.delete(id);
+        if (e._fly === an) e._fly = null;
         const b = e.querySelector('.pm-sol-back--turn');
         if (b) b.remove();
         an.cancel();
@@ -1094,6 +1118,28 @@
       sfx.play(full ? 'stamp' : 'up', at, full ? 1 : 0.85, full ? 0 : STEPS[Math.min(STEPS.length - 1, Math.max(0, state.streak - 1))]);
       later(at, function () { buzz(full ? [18, 40, 34] : 12); });
     }
+    let stageBox = null;
+    function lift(item, ms) {
+      const z = item.dataset.z || item.style.zIndex;
+      item.dataset.z = z;
+      item.style.zIndex = String(60 + (Number(z) || 0));
+      later(ms, function () { item.style.zIndex = z; });
+    }
+    // Laud joonistati lennu ajal uuesti: jätka samast kohast sama hooga.
+    function resume(e, id, here) {
+      const L = live.get(id);
+      if (!L) return false;
+      const gone = performance.now() - L.at;
+      if (gone >= L.end - 8) { live.delete(id); return false; }
+      const R = stageBox || stageEl.getBoundingClientRect();
+      glide(e, L.x + R.left - here.x, L.y + R.top - here.y, L.o, Math.max(1, gone));
+      lift(e.parentNode, L.end - gone);
+      return true;
+    }
+    function resumeAll() {
+      if (!live.size) return;
+      boardEl.querySelectorAll('[data-card-id],[data-fly-id]').forEach(function (e) { const id = e.dataset.cardId || e.dataset.flyId; if (live.has(id) && !e._fly) resume(e, id, spot(e)); });
+    }
     function fly(spots, deal) {
       if (Core.prefersReducedMotion()) {
         // Liikumiseta kõlab ainult maandumine.
@@ -1107,16 +1153,27 @@
       }
       const pack = spot(stockEl), h = cssNum('--sol-card-h', 85);
       let nDeal = 0, nDraw = 0, nRun = 0;
+      const list = [];
       boardEl.querySelectorAll('[data-card-id],[data-fly-id]').forEach(function (e) {
         if (!e.animate) return;
-        const id = e.dataset.cardId || e.dataset.flyId, flipped = animCardIds.flipped.has(id), landed = animCardIds.landed.has(id);
-        const inWaste = wasteEl.contains(e), here = spot(e), item = e.parentNode, faceUp = e.classList.contains('is-face-up');
-        const raise = function (an, ms) { const z = item.style.zIndex; item.style.zIndex = String(60 + (Number(z) || 0)); later(ms, function () { item.style.zIndex = z; }); return an; };
+        const id = e.dataset.cardId || e.dataset.flyId, a = spots[id], fresh = deal || animCardIds.flipped.has(id) || animCardIds.landed.has(id) || Boolean(a && a.drag);
+        // See kaart on samal elemendil juba lennus: las lendab.
+        if (e._fly && !fresh) return;
+        if (e._fly) { e._fly.cancel(); e._fly = null; const b = e.querySelector('.pm-sol-back--turn'); if (b) b.remove(); }
+        if (!fresh && !a && !live.has(id)) return;
+        list.push([e, id]);
+      });
+      stageBox = stageEl.getBoundingClientRect();
+      list.forEach(function (q) { q.push(spot(q[0])); });
+      list.forEach(function (q) {
+        const e = q[0], id = q[1], flipped = animCardIds.flipped.has(id), landed = animCardIds.landed.has(id);
+        const inWaste = wasteEl.contains(e), here = q[2], item = e.parentNode, faceUp = e.classList.contains('is-face-up');
+        const raise = function (an, ms) { lift(item, ms); };
         if (deal) {
           const delay = nDeal * 30;
           nDeal += 1;
           sfx.play('place', delay + (faceUp ? 560 : 360) * 0.78, 0.28 + (faceUp ? 0.2 : 0));
-          raise(glide(e, pack.x - here.x, pack.y - here.y, { ms: faceUp ? 560 : 360, delay: delay, lift: h * 0.12, tilt: 5, flip: faceUp ? 'up' : '', flipAt: 0.5 }), delay + (faceUp ? 560 : 360));
+          raise(glide(e, pack.x - here.x, pack.y - here.y, { toX: here.x, toY: here.y, ms: faceUp ? 560 : 360, delay: delay, lift: h * 0.12, tilt: 5, flip: faceUp ? 'up' : '', flipAt: 0.5 }), delay + (faceUp ? 560 : 360));
           return;
         }
         if (inWaste && flipped) {
@@ -1124,23 +1181,32 @@
           nDraw += 1;
           sfx.play('slide', delay, 0.8);
           sfx.play('place', delay + 365, 0.9);
-          raise(glide(e, pack.x - here.x, pack.y - here.y, { ms: 460, delay: delay, lift: h * 0.2, tilt: 7, grow: 0.14, flip: 'up' }), delay + 460);
+          raise(glide(e, pack.x - here.x, pack.y - here.y, { toX: here.x, toY: here.y, ms: 460, delay: delay, lift: h * 0.2, tilt: 7, grow: 0.14, flip: 'up' }), delay + 460);
           // Pakk vajub maandumisel korra kokku.
           wasteEl.querySelectorAll('.pm-sol-ply').forEach(function (p) { if (p.animate) p.animate([{ translate: '0 0' }, { translate: '0 -2px' }, { translate: '0 0' }], { duration: 170, delay: delay + 350, easing: 'ease-out' }); });
           return;
         }
-        if (flipped) { sfx.play('flick', 190, 0.7); sfx.play('place', 450, 0.4); raise(glide(e, 0, 0, { ms: 430, delay: 110, lift: h * 0.13, grow: 0.07, flip: 'up' }), 540); return; }
+        if (flipped) { sfx.play('flick', 190, 0.7); sfx.play('place', 450, 0.4); raise(glide(e, 0, 0, { toX: here.x, toY: here.y, ms: 430, delay: 110, lift: h * 0.13, grow: 0.07, flip: 'up' }), 540); return; }
         const a = spots[id];
+        if (!(a && a.drag) && !landed && resume(e, id, here)) return;
         if (!a) return;
         const dx = a.x - here.x, dy = a.y - here.y, dist = Math.hypot(dx, dy);
-        if (dist < 2) return;
+        // Käik ei sobinud: kaart liugleb käest rahulikult koju tagasi.
+        if (a.drag && !landed) {
+          const ms = Math.min(480, 260 + dist * 0.4), delay = nRun * 22;
+          nRun += 1;
+          if (nRun === 1) sfx.play('place', ms * 0.78, 0.5);
+          raise(glide(e, dx, dy, { toX: here.x, toY: here.y, ms: ms, delay: delay, lift: 0, rot: a.rot, size: a.size }), ms + delay);
+          return;
+        }
+        if (dist < 2 && !a.drag) return;
         if (!landed) { e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.3,1)' }); return; }
-        const ms = a.drag ? 220 : Math.min(470, 290 + dist * 0.35), delay = a.drag ? 0 : nRun * 34;
+        const ms = a.drag ? Math.min(360, 230 + dist * 0.5) : Math.min(470, 290 + dist * 0.35), delay = a.drag ? 0 : nRun * 34;
         nRun += 1;
         if (nRun === 1 && !a.drag) sfx.play('slide', 0, 0.6);
         if (e.dataset.solCard === 'foundation') landUp(e.dataset.suit, ms * 0.78);
         else if (nRun < 5) sfx.play('place', delay + ms * 0.78, nRun === 1 ? 0.85 : 0.4);
-        raise(glide(e, dx, dy, { ms: ms, delay: delay, lift: a.drag ? 0 : Math.min(h * 0.3, dist * 0.16), tilt: a.drag ? 0 : 5, grow: a.drag ? 0.03 : 0.08 }), ms + delay);
+        raise(glide(e, dx, dy, { toX: here.x, toY: here.y, rot: a.rot, size: a.size, ms: ms, delay: delay, lift: a.drag ? 0 : Math.min(h * 0.3, dist * 0.16), tilt: a.drag ? 0 : 5, grow: a.drag ? 0 : 0.08 }), ms + delay);
         if (e.dataset.solCard === 'foundation') {
           const suit = e.dataset.suit, full = state.foundations[suit].length === state.spec.topRank;
           later(ms * 0.8, function () {
@@ -1154,6 +1220,7 @@
           if (under && under.animate) under.animate([{ transform: 'none' }, { transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 170, delay: ms * 0.78, easing: 'ease-out' });
         }
       });
+      stageBox = null;
       animCardIds.flipped.clear();
       animCardIds.landed.clear();
     }
@@ -1357,14 +1424,16 @@
               cardHtml(card, extra, attrs) +
             '</div>';
         }
-        // Eelmine kaart jääb lendava kaardi alla näha.
-        wasteEl.innerHTML = heap(below.length, lay, below.slice(-2).map(function (c) { return '<div class="pm-sol-waste-item" aria-hidden="true" style="transform:' + rest(c.id, lay) + ';z-index:1">' + cardHtml(c, 'is-waste-under', 'data-fly-id="' + c.id + '"') + '</div>'; }).join('') + wHtml);
+        // Eelmine kaart jääb lendava kaardi alla näha, kiirel klõpsimisel ka kõik, mis on veel õhus.
+        let keep = 2;
+        while (keep < 9 && keep < below.length && live.has(below[below.length - keep].id)) keep += 1;
+        wasteEl.innerHTML = heap(below.length, lay, below.slice(-keep).map(function (c) { return '<div class="pm-sol-waste-item" aria-hidden="true" style="transform:' + rest(c.id, lay) + ';z-index:1">' + cardHtml(c, 'is-waste-under', 'data-fly-id="' + c.id + '"') + '</div>'; }).join('') + wHtml);
       } else {
         wasteEl.innerHTML = '';
       }
 
       // 4 aluspakki (Foundations)
-      foundationsEl.innerHTML = SUITS.map(function (suit) {
+      drawParts(foundationsEl, SUITS.map(function (suit) {
         const pile = state.foundations[suit.id];
         const mark = hintCls('foundation', suit.id);
         if (pile.length > 0) {
@@ -1382,12 +1451,12 @@
             suitIconSvg(suit.id) +
           '</div>'
         );
-      }).join('');
+      }));
 
       // Veerud (Tableau)
       const stepDown = parseFloat(stageEl.style.getPropertyValue('--sol-step-down')) || 6;
       const stepUp = parseFloat(stageEl.style.getPropertyValue('--sol-step-up')) || 16;
-      tableauEl.innerHTML = state.tableau.map(function (col, colIdx) {
+      drawParts(tableauEl, state.tableau.map(function (col, colIdx) {
         const colHintEmpty = col.length === 0 ? hintCls('tableau', colIdx, 0) : '';
         if (col.length === 0) {
           return (
@@ -1409,14 +1478,15 @@
           );
         }).join('');
         return '<div class="pm-sol-col" data-sol-col="' + colIdx + '">' + cardsHtml + '</div>';
-      }).join('');
+      }));
 
       const auto = canAutoComplete();
       if (autoBtn) autoBtn.hidden = !auto || Boolean(autoTimer);
       if (auto) { shuffleBtn.hidden = true; finishBtn.hidden = true; }
       rootEl.classList.toggle('has-call', auto || !shuffleBtn.hidden || !finishBtn.hidden);
       drawOrder();
-      stampsEl.innerHTML = stampsHtml();
+      const stamps = stampsHtml();
+      if (stampsEl._html !== stamps) stampsEl.innerHTML = stampsEl._html = stamps;
       const doneNow = Math.max(state.bestCount, getFoundationsCount());
       trackEl.firstElementChild.style.width = (doneNow / state.spec.totalCards * 100).toFixed(1) + '%';
       goals.forEach(function (g, i) { trackEl.children[i + 1].classList.toggle('is-got', doneNow >= cardsFor(g)); });
@@ -1431,6 +1501,8 @@
       codeEl.textContent = codeText;
       cardBtn.setAttribute('aria-label', 'Kliendikaart: ' + SUITS.filter(function (x) { return state.foundations[x.id].length === state.spec.topRank; }).length + ' templit neljast' + (goal ? '. Võta kood −' + goal.pct + '%' : ''));
       if (!still) fly(spots, deal);
+      else resumeAll();
+      hideDragged();
 
       if (winEl) {
         if (state.completed || paused) {
@@ -1656,7 +1728,7 @@
       if (Core.prefersReducedMotion()) return;
       const pack = spot(stockEl), h = cssNum('--sol-card-h', 85);
       pop(stockEl, [{ transform: 'none' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], 420);
-      tableauEl.querySelectorAll('.is-face-down').forEach(function (e, i) { const me = spot(e); glide(e, pack.x - me.x, pack.y - me.y, { ms: 420, delay: 160 + i * 32, lift: h * 0.25, tilt: 10 }); });
+      tableauEl.querySelectorAll('.is-face-down').forEach(function (e, i) { const me = spot(e); glide(e, pack.x - me.x, pack.y - me.y, { toX: me.x, toY: me.y, ms: 420, delay: 160 + i * 32, lift: h * 0.25, tilt: 10 }); });
     }
 
     function getSourceCards(src) {
@@ -1921,6 +1993,8 @@
       invalidCardId = null;
       paused = false;
       earnedPct = 0;
+      live.clear();
+      foundationsEl._parts = tableauEl._parts = null;
       history = [];
       const dealt = dealWinnable(modeId);
       state = {
@@ -1972,8 +2046,17 @@
     }
 
     // --- 60 fps pointer lohistamine + ühe klõpsu Smart Tap ---
+    // Käes oleva kaardi algne koht on tühi. Kehtib ka siis, kui laud lohistamise ajal uuesti joonistatakse.
+    function hideDragged() {
+      const ds = dragState;
+      if (!ds || !ds.dragging || ds.released) return;
+      ds.boxes = null; // laud joonistati uuesti, mõõda sihtkohad uuesti
+      const ids = ds.cards.map(function (c) { return c.id; });
+      ds.hiddenEls = Array.from(boardEl.querySelectorAll('[data-card-id]')).filter(function (e) { return ids.indexOf(e.dataset.cardId) >= 0; });
+      ds.hiddenEls.forEach(function (e) { e.style.visibility = 'hidden'; });
+    }
+
     function clearDrag() {
-      if (snapBackTimer) { clearTimeout(snapBackTimer); snapBackTimer = null; }
       if (dragState && dragState.ghostEl) {
         dragState.ghostEl.remove();
       }
@@ -1985,25 +2068,35 @@
       if (dragLayerEl) dragLayerEl.innerHTML = '';
     }
 
-    function findDropTarget(clientX, clientY) {
-      const fndNodes = foundationsEl.querySelectorAll('[data-sol-foundation]');
-      for (let i = 0; i < fndNodes.length; i += 1) {
-        const r = fndNodes[i].getBoundingClientRect();
-        if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 8 && clientY <= r.bottom + 8) {
-          return { zone: 'foundation', suit: fndNodes[i].getAttribute('data-sol-foundation') };
-        }
+    // Sihtkoht ainult lubatud kohtade hulgast: kursor koha peal või kaart ise katab seda kõige rohkem.
+    function findDropTarget(ds, clientX, clientY) {
+      const cards = ds.cards, w = cssNum('--sol-card-w', 60), h = cssNum('--sol-card-h', 85), x = ds.x + ds.stageLeft, y = ds.y + ds.stageTop;
+      let best = null, most = w * h * 0.12;
+      const boxes = ds.boxes || (ds.boxes = new Map());
+      const box = function (el) { if (!boxes.has(el)) boxes.set(el, el.getBoundingClientRect()); return boxes.get(el); };
+      const look = function (el, bottom, t) {
+        const b = box(el), low = b.top + bottom;
+        let area = Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + h, low) - Math.max(y, b.top));
+        if (clientX >= b.left - 5 && clientX <= b.right + 5 && clientY >= b.top - 8 && clientY <= low) area += w * h;
+        if (area > most) { most = area; best = t; }
+      };
+      if (cards.length === 1 && ds.src.zone !== 'foundation') {
+        const suit = cards[0].suit;
+        // Üles viimisel ei pea täpset masti tabama: kaart läheb ise õigesse pessa.
+        if (canMoveToFoundation(cards[0], state.foundations[suit], suit)) foundationsEl.querySelectorAll('[data-sol-foundation]').forEach(function (el) { look(el, h, { zone: 'foundation', suit: suit }); });
       }
-      const colNodes = tableauEl.querySelectorAll('[data-sol-col]');
-      for (let i = 0; i < colNodes.length; i += 1) {
-        const r = colNodes[i].getBoundingClientRect();
-        if (clientX >= r.left - 5 && clientX <= r.right + 5 && clientY >= r.top - 8 && clientY <= r.bottom + 64) {
-          return { zone: 'tableau', col: Number(colNodes[i].getAttribute('data-sol-col')) };
-        }
-      }
-      return null;
+      state.tableau.forEach(function (col, n) {
+        if ((ds.src.zone === 'tableau' && ds.src.col === n) || !canMoveToTableau(cards, col, state.spec.topRank)) return;
+        const el = tableauEl.querySelector('[data-sol-col="' + n + '"]');
+        const last = box(el.lastElementChild);
+        look(el, last.top - box(el).top + h * 1.6, { zone: 'tableau', col: n });
+      });
+      return best;
     }
 
     function onPointerDown(ev) {
+      // Eelmise lohistuse lõpp läks kaduma (sõrm või hiir lahkus aknast): alusta puhtalt.
+      if (dragState && (dragState.pointerId !== ev.pointerId || !dragState.released)) { if (ev.isPrimary === false) return; dropHome(); }
       if (destroyed || !state || state.completed || isBusy || paused || autoTimer || dragState) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       const cardEl = ev.target.closest('[data-sol-card]');
@@ -2043,24 +2136,25 @@
     }
 
     function paintDrag(ds) {
-      ds.ghostEl.style.transform = 'translate3d(' + ds.x + 'px,' + ds.y + 'px,0) rotate(' + ds.lean.toFixed(2) + 'deg) scale(1.05)';
+      ds.ghostEl.style.transform = 'translate3d(' + ds.x + 'px,' + ds.y + 'px,0) rotate(' + ds.lean.toFixed(2) + 'deg) scale(' + ds.size.toFixed(3) + ')';
       const step = cssNum('--sol-step-up', 16);
       for (let i = 1; i < ds.ghostEl.children.length; i += 1) ds.ghostEl.children[i].style.transform = 'translate3d(' + (ds.lean * -i * 0.9).toFixed(1) + 'px,' + (i * step) + 'px,0)';
     }
     function dragTick() {
       const ds = dragState;
       if (destroyed || !ds || !ds.dragging || ds.released || !ds.ghostEl || Core.prefersReducedMotion()) return;
+      ds.size += (1.06 - ds.size) * 0.25;
       const v = ds.x - ds.lastX;
       ds.lastX = ds.x;
       ds.lean += (Math.max(-11, Math.min(11, v * 0.8)) - ds.lean) * 0.18;
       paintDrag(ds);
+      if (ds.cx !== undefined) markDrop(findDropTarget(ds, ds.cx, ds.cy));
       window.requestAnimationFrame(dragTick);
     }
     function markDrop(t) {
       let el = null;
-      const cards = dragState.cards;
-      if (t && t.zone === 'foundation' && cards.length === 1 && canMoveToFoundation(cards[0], state.foundations[t.suit], t.suit)) el = foundationsEl.querySelector('[data-sol-foundation="' + t.suit + '"]');
-      else if (t && t.zone === 'tableau' && t.col !== dragState.src.col && canMoveToTableau(cards, state.tableau[t.col], state.spec.topRank)) {
+      if (t && t.zone === 'foundation') el = foundationsEl.querySelector('[data-sol-foundation="' + t.suit + '"]');
+      else if (t) {
         const col = tableauEl.querySelector('[data-sol-col="' + t.col + '"]');
         el = col.lastElementChild.querySelector('.pm-sol-card') || col.lastElementChild;
       }
@@ -2072,7 +2166,7 @@
       if (!dragState || ev.pointerId !== dragState.pointerId) return;
       const dx = ev.clientX - dragState.startX;
       const dy = ev.clientY - dragState.startY;
-      if (!dragState.dragging && Math.hypot(dx, dy) > 6) {
+      if (!dragState.dragging && Math.hypot(dx, dy) > (ev.pointerType === 'touch' ? 9 : 6)) {
         dragState.dragging = true;
         const cards = getSourceCards(dragState.src);
         const stepUp = parseFloat(stageEl.style.getPropertyValue('--sol-step-up')) || 16;
@@ -2088,37 +2182,37 @@
         ghost.style.height = cssNum('--sol-card-h', 85) + 'px';
         dragState.cards = cards;
         dragState.lean = 0;
+        dragState.size = 1;
+        // Kaart jääb kätte ka siis, kui hiir või sõrm läheb mängu aknast välja.
+        try { boardEl.setPointerCapture(ev.pointerId); } catch (_) {}
         sfx.play('pick', 0, 0.8);
         dragState.x = dragState.lastX = dragState.originX;
         dragState.y = dragState.originY;
+        paintDrag(dragState);
         window.requestAnimationFrame(dragTick);
 
-        if (dragState.src.zone === 'waste') {
-          const wCard = wasteEl.querySelector('[data-sol-card="waste"]');
-          if (wCard) { wCard.style.visibility = 'hidden'; dragState.hiddenEls.push(wCard); }
-        } else if (dragState.src.zone === 'foundation') {
-          const fCard = foundationsEl.querySelector('[data-sol-card="foundation"][data-suit="' + dragState.src.suit + '"]');
-          if (fCard) { fCard.style.visibility = 'hidden'; dragState.hiddenEls.push(fCard); }
-        } else if (dragState.src.zone === 'tableau') {
-          const colNode = tableauEl.querySelector('[data-sol-col="' + dragState.src.col + '"]');
-          if (colNode) {
-            colNode.querySelectorAll('[data-sol-card="tableau"]').forEach(function (el) {
-              if (Number(el.getAttribute('data-idx')) >= dragState.src.index) {
-                el.style.visibility = 'hidden';
-                dragState.hiddenEls.push(el);
-              }
-            });
-          }
-        }
+        hideDragged();
       }
       if (dragState.dragging && dragState.ghostEl) {
         const gx = ev.clientX - dragState.stageLeft - dragState.offsetX;
         const gy = ev.clientY - dragState.stageTop - dragState.offsetY;
         dragState.x = gx;
         dragState.y = gy;
-        paintDrag(dragState);
-        markDrop(findDropTarget(ev.clientX, ev.clientY));
+        dragState.cx = ev.clientX;
+        dragState.cy = ev.clientY;
+        if (Core.prefersReducedMotion()) { paintDrag(dragState); markDrop(findDropTarget(dragState, ev.clientX, ev.clientY)); }
       }
+    }
+
+    // Laseb kaardi käest ja saadab koju. Mängu see ei lukusta, järgmise käigu saab teha kohe.
+    function dropHome() {
+      const ds = dragState;
+      if (!ds) return;
+      ds.released = true;
+      if (ds.ghostEl) paintDrag(ds); // viimane koht, kuhu hiir jõudis
+      boardEl.querySelectorAll('.is-drop').forEach(function (e) { e.classList.remove('is-drop'); });
+      if (ds.dragging) render();
+      clearDrag();
     }
 
     function onPointerUp(ev) {
@@ -2126,30 +2220,16 @@
       const ds = dragState;
       const wasDragging = ds.dragging;
       ds.released = true;
+      if (ds.ghostEl) paintDrag(ds); // viimane koht, kuhu hiir jõudis
       boardEl.querySelectorAll('.is-drop').forEach(function (e) { e.classList.remove('is-drop'); });
       const tapPos = { x: ev.clientX, y: ev.clientY };
       // Telefon katkestas puute (teade, kerimine): see ei ole käik.
-      if (ev.type === 'pointercancel') { clearDrag(); render(true); return; }
+      if (ev.type === 'pointercancel') { dropHome(); return; }
 
       if (wasDragging) {
-        const drop = findDropTarget(ev.clientX, ev.clientY);
-        if (drop && executeMove(ds.src, drop, tapPos)) {
-          clearDrag();
-          return;
-        }
-        if (ds.ghostEl && !Core.prefersReducedMotion()) {
-          isBusy = true;
-          ds.ghostEl.classList.add('is-snapping-back');
-          ds.ghostEl.style.transform = 'translate3d(' + ds.originX + 'px,' + ds.originY + 'px,0) scale(1)';
-          snapBackTimer = setTimeout(function () {
-            snapBackTimer = null;
-            clearDrag();
-            render();
-          }, 185);
-          return;
-        }
-        clearDrag();
-        render();
+        const drop = findDropTarget(ds, ev.clientX, ev.clientY);
+        if (drop && executeMove(ds.src, drop, tapPos)) clearDrag();
+        else dropHome();
         return;
       }
 

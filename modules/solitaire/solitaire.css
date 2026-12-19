@@ -100,7 +100,7 @@
 
 /* Lohistamine ja punktid */
 .pm-sol-drag-layer, .pm-sol-fx-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
-.pm-sol-drag-ghost { position: absolute; left: 0; top: 0; transform-origin: 50% 0; will-change: transform; } .pm-sol-drag-ghost.is-snapping-back { transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
+.pm-sol-drag-ghost { position: absolute; left: 0; top: 0; transform-origin: 50% 0; will-change: transform; }
 .pm-sol-card.is-dragging { box-shadow: 0 1px 0 #cdbf9f, 0 14px 22px rgba(24, 9, 3, .5); }
 .pm-sol-float-pts { position: absolute; font: 700 20px/1 Gabarito, sans-serif; color: #ffe08f; text-shadow: 0 1px 0 #3b1c0a, 0 0 5px #241006, 0 0 9px #241006; white-space: nowrap; animation: sol-pts .78s ease-out forwards; } .pm-sol-float-pts.is-combo { font-size: 25px; } .pm-sol-float-pts.is-neg { color: #ffc2b0; }
 @keyframes sol-pts { from { transform: translate(-50%, 4px) scale(.8); opacity: 0; } 20% { transform: translate(-50%, -8px) scale(1.08); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -42px); opacity: 0; } }
