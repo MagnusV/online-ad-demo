@@ -94,3 +94,43 @@
 .game .pm-sdk-candy3d { width: 118%; height: 118%; translate: 0 -7%; flex: none; filter: none !important; pointer-events: none; } .game .pm-sdk-cell:has(.pm-sdk-candy3d), .game .pm-sdk-palette .pm-sdk-sym-btn { overflow: visible; }
 .game .pm-sdk-palette .pm-sdk-sym-candy { position: absolute; inset: 0; } .game .pm-sdk-palette .pm-sdk-candy3d { position: absolute; left: 50%; top: 50%; width: auto; height: 128%; aspect-ratio: 1; translate: -50% -57%; } .game .pm-sdk-sym-candy:has(.pm-sdk-candy3d) { padding: 0; } .game .pm-sdk-sym-tray { background: #f4e9e2; box-shadow: none; }
 .pm-sdk-drag-ghost:has(.pm-sdk-candy3d) { width: 96px; height: 96px; margin: -24px; } .pm-sdk-drag-ghost .pm-sdk-candy3d { width: 100%; height: 100%; display: block; }
+
+/* See või teine: mäng täidab kogu paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--pick { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: var(--qg-bg, #1f3a5f) !important; color: #fff; }
+.pm-gm-panel--pick.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--pick :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--pick :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+
+/* Kolm kuuli: mäng täidab paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--kuul { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #0b1222 !important; color: #fff; }
+.pm-gm-panel--kuul.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--kuul :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--kuul :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+
+/* Aardejaht: mäng täidab paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--aare { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #13253d !important; color: #fff; }
+.pm-gm-panel--aare.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--aare :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--aare :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--aare [data-gm-subgame-slot] { container-type: size; }
+
+/* Mäleahel: mäng täidab paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--echo { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #1f3a5f !important; color: #fff; }
+.pm-gm-panel--echo.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--echo :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--echo :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--echo [data-gm-subgame-slot] { container-type: size; }
+
+/* Liugpusle: mäng täidab paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--slide { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #1f3a5f !important; color: #fff; }
+.pm-gm-panel--slide.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--slide :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--slide :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--slide [data-gm-subgame-slot] { container-type: size; }
+
+/* Kaitseliin: mäng täidab paneeli, päis ja edetabel on mängu enda sees */
+.game .ad-mod-gm-panel.pm-gm-panel--td { padding: 0 !important; gap: 0; border: 0; overflow: hidden; background: #1f3a5f !important; color: #fff; }
+.pm-gm-panel--td.ad-mod-gm-panel::before { content: none; }
+.game .pm-gm-panel--td :is(.ad-mod-gm__head, [data-gm-subgame-lb]) { display: none !important; }
+.game .pm-gm-panel--td :is(.ad-mod-gm__body, [data-gm-subgame-slot]) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0 !important; overflow: hidden; }
+.game .pm-gm-panel--td [data-gm-subgame-slot] { container-type: size; }

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aardejaht</title>
+  <link rel="stylesheet" href="./aare-game.css">
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #13253d;
+      overflow: hidden;
+    }
+
+    .proovi-lava {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Leht seab hostile mõõdud ja container-type omaduse */
+    .proovi-host {
+      flex: 0 0 auto;
+      width: 100%;
+      height: 100%;
+      container-type: size;
+    }
+  </style>
+</head>
+<body>
+  <main class="proovi-lava">
+    <div id="aare-host" class="proovi-host"></div>
+  </main>
+
+  <script>
+    /* window.AdModules.Core tõrkepõhi juhuks, kui väline Core puudub */
+    (function (root) {
+      'use strict';
+
+      var host = root || {};
+      host.AdModules = host.AdModules || {};
+
+      if (host.AdModules.Core) {
+        return;
+      }
+
+      var soundEnabled = true;
+      var audioCtx = null;
+
+      function getAudioContext() {
+        if (audioCtx) {
+          return audioCtx;
+        }
+        var Ctx = host.AudioContext || host.webkitAudioContext;
+        if (typeof Ctx === 'function') {
+          try {
+            audioCtx = new Ctx();
+          } catch (err) {
+            audioCtx = null;
+          }
+        }
+        return audioCtx;
+      }
+
+      function playTone(freqStart, freqEnd, durationSec, waveType, delaySec, volume) {
+        var ctx = getAudioContext();
+        if (!ctx) {
+          return;
+        }
+        try {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume();
+          }
+          var startAt = ctx.currentTime + (delaySec || 0);
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+
+          osc.type = waveType || 'sine';
+          osc.frequency.setValueAtTime(freqStart, startAt);
+          if (freqEnd && freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, startAt + durationSec);
+          }
+
+          gain.gain.setValueAtTime(volume || 0.06, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + durationSec);
+        } catch (err) {
+          /* Brauser keelas heli enne kasutaja esimest tegevust */
+        }
+      }
+
+      var Sound = Object.freeze({
+        play: function (name) {
+          if (!soundEnabled) {
+            return;
+          }
+          if (name === 'flip') {
+            playTone(440, 540, 0.05, 'sine', 0, 0.05);
+          } else if (name === 'match') {
+            playTone(587.33, 587.33, 0.09, 'triangle', 0, 0.08);
+            playTone(880, 880, 0.16, 'triangle', 0.08, 0.08);
+          } else if (name === 'miss') {
+            playTone(220, 125, 0.18, 'sawtooth', 0, 0.06);
+          } else if (name === 'win') {
+            playTone(523.25, 523.25, 0.09, 'triangle', 0, 0.08);
+            playTone(659.25, 659.25, 0.09, 'triangle', 0.09, 0.08);
+            playTone(783.99, 783.99, 0.09, 'triangle', 0.18, 0.08);
+            playTone(1046.5, 1046.5, 0.2, 'triangle', 0.27, 0.09);
+          }
+        },
+        isEnabled: function () {
+          return soundEnabled;
+        },
+        toggle: function () {
+          soundEnabled = !soundEnabled;
+          return soundEnabled;
+        }
+      });
+
+      host.AdModules.Core = Object.freeze({
+        resolveContainer: function (target) {
+          if (typeof target === 'string' && typeof document !== 'undefined') {
+            return document.querySelector(target);
+          }
+          if (target && typeof target === 'object' && target.nodeType === 1) {
+            return target;
+          }
+          return null;
+        },
+        escapeHtml: function (s) {
+          return String(s === undefined || s === null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+        emit: function (hostEl, eventName, detail, callback) {
+          if (
+            hostEl &&
+            typeof hostEl.dispatchEvent === 'function' &&
+            typeof CustomEvent === 'function'
+          ) {
+            hostEl.dispatchEvent(
+              new CustomEvent(eventName, { detail: detail, bubbles: true })
+            );
+          }
+          if (typeof callback === 'function') {
+            callback(detail);
+          }
+        },
+        prefersReducedMotion: function () {
+          if (typeof host.matchMedia === 'function') {
+            return host.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          }
+          return false;
+        },
+        Sound: Sound
+      });
+    })(window);
+  </script>
+
+  <script src="./aare-engine.js"></script>
+  <script src="./aare-game.js"></script>
+  <script>
+    /* Paigaldab mängu lehele; toetab valikulisi URL parameetreid ?seed= ja ?suurus=LxK */
+    (function (root) {
+      'use strict';
+
+      var hostEl = document.getElementById('aare-host');
+      var params = typeof URLSearchParams === 'function'
+        ? new URLSearchParams(root.location.search)
+        : null;
+
+      var rawSeed = params ? (params.get('seed') || params.get('seeme')) : null;
+      var parsedSeed;
+      if (rawSeed !== null && rawSeed !== '') {
+        parsedSeed = /^-?\d+$/.test(rawSeed) ? parseInt(rawSeed, 10) : rawSeed;
+      }
+
+      var rawTitle = params ? (params.get('title') || params.get('pealkiri')) : null;
+      var rawSize = params ? (params.get('size') || params.get('suurus')) : null;
+      if (rawSize) {
+        var sizeMatch = /^(\d+)x(\d+)$/i.exec(rawSize.trim());
+        if (sizeMatch) {
+          hostEl.style.width = sizeMatch[1] + 'px';
+          hostEl.style.height = sizeMatch[2] + 'px';
+        }
+      }
+
+      var instance = root.AdModules.AareGame.mount(hostEl, {
+        title: rawTitle || 'Aardejaht',
+        closable: true,
+        seed: parsedSeed,
+        onScoreChange: function (detail) {
+          console.info('[AareGame] scorechange', detail);
+        },
+        onComplete: function (result) {
+          console.info('[AareGame] complete', result);
+        },
+        onContinue: function (detail) {
+          console.info('[AareGame] continue', detail);
+          if (
+            detail &&
+            detail.code &&
+            root.navigator &&
+            root.navigator.clipboard &&
+            typeof root.navigator.clipboard.writeText === 'function'
+          ) {
+            root.navigator.clipboard.writeText(detail.code).catch(function () {
+              /* Lõikelauale kopeerimine pole selles kontekstis lubatud */
+            });
+          }
+        },
+        onClose: function (detail) {
+          console.info('[AareGame] close', detail);
+        }
+      });
+
+      /* Võimaldab brauseri konsoolist kutsuda aareProov.forceWin(), reset(), getState(), destroy() */
+      root.aareProov = instance;
+    })(window);
+  </script>
+</body>
+</html>

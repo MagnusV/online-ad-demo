@@ -1,0 +1,6 @@
+html,body{margin:0;height:100%;background:#0b1020}
+.sp{position:fixed;inset:0}
+.sp-bg{position:absolute;inset:0;background:linear-gradient(120deg,#0b3d2e,#1f6f54 40%,#0b2a4a);overflow:hidden}
+.sp-bg::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 40%,rgba(255,255,255,.18),transparent 40%),radial-gradient(circle at 75% 65%,rgba(255,255,255,.12),transparent 35%);animation:sp-drift 14s ease-in-out infinite alternate}
+@keyframes sp-drift{to{transform:translate(6%,4%) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.sp-bg::before{animation:none}}

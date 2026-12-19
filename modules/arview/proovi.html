@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdModules.ArView proovileht</title>
+  <link rel="stylesheet" href="arview.css">
+  <style>html,body{margin:0;height:100%;background:#0b0e14}#host{width:100vw;height:100vh}</style>
+</head>
+<body>
+  <div id="host"></div>
+  <script type="module" src="../../js/vendor/model-viewer.min.js"></script>
+  <script src="../../js/vendor/qrcode.js"></script>
+  <script src="arview.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      var p = new URLSearchParams(location.search);
+      var base = 'models/';
+      var models = AdModules.ArView.models.map(function (m) { return Object.assign({}, m, { src: base + m.id + '.glb' }); });
+      AdModules.ArView.mount(document.getElementById('host'), { models: models, model: p.get('o') || 'diivan', color: p.get('c') || 0 });
+    });
+  </script>
+</body>
+</html>

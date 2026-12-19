@@ -1,0 +1,358 @@
+.cb-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.cb-root {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #f8fafc;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 10;
+}
+
+.cb-root *,
+.cb-root *::before,
+.cb-root *::after {
+  box-sizing: border-box;
+}
+
+.cb-root.cb-with-bg {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.72));
+}
+
+.cb-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cb-layer {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: auto;
+  z-index: 12;
+}
+
+.cb-layer.cb-visible {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.cb-layer.cb-leaving {
+  opacity: 0;
+}
+
+/* Kihtide tüübid */
+.cb-kind-full {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(9, 13, 24, 0.72);
+}
+
+.cb-kind-full .cb-card {
+  max-width: 620px;
+  width: 100%;
+  text-align: center;
+}
+
+.cb-kind-lower {
+  left: 24px;
+  right: 24px;
+  bottom: 74px;
+  transform: translateY(24px);
+}
+
+.cb-kind-lower .cb-card {
+  max-width: 680px;
+}
+
+.cb-kind-corner {
+  top: 20px;
+  right: 20px;
+  max-width: 340px;
+}
+
+.cb-kind-side {
+  top: 20px;
+  right: 20px;
+  bottom: 74px;
+  width: 360px;
+  max-width: calc(100% - 40px);
+  display: flex;
+  align-items: center;
+  transform: translateX(30px);
+}
+
+.cb-kind-side .cb-card {
+  width: 100%;
+}
+
+.cb-card {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cb-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.cb-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cb-kind-full .cb-badge {
+  align-self: center;
+}
+
+.cb-title {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.cb-subtitle {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+/* Vaheaja küsitlus */
+.cb-poll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cb-poll-btn {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cb-poll-btn.cb-selected {
+  border-color: #38bdf8;
+}
+
+.cb-poll-btn:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.cb-poll-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  background: rgba(56, 189, 248, 0.28);
+  transition: width 0.35s ease;
+  z-index: 0;
+}
+
+.cb-poll-label,
+.cb-poll-pct {
+  position: relative;
+  z-index: 1;
+}
+
+.cb-note {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* QR kupong */
+.cb-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cb-qr-canvas {
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 6px;
+}
+
+.cb-qr-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Demopaneel */
+.cb-demo {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: auto;
+  z-index: 20;
+}
+
+.cb-demo-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cb-demo-play {
+  background: #2563eb;
+  border-color: #3b82f6;
+}
+
+.cb-demo-btn:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.cb-demo-time {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+  padding: 0 6px;
+}
+
+/* Kitsas vaade (390x780, 360x640) */
+.cb-root.cb-size-sm .cb-title {
+  font-size: 18px;
+}
+
+.cb-root.cb-size-sm .cb-subtitle {
+  font-size: 13px;
+}
+
+.cb-root.cb-size-sm .cb-kind-lower {
+  left: 12px;
+  right: 12px;
+  bottom: 120px;
+}
+
+.cb-root.cb-size-sm .cb-kind-corner {
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  max-width: none;
+}
+
+.cb-root.cb-size-sm .cb-kind-side {
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: none;
+  bottom: 120px;
+}
+
+/* Teleriskaala (1920x1080) */
+.cb-root.cb-size-tv .cb-card {
+  padding: 36px 40px;
+  border-radius: 26px;
+  gap: 18px;
+}
+
+.cb-root.cb-size-tv .cb-kicker,
+.cb-root.cb-size-tv .cb-badge {
+  font-size: 24px;
+}
+
+.cb-root.cb-size-tv .cb-title {
+  font-size: 44px;
+}
+
+.cb-root.cb-size-tv .cb-subtitle {
+  font-size: 28px;
+}
+
+.cb-root.cb-size-tv .cb-kind-side {
+  width: 580px;
+}
+
+.cb-root.cb-size-tv .cb-poll-btn {
+  min-height: 68px;
+  font-size: 26px;
+  padding: 14px 20px;
+}
+
+/* Reduced motion: ainult fade */
+.cb-root.cb-reduced-motion .cb-layer,
+.cb-root.cb-reduced-motion .cb-kind-lower,
+.cb-root.cb-reduced-motion .cb-kind-side {
+  transform: none;
+  transition: opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-layer,
+  .cb-kind-lower,
+  .cb-kind-side {
+    transform: none;
+    transition: opacity 0.15s ease;
+  }
+  .cb-poll-bar {
+    transition: none;
+  }
+}

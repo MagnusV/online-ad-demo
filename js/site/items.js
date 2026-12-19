@@ -13,6 +13,72 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "kolm-kuuli",
+  "n": "Kolm kuuli",
+  "t": "Vali, kust kuul kukub tihvtilaual. Kolm kuuli, parim tabamus annab auhinna.",
+  "w": 1,
+  "time": "umbes minut",
+  "fit": "kohvik, pood, e-pood, kupongikampaania",
+  "sees": "lahtrite punktid, auhinnatasemed, koodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "maleahel",
+  "n": "Mäleahel",
+  "t": "Jälgi süttivate nuppude järjekorda ja korda seda. Iga voor lisab ühe sammu ja kiirus kasvab.",
+  "w": 1,
+  "time": "umbes minut",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "nelja nupu toonid, kiirusastmed, auhinnatasemed, koodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "liugpusle",
+  "n": "Liugpusle",
+  "t": "Liiguta numbriplaadid järjekorda 1 kuni 15. Mida vähem käike, seda suurem soodustus.",
+  "w": 1,
+  "time": "paar minutit",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "käikude piirid, auhinnatasemed, koodid, soovi korral oma pilt plaatidele",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "kaitseliin",
+  "n": "Kaitseliin",
+  "t": "Ehita tornid, vasta ülesannetele ja tõrju kümme lainet. Mida rohkem laineid kaitsed, seda suurem soodustus.",
+  "w": 1,
+  "time": "mõni minut",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "kaardid, tornid, vaenlased, ülesannete sisu (matemaatika või brändiviktoriin), tasemed, auhinnad",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "aardejaht",
+  "n": "Aardejaht",
+  "t": "Ava ruute, leia kolm aaret ja väldi lõkse. Numbrid näitavad, mitu lõksu on kõrval.",
+  "w": 1,
+  "time": "umbes minut",
+  "fit": "pood, e-pood, kupongikampaania, sündmus",
+  "sees": "kolm aaret, kolm elu, auhinnatasemed, koodid",
+  "b": 1
+ },
+ {
+  "k": "mang",
+  "s": "see-voi-teine",
+  "n": "See või teine",
+  "t": "Kaks toodet, üks küsimus. Kumb on kallim, kumb raskem? Kümme paari, üks vale ja mäng lõpeb.",
+  "w": 1,
+  "time": "alla 2 minuti",
+  "fit": "kohvik, pood, e-pood, toidukaubad",
+  "sees": "tooted ja väärtused, küsimused, auhinnatasemed",
+  "b": 1
+ },
+ {
+  "k": "mang",
   "s": "vota-voi-riski",
   "n": "Võta või riski",
   "t": "Üheksa kaarti, viis viivad edasi ja neli tagasi. Võta auhind kohe või riski järgmise astmega.",
@@ -101,6 +167,17 @@ window.ITEMS = [
  },
  {
   "k": "mang",
+  "s": "uhenda-vanasonad",
+  "n": "Ühenda vanasõnad",
+  "t": "Ühenda vanasõna algus õige lõpuga. Osa lõppe on välja mõeldud.",
+  "w": 0,
+  "time": "1–3 minutit",
+  "fit": "raamatupood, kirjastus, meediamaja, kool, muuseum",
+  "sees": "laused, liigsed lõpud, tähendused, voorude arv, auhinnapiirid",
+  "b": 0
+ },
+ {
+  "k": "mang",
   "s": "joogibaar",
   "n": "Joogibaar",
   "t": "Jäta tellimus meelde, viska koostisosad blenderisse ja sega täpselt parajaks.",
@@ -141,7 +218,21 @@ window.ITEMS = [
   "time": "2–5 minutit",
   "fit": "spordipood, spordiklubi, kommid, pagar",
   "sees": "10 eset, koodide piirid, viimase eseme logo",
-  "b": 1
+  "b": 1,
+  "o": [
+   [
+    "pallid",
+    "Spordipallid"
+   ],
+   [
+    "joulu",
+    "Jõulukuulid"
+   ],
+   [
+    "puuvili",
+    "Puuviljad"
+   ]
+  ]
  },
  {
   "k": "mang",
@@ -193,10 +284,28 @@ window.ITEMS = [
   "n": "Kolm ritta",
   "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
   "w": 1,
-  "time": "3–15 minutit",
+  "time": "umbes 2 minutit, pikk versioon kuni 15",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
-  "sees": "tooted, taust, tasemed, sooduskoodid",
-  "b": 0
+  "sees": "tooted, taust, tasemed, keel, sooduskoodid",
+  "b": 0,
+  "o": [
+   [
+    "luhike",
+    "Lühike"
+   ],
+   [
+    "pikk",
+    "Pikk"
+   ],
+   [
+    "fi",
+    "Soome"
+   ],
+   [
+    "en",
+    "Inglise"
+   ]
+  ]
  },
  {
   "k": "mang",
@@ -263,6 +372,16 @@ window.ITEMS = [
   "fit": "smuutibaar, kohvik, mahlatootja",
   "sees": "maitsed ja värvid, tasemed, sooduskoodid",
   "b": 0
+ },
+ {
+  "k": "mang",
+  "s": "angry-kremlins",
+  "n": "Angry Kremlins",
+  "t": "Satiiriline ragulkamäng: traktorist, NAFO, päevalilleseeme ja bavovna lõhuvad propagandakindlusi. 25 taset telerite, valjuhääldite, punkrite, okastraadi, puuride ja lõhkekastidega.",
+  "w": 1,
+  "time": "mõni minut kuni pool tundi",
+  "b": 0,
+  "own": 1
  },
  {
   "k": "video",
@@ -473,5 +592,112 @@ window.ITEMS = [
   "fit": "uusarendused, kinnisvarabürood",
   "sees": "maja, korterid, hinnad, tekst",
   "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "enne-ja-parast",
+  "n": "Enne ja pärast",
+  "t": "Vaataja lohistab joont ja näeb muutust: kook enne ja pärast, sein enne ja pärast, maja enne ja pärast.",
+  "o": [
+   [
+    "kook",
+    "Kook"
+   ],
+   [
+    "sein",
+    "Sein"
+   ],
+   [
+    "maja",
+    "Maja"
+   ]
+  ],
+  "fit": "remont, ehitus, pood, toit",
+  "sees": "pildid, tekst, nupp",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "kalkulaator",
+  "n": "Kalkulaator",
+  "t": "Vaataja liigutab liugureid ja näeb kohe oma summat: liising, kokkuhoid või kogumine.",
+  "o": [
+   [
+    "liising",
+    "Liising"
+   ],
+   [
+    "kokkuhoid",
+    "Kokkuhoid"
+   ],
+   [
+    "kogumine",
+    "Kogumine"
+   ]
+  ],
+  "fit": "pangad, liising, päikesepaneelid, kindlustus",
+  "sees": "valem, vaikeväärtused, tekst",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "toode-3d",
+  "n": "3D toode",
+  "t": "Toode pöörleb ja seda saab lohistades keerata. Maitse või värvi valik muudab toodet kohe.",
+  "o": [
+   [
+    "bottle",
+    "Pudel"
+   ],
+   [
+    "can",
+    "Purk"
+   ]
+  ],
+  "fit": "joogid, kosmeetika, väiksed tooted",
+  "sees": "toote kuju, värvid, silt",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "toas",
+  "n": "Vaata oma toas (AR)",
+  "t": "Toode 3D-vaates. Telefonis paned selle kaameraga päris ruumi, arvutis skaneerid QR-koodi. Värvi saab vahetada.",
+  "o": [
+   [
+    "diivan",
+    "Diivan"
+   ],
+   [
+    "tool",
+    "Tool"
+   ],
+   [
+    "laud",
+    "Laud"
+   ]
+  ],
+  "fit": "mööbel, kodutarbed, tehnika, autod",
+  "sees": "3D-mudel (Blenderist), värvid, hind",
+  "time": "vaataja oma tempos"
+ },
+ {
+  "k": "special",
+  "w": 1,
+  "b": 1,
+  "s": "saatega-sunkroonis",
+  "n": "Saatega sünkroonis",
+  "t": "Bänner reageerib saatele: algus, tipphetk, paus, tulemus. Märguande annab saatejuht või ajajoon.",
+  "fit": "spordiülekanded, saated, otseülekanded",
+  "sees": "tekst, märguanded, QR",
+  "time": "kogu saate ajal"
  }
 ];

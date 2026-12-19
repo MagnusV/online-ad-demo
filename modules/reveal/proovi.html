@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdModules.Reveal proovileht</title>
+  <link rel="stylesheet" href="reveal.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #11161d;
+      color: #f3f4f6;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar button {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      background: #1f2937;
+      color: #f9fafb;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toolbar button.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    .stage-wrap {
+      border: 1px solid #374151;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    .info {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" role="toolbar" aria-label="Stseeni ja suuruse valik">
+    <button type="button" data-scene="kook" class="active">Kook</button>
+    <button type="button" data-scene="sein">Sein</button>
+    <button type="button" data-scene="maja">Maja</button>
+    <button type="button" id="btn-reset">Lähtesta</button>
+    <button type="button" data-size="1180x740">1180x740</button>
+    <button type="button" data-size="390x780">390x780</button>
+    <button type="button" data-size="360x640">360x640</button>
+    <button type="button" data-size="1920x1080">1920x1080</button>
+  </div>
+
+  <div id="banner-host" class="stage-wrap"></div>
+  <div id="status" class="info"></div>
+
+  <script src="reveal.js"></script>
+  <script>
+    (function () {
+      var host = document.getElementById('banner-host');
+      var statusEl = document.getElementById('status');
+      var currentScene = 'kook';
+      var instance = null;
+
+      function parseSize() {
+        var params = new URLSearchParams(window.location.search);
+        var raw = params.get('size') || '1180x740';
+        var parts = raw.toLowerCase().split('x');
+        var w = parseInt(parts[0], 10) || 1180;
+        var h = parseInt(parts[1], 10) || 740;
+        return { w: w, h: h };
+      }
+
+      function applySize(w, h) {
+        host.style.width = w + 'px';
+        host.style.height = h + 'px';
+      }
+
+      function mountScene(scene) {
+        currentScene = scene;
+        if (instance) {
+          instance.destroy();
+        }
+        instance = AdModules.Reveal.mount(host, {
+          scene: scene,
+          onChange: function (data) {
+            statusEl.textContent = 'Stseen: ' + scene + ' | Asend: ' + Math.round(data.position * 100) + '%';
+          },
+          onCtaClick: function (e, info) {
+            e.preventDefault();
+            statusEl.textContent = 'CTA klikk stseenis "' + info.scene + '" (asend ' + Math.round(info.position * 100) + '%)';
+          }
+        });
+        statusEl.textContent = 'Stseen: ' + scene + ' | Valmis';
+      }
+
+      var size = parseSize();
+      applySize(size.w, size.h);
+      mountScene(currentScene);
+
+      var sceneBtns = document.querySelectorAll('button[data-scene]');
+      for (var i = 0; i < sceneBtns.length; i++) {
+        sceneBtns[i].addEventListener('click', function () {
+          for (var j = 0; j < sceneBtns.length; j++) {
+            sceneBtns[j].classList.remove('active');
+          }
+          this.classList.add('active');
+          mountScene(this.getAttribute('data-scene'));
+        });
+      }
+
+      var sizeBtns = document.querySelectorAll('button[data-size]');
+      for (var k = 0; k < sizeBtns.length; k++) {
+        sizeBtns[k].addEventListener('click', function () {
+          var parts = this.getAttribute('data-size').split('x');
+          applySize(parseInt(parts[0], 10), parseInt(parts[1], 10));
+        });
+      }
+
+      document.getElementById('btn-reset').addEventListener('click', function () {
+        if (instance) {
+          instance.reset();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

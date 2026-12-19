@@ -1,0 +1,863 @@
+/* Kaja mälumängu kujundus. Kõik selektorid kasutavad kaja- eesliidet. */
+
+.kaja-root,
+.kaja-header,
+.kaja-title,
+.kaja-header-actions,
+.kaja-icon-btn,
+.kaja-svg-icon,
+.kaja-main,
+.kaja-panel,
+.kaja-stats,
+.kaja-stat,
+.kaja-stat-label,
+.kaja-stat-value,
+.kaja-tier-info,
+.kaja-status-wrap,
+.kaja-status,
+.kaja-btn,
+.kaja-board-wrap,
+.kaja-board,
+.kaja-pad,
+.kaja-pad-num,
+.kaja-pad-shape,
+.kaja-pad-svg,
+.kaja-overlay,
+.kaja-card,
+.kaja-card-head,
+.kaja-card-badge,
+.kaja-svg-award,
+.kaja-card-titles,
+.kaja-card-title,
+.kaja-card-score,
+.kaja-card-prize,
+.kaja-card-code-box,
+.kaja-card-code-label,
+.kaja-card-code,
+.kaja-card-note,
+.kaja-card-actions {
+  box-sizing: border-box;
+}
+
+.kaja-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow: hidden;
+  background-color: var(--qg-bg, #1f3a5f);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.09), transparent 52%),
+    radial-gradient(circle at 88% 88%, rgba(255, 211, 107, 0.09), transparent 48%);
+  color: #ffffff;
+  font-family: var(--gu-font, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.35;
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kaja-hidden {
+  display: none !important;
+}
+
+/* Ülariba */
+.kaja-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.kaja-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kaja-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kaja-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.kaja-icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 211, 107, 0.75);
+}
+
+.kaja-icon-btn:active {
+  transform: scale(0.96);
+}
+
+.kaja-sound-off {
+  color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.kaja-svg-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+/* Põhiala: mobiilis püstine, laias vaates kaheveeruline */
+.kaja-main {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Infopaneel ja heledad seisukaardid */
+.kaja-panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: rgba(9, 20, 36, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.kaja-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.kaja-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 11px;
+  background-color: #f4f7fb;
+  color: #142740;
+  box-shadow: 0 2px 6px rgba(8, 17, 30, 0.18);
+}
+
+.kaja-stat-label {
+  color: #36506f;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.kaja-stat-value {
+  color: #13253d;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.kaja-tier-info {
+  margin: 0;
+  color: #ffd36b;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.kaja-status-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.kaja-status {
+  margin: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* Tegevusnupud */
+.kaja-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.kaja-btn:active {
+  transform: scale(0.98);
+}
+
+.kaja-btn-primary {
+  background-color: #ffd36b;
+  color: #13253d;
+  border-color: #ffd36b;
+  box-shadow: 0 4px 14px rgba(10, 20, 35, 0.25);
+}
+
+.kaja-btn-primary:hover {
+  background-color: #ffe08d;
+  border-color: #ffe08d;
+}
+
+.kaja-btn-secondary {
+  background-color: #e8eef6;
+  color: #142740;
+  border-color: #24436b;
+}
+
+.kaja-btn-secondary:hover {
+  background-color: #dae5f2;
+}
+
+.kaja-start-btn {
+  width: 100%;
+}
+
+/* Mängulaua konteiner ja neli suurt nuppu */
+.kaja-board-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.kaja-board {
+  width: 100%;
+  height: 100%;
+  max-width: 340px;
+  max-height: 340px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  touch-action: none;
+}
+
+.kaja-pad {
+  position: relative;
+  min-width: 64px;
+  min-height: 64px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 18px;
+  color: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 6px 16px rgba(7, 16, 29, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.1s ease,
+    color 0.12s ease;
+}
+
+/* Neli kliendi taustatooniga seotud värvitooni + varuvärvid */
+.kaja-pad-0 {
+  background-color: #2a729c;
+  background-color: color-mix(in srgb, var(--qg-bg, #1f3a5f) 42%, #359fd4);
+}
+
+.kaja-pad-1 {
+  background-color: #267c74;
+  background-color: color-mix(in srgb, var(--qg-bg, #1f3a5f) 42%, #2db592);
+}
+
+.kaja-pad-2 {
+  background-color: #5159a1;
+  background-color: color-mix(in srgb, var(--qg-bg, #1f3a5f) 42%, #7d75df);
+}
+
+.kaja-pad-3 {
+  background-color: #8a5e24;
+  background-color: color-mix(in srgb, var(--qg-bg, #1f3a5f) 38%, #cf8425);
+}
+
+.kaja-pad:not(.kaja-pad-locked):hover {
+  border-color: rgba(255, 211, 107, 0.85);
+}
+
+.kaja-pad:not(.kaja-pad-locked):active {
+  transform: scale(0.97);
+}
+
+.kaja-pad-locked {
+  cursor: default;
+}
+
+.kaja-pad-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background-color: rgba(11, 22, 38, 0.38);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.kaja-pad-shape {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.kaja-pad-svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+}
+
+/* Süttinud olek: kõrge heledushüpe ja selge raam */
+.kaja-pad-lit.kaja-pad-0 {
+  background-color: #96e3ff;
+}
+
+.kaja-pad-lit.kaja-pad-1 {
+  background-color: #93f2d3;
+}
+
+.kaja-pad-lit.kaja-pad-2 {
+  background-color: #cac6ff;
+}
+
+.kaja-pad-lit.kaja-pad-3 {
+  background-color: #ffe083;
+}
+
+.kaja-pad-lit {
+  color: #10233b;
+  border-color: #ffffff;
+  transform: scale(1.025);
+  box-shadow:
+    0 0 0 4px #ffd36b,
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 0 18px rgba(255, 255, 255, 0.65);
+}
+
+.kaja-pad-lit .kaja-pad-num {
+  background-color: rgba(16, 35, 59, 0.16);
+}
+
+/* Vale vajutus ja oodatud õige nupu esiletõst */
+@keyframes kaja-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+.kaja-pad-wrong {
+  background-color: #b83232;
+  color: #ffffff;
+  border-color: #ffd0d0;
+  box-shadow: 0 0 0 4px rgba(255, 128, 128, 0.55);
+  animation: kaja-shake 0.24s ease-in-out 2;
+}
+
+.kaja-pad-expected {
+  border-color: #ffd36b;
+  box-shadow:
+    0 0 0 4px #ffd36b,
+    inset 0 0 20px rgba(255, 211, 107, 0.45);
+}
+
+/* Lõpukaart (overlay mängu peal, hele kaart) */
+.kaja-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow-y: auto;
+  background-color: rgba(12, 24, 41, 0.78);
+}
+
+.kaja-card {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px;
+  border-radius: 20px;
+  background-color: #f8fafc;
+  color: #142740;
+  border: 2px solid #ffd36b;
+  box-shadow: 0 18px 42px rgba(5, 13, 24, 0.55);
+}
+
+.kaja-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kaja-card-badge {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background-color: #ffd36b;
+  color: #13253d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kaja-svg-award {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.kaja-card-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kaja-card-title {
+  margin: 0;
+  color: #13253d;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.kaja-card-score {
+  margin: 0;
+  color: #355070;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.kaja-card-prize {
+  margin: 0;
+  color: #13253d;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kaja-card-code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background-color: #fff6db;
+  border: 2px dashed #c88d14;
+}
+
+.kaja-card-code-label {
+  color: #5b4308;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.kaja-card-code {
+  color: #13253d;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.kaja-card-note {
+  margin: 0;
+  color: #324b69;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.kaja-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Nähtav klaviatuurifookus nii tumedal taustal kui ka heledal kaardil */
+.kaja-icon-btn:focus-visible,
+.kaja-pad:focus-visible {
+  outline: 3px solid #ffd36b;
+  outline-offset: 3px;
+}
+
+.kaja-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 211, 107, 0.5);
+}
+
+.kaja-card .kaja-btn:focus-visible {
+  outline: 3px solid #13253d;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffd36b;
+}
+
+/* Vähendatud liikumise tugi */
+.kaja-reduced-motion .kaja-icon-btn,
+.kaja-reduced-motion .kaja-btn,
+.kaja-reduced-motion .kaja-pad {
+  transition: none;
+}
+
+.kaja-reduced-motion .kaja-pad-lit,
+.kaja-reduced-motion .kaja-pad:not(.kaja-pad-locked):active,
+.kaja-reduced-motion .kaja-btn:active,
+.kaja-reduced-motion .kaja-icon-btn:active {
+  transform: none;
+}
+
+.kaja-reduced-motion .kaja-pad-wrong {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kaja-icon-btn,
+  .kaja-btn,
+  .kaja-pad {
+    transition: none;
+  }
+
+  .kaja-pad-lit,
+  .kaja-pad:not(.kaja-pad-locked):active,
+  .kaja-btn:active,
+  .kaja-icon-btn:active {
+    transform: none;
+  }
+
+  .kaja-pad-wrong {
+    animation: none;
+  }
+}
+
+/* Kõrgem püstine ekraan (nt 390x780) */
+@container (min-height: 700px) {
+  .kaja-root {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .kaja-title {
+    font-size: 20px;
+  }
+
+  .kaja-main {
+    gap: 14px;
+  }
+
+  .kaja-panel {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .kaja-stat {
+    padding: 8px 6px;
+  }
+
+  .kaja-stat-value {
+    font-size: 19px;
+  }
+
+  .kaja-board {
+    max-width: 380px;
+    max-height: 380px;
+    gap: 12px;
+  }
+
+  .kaja-pad-svg {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* Rõhtne kuvasuhe: telefon külili (844x390) ja lauaarvuti (1180x740) */
+@container (min-aspect-ratio: 6 / 5) {
+  .kaja-main {
+    display: grid;
+    grid-template-columns: minmax(265px, 340px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .kaja-panel {
+    max-height: 100%;
+  }
+
+  .kaja-board-wrap {
+    height: 100%;
+  }
+
+  .kaja-board {
+    max-width: 400px;
+    max-height: 400px;
+  }
+}
+
+/* Madal kõrgus (nt telefon külili 844x390) */
+@container (max-height: 480px) {
+  .kaja-root {
+    padding: 8px 14px;
+    gap: 6px;
+  }
+
+  .kaja-panel {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .kaja-stat {
+    padding: 5px 4px;
+  }
+
+  .kaja-status {
+    min-height: 34px;
+  }
+
+  .kaja-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+
+  .kaja-board {
+    max-width: 350px;
+    max-height: 316px;
+    gap: 10px;
+  }
+
+  .kaja-pad-svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .kaja-overlay {
+    padding: 8px 14px;
+  }
+
+  .kaja-card {
+    max-width: 620px;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+
+  .kaja-card-code-box {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .kaja-card-code {
+    font-size: 22px;
+  }
+
+  .kaja-card-actions {
+    flex-direction: row;
+  }
+
+  .kaja-card-actions .kaja-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Suur lauaarvutivaade (nt 1180x740) */
+@container (min-width: 900px) and (min-height: 600px) {
+  .kaja-root {
+    padding: 22px 28px;
+    gap: 16px;
+  }
+
+  .kaja-title {
+    font-size: 24px;
+  }
+
+  .kaja-main {
+    max-width: 1060px;
+    margin: 0 auto;
+    grid-template-columns: minmax(330px, 390px) minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .kaja-panel {
+    padding: 20px;
+    gap: 14px;
+    border-radius: 20px;
+  }
+
+  .kaja-stats {
+    gap: 10px;
+  }
+
+  .kaja-stat {
+    padding: 10px 8px;
+    border-radius: 14px;
+  }
+
+  .kaja-stat-value {
+    font-size: 23px;
+  }
+
+  .kaja-tier-info {
+    font-size: 16px;
+  }
+
+  .kaja-status {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .kaja-btn {
+    min-height: 50px;
+    font-size: 17px;
+  }
+
+  .kaja-board {
+    max-width: 500px;
+    max-height: 500px;
+    gap: 18px;
+  }
+
+  .kaja-pad {
+    border-radius: 22px;
+  }
+
+  .kaja-pad-num {
+    top: 12px;
+    left: 12px;
+    min-width: 34px;
+    height: 34px;
+    font-size: 18px;
+    border-radius: 10px;
+  }
+
+  .kaja-pad-svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .kaja-card {
+    max-width: 470px;
+    padding: 26px 24px;
+    gap: 14px;
+  }
+
+  .kaja-card-title {
+    font-size: 24px;
+  }
+
+  .kaja-card-prize {
+    font-size: 20px;
+  }
+
+  .kaja-card-code {
+    font-size: 28px;
+  }
+
+  .kaja-card-actions {
+    flex-direction: row;
+  }
+
+  .kaja-card-actions .kaja-btn {
+    flex: 1 1 0;
+  }
+}

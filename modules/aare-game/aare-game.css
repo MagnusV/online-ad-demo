@@ -1,0 +1,863 @@
+/* Juurelement täidab hosti 100% ulatuses; host ise seab kõrguse ja container-type omaduse */
+.aare-root,
+.aare-layout,
+.aare-panel,
+.aare-header,
+.aare-top-actions,
+.aare-icon-btn,
+.aare-hud,
+.aare-stat,
+.aare-flag-toggle,
+.aare-status,
+.aare-board-stage,
+.aare-board,
+.aare-cell,
+.aare-cell-inner,
+.aare-overlay,
+.aare-endcard,
+.aare-endcard-code-box,
+.aare-endcard-actions,
+.aare-btn {
+  box-sizing: border-box;
+}
+
+.aare-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--qg-bg, #1f3a5f);
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    rgba(255, 211, 107, 0.12) 0%,
+    rgba(15, 30, 52, 0.35) 100%
+  );
+  color: #ffffff;
+  font-family: var(--gu-font, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.35;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.aare-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Põhipaigutus: vaikimisi kitsas püstine vaade (nt 360x640) */
+.aare-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 8px 0;
+  gap: 8px;
+}
+
+.aare-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+
+/* Ülariba: pealkiri ning heli ja sulgemise nupud */
+.aare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.aare-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.aare-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.aare-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background-color: rgba(12, 26, 46, 0.45);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.aare-icon-btn:hover {
+  background-color: rgba(255, 211, 107, 0.18);
+  border-color: #ffd36b;
+}
+
+.aare-icon-btn:active {
+  transform: scale(0.96);
+}
+
+/* Mängu mõõdikud ja lipuga märkimise lüliti */
+.aare-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.aare-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background-color: rgba(11, 24, 43, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.aare-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #ffd36b;
+}
+
+.aare-stat-label {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.aare-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffd36b;
+}
+
+.aare-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.aare-heart {
+  display: inline-flex;
+  align-items: center;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.aare-heart--active {
+  color: #ff6b6b;
+}
+
+.aare-heart--lost {
+  color: rgba(255, 255, 255, 0.28);
+  opacity: 0.65;
+}
+
+.aare-flag-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 2px solid rgba(255, 211, 107, 0.65);
+  border-radius: 10px;
+  background-color: rgba(12, 26, 46, 0.55);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.aare-flag-toggle:hover {
+  border-color: #ffd36b;
+  background-color: rgba(255, 211, 107, 0.2);
+}
+
+.aare-flag-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #ffd36b;
+}
+
+.aare-flag-toggle--active,
+.aare-flag-toggle--active:hover {
+  background-color: #ffd36b;
+  border-color: #ffd36b;
+  color: #132742;
+}
+
+.aare-flag-toggle--active .aare-flag-toggle-icon {
+  color: #132742;
+}
+
+/* Olekuteade ekraanilugejale ja mängijale */
+.aare-status {
+  margin: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: rgba(11, 24, 43, 0.42);
+  border-left: 3px solid #ffd36b;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+}
+
+/* Mängulaua lava ja 6x8 ruudustik */
+.aare-board-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.aare-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(44px, 1fr));
+  grid-template-rows: repeat(6, minmax(48px, 1fr));
+  width: 100%;
+  max-width: 360px;
+  padding: 0;
+  gap: 1px;
+  background-color: rgba(10, 22, 38, 0.55);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Üksik ruut: heledad kaardid, vähemalt 44x44 px klikitav ala */
+.aare-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #c5d3e6;
+  border-radius: 6px;
+  background-color: #f6f9fd;
+  color: #152a45;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: transform 110ms ease, background-color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.aare-cell-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.aare-cell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aare-cell-num {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Avamata hele kaart */
+.aare-cell--closed {
+  background-color: #f7faff;
+  background-image: linear-gradient(180deg, #ffffff 0%, #e7effa 100%);
+  border-color: #bccCE0;
+  box-shadow: inset 0 -2px 0 rgba(21, 42, 69, 0.14);
+}
+
+.aare-cell--closed:hover {
+  background-image: linear-gradient(180deg, #ffffff 0%, #fff4d2 100%);
+  border-color: #ffd36b;
+}
+
+.aare-cell--closed:active {
+  transform: scale(0.96);
+}
+
+.aare-root--flag-mode .aare-cell--closed:hover {
+  border-color: #ffd36b;
+  box-shadow: inset 0 0 0 2px #ffd36b;
+}
+
+/* Lipuga märgitud kaart */
+.aare-cell--flagged {
+  background-color: #fff6db;
+  background-image: linear-gradient(180deg, #fffdf5 0%, #ffecb8 100%);
+  border-color: #e6ad24;
+  color: #a82810;
+  box-shadow: inset 0 -2px 0 rgba(168, 40, 16, 0.18);
+}
+
+/* Avatud ruudud */
+.aare-cell--open {
+  cursor: default;
+  box-shadow: none;
+}
+
+.aare-cell--empty {
+  background-color: #e9f0f8;
+  border-color: #c9d7e8;
+}
+
+.aare-cell--num-0 {
+  color: #52677f;
+}
+
+.aare-cell--num-1 {
+  color: #125296;
+}
+
+.aare-cell--num-2 {
+  color: #196b39;
+}
+
+.aare-cell--num-3 {
+  color: #a61d24;
+}
+
+.aare-cell--num-4 {
+  color: #4b2587;
+}
+
+.aare-cell--num-5,
+.aare-cell--num-6,
+.aare-cell--num-7,
+.aare-cell--num-8 {
+  color: #7a220f;
+}
+
+/* Leitud aare */
+.aare-cell--treasure {
+  background-color: #fff3c4;
+  background-image: linear-gradient(180deg, #fffbe8 0%, #ffe083 100%);
+  border-color: #d99b00;
+  color: #7d5200;
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.8);
+}
+
+/* Avatud lõks */
+.aare-cell--trap {
+  background-color: #ffe5e5;
+  background-image: linear-gradient(180deg, #fff5f5 0%, #ffc9c9 100%);
+  border-color: #d64545;
+  color: #981b1b;
+}
+
+/* Mängu lõpus avaldatud avamata aarded ja lõksud */
+.aare-cell--peek-treasure {
+  background-color: #faf0d4;
+  background-image: none;
+  border-color: #dec178;
+  color: #8c620a;
+  cursor: default;
+}
+
+.aare-cell--peek-trap {
+  background-color: #f4dfdf;
+  background-image: none;
+  border-color: #d8a3a3;
+  color: #8f2d2d;
+  cursor: default;
+}
+
+/* Lõpukaardi kiht mängu peal */
+.aare-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background-color: rgba(11, 22, 38, 0.82);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.aare-overlay--visible {
+  display: flex;
+}
+
+.aare-overlay[hidden] {
+  display: none;
+}
+
+.aare-endcard {
+  width: 100%;
+  max-width: 430px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background-color: #f8fbff;
+  border: 2px solid #ffd36b;
+  box-shadow: 0 16px 38px rgba(7, 15, 28, 0.55);
+  color: #142842;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.aare-endcard-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.aare-endcard-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #1f3a5f;
+  color: #ffd36b;
+}
+
+.aare-endcard-headings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aare-endcard-kicker {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #355275;
+}
+
+.aare-endcard-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #142842;
+}
+
+.aare-endcard-score {
+  margin: 0;
+  font-size: 16px;
+  color: #1f3a5f;
+}
+
+.aare-endcard-prize {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #142842;
+}
+
+.aare-endcard-code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: #1f3a5f;
+  border: 2px solid #ffd36b;
+  color: #ffffff;
+}
+
+.aare-endcard-code-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.aare-endcard-code {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  color: #ffd36b;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.aare-endcard-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #2c4666;
+}
+
+.aare-endcard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.aare-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.aare-btn:active {
+  transform: scale(0.98);
+}
+
+.aare-btn--primary {
+  background-color: #ffd36b;
+  border-color: #e3af34;
+  color: #132742;
+}
+
+.aare-btn--primary:hover {
+  background-color: #ffdc87;
+}
+
+.aare-btn--secondary {
+  background-color: #1f3a5f;
+  border-color: #1f3a5f;
+  color: #ffffff;
+}
+
+.aare-btn--secondary:hover {
+  background-color: #294b7a;
+}
+
+/* Nähtav klaviatuurifookus kõigil interaktiivsetel elementidel */
+.aare-icon-btn:focus-visible,
+.aare-flag-toggle:focus-visible,
+.aare-cell:focus-visible,
+.aare-btn:focus-visible {
+  outline: none;
+  z-index: 3;
+  box-shadow: 0 0 0 2px #10223a, 0 0 0 5px #ffd36b;
+}
+
+/* Anonüümsed @container päringud vastavalt hosti mõõtudele */
+
+/* Laiem püstine telefon (nt 390x780) */
+@container (min-width: 388px) {
+  .aare-layout {
+    padding: 12px 6px;
+    gap: 10px;
+  }
+
+  .aare-panel {
+    padding: 0 6px;
+    gap: 8px;
+  }
+
+  .aare-board {
+    max-width: 440px;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .aare-cell {
+    border-radius: 7px;
+  }
+}
+
+@container (min-width: 388px) and (min-height: 700px) {
+  .aare-layout {
+    padding: 16px 6px;
+    gap: 14px;
+  }
+
+  .aare-title {
+    font-size: 20px;
+  }
+
+  .aare-board {
+    grid-template-rows: repeat(6, minmax(54px, 1fr));
+  }
+}
+
+/* Keskmine laius (tahvel või avaram kaart) */
+@container (min-width: 520px) {
+  .aare-layout {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .aare-panel {
+    padding: 0;
+  }
+
+  .aare-board {
+    max-width: 620px;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .aare-cell {
+    border-radius: 9px;
+  }
+
+  .aare-cell-num {
+    font-size: 20px;
+  }
+
+  .aare-endcard-actions {
+    flex-direction: row;
+  }
+
+  .aare-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Rõhtne vaade (nt 844x390 telefon külili ja 1180x740 töölaud) */
+@container (min-width: 700px) and (aspect-ratio >= 6 / 5) {
+  .aare-layout {
+    display: grid;
+    grid-template-columns: 282px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    padding: 10px 14px;
+    gap: 14px;
+  }
+
+  .aare-panel {
+    justify-content: center;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 14px;
+    background-color: rgba(11, 24, 43, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .aare-hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .aare-stat {
+    justify-content: space-between;
+  }
+
+  .aare-stat-label {
+    margin-right: auto;
+  }
+
+  .aare-flag-toggle {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .aare-board-stage {
+    height: 100%;
+  }
+
+  .aare-board {
+    width: 100%;
+    height: 100%;
+    max-width: 492px;
+    max-height: 366px;
+    padding: 6px;
+    gap: 4px;
+    grid-template-rows: repeat(6, minmax(44px, 1fr));
+  }
+}
+
+/* Madala kõrgusega rõhtne lõpukaart (nt 844x390 telefon külili) */
+@container (max-height: 450px) and (min-width: 600px) {
+  .aare-overlay {
+    padding: 8px 14px;
+  }
+
+  .aare-endcard {
+    max-width: 540px;
+    padding: 12px 16px;
+    gap: 6px;
+  }
+
+  .aare-endcard-header {
+    flex-direction: row;
+    justify-content: center;
+    text-align: left;
+    gap: 10px;
+  }
+
+  .aare-endcard-badge {
+    width: 40px;
+    height: 40px;
+  }
+
+  .aare-endcard-title {
+    font-size: 20px;
+  }
+
+  .aare-endcard-code-box {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+
+  .aare-endcard-code {
+    font-size: 22px;
+  }
+
+  .aare-endcard-actions {
+    flex-direction: row;
+    margin-top: 2px;
+  }
+
+  .aare-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+/* Avar töölaua vaade (nt 1180x740) */
+@container (min-width: 1000px) and (min-height: 600px) {
+  .aare-layout {
+    grid-template-columns: 336px minmax(0, 1fr);
+    padding: 24px 28px;
+    gap: 28px;
+  }
+
+  .aare-panel {
+    padding: 20px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+
+  .aare-title {
+    font-size: 24px;
+  }
+
+  .aare-stat {
+    min-height: 46px;
+    padding: 8px 12px;
+  }
+
+  .aare-status {
+    min-height: 64px;
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+
+  .aare-board {
+    max-width: 740px;
+    max-height: 560px;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .aare-cell {
+    border-radius: 11px;
+  }
+
+  .aare-cell-num {
+    font-size: 24px;
+  }
+
+  .aare-cell-icon .aare-svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .aare-endcard {
+    max-width: 460px;
+    padding: 24px 22px;
+    gap: 12px;
+  }
+
+  .aare-endcard-code {
+    font-size: 28px;
+  }
+}
+
+/* Vähendatud liikumise tugi nii süsteemse eelistuse kui Core klassi kaudu */
+@media (prefers-reduced-motion: reduce) {
+  .aare-icon-btn,
+  .aare-heart,
+  .aare-flag-toggle,
+  .aare-cell,
+  .aare-btn {
+    transition: none;
+  }
+
+  .aare-icon-btn:active,
+  .aare-cell--closed:active,
+  .aare-btn:active {
+    transform: none;
+  }
+}
+
+.aare-root--reduced-motion .aare-icon-btn,
+.aare-root--reduced-motion .aare-heart,
+.aare-root--reduced-motion .aare-flag-toggle,
+.aare-root--reduced-motion .aare-cell,
+.aare-root--reduced-motion .aare-btn {
+  transition: none;
+}
+
+.aare-root--reduced-motion .aare-icon-btn:active,
+.aare-root--reduced-motion .aare-cell--closed:active,
+.aare-root--reduced-motion .aare-btn:active {
+  transform: none;
+}

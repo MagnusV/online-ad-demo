@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liugpusle</title>
+  <link rel="stylesheet" href="./liugpusle-game.css">
+  <style>
+    /*
+     * Lehe enda paigutus: host täidab vaateava ja määrab container-type: size.
+     * Valikulise ?size=LxK parameetri korral tsentreeritakse host täpses mõõdus.
+     */
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #152842;
+      font-family: var(--gu-font, system-ui, sans-serif);
+      font-size: 16px;
+    }
+
+    .lp-demo-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lp-demo-stage--framed {
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .lp-demo-host {
+      width: 100%;
+      height: 100%;
+      container-type: size;
+    }
+
+    @supports (height: 100dvh) {
+      .lp-demo-stage:not(.lp-demo-stage--framed) .lp-demo-host {
+        height: 100dvh;
+      }
+    }
+
+    .lp-demo-stage--framed .lp-demo-host {
+      flex-shrink: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(5, 11, 22, 0.55);
+    }
+
+    .lp-demo-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: calc(100% - 32px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background-color: #0f1f35;
+      border: 1px solid rgba(255, 211, 107, 0.72);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      pointer-events: none;
+    }
+
+    .lp-demo-toast[hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="lp-demo-stage" id="lp-demo-stage">
+    <div class="lp-demo-host" id="lp-host"></div>
+  </main>
+  <div class="lp-demo-toast" id="lp-demo-toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    /*
+     * window.AdModules.Core tõrkepõhi juhuks, kui väline Core puudub.
+     */
+    (function (window, document) {
+      'use strict';
+
+      var AdModules = window.AdModules || (window.AdModules = {});
+      if (AdModules.Core) {
+        return;
+      }
+
+      var soundEnabled = true;
+      var audioCtx = null;
+
+      function getAudioContext() {
+        if (audioCtx) {
+          return audioCtx;
+        }
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (typeof Ctx !== 'function') {
+          return null;
+        }
+        try {
+          audioCtx = new Ctx();
+        } catch (err) {
+          audioCtx = null;
+        }
+        return audioCtx;
+      }
+
+      function playTone(ctx, freqStart, freqEnd, startTime, duration, waveType, peakGain) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+
+        osc.type = waveType || 'sine';
+        osc.frequency.setValueAtTime(freqStart, startTime);
+        if (freqEnd && freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, startTime + duration);
+        }
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.01);
+      }
+
+      function playSound(name) {
+        if (!soundEnabled) {
+          return;
+        }
+        var ctx = getAudioContext();
+        if (!ctx) {
+          return;
+        }
+        try {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume();
+          }
+          var now = ctx.currentTime;
+          if (name === 'flip') {
+            playTone(ctx, 310, 430, now, 0.055, 'triangle', 0.07);
+          } else if (name === 'match') {
+            playTone(ctx, 523.25, 523.25, now, 0.08, 'sine', 0.08);
+            playTone(ctx, 659.25, 659.25, now + 0.065, 0.11, 'sine', 0.09);
+          } else if (name === 'miss') {
+            playTone(ctx, 180, 125, now, 0.085, 'sawtooth', 0.045);
+          } else if (name === 'win') {
+            playTone(ctx, 523.25, 523.25, now, 0.11, 'triangle', 0.09);
+            playTone(ctx, 659.25, 659.25, now + 0.09, 0.11, 'triangle', 0.09);
+            playTone(ctx, 783.99, 783.99, now + 0.18, 0.12, 'triangle', 0.09);
+            playTone(ctx, 1046.5, 1046.5, now + 0.28, 0.22, 'sine', 0.11);
+          }
+        } catch (err) {
+          /* Heliväljundi puudumisel jätkame vaikselt. */
+        }
+      }
+
+      function resolveContainer(target) {
+        if (typeof target === 'string') {
+          return document.querySelector(target);
+        }
+        if (target && typeof target === 'object' && target.nodeType === 1) {
+          return target;
+        }
+        return null;
+      }
+
+      function escapeHtml(value) {
+        var text = value === undefined || value === null ? '' : String(value);
+        return text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function emit(host, eventName, detail, callback) {
+        if (
+          host &&
+          typeof host.dispatchEvent === 'function' &&
+          typeof window.CustomEvent === 'function'
+        ) {
+          host.dispatchEvent(new window.CustomEvent(eventName, {
+            detail: detail,
+            bubbles: true
+          }));
+        }
+        if (typeof callback === 'function') {
+          callback(detail);
+        }
+      }
+
+      function prefersReducedMotion() {
+        if (typeof window.matchMedia === 'function') {
+          var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+          return Boolean(mq && mq.matches);
+        }
+        return false;
+      }
+
+      var Sound = Object.freeze({
+        play: playSound,
+        isEnabled: function () {
+          return soundEnabled;
+        },
+        toggle: function () {
+          soundEnabled = !soundEnabled;
+          return soundEnabled;
+        }
+      });
+
+      AdModules.Core = Object.freeze({
+        resolveContainer: resolveContainer,
+        escapeHtml: escapeHtml,
+        emit: emit,
+        prefersReducedMotion: prefersReducedMotion,
+        Sound: Sound
+      });
+    })(window, document);
+  </script>
+
+  <script src="./liugpusle-engine.js"></script>
+  <script src="./liugpusle-game.js"></script>
+
+  <script>
+    /*
+     * Mängu käivitamine lehel.
+     * Valikulised URL parameetrid testimiseks:
+     *   ?seed=2026       kindel seeme
+     *   ?title=Pealkiri  kohandatud pealkiri
+     *   ?image=1         kohalik inline-SVG testpilt 4x4 lõikamiseks
+     *   ?size=844x390    fikseeritud konteineri suurus (nt 1180x740, 390x780, 360x640, 844x390)
+     */
+    (function (window, document) {
+      'use strict';
+
+      var stageEl = document.getElementById('lp-demo-stage');
+      var hostEl = document.getElementById('lp-host');
+      var toastEl = document.getElementById('lp-demo-toast');
+      var toastTimer = null;
+
+      function showToast(message) {
+        if (!toastEl) {
+          return;
+        }
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastEl.textContent = message;
+        toastEl.hidden = false;
+        toastTimer = setTimeout(function () {
+          toastEl.hidden = true;
+          toastTimer = null;
+        }, 2600);
+      }
+
+      function createLocalDemoImageUri() {
+        var svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">' +
+          '<defs>' +
+          '<linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#1b3558"/>' +
+          '<stop offset="55%" stop-color="#2b588c"/>' +
+          '<stop offset="100%" stop-color="#1d4d6b"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="#ffd36b"/>' +
+          '<stop offset="100%" stop-color="#e59a2e"/>' +
+          '</linearGradient>' +
+          '</defs>' +
+          '<rect width="800" height="800" fill="url(#g1)"/>' +
+          '<circle cx="580" cy="220" r="130" fill="url(#g2)"/>' +
+          '<path d="M0 540 Q210 430 420 530 T800 500 L800 800 L0 800 Z" fill="#234772"/>' +
+          '<path d="M0 630 Q260 540 510 640 T800 610 L800 800 L0 800 Z" fill="#162d4b"/>' +
+          '<polygon points="230,560 290,260 330,260 390,560" fill="#f8fafc"/>' +
+          '<polygon points="246,480 374,480 384,530 236,530" fill="#d95d39"/>' +
+          '<polygon points="266,380 354,380 364,430 256,430" fill="#d95d39"/>' +
+          '<rect x="278" y="216" width="64" height="44" rx="8" fill="#ffd36b"/>' +
+          '<polygon points="266,216 310,172 354,216" fill="#d95d39"/>' +
+          '</svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      var params = typeof window.URLSearchParams === 'function'
+        ? new window.URLSearchParams(window.location.search)
+        : null;
+
+      if (params) {
+        var rawSize = params.get('size');
+        if (rawSize) {
+          var match = /^(\d{3,4})x(\d{3,4})$/.exec(rawSize.trim());
+          if (match) {
+            stageEl.classList.add('lp-demo-stage--framed');
+            hostEl.style.width = match[1] + 'px';
+            hostEl.style.height = match[2] + 'px';
+          }
+        }
+
+        var customBg = params.get('bg');
+        if (customBg && customBg.trim()) {
+          document.documentElement.style.setProperty('--qg-bg', customBg.trim());
+        }
+      }
+
+      var mountOptions = {
+        closable: true,
+        title: params && params.get('title') ? params.get('title') : 'Liugpusle',
+        onContinue: function (payload) {
+          var code = payload ? payload.code : '';
+          showToast('Sooduskood ' + code + ' on valmis edastamiseks.');
+        },
+        onClose: function () {
+          showToast('Mängu sulgemise sündmus saadetud.');
+        }
+      };
+
+      if (params) {
+        var seedParam = params.get('seed');
+        if (seedParam !== null && seedParam !== '') {
+          var asNum = Number(seedParam);
+          mountOptions.seed = Number.isInteger(asNum) ? asNum : seedParam;
+        }
+
+        var imageParam = params.get('image');
+        if (imageParam === '1' || imageParam === 'demo') {
+          mountOptions.image = createLocalDemoImageUri();
+        } else if (imageParam && imageParam.indexOf('data:image/') === 0) {
+          mountOptions.image = imageParam;
+        }
+      }
+
+      window.liugpusleApp = window.AdModules.LiugpusleGame.mount(hostEl, mountOptions);
+    })(window, document);
+  </script>
+</body>
+</html>

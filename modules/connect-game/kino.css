@@ -61,3 +61,11 @@
   .game .pm-cn-board[data-n="6"] .pm-cn-node { --ic: 40px; font-size: 19px; } .game .pm-cn-board[data-n="7"] .pm-cn-node { --ic: 34px; font-size: 18px; } .game .pm-cn-col { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .pm-cn-root *, .pm-cn-root *::before { animation: none !important; transition: none !important; } }
+/* Ainult tekstiga komplekt (Ühenda vanasõnad): ilma kinosaali ja ikoonideta, vihjel on kohe kahe rea ruum, et laud ei hüppaks. */
+.game .ad-mod-gm-panel.pm-gm-panel--connect:has(.pm-cn-root.is-text)::before, .game .ad-mod-gm-panel.pm-gm-panel--connect:has(.pm-cn-root.is-text)::after { display: none; }
+.game .pm-cn-root.is-text .gu-hint { min-height: 44px; display: grid; place-items: center; }
+.game .pm-cn-root.is-text .gu-seg .pm-cn-lvl-btn { cursor: default; opacity: 1; }
+.game .pm-cn-root.is-text .pm-cn-board .pm-cn-node.pm-cn-node { flex-direction: row !important; justify-content: center; padding: 6px 14px !important; text-align: center !important; text-wrap: balance; }
+.game .pm-cn-root.is-text .pm-cn-board .pm-cn-node .pm-cn-lbl { flex: 1; min-width: 0; }
+@media (min-width: 760px) { .game .pm-cn-root.is-text .pm-cn-board, .game .pm-cn-root.is-text .pm-cn-board.is-dense { column-gap: 180px; } .game .pm-cn-root.is-text .gu-hint { min-height: 30px; } }
+@media (max-width: 420px) { .game .pm-cn-root.is-text .gu-title { font-size: 23px; } }
