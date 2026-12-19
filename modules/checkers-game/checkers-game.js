@@ -277,6 +277,7 @@
       el.type = 'button'; el.innerHTML = '<i></i>'; el.tabIndex = -1; sh.className = 'kb-shade';
       const o = { id: nextId, i: i, v: v, x: X(i), y: Y(i), z: 0, a: 1, rot: 0, el: el, sh: sh }; nextId += 1;
       el.addEventListener('click', function (ev) { if (ev.detail === 0) tap(o.i); });
+      jitter(el, v > 0);
       dress(o); layer.appendChild(el); shades.appendChild(sh); pieces.push(o);
       return o;
     }
@@ -324,6 +325,14 @@
     function untip() { clearTimeout(tipT); tipEl.hidden = true; }
     const vib = function (p) { if (calm || !SND.on() || !navigator.vibrate) return; try { navigator.vibrate(p); } catch (_) {} };
     const pzReset = function () { pzHint = pzUndo = pzRetry = 0; };
+    // Iga nupp seisab veidi omamoodi: väike kalle, nihe ja suuruse vahe. Ei ole päris ruudu keskel ega täpselt ühesugune.
+    function jitter(el, cup) {
+      const r = function (k) { return (Math.random() * 2 - 1) * k; };
+      el.style.setProperty('--jr', r(cup ? 2.2 : 7).toFixed(1) + 'deg');
+      el.style.setProperty('--jx', r(4).toFixed(1) + '%');
+      el.style.setProperty('--jy', r(3).toFixed(1) + '%');
+      el.style.setProperty('--js', (1 + r(0.035)).toFixed(3));
+    }
     function say(t, k) { const e = q('[data-kb-say]'); e.textContent = t; e.className = 'kb-say' + (k ? ' is-' + k : ''); }
     function hud() {
       q('[data-kb-score]').textContent = score;
