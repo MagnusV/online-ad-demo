@@ -1443,6 +1443,7 @@
       st.look = { x: lk.x * ca - lk.y * sa, y: lk.x * sa + lk.y * ca };
       var ck = kind + ':' + key, cs = opts.characters && opts.characters[ck];
       if (cs && cs.draw) { cs.draw(ctx, st); ctx.restore(); return; }
+      if (cs && cs.sheet && st.id) for (var bq = 0; bq < bubbles.length; bq++) if ('t' + bubbles[bq].id === st.id) { st.say = bubbles[bq].txt; st.sayT = bubbles[bq].t; }   // kõnemull: rig liigutab suud
       if (cs && cs.sheet && root.SlingRig && root.SlingRig.draw(ctx, ck, st, x, y, angle || 0, game.steps)) { ctx.restore(); return; }   // kihtanimatsioon (sling-rig.js)
       if (cs && chars[ck]) {
         var an = cs.anims[st.state] || (st.state === 'boost' && cs.anims.fly) || cs.anims.idle, sz = cs.size || 128;

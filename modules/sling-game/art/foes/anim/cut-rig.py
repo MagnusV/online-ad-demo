@@ -6,16 +6,23 @@ import cv2, json, os, re
 import numpy as np
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(HERE, '../../..')
-FILES = ['0-idle', '1-smug', '2-hurt', '3-scared', '4-angry']
+FILES = ['0-idle', '1-smug', '2-hurt', '3-scared', '4-angry', '5-talk']
 CX = [255, 669, 1082, 1495, 1907, 2320]; W, H, Y0 = 400, 500, 470   # ühe kaadri lahter lehel
 
 # 1. Kaadrid ühele joonele: kontuur ja juuksed joondatakse ootel kaadriga (afiinne ECC), nägu jääb välja
 SRC = [cv2.imread(os.path.join(HERE, f + '.jpg')) for f in FILES]
+TX = [258, 671, 1084, 1496, 1907, 2319]   # kõneleht: pead on 1,2 korda suuremad
 def cell(r, k): x = CX[k] - W // 2; return SRC[r][Y0:Y0 + H, x:x + W]
 M0 = np.full((H, W), 255, np.uint8); M0[195:420, 70:270] = 0
 G0 = cv2.cvtColor(cell(0, 0), cv2.COLOR_BGR2GRAY); memo = {}
 def al(r, k):
     if (r, k) in memo: return memo[r, k]
+    if r == 5:
+        x = max(0, TX[k] - 240); c = cv2.GaussianBlur(SRC[5][440:1040, x:TX[k] + 240], (0, 0), .45); M = np.float32([[1.199, 0, TX[k] - x - 240.4], [0, 1.196, -21.8]])
+        fl = cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP; g = cv2.cvtColor(cv2.warpAffine(c, M, (W, H), flags=fl, borderMode=cv2.BORDER_REPLICATE), cv2.COLOR_BGR2GRAY)
+        cc, E = cv2.findTransformECC(G0, g, np.eye(2, 3, dtype=np.float32), cv2.MOTION_AFFINE, (3, 200, 1e-6), M0, 7); print('kõne', k, round(float(cc), 3))
+        M = (np.vstack([M, [0, 0, 1]]) @ np.vstack([E, [0, 0, 1]]))[:2].astype(np.float32)
+        memo[r, k] = cv2.warpAffine(c, M, (W, H), flags=fl, borderMode=cv2.BORDER_REPLICATE); return memo[r, k]
     c = cell(r, k); g = cv2.cvtColor(c, cv2.COLOR_BGR2GRAY); best = None
     for dy in (0, -12):
         M = np.eye(2, 3, dtype=np.float32); M[1, 2] = dy
@@ -115,7 +122,8 @@ add('hair', hair)
 
 EYES = {'idle': (0, 0), 'wide': (0, 1), 'smug': (1, 3), 'hit': (2, 0), 'hurt': (2, 5), 'ko': (2, 2), 'scared': (3, 3), 'fear': (3, 4), 'angry': (4, 0), 'rage': (4, 1)}
 BROWS = {**EYES, 'smug': (1, 1)}
-MOUTHS = {'idle': (0, 0), 'smile': (0, 3), 'smug': (1, 3), 'laugh': (1, 2), 'hit': (2, 0), 'hurt': (2, 5), 'ko': (2, 2), 'fear': (3, 4), 'scared': (3, 3), 'angry': (4, 0), 'clench': (4, 1), 'shout': (4, 2)}
+MOUTHS = {'idle': (0, 0), 'smile': (0, 3), 'smug': (1, 3), 'laugh': (1, 2), 'hit': (2, 0), 'hurt': (2, 5), 'ko': (2, 2), 'fear': (3, 4), 'scared': (3, 3), 'angry': (4, 0), 'clench': (4, 1), 'shout': (4, 2),
+          'M': (5, 0), 'S': (5, 1), 'A': (5, 2), 'O': (5, 3), 'E': (5, 4), 'U': (5, 5)}   # kõne: kinni, veidi lahti, A, O, E, U
 data['open'] = {}; data['brow'] = {}
 for n, rk in EYES.items():
     c = strip(al(*rk)); ops = [opening(al(*rk), b) for b in EB]
