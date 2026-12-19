@@ -38,7 +38,7 @@
 
 /* Klahvid */
 .wg-keys { display: grid; gap: 6px; flex: none; width: 100%; } .wg-keyrow { display: flex; justify-content: center; gap: 5px; }
-.wg-key { flex: 1 1 0; min-width: 0; max-width: 46px; height: clamp(42px, 6.600vh, 52px); padding: 0; border: 0; border-radius: 4px; background: #fffaf0; box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 rgba(29, 26, 22, .22); color: var(--ink); font: 600 17px/1 var(--gu-font); text-transform: uppercase; transition: transform .08s, background-color .2s .75s, color .2s .75s; touch-action: manipulation; } .wg-key:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line); }
+.wg-key { position: relative; flex: 1 1 0; min-width: 0; max-width: 46px; height: clamp(44px, 6.600vh, 52px); padding: 0; border: 0; border-radius: 4px; background: #fffaf0; box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 rgba(29, 26, 22, .22); color: var(--ink); font: 600 17px/1 var(--gu-font); text-transform: uppercase; transition: transform .08s, background-color .2s .75s, color .2s .75s; touch-action: manipulation; } .wg-key::after { content: ""; position: absolute; left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); } .wg-key:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line); }
 .wg-key[data-wg-action] { flex: 1.900 1 0; max-width: 92px; background: var(--ink); color: #fffaf0; font-size: 15px; text-transform: none; }
 .wg-key[data-state="hit"] { background: var(--hit); color: #fff; } .wg-key[data-state="present"] { background: radial-gradient(circle, rgba(120, 70, 0, .34) 0 24%, transparent 28%) 0 0 / 6px 6px, var(--near); color: var(--ink); } .wg-key[data-state="absent"] { background: #cfc7b7; color: #575046; box-shadow: none; }
 
@@ -56,7 +56,7 @@
   .wg-photo { flex: 0 0 auto; height: 150px; background: radial-gradient(circle, rgba(20, 16, 10, .5) 0 30%, transparent 34%) 0 0 / 3px 3px, var(--p) center / cover; background-blend-mode: soft-light; filter: grayscale(1) contrast(1.150); mix-blend-mode: multiply; } .wg-photo--a { --p: url(../../assets/mangud/koht-sild-d.webp); } .wg-photo--b { --p: url(../../assets/mangud/koht-hommik-d.webp); }
 }
 @media (max-width: 999px) { .wg-spread { display: contents; } }
-@media (max-height: 700px) { .wg-root { gap: 6px; padding-top: 8px; --c: clamp(36px, min((100vw - 70px) / 5.3, (100vh - 300px) / 6.9), 74px); } .wg-key { height: 42px; } }
+@media (max-height: 700px) { .wg-root { gap: 6px; padding-top: 8px; --c: clamp(36px, min((100vw - 70px) / 5.3, (100vh - 308px) / 6.9), 74px); } .wg-key { height: 44px; } }
 @media (max-height: 460px) and (min-width: 560px) {
   .wg-root { gap: 6px; padding: 6px 12px 8px; --c: clamp(32px, calc((100vh - 92px) / 6.6), 46px); }
   .wg-head { padding-bottom: 4px; } .wg-title { font-size: 24px; }

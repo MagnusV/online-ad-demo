@@ -753,7 +753,7 @@
   border-radius: 8px;
   background: rgba(127, 29, 29, 0.35);
   border: 1px solid rgba(248, 113, 113, 0.35);
-  font-size: 11px;
+  font-size: 15px;
   line-height: 1.35;
   color: #fecaca;
   text-align: left;
@@ -765,7 +765,7 @@
 
 .pm-b3d-win__card {
   width: 100%;
-  max-width: 320px;
+  max-width: 390px;
   max-height: 100%;
   padding: 12px 14px;
   border-radius: 14px;
@@ -775,7 +775,7 @@
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .pm-b3d-recs {
@@ -805,15 +805,14 @@
 }
 
 .pm-b3d-rec__genre {
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: rgba(253, 230, 138, 0.78);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: rgba(253, 230, 138, 0.9);
 }
 
 .pm-b3d-rec__title {
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 800;
   color: #fffbeb;
   white-space: nowrap;
@@ -822,14 +821,19 @@
 }
 
 .pm-b3d-rec__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  padding: 4px 7px;
-  border-radius: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
   border: 1px solid rgba(251, 191, 36, 0.55);
   background: rgba(245, 158, 11, 0.22);
   color: #fef08a;
-  font-size: 9.5px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -843,9 +847,9 @@
 
 .pm-b3d-win__badge {
   display: inline-block;
-  padding: 3px 9px;
+  padding: 4px 11px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 800;
   color: #fef08a;
   background: rgba(251, 191, 36, 0.16);
@@ -855,7 +859,7 @@
 
 .pm-b3d-win__title {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 900;
   color: #fffbeb;
 }
@@ -988,21 +992,21 @@
 }
 
 .pm-b3d-fb-ch {
-  font-size: 9px;
+  font-size: 15px;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: #92400e;
 }
 
 .pm-b3d-fb-page strong {
-  font-size: 12px;
+  font-size: 16px;
   color: #1c1917;
   line-height: 1.2;
 }
 
 .pm-b3d-fb-page p {
   margin: 0;
-  font-size: 10px;
+  font-size: 15px;
   line-height: 1.35;
   color: #44403c;
 }
@@ -1010,8 +1014,8 @@
 .pm-b3d-fb-sym {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: 2px solid #b45309;
   background: radial-gradient(circle, #fef08a 0%, #f59e0b 100%);
