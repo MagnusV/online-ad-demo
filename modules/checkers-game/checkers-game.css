@@ -127,3 +127,11 @@
 .kb-cloth { opacity: .24; }
 @keyframes kb-tip-l { from { transform: translateY(-10px) rotate(var(--r)); opacity: 0; } }
 @media (min-width: 700px) { .kb-tip { left: 14px; top: 14px; bottom: auto; width: 236px; max-width: 236px; text-align: left; transform: rotate(var(--r)); animation-name: kb-tip-l; } .kb-tip::before { left: 40px; } }
+
+/* Logo: kaas + läbikriipsutatud kuubik, sõna kabe malelaua ribaga */
+.kb-title { display: flex; align-items: center; gap: 10px; text-shadow: none; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .8)) drop-shadow(0 0 10px rgba(255, 252, 244, .9)); }
+.kb-logo { flex: none; width: 40px; height: 40px; filter: drop-shadow(0 2px 3px rgba(40, 24, 16, .28)); transform: rotate(-6deg); }
+.kb-title__t { display: block; line-height: 1; }
+.kb-title__a { color: var(--kb-pri); } .kb-title__b { position: relative; display: inline-block; color: var(--kb-ink); }
+.kb-title__b::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -6px; height: 6px; background: repeating-conic-gradient(var(--kb-ink) 0 25%, var(--kb-soft) 0 50%) 0 0 / 6px 6px; border-radius: 2px; }
+@media (max-width: 420px) { .kb-title { gap: 6px; font-size: 25px; } .kb-logo { width: 32px; height: 32px; } .kb-title__b::after { height: 4px; bottom: -4px; background-size: 4px 4px; } }

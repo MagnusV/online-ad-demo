@@ -70,7 +70,13 @@
     }
     return { on: on, play: play };
   })();
-  const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']];
+    // Logo: jogurtikaas (täpiline rant) ja läbikriipsutatud suhkrukuubik. Pealkiri jaotub viimasest tühikust: "Suhkruvaba" ja "kabe" (malelaua riba all).
+  const LOGO = '<svg class="kb-logo" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="17" fill="var(--kb-pri)"/><circle cx="18" cy="18" r="14" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="1.4 2.9" stroke-linecap="round"/><path d="M18 9.6l7.4 4.2v8.4L18 26.4l-7.4-4.2v-8.4z" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.6 13.8L18 18l7.4-4.2M18 18v8.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 9.6l7.4 4.2L18 18l-7.4-4.2z" fill="#fff"/><path d="M9 27L27 9" stroke="var(--kb-pri)" stroke-width="4.8" stroke-linecap="round"/><path d="M9 27L27 9" stroke="var(--kb-hi)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function titleHtml(t) {
+    const k = String(t).lastIndexOf(' ');
+    return k < 0 ? '<span class="kb-title__b">' + Core.escapeHtml(t) + '</span>' : '<span class="kb-title__a">' + Core.escapeHtml(t.slice(0, k)) + '</span> <span class="kb-title__b">' + Core.escapeHtml(t.slice(k + 1)) + '</span>';
+  }
+const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']];
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   const ease = function (u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(2 - 2 * u, 2) / 2; };
 
@@ -139,7 +145,7 @@
 
     host.innerHTML =
       '<div class="kb-root">' +
-        '<header class="kb-head"><h3 class="kb-title">' + Core.escapeHtml(opts.title || 'Suhkruvaba kabe') + '</h3><div class="kb-stat"><span class="kb-dots" data-kb-dots hidden aria-hidden="true"></span><span><strong data-kb-score>0</strong> pt</span><span data-kb-time>0:00</span></div></header>' +
+        '<header class="kb-head"><h3 class="kb-title">' + LOGO + '<span class="kb-title__t">' + titleHtml(opts.title || 'Suhkruvaba kabe') + '</span></h3><div class="kb-stat"><span class="kb-dots" data-kb-dots hidden aria-hidden="true"></span><span><strong data-kb-score>0</strong> pt</span><span data-kb-time>0:00</span></div></header>' +
         '<div class="kb-vs"><span class="kb-team" data-kb-a><i class="kb-pic"></i><b></b></span><p class="kb-say" data-kb-say aria-live="polite"></p><span class="kb-team kb-team--b" data-kb-b><b></b><i class="kb-pic"></i></span></div>' +
         '<div class="kb-stage" data-kb-stage><p class="kb-tip" data-kb-tip role="status" hidden></p><p class="kb-load" data-kb-load>Katan lauda...</p><div class="kb-world" data-kb-world>' +
           '<i class="kb-cloth"></i><i class="kb-prop kb-prop--a"></i><i class="kb-prop kb-prop--b"></i><i class="kb-board"></i>' +
