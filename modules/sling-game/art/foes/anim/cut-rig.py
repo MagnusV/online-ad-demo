@@ -28,17 +28,23 @@ lab = lambda c: cv2.cvtColor(c, cv2.COLOR_BGR2LAB).astype(int)
 blur = lambda m, s: cv2.GaussianBlur(m.astype(np.float32), (0, 0), s)
 def biggest(m): l, n = nd.label(m); return l == 1 + int(np.argmax(nd.sum(m, l, range(1, n + 1))))
 def bleed(c, ok):   # serva värv lähimast kindlast pikslist, et taust ega nahk servast läbi ei paistaks
-    i = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); return c[i[0], i[1]]
+    i = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); n = c[i[0], i[1]].astype(np.float32)
+    n = cv2.GaussianBlur(n, (0, 0), 1.6); return np.where(ok[..., None], c, n).astype(np.uint8)   # silutud, muidu jäävad triibud ("karvad")
 def rgba(c, a): return np.dstack([c, np.clip(a * 255, 0, 255).astype(np.uint8)])
 
 # 2. Siluett, juuksed
 B = al(0, 0); bg = np.median(B[:40].reshape(-1, 3), 0)
 d = np.sqrt(((B.astype(float) - bg) ** 2).sum(-1)); l, _ = nd.label(d < 16); out = l == l[5, 5]
 solid = biggest(~out); core = nd.binary_erosion(solid, iterations=2)
+# siluetti servaalfa tuleb joonistuse enda antialiasist: kui palju on pikslis tausta, kui palju kontuuri
 smooth = lambda m: np.clip((blur(m, 1.5) - .5) * 1.7 + .5, 0, 1)   # sujuv serv, ilma pikslitreppideta
-sil = smooth(nd.binary_erosion(solid)); BC = np.where(core[..., None], B, bleed(B, core))
+ink = bleed(B, core).astype(float) - bg; proj = np.clip(((B.astype(float) - bg) * ink).sum(-1) / np.maximum((ink ** 2).sum(-1), 1), 0, 1)
+sil = np.where(core, 1, np.clip((proj - .12) / .76, 0, 1) * nd.binary_dilation(solid)); sil = np.where(core, 1, blur(sil, .6))
+BC = np.where(core[..., None], B, bleed(B, core))
 L = lab(B); hm = solid & (L[..., 1] < 139); hm[320:] = 0; hm[200:, 75:270] = 0; hm = biggest(nd.binary_opening(hm, iterations=1)) 
 hm |= nd.binary_dilation(hm, iterations=3) & solid & (L[..., 1] < 139); hm[:150] |= nd.binary_fill_holes(hm)[:150] & solid[:150] & (L[:150, :, 1] < 141)
+hm |= nd.binary_dilation(hm, iterations=5) & solid & (L[..., 0] < 112) & (L[..., 1] < 152) & (np.arange(H)[:, None] < 310)   # tume kontuur naha vastas kuulub juuste juurde
+hm = nd.binary_closing(hm, iterations=2) & solid
 skin = solid & (L[..., 1] >= 139) & (L[..., 0] > 130); l, n = nd.label(hm | nd.binary_fill_holes(hm) & ~skin); hm = biggest(l > 0)
 hin = nd.binary_erosion(hm, iterations=1) & core
 hair = rgba(np.where(hin[..., None], B, bleed(B, hin)), np.minimum(smooth(hm), np.where(nd.binary_dilation(solid, iterations=1), np.maximum(sil, 0), 0)))
@@ -53,7 +59,8 @@ def brows(c):
         ol = (L[..., 0] > 70) & (L[..., 0] < 165) & (L[..., 2] > 134) & b
         g = biggest(nd.binary_opening(ol))
         near = nd.binary_dilation(g, iterations=5); g = g | (near & b & (L[..., 0] < 190)) | (nd.binary_dilation(g, iterations=2) & (L[..., 0] < 115))
-        res.append(nd.binary_fill_holes(g))
+        g |= nd.binary_dilation(g, iterations=3) & (L[..., 0] < 118) & (L[..., 1] < 150)
+        res.append(blur(nd.binary_fill_holes(nd.binary_closing(g, iterations=2)), 1.1) > .5)
     return res
 def strip(c):       # nahk kulmude all
     m = np.zeros((H, W), np.uint8)
@@ -99,8 +106,10 @@ base = strip(BC)
 under = cv2.inpaint(base, nd.binary_dilation(hm, iterations=5).astype(np.uint8), 5, cv2.INPAINT_TELEA)
 dk = np.median(B[hm & (L[..., 0] < 150) & (L[..., 0] > 100)], 0)          # juuste all: ääre juures nahk, sügavamal juuste varjutoon
 deep = np.clip((nd.distance_transform_edt(hm) - 9) / 8, 0, 1)[..., None]; skin2 = under * (1 - deep) + dk * deep
-hmask = np.clip(blur(nd.binary_dilation(hm, iterations=4), 1), 0, 1)[..., None]; base = (skin2 * hmask + base * (1 - hmask)).astype(np.uint8)
-inner = nd.binary_erosion(solid, iterations=7); lower = np.zeros((H, W), bool); lower[:] = ~nd.binary_dilation(hm, iterations=2)
+hmask = np.clip(blur(nd.binary_dilation(hm, iterations=4), 1), 0, 1)[..., None]; 
+jaw = solid & ~hm & ~nd.binary_erosion(solid, iterations=9); jaw[:240] = 0; hmask = hmask * (1 - np.clip(blur(nd.binary_dilation(jaw), .8), 0, 1))[..., None]   # lõua kontuur jääb juuste all terveks
+base = (skin2 * hmask + base * (1 - hmask)).astype(np.uint8)
+inner = nd.binary_erosion(solid, iterations=7); lower = np.zeros((H, W), bool); lower[:] = ~nd.binary_dilation(hm, iterations=2); lower[236:] = 1
 add('base', rgba(base, np.where(lower, sil, np.minimum(sil, blur(inner, 1)))))
 add('hair', hair)
 
@@ -114,15 +123,15 @@ for n, rk in EYES.items():
     for o in ops:
         if o: c = whiten(c, o)
     data['open'][n] = [None if o is None else [[int(v) for v in p] for p in o[1]] for o in ops]
-    add('eye_' + n, rgba(c, EYE))
+    add('eye_' + n, rgba(c, EYE * box(60, 248, 219, 320, 3) if n == 'hit' else EYE))   # tabamuse kaadris jääb plaastri nurk välja
     if n in ('hurt', 'ko'): add('dmg_' + n, rgba(c, DMG)) if n == 'hurt' else None
 for n, rk in BROWS.items():
     c = al(*rk); data['brow'][n] = []
     for s, b in enumerate(brows(c)):
-        ok = nd.binary_erosion(b); add('brow_%s_%d' % (n, s), rgba(np.where(ok[..., None], c, bleed(c, ok)), np.clip(blur(b, .7), 0, 1)))
+        ok = nd.binary_erosion(b); add('brow_%s_%d' % (n, s), rgba(np.where(ok[..., None], c, bleed(c, ok)), smooth(b)))
         p = np.argwhere(b)[:, ::-1].astype(float); m = p.mean(0); w, v = np.linalg.eigh(np.cov((p - m).T)); v = v[:, 1] * np.sign(v[0, 1])
         data['brow'][n].append([round(float(m[0]), 1), round(float(m[1]), 1), round(float(np.arctan2(v[1], v[0])), 3)])
-for n, rk in MOUTHS.items(): add('mouth_' + n, rgba(al(*rk), MOUTH))
+for n, rk in MOUTHS.items(): add('mouth_' + n, rgba(al(*rk), MOUTH * box(106, 300, 300, 460, 4) if n == 'laugh' else MOUTH))   # naeru kaadris jäävad õhujooned välja
 # laud: suletud silmad (ootel, kaader 4), ka täislapp pilgutuse lõpuks
 c = strip(al(0, 3))
 for s, (x0, x1, y0, y1) in enumerate(EB): add('lid_%d' % s, rgba(c, box(x0 - 4, x1 + 6, y0 - 8, y1 + 2, 2.5)))
@@ -133,7 +142,7 @@ iris((0, 1), 211.5, 257.5, 10, 'iris'); iris((3, 3), 204.5, 256, 5, 'dot')
 # efektid lehtedelt: tähed, higipiisad, aur (taust maha, värv jääb)
 def fx(name, r, x0, y0, x1, y1):
     c = SRC[r][y0:y1, x0:x1]; b = np.median(SRC[r][:60].reshape(-1, 3), 0); dd = np.sqrt(((c.astype(float) - b) ** 2).sum(-1)); l, _ = nd.label(dd < 14)
-    e = np.unique(np.r_[l[0], l[-1], l[:, 0], l[:, -1]]); o = np.isin(l, e[e > 0]); s = biggest(~o); k = nd.binary_erosion(s)
+    e = np.unique(np.r_[l[0], l[-1], l[:, 0], l[:, -1]]); o = np.isin(l, e[e > 0]); s = nd.binary_erosion(biggest(~o)); k = nd.binary_erosion(s)
     im = rgba(np.where(k[..., None], c, bleed(c, k)), np.clip(blur(s, .6), 0, 1)); ys, xs = np.nonzero(s); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     imgs[name] = im; sprites[name] = [0, 0, im.shape[1], im.shape[0], 0, 0]
 fx('star', 2, 1536, 484, 1584, 530); fx('drop', 3, 858, 638, 922, 684); fx('puff', 4, 1634, 536, 1688, 594)
@@ -142,8 +151,8 @@ fx('star', 2, 1536, 484, 1584, 530); fx('drop', 3, 858, 638, 922, 684); fx('puff
 AW = 1024; x = y = sh = 0
 for n in sorted(imgs, key=lambda n: -imgs[n].shape[0]):
     h, w = imgs[n].shape[:2]
-    if x + w + 2 > AW: x = 0; y += sh + 2; sh = 0
-    sprites[n][0], sprites[n][1] = x, y; x += w + 2; sh = max(sh, h)
+    if x + w + 10 > AW: x = 0; y += sh + 10; sh = 0
+    sprites[n][0], sprites[n][1] = x, y; x += w + 10; sh = max(sh, h)
 atlas = np.zeros((y + sh, AW, 4), np.uint8)
 for n, im in imgs.items(): X, Y = sprites[n][:2]; atlas[Y:Y + im.shape[0], X:X + im.shape[1]] = im
 OUT = os.path.join(MOD, 'img/foe-1-rig.webp'); Image.fromarray(cv2.cvtColor(atlas, cv2.COLOR_BGRA2RGBA)).save(OUT, quality=86, alpha_quality=90, method=6)
