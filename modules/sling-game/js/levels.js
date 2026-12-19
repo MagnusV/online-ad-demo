@@ -548,6 +548,34 @@
         { x: 1290, y: 160 },
         { x: 1560, y: 26 }
       ]
+    },
+    {
+      name: 'Sild',
+      shots: ['boost', 'split', 'bomb', 'heavy'],
+      stars: [1, 39000, 48000],
+      water: [[1030, 1370]],
+      news: { won: ['Riigitelevisioon: sild suleti plaanipäraseks remondiks', 'Riigitelevisioon: sillal toimub hea tahte žest'], lost: ['Riigitelevisioon: sild on täiesti terve, nagu alati'] },
+      terrain: [
+        { pts: [[960, 0], [1030, 0], [1030, 160], [960, 160]] },
+        { pts: [[1370, 0], [1440, 0], [1440, 160], [1370, 160]] }
+      ],
+      blocks: [
+        { x: 1200, y: 80, w: 30, h: 160, mat: 'brick' },
+        { x: 1110, y: 171, w: 180, h: 22, mat: 'brick' },
+        { x: 1290, y: 171, w: 180, h: 22, mat: 'brick' },
+        { x: 1060, y: 202, w: 52, h: 40, mat: 'tv' },
+        { x: 1340, y: 202, w: 52, h: 40, mat: 'tv' },
+        { x: 1150, y: 227, w: 24, h: 90, mat: 'wood' },
+        { x: 1250, y: 227, w: 24, h: 90, mat: 'wood' },
+        { x: 1200, y: 284, w: 140, h: 24, mat: 'wood' },
+        { x: 1420, y: 195, w: 80, h: 70, mat: 'sign', text: 'Sild on terve!' }
+      ],
+      targets: [
+        { x: 1200, y: 208 },
+        { x: 1200, y: 322 },
+        { x: 985, y: 192, type: 'tough' },
+        { x: 1300, y: 208 }
+      ]
     }
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = LEVELS;

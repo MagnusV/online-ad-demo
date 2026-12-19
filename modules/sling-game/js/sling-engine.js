@@ -1215,7 +1215,7 @@
     function flying() { var c = game.current; return game.state === 'fly' && c && c.body && !c.exploded ? c.body : null; }
     function targetState(b) {
       var since = game.steps - (hitAt[b.id] == null ? -999 : hitAt[b.id]), p = flying();
-      var st = { state: 'idle', t: game.steps, hp: b.sl.hp / b.sl.maxHp };
+      var st = { state: 'idle', t: game.steps, off: (b.id * 137) % 600, hp: b.sl.hp / b.sl.maxHp };
       var look = p ? unit(p.position.x - b.position.x, p.position.y - b.position.y) : unit(game.anchor.x - b.position.x, game.anchor.y - b.position.y);
       st.look = look;
       if (since < 30) { st.state = 'hit'; st.t = since; return st; }
@@ -1224,7 +1224,18 @@
         if (dx * dx + dy * dy < 380 * 380 && dx * p.velocity.x + dy * p.velocity.y > 0) { st.state = 'scared'; return st; }
       }
       if (st.hp < 0.6) st.state = 'hurt';
+      // muie: lask lõppes ja seda vastast ei puudutatud; vihane: sai pihta, aga peab vastu
+      else if (shotEndAt != null && game.steps - shotEndAt < 150 && !(hitAt[b.id] >= shotStartAt)) { st.state = 'smug'; st.t = game.steps - shotEndAt; }
+      else if (st.hp < 0.999) st.state = 'angry';
       return st;
+    }
+    // jälgib laske vaate jaoks (muie pärast möödalasku)
+    var shotStartAt = null, shotEndAt = null, shotWas = false;
+    function shotWatch() {
+      var f = !!flying();
+      if (f && !shotWas) { shotStartAt = game.steps; shotEndAt = null; }
+      if (!f && shotWas) shotEndAt = game.steps;
+      shotWas = f;
     }
     function projState(b, hitStep) {
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
@@ -1233,6 +1244,19 @@
     }
 
     // Tegelase joonistamine: deformatsioon, pööre, siis spriteleht, oma joonistus, pilt või sisseehitatud nägu.
+    // Elav pilt ilma lisakaadriteta: hingamine, õõtsumine, värin, tabamuse järel tarretisena võbelemine, haavatult kõikumine.
+    // Pöördepunkt on tegelase all (seisab maas). Seeme x järgi, et kõik ei hingaks koos.
+    function lifeAnim(st, r, x) {
+      if (reduced) return;
+      var t = st.t || 0, sd = (x * 0.037) % 6.28, k = 0, rot = 0, jx = 0;
+      if (st.state === 'idle' || st.state === 'aim' || st.state === 'smug') { k = 0.028 * Math.sin(game.steps * 0.075 + sd); rot = 0.035 * Math.sin(game.steps * 0.031 + sd); }
+      else if (st.state === 'scared') { jx = Math.sin(t * 1.7) * r * 0.035; k = 0.02 * Math.sin(t * 0.9); }
+      else if (st.state === 'hit') { k = 0.16 * Math.exp(-t / 14) * Math.sin(t * 0.85); rot = 0.06 * Math.exp(-t / 18) * Math.sin(t * 0.5); }
+      else if (st.state === 'angry') { k = 0.03 * Math.sin(game.steps * 0.11 + sd); jx = Math.sin(game.steps * 1.3) * r * 0.008; }
+      else if (st.state === 'hurt') { rot = 0.09 * Math.sin(game.steps * 0.045 + sd); k = 0.02 * Math.sin(game.steps * 0.06 + sd); }
+      if (!k && !rot && !jx) return;
+      ctx.translate(jx, r); ctx.rotate(rot); ctx.scale(1 / (1 + k), 1 + k); ctx.translate(0, -r);
+    }
     function ball(kind, key, x, y, r, angle, hpRatio, def, st) {
       st = st || { state: 'idle', t: game.steps, hp: hpRatio, look: { x: 1, y: 0 } };
       st.r = r; if (st.tension == null) st.tension = 0;
@@ -1247,8 +1271,12 @@
       if (cs && cs.draw) { cs.draw(ctx, st); ctx.restore(); return; }
       if (cs && chars[ck]) {
         var an = cs.anims[st.state] || cs.anims.idle, sz = cs.size || 128;
-        var fr = an.loop === false ? Math.min(an.frames - 1, Math.floor(st.t / 60 * (an.fps || 10))) : Math.floor(st.t / 60 * (an.fps || 10)) % an.frames;
+        // an.seq: kaadrite järjestus (kordused = hoidmine), loop:false jääb viimasele; tsüklid nihkes, et kõik ei pilguta koos
+        var n = an.seq ? an.seq.length : an.frames, tt = an.loop === false ? st.t : st.t + (st.off || 0);
+        var ix = an.loop === false ? Math.min(n - 1, Math.floor(tt / 60 * (an.fps || 10))) : Math.floor(tt / 60 * (an.fps || 10)) % n;
+        var fr = an.seq ? an.seq[ix] : ix;
         var sc = cs.scale || 1;   // lehe kaader on sc korda suurem kui tegelase ring (efektid mahuvad ära)
+        lifeAnim(st, r, x);
         ctx.drawImage(chars[ck], fr * sz, (an.row || 0) * sz, sz, sz, -r * sc, -r * sc, r * 2 * sc, r * 2 * sc);
         ctx.restore(); return;
       }
@@ -1602,6 +1630,7 @@
         ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 7, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 0.12; ctx.fillStyle = '#8fd0ff'; ctx.fill(); ctx.restore();
       }
+      shotWatch();
       for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; ball('target', b.sl.who || b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b)); }
       for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 } }); }
       // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks
@@ -1677,6 +1706,17 @@
         if (t.t > 50) floats.splice(i, 1);
       }
       ctx.globalAlpha = 1;
+      // vesi (level.water: [[x0, x1], ...]): ainult vaade, maa on põhi; kõik, mis kukub, jääb pinna alla
+      (game.level.water || []).forEach(function (wv) {
+        var x0 = wv[0], x1 = wv[1], top = GROUND_Y - 34, t = performance.now() / 600;
+        var gw = ctx.createLinearGradient(0, top, 0, GROUND_Y + 40); gw.addColorStop(0, 'rgba(40,110,170,.78)'); gw.addColorStop(1, 'rgba(15,50,95,.92)');
+        ctx.fillStyle = gw; ctx.beginPath(); ctx.moveTo(x0, GROUND_Y + 40);
+        for (var wx = x0; wx <= x1; wx += 10) ctx.lineTo(wx, top + Math.sin(wx / 26 + t) * 2.5);
+        ctx.lineTo(x1, GROUND_Y + 40); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath();
+        for (wx = x0; wx <= x1; wx += 10) { var wy = top + Math.sin(wx / 26 + t) * 2.5; if (wx === x0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy); }
+        ctx.stroke();
+      });
       if (hl) {
         var pul = 0.5 + 0.5 * Math.sin(performance.now() / 180);
         ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 5; ctx.setLineDash([12, 8]);

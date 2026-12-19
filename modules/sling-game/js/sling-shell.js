@@ -22,7 +22,16 @@
       'projectile:split': c('split', { idle: 0, aim: 0, fly: 1, hit: 2, dizzy: 2 }),   // päevalilleseeme
       'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 }),     // bavovna
       // vastased (img/foe-1..6.webp, Magnus Vulpi karikatuurid): ootel, hirmul, pekstud, KO
-      'target:foe-1': f(1), 'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6)
+      // Peskov: animeeritud leht (art/foes/anim), 5 rida x 6 kaadrit
+      'target:foe-1': { sheet: BASE + 'img/foe-1-anim.webp', size: 320, scale: 2, anims: {
+        idle: { row: 0, fps: 6, seq: [0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0, 0, 4, 4, 4, 5, 0, 0] },
+        smug: { row: 1, fps: 7, loop: false, seq: [0, 1, 2, 2, 3, 4, 5] },
+        hit: { row: 2, fps: 10, loop: false, seq: [0, 0, 1] },
+        hurt: { row: 2, fps: 6, seq: [2, 3, 4, 5, 4, 3] },
+        scared: { row: 3, fps: 9, seq: [1, 2, 3, 2, 3, 4] },
+        angry: { row: 4, fps: 6, seq: [0, 0, 0, 0, 5, 5, 0, 0, 1, 2, 3, 4, 0, 0, 0, 5] },
+        ko: { row: 2, fps: 1, seq: [3] } } },
+      'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6)
     };
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
@@ -53,7 +62,7 @@
   // Satiirikiht: vaenlaste vabandused, telerite pealkirjad, valjuhääldi hüüded, riigitelevisiooni pealkiri lõpus
   var QUIPS = {
     target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Rünnak oli kaitse!'],
-    tv: ['kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus'],
+    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus'],
     speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!']
   };
   var HEADLINES = {
@@ -244,7 +253,7 @@
     function endScreen(won, d) {
       var st = api.getState(), last = st.level >= BASE_LEVELS.length - 1, t = st.tally, c = api.game.cfg;
       $('endT').textContent = won ? set.winText : 'Kuulid said otsa';
-      var hl = HEADLINES[won ? 'won' : 'lost'];
+      var LN = BASE_LEVELS[curLevel].news, hl = (LN && LN[won ? 'won' : 'lost']) || HEADLINES[won ? 'won' : 'lost'];   // tasemel võib olla oma pealkiri
       $('endN').textContent = set.quips === 'ei' ? '' : hl[(stats.wins + stats.losses) % hl.length];
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';

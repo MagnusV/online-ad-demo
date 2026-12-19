@@ -147,6 +147,8 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
 
+Valikulised: `water: [[x0, x1]]` (vesi, ainult vaade), `news: { won: [...], lost: [...] }` (selle taseme riigitelevisiooni pealkirjad lõpuaknas).
+
 Elemendid:
 - `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), sign (papist silt, `text`), facade (maalitud müür), concrete (betoon), brick (tellis), wire (okastraat), speaker (valjuhääldi), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
 - `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
@@ -204,7 +206,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 - Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
-## Tasemed (25)
+## Tasemed (26)
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
@@ -233,6 +235,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
 | 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
 | 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb | 3 viset | 25% |
+| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost (flamingo), split, bomb, heavy | 1 vise | 25% |
 
 NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 

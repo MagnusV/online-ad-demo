@@ -37,7 +37,9 @@ let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
 out += L.map(l => `    {
       name: '${l.name}',
       shots: [${l.shots.map(s => `'${s}'`).join(', ')}],
-      stars: [${l.stars.join(', ')}],${l.terrain ? `
+      stars: [${l.stars.join(', ')}],${l.water ? `
+      water: ${val(l.water)},` : ''}${l.news ? `
+      news: { won: ${val(l.news.won)}, lost: ${val(l.news.lost)} },` : ''}${l.terrain ? `
       terrain: [
 ${l.terrain.map(t => '        ' + f(t)).join(',\n')}
       ],` : ''}
