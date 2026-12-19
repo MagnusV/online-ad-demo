@@ -848,7 +848,7 @@
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
-      rope = null; queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; hl = null; syncQueue(false);
+      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; hl = null; syncQueue(false);
       if (cw > 1) resize();
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
     }
@@ -1325,6 +1325,65 @@
     // Rihm: relvarihma moodi kootud nailonlint Ukraina lipu värvides. Kumbki pool on köis (Verlet), mis venib ainult
     // pingul olles (sirge joon) ja lõdvana ripub raskuse all ning lehvib pärast lasku. Ainult vaade, füüsikat ei mõjuta.
     var ROPE_N = 8, rope = null, STRAP_W = 9, POUCH_W = 13;
+    // rihma pildid (opts.strapArt: { strap, pouch }): kootud lint kulumise, põletusjälgede ja narmastega; band = lindi kõrgus pildil
+    var strapImg = {};
+    Object.keys(opts.strapArt || {}).forEach(function (k) { var im = new Image(); im.onload = function () { strapImg[k] = im; }; im.src = opts.strapArt[k]; });
+    var STRAP_BAND = { strap: 36, pouch: 44 };
+    function smoothPts(pts, sub) {
+      var out = [], n = pts.length;
+      for (var i = 0; i < n - 1; i++) {
+        var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+        for (var k = 0; k < sub; k++) {
+          var t = k / sub, t2 = t * t, t3 = t2 * t;
+          out.push({
+            x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+            y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+          });
+        }
+      }
+      out.push(pts[n - 1]);
+      return out;
+    }
+    // lint pildiga: pilt venitatakse mööda kõverat (materjali koordinaat: pilt katab kogu lindi, venides venib ka kude)
+    function drawStrapTex(pts, w, kind) {
+      var img = strapImg[kind]; if (!img) return false;
+      var sp = smoothPts(pts, 2), n = sp.length, cum = [0], i;
+      for (i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(sp[i].x - sp[i - 1].x, sp[i].y - sp[i - 1].y));
+      var tot = cum[n - 1] || 1, H = w * img.height / STRAP_BAND[kind];
+      for (i = 0; i < n - 1; i++) {
+        var A = sp[i], B = sp[i + 1], len = cum[i + 1] - cum[i];
+        if (len < 0.01) continue;
+        var ua = cum[i] / tot * img.width, ub = cum[i + 1] / tot * img.width;
+        ctx.save(); ctx.translate(A.x, A.y); ctx.rotate(Math.atan2(B.y - A.y, B.x - A.x)); ctx.scale(1, -1);
+        ctx.drawImage(img, ua, 0, Math.max(0.5, ub - ua), img.height, -0.3, -H / 2, len + 0.6, H);
+        ctx.restore();
+      }
+      return true;
+    }
+    // lahtised niidid tasku otstes: väike köis, ripub ja lehvib
+    var threads = null;
+    function threadStep(g) {
+      if (!threads) threads = [g.endB, g.endF].map(function (e) { var t = []; for (var i = 0; i < 4; i++) t.push({ x: e.x, y: e.y + i * 3, px: e.x, py: e.y + i * 3 }); return t; });
+      [g.endB, g.endF].forEach(function (e, k) {
+        var T = threads[k], i, it;
+        for (i = 1; i < T.length; i++) { var p = T[i], vx = (p.x - p.px) * 0.94, vy = (p.y - p.py) * 0.94; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 0.22; }
+        for (it = 0; it < 6; it++) {
+          T[0].x = e.x; T[0].y = e.y;
+          for (i = 0; i < T.length - 1; i++) {
+            var A = T[i], B = T[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 0.001, c = (d - 3) / d;
+            if (i > 0) { A.x += dx * c * 0.5; A.y += dy * c * 0.5; B.x -= dx * c * 0.5; B.y -= dy * c * 0.5; } else { B.x -= dx * c; B.y -= dy * c; }
+          }
+        }
+      });
+    }
+    function drawThreads() {
+      if (!threads) return;
+      ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+      threads.forEach(function (T, k) {
+        ctx.strokeStyle = k ? 'rgba(214,190,96,.9)' : 'rgba(70,110,170,.9)';
+        ctx.beginPath(); ctx.moveTo(T[0].x, T[0].y); for (var i = 1; i < T.length; i++) ctx.lineTo(T[i].x, T[i].y); ctx.stroke();
+      });
+    }
     function geomNow() {
       var a = game.anchor, ld = game.state === 'aim' && game.current && !loadAnim, px = a.x, py = a.y, al = alpha;
       if (pull) { px += pull.x; py += pull.y; }
@@ -1379,6 +1438,7 @@
           }
         }
         P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
+        if (si === 1) threadStep(g);
         // maa
         for (i = 1; i < ROPE_N; i++) if (P[i].y > GROUND_Y - 2) { P[i].y = GROUND_Y - 2; P[i].py = P[i].y; }
       }
@@ -1387,7 +1447,8 @@
       return rope[side].pts.map(function (p) { return { x: p.ox + (p.x - p.ox) * al, y: p.oy + (p.y - p.oy) * al }; });
     }
     // Lint: kaks triipu (sinine peal, kollane all), kootud tekstuur, tumedamad servad
-    function drawStrap(pts, w) {
+    function drawStrap(pts, w, kind) {
+      if (drawStrapTex(pts, w, kind || 'strap')) return;
       var n = pts.length, L = [], Rr = [], Mid = [], i;
       for (i = 0; i < n; i++) {
         var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1430,7 +1491,8 @@
         var t = i / 10, u = 1 - t;
         pts.push({ x: u * u * g.endB.x + 2 * u * t * cx + t * t * g.endF.x, y: u * u * g.endB.y + 2 * u * t * cy + t * t * g.endF.y });
       }
-      drawStrap(pts, POUCH_W);
+      if (drawStrapTex(pts, POUCH_W, 'pouch')) { drawThreads(); return; }
+      drawStrap(pts, POUCH_W, 'none');
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.setLineDash([2.5, 2.5]);
       ctx.beginPath(); ctx.moveTo(pts[1].x, pts[1].y); for (i = 2; i < 10; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke(); ctx.setLineDash([]);
     }
