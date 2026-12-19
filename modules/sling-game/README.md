@@ -223,32 +223,32 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
-| 1 Värav | sihtimine | basic x3 | 1 vise | 46 kuni 63% |
-| 2 Kõrge torn | torni ümberlükkamine | basic x3 | 2 viset | 56% |
-| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 69% |
-| 4 Puukuur | boost puidu vastu | boost, boost, basic | 2 viset | 56% |
-| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 56% |
-| 6 Pommiauk | pomm | bomb, bomb, basic | 2 viset | 38% |
-| 7 Kaks torni | segu | boost, heavy, bomb, basic | 2 viset | 38 kuni 46% |
-| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 42% |
-| 9 Sild | segu | split, basic, heavy, boost | 2 viset | 50% |
-| 10 Suur kindlus | kõik koos | 6 kuuli | 3 viset | 31% (kõige raskem) |
-| 11 Mägi | maastik, küngas | basic x3 | 2 viset | 38% |
-| 12 Lõhkekast | lõhkekast | basic x2 | 1 vise | 50% |
-| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
-| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
-| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
-| 16 Saar | õhus saar | bomb, boost, basic, basic | 2 viset | 13% |
-| 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
-| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
-| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
-| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
-| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic | 2 viset | 25% |
+| 1 Värav | sihtimine | basic, basic, basic | 1 vise | 100% |
+| 2 Kõrge torn | torni ümberlükkamine | basic, basic, basic | 2 viset | 75% |
+| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 100% |
+| 4 Puukuur | boost puidu vastu | boost, boost, basic | 1 vise | 31% |
+| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 94% |
+| 6 Pommiauk | pomm | basic, bomb, bomb | 2 viset | 50% |
+| 7 Kaks torni | segu | boost, heavy, bomb, basic | 1 vise | 100% |
+| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 94% |
+| 9 Sild | segu | split, basic, heavy, boost | 2 viset | 19% |
+| 10 Suur kindlus | kõik koos | split, heavy, bomb, boost, heavy, basic | 3 viset | 63% |
+| 11 Mägi | maastik, küngas | basic, basic, basic | 2 viset | 44% |
+| 12 Lõhkekast | lõhkekast | basic, basic | 1 vise | 100% |
+| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 56% |
+| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 38% |
+| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 69% |
+| 16 Saar | õhus saar | bomb, boost, bomb, basic | 2 viset | 19% |
+| 17 Ahel | lõhkekastide ahel | basic, bomb, basic | 1 vise | 19% |
+| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 50% |
+| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 31% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 1 vise | 56% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic, basic | 2 viset | 25% |
 | 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
-| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
-| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
-| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb | 3 viset | 25% |
-| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost (flamingo), split, bomb, heavy | 1 vise | 25% |
+| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 38% |
+| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 19% |
+| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb, basic | 3 viset | 13% |
+| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost, split, bomb, heavy | 2 viset | 63% |
 
 NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 

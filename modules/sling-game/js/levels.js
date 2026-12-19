@@ -101,8 +101,8 @@
     },
     {
       name: 'Pommiauk',
-      shots: ['bomb', 'bomb', 'basic'],
-      stars: [1, 20000, 25000],
+      shots: ['basic', 'bomb', 'bomb'],
+      stars: [1, 19000, 24000],
       blocks: [
         { x: 1180, y: 25, w: 50, h: 50, mat: 'stone' },
         { x: 1320, y: 25, w: 50, h: 50, mat: 'stone' },
@@ -307,7 +307,7 @@
     },
     {
       name: 'Saar',
-      shots: ['bomb', 'boost', 'basic', 'basic'],
+      shots: ['bomb', 'boost', 'bomb', 'basic'],
       stars: [1, 32000, 39000],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
@@ -331,8 +331,8 @@
     },
     {
       name: 'Ahel',
-      shots: ['basic', 'bomb'],
-      stars: [1, 25000, 31000],
+      shots: ['basic', 'bomb', 'basic'],
+      stars: [1, 33000, 40000],
       blocks: [
         { x: 980, y: 45, w: 24, h: 90, mat: 'wood' },
         { x: 1060, y: 45, w: 24, h: 90, mat: 'wood' },
@@ -435,8 +435,8 @@
     },
     {
       name: 'Teleekraanid',
-      shots: ['basic', 'split', 'heavy', 'basic'],
-      stars: [1, 27000, 33000],
+      shots: ['basic', 'split', 'heavy', 'basic', 'basic'],
+      stars: [1, 35000, 43000],
       blocks: [
         { x: 1030, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1130, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -529,8 +529,8 @@
     },
     {
       name: 'Kõnepult',
-      shots: ['basic', 'split', 'boost', 'bomb'],
-      stars: [1, 25000, 30000],
+      shots: ['basic', 'split', 'boost', 'bomb', 'basic'],
+      stars: [1, 32000, 39000],
       blocks: [
         { x: 1000, y: 60, w: 24, h: 120, mat: 'wood' },
         { x: 1080, y: 60, w: 24, h: 120, mat: 'wood' },
