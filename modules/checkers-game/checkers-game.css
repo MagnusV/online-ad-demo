@@ -135,3 +135,11 @@
 .kb-title__a { color: var(--kb-pri); } .kb-title__b { position: relative; display: inline-block; color: var(--kb-ink); }
 .kb-title__b::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -6px; height: 6px; background: repeating-conic-gradient(var(--kb-ink) 0 25%, var(--kb-soft) 0 50%) 0 0 / 6px 6px; border-radius: 2px; }
 @media (max-width: 420px) { .kb-title { gap: 6px; font-size: 25px; } .kb-logo { width: 32px; height: 32px; } .kb-title__b::after { height: 4px; bottom: -4px; background-size: 4px 4px; } }
+
+/* Logo v2: oma kirjatüüp (jogurtitopsi sildi stiilis, ilma seriifita), ilma kollase joone ja malelaua ribata */
+.kb-title { font-family: Gabarito, system-ui, sans-serif; gap: 10px; }
+.kb-title__t { display: flex; flex-direction: column; gap: 3px; }
+.kb-title__a { display: block; font: 800 11px/1 Gabarito, system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--kb-ink); opacity: .85; padding-left: 2px; }
+.kb-title__b { display: block; font: 800 34px/.88 Gabarito, system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--kb-pri); transform: skewX(-7deg); transform-origin: left bottom; }
+.kb-title__b::after { content: none; }
+@media (max-width: 420px) { .kb-title__a { font-size: 9px; letter-spacing: .26em; } .kb-title__b { font-size: 27px; } }
