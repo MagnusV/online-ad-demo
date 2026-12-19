@@ -456,34 +456,35 @@
         for (let i = 0; n0 + i < out.length; i += 1) {
           const t = i / sr, e = Math.exp(-t / p[2]);
           if (e < 0.0008) break;
-          out[n0 + i] += Math.sin(TAU * p[0] * t) * e * Math.min(1, t * 900) * p[1] * vol;
+          out[n0 + i] += Math.sin(TAU * p[0] * t) * e * Math.min(1, t * 220) * p[1] * vol;
         }
       });
     }
     const fall = function (k) { return function (t) { return Math.exp(-t * k) * (1 - t); }; };
     const swell = function (t) { return Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 1.5); };
     const flat = function (f) { return function () { return f; }; };
-    function tap(out, sr, at, vol) {
-      const j = 0.92 + Math.random() * 0.16;
-      hiss(out, sr, { at: at, len: 0.012, cut: flat(5200 * j), env: fall(5), vol: 0.75 * vol });
-      hiss(out, sr, { at: at, len: 0.055, cut: flat(1350 * j), env: fall(6), vol: 0.55 * vol });
-      ring(out, sr, at, [[205 * j, 0.5, 0.022], [420 * j, 0.22, 0.013]], vol);
+    // Paber laskub paberile või nahale: pehme õhuline sahin, ilma löögi ja klõpsuta.
+    const settle = function (t) { return Math.min(1, t * 7) * Math.pow(1 - t, 2.4); };
+    function pat(out, sr, at, vol) {
+      const j = 0.9 + Math.random() * 0.2;
+      hiss(out, sr, { at: at, len: 0.1, cut: function (t) { return (1250 - 650 * t) * j; }, env: settle, vol: 0.5 * vol, width: 1.2 });
+      hiss(out, sr, { at: at + 0.004, len: 0.06, cut: flat(2500 * j), env: settle, vol: 0.13 * vol, width: 1.1 });
     }
     function bell(out, sr, at, f, vol, long) {
-      ring(out, sr, at, [[f, 0.5, 0.34 * long], [f * 2.004, 0.2, 0.2 * long], [f * 2.76, 0.2, 0.13 * long], [f * 5.4, 0.1, 0.05 * long]], vol);
+      ring(out, sr, at, [[f, 0.5, 0.36 * long], [f * 2.004, 0.13, 0.18 * long], [f * 2.76, 0.07, 0.09 * long]], vol);
     }
     // [pikkus sekundites, mitu varianti, joonistaja]
     const KIT = {
-      slide: [0.16, 3, function (o, sr) { const a = 2300 + Math.random() * 500; hiss(o, sr, { len: 0.15, cut: function (t) { return a + t * 2600; }, env: swell, vol: 0.34, width: 0.8 }); }],
-      flick: [0.09, 2, function (o, sr) { hiss(o, sr, { len: 0.08, cut: function (t) { return 3000 + t * 2400; }, env: swell, vol: 0.3 }); hiss(o, sr, { at: 0.052, len: 0.012, cut: flat(5000), env: fall(5), vol: 0.5 }); }],
-      place: [0.11, 4, function (o, sr) { tap(o, sr, 0, 0.8); }],
-      pick: [0.07, 2, function (o, sr) { hiss(o, sr, { len: 0.06, cut: function (t) { return 2600 + t * 1600; }, env: swell, vol: 0.26 }); }],
-      riffle: [0.62, 2, function (o, sr) { for (let i = 0, t = 0; i < 26; i += 1) { tap(o, sr, t, 0.2 + 0.22 * Math.sin(i / 26 * Math.PI)); t += 0.013 + 0.012 * Math.abs(i / 13 - 1) + Math.random() * 0.005; } }],
+      slide: [0.2, 3, function (o, sr) { const a = 1300 + Math.random() * 300; hiss(o, sr, { len: 0.19, cut: function (t) { return a + t * 900; }, env: swell, vol: 0.26, width: 1.1 }); }],
+      flick: [0.14, 2, function (o, sr) { hiss(o, sr, { len: 0.13, cut: function (t) { return 1500 + t * 900; }, env: swell, vol: 0.2, width: 1.1 }); }],
+      place: [0.12, 4, function (o, sr) { pat(o, sr, 0, 0.9); }],
+      pick: [0.09, 2, function (o, sr) { hiss(o, sr, { len: 0.085, cut: function (t) { return 1500 + t * 600; }, env: swell, vol: 0.17, width: 1.1 }); }],
+      riffle: [0.72, 2, function (o, sr) { for (let i = 0, t = 0; i < 24; i += 1) { pat(o, sr, t, 0.22 + 0.2 * Math.sin(i / 24 * Math.PI)); t += 0.016 + 0.012 * Math.abs(i / 12 - 1) + Math.random() * 0.006; } }],
       up: [0.6, 1, function (o, sr) { bell(o, sr, 0.004, 1046.5, 0.2, 0.45); }],
-      stamp: [1.1, 1, function (o, sr) { ring(o, sr, 0, [[84, 0.9, 0.07], [168, 0.4, 0.035]], 0.8); hiss(o, sr, { len: 0.09, cut: flat(900), env: fall(5), vol: 0.7 }); [1046.5, 1318.5, 1568].forEach(function (f, i) { bell(o, sr, 0.1 + i * 0.075, f, 0.2, 0.8); }); }],
-      bell: [1.3, 1, function (o, sr) { hiss(o, sr, { len: 0.008, cut: flat(5000), env: fall(4), vol: 0.35 }); bell(o, sr, 0, 2093, 0.2, 0.9); bell(o, sr, 0.15, 2093, 0.26, 1.1); }],
+      stamp: [1.1, 1, function (o, sr) { ring(o, sr, 0, [[92, 0.6, 0.08]], 0.6); hiss(o, sr, { len: 0.14, cut: flat(620), env: settle, vol: 0.55 }); [1046.5, 1318.5, 1568].forEach(function (f, i) { bell(o, sr, 0.1 + i * 0.075, f, 0.2, 0.8); }); }],
+      bell: [1.3, 1, function (o, sr) { bell(o, sr, 0, 1568, 0.17, 0.9); bell(o, sr, 0.16, 1568, 0.2, 1.1); }],
       code: [1.3, 1, function (o, sr) { [784, 1046.5, 1318.5, 1568].forEach(function (f, i) { bell(o, sr, i * 0.085, f, 0.2, 0.9); }); }],
-      miss: [0.22, 1, function (o, sr) { [0, 0.085].forEach(function (t) { ring(o, sr, t, [[150, 0.6, 0.03], [236, 0.25, 0.018]], 0.6); hiss(o, sr, { at: t, len: 0.03, cut: flat(600), env: fall(5), vol: 0.35 }); }); }],
+      miss: [0.22, 1, function (o, sr) { [0, 0.085].forEach(function (t) { hiss(o, sr, { at: t, len: 0.08, cut: flat(420), env: settle, vol: 0.6 }); }); }],
       win: [2.6, 1, function (o, sr) { [523.25, 659.25, 784, 1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { bell(o, sr, i * 0.1, f, 0.2, 1.2); }); [1046.5, 1318.5, 1568].forEach(function (f) { bell(o, sr, 0.86, f, 0.17, 2); }); }]
     };
     const on = function () { return !Core.Sound || Core.Sound.isEnabled(); };
@@ -502,7 +503,9 @@
             master = ac.createGain();
             const limit = ac.createDynamicsCompressor();
             limit.threshold.value = -12; limit.ratio.value = 6; limit.attack.value = 0.002; limit.release.value = 0.12;
-            master.connect(limit); limit.connect(ac.destination);
+            const soft = ac.createBiquadFilter(); // võtab kõigilt helidelt terava ülemise otsa
+            soft.type = 'lowpass'; soft.frequency.value = 5200; soft.Q.value = 0.4;
+            master.connect(soft); soft.connect(limit); limit.connect(ac.destination);
           }
           if (ac.state === 'suspended') ac.resume().catch(function () {});
           master.gain.value = 0.9;
@@ -1025,6 +1028,23 @@
       };
     }
 
+    let lay = { ply: 1, up: 16, down: 6, upMin: 9, downMin: 3, room: 200 };
+    // Kaartide kohad veerus. Pikas virnas lähenevad ülemised kaardid üksteisele, alumised jäävad vabalt loetavaks.
+    function colOffsets(col) {
+      const n = col.length - 1, step = [], least = [];
+      for (let i = n - 1, k = 0; i >= 0; i -= 1) {
+        if (col[i].faceUp) { step[i] = Math.max(lay.upMin, lay.up * (1 - Math.max(0, k - 2) * 0.1)); least[i] = lay.upMin; k += 1; }
+        else { step[i] = lay.down * (n > 6 ? 0.8 : 1); least[i] = lay.downMin; }
+      }
+      const sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, all = sum(step), low = sum(least);
+      if (all > lay.room) {
+        const t = all > low ? Math.max(0, (lay.room - low) / (all - low)) : 0, squeeze = low > lay.room ? lay.room / low : 1;
+        for (let i = 0; i < n; i += 1) step[i] = (least[i] + (step[i] - least[i]) * t) * squeeze;
+      }
+      const at = [0];
+      for (let i = 0; i < n; i += 1) at.push(at[i] + step[i]);
+      return at.map(Math.round);
+    }
     // Muutuja uuesti kirjutamine paneb brauseri kogu laua stiile arvutama, seepärast ainult muutuse korral.
     function setVar(el, name, value) { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); }
     // Joonistab ainult need pesad, mille sisu muutus. Ülejäänud kaardid jäävad puutumata ja nende animatsioon jookseb edasi.
@@ -1040,37 +1060,31 @@
     function updateLayoutMetrics() {
       if (destroyed || !stageEl || !state) return;
       const cols = state.spec.cols;
+      // Suurel ekraanil kasvavad tekst, nupud ja esemed koos kaartidega.
+      const full = rootEl.getBoundingClientRect(), ui = Math.max(1, Math.min(2.4, full.width / 1250, full.height / 800));
+      setVar(rootEl, '--ui', ui.toFixed(2));
       const rect = stageEl.getBoundingClientRect();
       const w = Math.max(220, rect.width || 380);
       const h = Math.max(180, rect.height || 290);
       const phone = w < 560;
-      const gap = phone ? Math.max(3, Math.min(6, Math.floor(w * 0.012))) : Math.min(12, Math.floor(w * 0.012));
+      const gap = phone ? Math.max(3, Math.min(6, Math.floor(w * 0.012))) : Math.min(Math.round(12 * ui), Math.floor(w * 0.012));
       const across = Math.max(cols, 6); // ülemises reas on alati kuus pesa
       const availW = w - 4 - gap * (across - 1);
-      const cardW = Math.max(32, Math.min(phone ? 92 : 156, Math.floor(availW / across), Math.floor((h - 14) / 3.35 / 1.417)));
+      const cardW = Math.max(32, Math.min(phone ? 92 : Math.round(156 * ui), Math.floor(availW / across), Math.floor((h - 14) / 4.884)));
       const cardH = Math.round(cardW * 1.417);
       rootEl.classList.toggle('is-small', cardW < 74);
 
-      let maxDown = 0;
-      let maxUp = 0;
-      for (let c = 0; c < cols; c += 1) {
-        const col = state.tableau[c];
-        let d = 0;
-        let u = 0;
-        for (let i = 0; i < col.length - 1; i += 1) {
-          if (col[i].faceUp) u += 1;
-          else d += 1;
-        }
-        if (d > maxDown) maxDown = d;
-        if (u > maxUp) maxUp = u;
-      }
-      const availTabH = Math.max(cardH + 20, h - cardH - 18);
-      const rawStepDown = Math.round(cardH * (phone ? 0.16 : 0.12));
-      const rawStepUp = Math.round(cardH * (phone ? 0.40 : 0.25));
-      const neededH = cardH + maxDown * rawStepDown + maxUp * rawStepUp;
-      const scale = neededH > availTabH ? (availTabH - cardH) / Math.max(1, neededH - cardH) : 1;
-      const stepDown = Math.max(3, Math.floor(rawStepDown * scale));
-      const stepUp = Math.max(9, Math.floor(rawStepUp * scale));
+      // Paki paksus: iga kaart on näha ühe servana.
+      const ply = Math.max(0.5, Math.round(cardW * 0.0085 * 2) / 2);
+      const rise = Math.max(0, Math.ceil((state.spec.totalCards - cols * (cols + 1) / 2 - 1) * ply * 0.7) - 8);
+      lay = {
+        ply: ply,
+        up: cardH * (phone ? 0.40 : 0.25),
+        down: cardH * (phone ? 0.16 : 0.12),
+        upMin: cardH * (phone ? 0.25 : 0.155),
+        downMin: cardH * 0.04,
+        room: Math.max(20, h - rise - cardH * 2 - 18)
+      };
       const wasteFan = Math.round(cardW * (phone ? 0.2 : 0.3));
 
       setVar(stageEl, '--sol-cols', String(cols));
@@ -1082,8 +1096,7 @@
       setVar(rootEl, '--sol-card-h', cardH + 'px');
       // Päis, tellimus ja nupud lõpevad samal joonel mis kaardid.
       setVar(rootEl, '--sol-board-w', (across * cardW + (across - 1) * gap) + 'px');
-      setVar(stageEl, '--sol-step-up', stepUp + 'px');
-      setVar(stageEl, '--sol-step-down', stepDown + 'px');
+      setVar(stageEl, '--sol-rise', rise + 'px');
       setVar(stageEl, '--sol-waste-fan', wasteFan + 'px');
     }
 
@@ -1320,7 +1333,7 @@
             const st = stampsEl.children[SUITS.findIndex(function (x) { return x.id === suit; })];
             pop(st, full ? [{ transform: 'scale(2.4) rotate(14deg)', opacity: 0 }, { transform: 'scale(.88) rotate(-9deg)', opacity: 1, offset: 0.6 }, { transform: 'rotate(-9deg)' }] : [{ transform: 'none' }, { transform: 'scale(1.28)' }, { transform: 'none' }], full ? 460 : 300);
           });
-        } else if (nRun === 1 && item.previousElementSibling) {
+        } else if (nRun === 1 && item.previousElementSibling && item.previousElementSibling.classList.contains('pm-sol-col-item')) {
           // Alumine kaart annab maandumisel järele.
           const under = item.previousElementSibling.firstElementChild;
           if (under && under.animate) under.animate([{ transform: 'none' }, { transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 170, delay: ms * 0.78, easing: 'ease-out' });
@@ -1337,12 +1350,12 @@
       for (let i = 0; i < id.length; i += 1) n = (n * 31 + id.charCodeAt(i)) % 9973;
       return 'translate(' + (((n % 7) - 3) * 0.5 * k).toFixed(1) + 'px,' + (((n % 5) - 2) * 0.4 * k).toFixed(1) + 'px) rotate(' + (((n % 11) - 5) * 0.34 * k).toFixed(2) + 'deg)';
     }
-    // Paki paksus: iga kaart tõstab pealmist natuke. count = kaarte pealmise all, inner = pealmised kaardid.
+    // Pakk: iga kaart pealmise all on eraldi kiht, nii et paksus näitab päris kaartide arvu.
     function heap(count, k, inner) {
-      const small = rootEl.classList.contains('is-small'), high = Math.min(small ? 10 : 18, count * (small ? 0.5 : 0.8)), n = Math.ceil(high / 1.5);
       let out = '';
-      for (let i = n; i > 0; i -= 1) out += '<i class="pm-sol-ply' + (i === n ? ' is-base' : '') + '" style="transform:translateY(' + (i / n * high).toFixed(1) + 'px) ' + rest('kiht' + (n - i) * 5, k) + '"></i>';
-      return '<div class="pm-sol-heap" style="top:' + (-high * 0.7).toFixed(1) + 'px">' + out + inner + '</div>';
+      // Telefonis on serv alla poole piksli, seal piisab igast teisest kihist: paksus jääb samaks.
+      for (let i = count, by = lay.ply < 0.75 ? 2 : 1; i > 0; i -= by) out += '<i class="pm-sol-ply' + (i === count ? ' is-base' : '') + '" style="transform:translateY(' + (i * lay.ply).toFixed(1) + 'px) ' + rest('kiht' + (count - i) * 5, k) + '"></i>';
+      return '<div class="pm-sol-heap" style="top:' + (-count * lay.ply * 0.7).toFixed(1) + 'px">' + out + inner + '</div>';
     }
 
     function scheduleClearAnimFlags() {
@@ -1519,7 +1532,7 @@
       // Avatud pakk (Waste)
       if (state.waste.length > 0) {
         const visibleCount = state.drawCount === 3 ? Math.min(3, state.waste.length) : 1;
-        const below = state.waste.slice(0, state.waste.length - visibleCount), lay = rootEl.classList.contains('is-small') ? 0.7 : 1;
+        const below = state.waste.slice(0, state.waste.length - visibleCount), loose = rootEl.classList.contains('is-small') ? 0.7 : 1;
         const startIdx = state.waste.length - visibleCount;
         const fanStep = parseFloat(stageEl.style.getPropertyValue('--sol-waste-fan')) || 12;
         let wHtml = '';
@@ -1531,14 +1544,14 @@
           const extra = 'pm-sol-waste-card' + (isTop ? '' : ' is-waste-under') + (isSel ? ' is-selected' : '') + (isTop ? hintCls('waste') : '');
           const attrs = isTop ? ('data-sol-card="waste" data-card-id="' + card.id + '"') : 'aria-hidden="true" data-fly-id="' + card.id + '"';
           wHtml +=
-            '<div class="pm-sol-waste-item" style="transform:translateX(' + offsetX + 'px) ' + rest(card.id, lay) + ';z-index:' + (wi - startIdx + 4) + '">' +
+            '<div class="pm-sol-waste-item" style="transform:translateX(' + offsetX + 'px) ' + rest(card.id, loose) + ';z-index:' + (wi - startIdx + 4) + '">' +
               cardHtml(card, extra, attrs) +
             '</div>';
         }
         // Eelmine kaart jääb lendava kaardi alla näha, kiirel klõpsimisel ka kõik, mis on veel õhus.
         let keep = 2;
         while (keep < 9 && keep < below.length && live.has(below[below.length - keep].id)) keep += 1;
-        wasteEl.innerHTML = heap(below.length, lay, below.slice(-keep).map(function (c) { return '<div class="pm-sol-waste-item" aria-hidden="true" style="transform:' + rest(c.id, lay) + ';z-index:1">' + cardHtml(c, 'is-waste-under', 'data-fly-id="' + c.id + '"') + '</div>'; }).join('') + wHtml);
+        wasteEl.innerHTML = heap(below.length, loose * 0.8, below.slice(-keep).map(function (c) { return '<div class="pm-sol-waste-item" aria-hidden="true" style="transform:' + rest(c.id, loose) + ';z-index:1">' + cardHtml(c, 'is-waste-under', 'data-fly-id="' + c.id + '"') + '</div>'; }).join('') + wHtml);
       } else {
         wasteEl.innerHTML = '';
       }
@@ -1551,7 +1564,7 @@
           const topCard = pile[pile.length - 1];
           const isSel = Boolean(selected && selected.zone === 'foundation' && selected.suit === suit.id);
           return (
-            '<div class="pm-sol-slot pm-sol-slot--foundation is-' + suit.color + mark + '" data-sol-foundation="' + suit.id + '" aria-label="Aluspakk ' + suit.name + '">' +
+            '<div class="pm-sol-slot pm-sol-slot--foundation is-' + suit.color + mark + '" data-sol-foundation="' + suit.id + '" aria-label="Aluspakk ' + suit.name + '">' + suitIconSvg(suit.id) +
               heap(pile.length - 1, 0.5, (pile.length > 1 ? '<div class="pm-sol-waste-item" aria-hidden="true">' + cardHtml(pile[pile.length - 2], '', 'data-fly-id="' + pile[pile.length - 2].id + '"') + '</div>' : '') +
               '<div class="pm-sol-waste-item" style="z-index:2">' + cardHtml(topCard, isSel ? 'is-selected' : '', 'data-sol-card="foundation" data-suit="' + suit.id + '" data-card-id="' + topCard.id + '"') + '</div>') +
             '</div>'
@@ -1565,8 +1578,6 @@
       }));
 
       // Veerud (Tableau)
-      const stepDown = parseFloat(stageEl.style.getPropertyValue('--sol-step-down')) || 6;
-      const stepUp = parseFloat(stageEl.style.getPropertyValue('--sol-step-up')) || 16;
       drawParts(tableauEl, state.tableau.map(function (col, colIdx) {
         const colHintEmpty = col.length === 0 ? hintCls('tableau', colIdx, 0) : '';
         if (col.length === 0) {
@@ -1576,10 +1587,9 @@
             '</div>'
           );
         }
-        let yPx = 0;
+        const at = colOffsets(col);
         const cardsHtml = col.map(function (card, idx) {
-          const topOffset = yPx;
-          yPx += card.faceUp ? stepUp : stepDown;
+          const topOffset = at[idx];
           const isSel = Boolean(selected && selected.zone === 'tableau' && selected.col === colIdx && idx >= selected.index);
           const extra = 'pm-sol-card--in-col' + (isSel ? ' is-selected' : '') + hintCls('tableau', colIdx, idx);
           return (
@@ -1588,7 +1598,8 @@
             '</div>'
           );
         }).join('');
-        return '<div class="pm-sol-col" data-sol-col="' + colIdx + '">' + cardsHtml + '</div>';
+        // Pesa on alati kaartide all olemas: terve veeru tõstmisel jääb koht näha.
+        return '<div class="pm-sol-col" data-sol-col="' + colIdx + '"><div class="pm-sol-slot pm-sol-slot--col-empty"><span>' + state.spec.rankLabels[state.spec.topRank] + '</span></div>' + cardsHtml + '</div>';
       }));
 
       const auto = canAutoComplete();
@@ -2009,6 +2020,8 @@
       const a = els[0] && spot(els[0]), b = to ? spot(to) : (a && { x: a.x + 60, y: a.y });
       if (!a || !b) return;
       const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, go = cssNum('--sol-card-w', 60) * 0.2, x = (b.x - a.x) / d * go, y = (b.y - a.y) / d * go;
+      // Nõksuv kaart on kogu vihje aja teiste peal.
+      if (f.zone !== 'stock') els.forEach(function (e) { lift(e.parentNode, 1440 + els.length * 25); });
       els.forEach(function (e, i) { e.animate([{ transform: 'none' }, { transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(1.03)' }, { transform: 'none' }], { duration: 480, iterations: 3, delay: i * 25, easing: 'ease-in-out' }); });
     }
 
@@ -2256,8 +2269,7 @@
 
     function paintDrag(ds) {
       ds.ghostEl.style.transform = 'translate3d(' + ds.x + 'px,' + ds.y + 'px,0) rotate(' + ds.lean.toFixed(2) + 'deg) scale(' + ds.size.toFixed(3) + ')';
-      const step = cssNum('--sol-step-up', 16);
-      for (let i = 1; i < ds.ghostEl.children.length; i += 1) ds.ghostEl.children[i].style.transform = 'translate3d(' + (ds.lean * -i * 0.9).toFixed(1) + 'px,' + (i * step) + 'px,0)';
+      for (let i = 1; i < ds.ghostEl.children.length; i += 1) ds.ghostEl.children[i].style.transform = 'translate3d(' + (ds.lean * -i * 0.9).toFixed(1) + 'px,' + ds.offs[i] + 'px,0)';
     }
     function dragTick() {
       const ds = dragState;
@@ -2288,11 +2300,12 @@
       if (!dragState.dragging && Math.hypot(dx, dy) > (ev.pointerType === 'touch' ? 9 : 6)) {
         dragState.dragging = true;
         const cards = getSourceCards(dragState.src);
-        const stepUp = parseFloat(stageEl.style.getPropertyValue('--sol-step-up')) || 16;
+        const from = dragState.src.zone === 'tableau' ? colOffsets(state.tableau[dragState.src.col]).slice(dragState.src.index) : [0];
+        dragState.offs = from.map(function (y) { return y - from[0]; });
         const ghost = document.createElement('div');
         ghost.className = 'pm-sol-drag-ghost';
         ghost.innerHTML = cards.map(function (c, i) {
-          return '<div class="pm-sol-col-item" style="transform:translate3d(0,' + (i * stepUp) + 'px,0);z-index:' + (i + 1) + '">' + cardHtml(c, 'is-dragging', 'data-ghost-id="' + c.id + '"') + '</div>';
+          return '<div class="pm-sol-col-item" style="transform:translate3d(0,' + dragState.offs[i] + 'px,0);z-index:' + (i + 1) + '">' + cardHtml(c, 'is-dragging', 'data-ghost-id="' + c.id + '"') + '</div>';
         }).join('');
         dragLayerEl.innerHTML = '';
         dragLayerEl.appendChild(ghost);
