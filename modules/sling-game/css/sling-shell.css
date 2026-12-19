@@ -45,3 +45,14 @@
   #setFields input[type=text], #setFields select { font: inherit; font-weight: 400; min-height: 40px; border: 1px solid #ccc; border-radius: 10px; padding: 0 10px; }
   #setFields input[type=range] { width: 100%; min-height: 32px; }
   .acts button { flex: 0 1 auto; }
+
+/* uue asja tutvustus: kaart all keskel, mäng ootab */
+#tip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: none; max-width: min(420px, calc(100% - 24px));
+  background: #fff; color: #1d1d1f; border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
+#tip.on { display: block; }
+#tip b { display: block; font-size: 17px; margin-bottom: 4px; }
+#tip p { margin: 0 0 10px; font-size: 14px; line-height: 1.35; }
+/* riigitelevisiooni pealkiri lõpuaknas */
+.card p.news, .news { margin: 0 0 8px; padding: 6px 10px; background: #1d3557; color: #fff; font-weight: 700; font-size: 13px; border-radius: 8px; text-align: left; }
+.news:empty { display: none; }
+.news::before { content: 'UUDISED  '; color: #ff6b6b; }

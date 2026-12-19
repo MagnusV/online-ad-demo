@@ -70,6 +70,29 @@ Lehed `img/char-<kuul>.webp`: üks veerg, iga olek oma rida, kaader 256x256, teg
 Lähtepilt ja lõikamise skript: `art/characters/` (`cut.py` eemaldab tausta ja lõikab kaadrid).
 Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi tegelasi ei kasutata.
 
+## Tutvustused ja satiirikiht
+
+- Kui tasemel on element, mida mängija pole veel näinud (maastik, rahn, lõhkekast, teler, puur, silt, maalitud müür, punker, tellis, okastraat, valjuhääldi, kindral), peatub mäng, element tõstetakse esile ja all on kaart ühe lausega. Nähtud asjad on brauseris (`angry-kremlins:seen`), statistika nullimine nullib ka need. Seade „Uute asjade tutvustus“ lülitab välja.
+- Kõnemullid: tabatud vaenlane vabandab („See oli provokatsioon!“), telerid ja valjuhääldi räägivad iga ~4 s. Lõpuaknas on riigitelevisiooni pealkiri, mis tulemust ümber pöörab. Seade „Kõnemullid ja uudised“ lülitab välja.
+- Tekstid on kestas (`QUIPS`, `HEADLINES`, `TIPS` failis `js/sling-shell.js`), mootor näitab ainult seda, mis antakse (`opts.quips`, `api.highlight`).
+
+## Ragulka rihm
+
+Kootud nailonlint nagu relvarihm, Ukraina lipu värvides (sinine peal, kollane all), servas õmblusjooned, haru küljes metallaas.
+Kumbki pool on 8-lüliline köis (Verlet, 12 kordust): pingul venib sirgeks, lõdvana ripub raskuse all, pärast lasku lööb ette ja lehvib rahuni.
+Tasku on laiem topeltlint. Ainult vaade, füüsikat ega tulemusi ei mõjuta.
+Tekstuur `img/strap-tex.webp` ja `img/pouch-tex.webp` (skript `art/strap/make-strap.py`): toimne kude, servaääris ja õmblus, pleekinud ja ebemeline taskupoolne ots, sulanud põletusjäljed aukudega, narmad servadest. Pilt venitatakse mööda kõverat (Catmull-Rom). Tasku otstes ripub kaks lahtist niiti.
+Lahendaja käib lülid läbi vaheldumisi mõlemast otsast (24 korda), nii et pingul venib lint ühtlaselt. Laskmise hetkel saavad lülid kiiruse, mis kasvab harust tasku poole, nii et lint tõmbub kogu pikkuses kokku.
+Koormustest: `node tools/strap-test.mjs` (raputamine, äärmuslik tõmme, nõrk ja täislask, paus, tasemevahetus, väike aken, 6x aeglasem protsessor, rahunemine).
+
+## Gravitatsioon ja täpsus
+
+- Mastaap: umbes 100 px = 1 m (vaenlase pea ~0,5 m). `worldGravity: 0.98` on selles mastaabis päris 9,8 m/s²: 2,8 m kukkumine võtab 0,77 s ja maandub 7,2 m/s (päriselt 0,76 s ja 7,4 m/s).
+- Kuul lendab oma raskusega `gravity: 0.7` kuni esimese puuteni (vastujõud igas alamsammus), siis kehtib maailma raskus. Kaar jääb loetavaks, tornid kukuvad õige kiirusega.
+- Õhutakistus plokkidel ja vaenlastel `airFriction: 0.001` (Matteri vaikimisi 0.01 aeglustas kukkumist ja ümberkukkumist).
+- Sihtimisjoon arvutab sama integraatoriga ja sama raskusega: viga 0 px kogu lennul.
+- Seadete gravitatsiooniliugur muudab mõlemat samas suhtes.
+
 ## Propaganda ja puurid
 
 - `concrete` (betoon, punker): elu 260, ainult raske kuul (x1,6) ja plahvatus teevad sellele tõsiselt kahju; NAFO x0,5, seeme x0,3, kiirendaja x0,4.
@@ -201,7 +224,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
 | 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
 | 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
-| 21 Teleekraanid | telerite kaitselaine | basic, split, basic | 2 viset | 25% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic | 2 viset | 25% |
 | 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
 | 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
 | 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
