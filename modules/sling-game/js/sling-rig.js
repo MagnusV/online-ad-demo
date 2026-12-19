@@ -290,7 +290,8 @@
     var src = C;
     if (m.sink > 0.004) { settle(n2, o2, rr, m.sink * rr, wide * 0.8, Math.cos(ang) < 0.85); src = D; }
     ctx.save(); ctx.rotate(-ang);
-    if (heavy > 0.05) { var al0 = ctx.globalAlpha; ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(dx, r * 1.045, r * (0.5 + m.sink * 1.6), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
+    if (heavy > 0.05 && m.still > 3) {   // kontaktivari ainult siis, kui ta päriselt istub
+      var al0 = ctx.globalAlpha; ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(dx, r * 1.045, r * (0.5 + m.sink * 1.6), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     ctx.save(); ctx.rotate(ang); fxDraw(R, ctx, m, img, ls, false, r); ctx.restore();
     ctx.drawImage(src, 0, 0, n2, n2, -o2 / P, -o2 / P, n2 / P, n2 / P);
     fxDraw(R, ctx, m, img, ls, true, r, ang);
