@@ -25,13 +25,13 @@
     { nimi: 'Kiire tarne', kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne', 'yllatus'], bonusPärast: false },
     { nimi: 'Täiskoorem', kiirus: 0.70, funktsioonid: ['ekspress', 'klaas', 'tellimus', 'rütm', 'kiirtarne', 'yllatus'], bonusPärast: true }
   ];
-  // Tarnepiirid (punktid): 600, 1600, 3000 ja edasi +1500
-  const LIMITS = [600, 1600, 3000];
-  const LIMIT_STEP = 1500;
-  function stopLimit(i) {
-    if (i < 0) return 0;
-    return i < LIMITS.length ? LIMITS[i] : LIMITS[LIMITS.length - 1] + LIMIT_STEP * (i - LIMITS.length + 1);
+  // Tarnepiirid: peatuse n (1, 2, ...) piir on kogu skoor k * n^exp, ümardatud step-i täpsusega. mul tuleb raskusastmest.
+  const LIMIT = { k: 1200, exp: 1.6, step: 50 };
+  function stopLimit(n, mul) {
+    if (n < 1) return 0;
+    return Math.round(LIMIT.k * Math.pow(n, LIMIT.exp) * mul / LIMIT.step) * LIMIT.step;
   }
+  const STOPS_SHOWN = 15;   // suuremat peatuste arvu näidatakse kujul "15+"
   // Tagumine surve: sekundid, millega riba täitub (peatus 1, 2, ...; viimane arv on miinimum). relief[n] = mitu osa ribast n täis rida maha võtab (3+ rida nullib).
   // calm = rahu peatuse alguses (riba ei täitu), warn = hoiatuse piir, grace = armuaeg enne kaotust.
   const SURVE = { seconds: [32, 27, 23, 20, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5.5], relief: [0, 0.55, 0.8], combo: 0.1, warn: 0.7, grace: 1.5, calm: 8 };
@@ -41,9 +41,9 @@
   const FEAT = { express: 'ekspress', glass: 'klaas', order: 'tellimus', rhythm: 'rütm', fast: 'kiirtarne', yllatus: 'yllatus' };
   // Raskusaste: drop = langemisaja kordaja, fill = surve riba täitumisaja kordaja
   const DIFFS = {
-    rahulik: { nimi: 'Rahulik', drop: 1.25, fill: 1.3, ghost: true, preview: 3 },
-    tavaline: { nimi: 'Tavaline', drop: 1, fill: 1, ghost: true, preview: 3 },
-    meister: { nimi: 'Meister', drop: 0.78, fill: 1 / 1.2, ghost: false, preview: 1 }
+    rahulik: { nimi: 'Rahulik', drop: 1.25, fill: 1.3, limit: 0.8, ghost: true, preview: 3 },
+    tavaline: { nimi: 'Tavaline', drop: 1, fill: 1, limit: 1, ghost: true, preview: 3 },
+    meister: { nimi: 'Meister', drop: 0.78, fill: 1 / 1.2, limit: 1.25, ghost: false, preview: 1 }
   };
   const LEVEL_PCT = [0, 10, 15, 20];                       // läbitud peatuste arv (3 või rohkem = 20 %)
   const SPRINT = { seconds: 30, codes: [[600, 10], [1200, 15], [2000, 20]] };
@@ -1453,7 +1453,7 @@
         '<div class="pt-card" role="dialog" aria-label="Tulemus">' + logoHtml() + '<h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'time' ? 'Sprint lõppes' : modeName === 'tarne' ? 'Koorem täis' : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
-          (modeName === 'tarne' ? '<p class="pt-card__meta">Peatusi läbitud: ' + stopsDone + ', kaugeim: ' + Math.max(stopsDone, loadProgress().best[diffKey]) + '</p>' : '') +
+          (modeName === 'tarne' ? '<p class="pt-card__meta">Aeg ' + clockText(elapsedSec) + '</p><p class="pt-card__meta">Peatusi läbitud: ' + shownStops(stopsDone) + ', kaugeim: ' + shownStops(Math.max(stopsDone, loadProgress().best[diffKey])) + '</p>' : '') +
           (surprisesOpened > 0 || featureOn('yllatus') ? '<p class="pt-card__meta">Üllatusi avatud: ' + surprisesOpened + '</p>' : '') +
           (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks peatus.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
           '<div class="pt-card__actions">' + finalButtons(reason, res) + '</div></div>';
@@ -1590,6 +1590,15 @@
       return 0;
     }
 
+    function limitAt(n) { return stopLimit(n, DIFFS[diffKey].limit); }
+
+    function shownStops(n) { return n > STOPS_SHOWN ? STOPS_SHOWN + '+' : String(n); }
+
+    function clockText(sec) {
+      const t = Math.round(sec);
+      return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
+    }
+
     function updateStopHud() {
       if (!stopTitleEl) return;
       const left = timeLimit === Infinity ? Infinity : Math.max(0, Math.ceil(timeLimit - levelT));
@@ -1597,8 +1606,8 @@
       hudScore = score;
       let title; let text; let frac = 0; let segDone = 0;
       if (modeName === 'tarne') {
-        const limit = stopLimit(stopsDone);
-        const from = stopLimit(stopsDone - 1);
+        const limit = limitAt(stopsDone + 1);
+        const from = limitAt(stopsDone);
         title = 'Tarnepiir ' + limit;
         text = 'Peatus ' + (stopsDone + 1) + ': veel ' + Math.max(0, limit - score) + ' punkti';
         frac = Math.max(0, Math.min(1, (score - from) / (limit - from)));
@@ -1854,7 +1863,7 @@
       hold = 'start';
       const pr = loadProgress();
       const best = pr.best[diffKey] || 0;
-      const label = modeName === 'tarne' ? 'Tarne: mängid, kuni koorem saab täis' + (best > 0 ? '. Kaugeim peatus: ' + best : '') : (modeName === 'sprint' ? 'Sprint: 30 sekundit' : 'Klassika: lõputu mäng');
+      const label = modeName === 'tarne' ? 'Tarne: mängid, kuni koorem saab täis' + (best > 0 ? '. Kaugeim peatus: ' + shownStops(best) : '') : (modeName === 'sprint' ? 'Sprint: 30 sekundit' : 'Klassika: lõputu mäng');
       let btns = '';
       Object.keys(DIFFS).forEach(function (k) {
         btns += '<button type="button"' + (k === diffKey ? ' class="is-def"' : '') + ' data-pt-diff="' + k + '">' + DIFFS[k].nimi + '</button>';
@@ -2244,7 +2253,7 @@
     }
 
     function startIntro() {
-      if (modeName === 'tarne') introText = 'Peatus ' + (stopIdx + 1) + ': tarnepiir ' + stopLimit(stopIdx) + ' punkti';
+      if (modeName === 'tarne') introText = 'Peatus ' + (stopIdx + 1) + ': tarnepiir ' + limitAt(stopIdx + 1) + ' punkti';
       else introText = modeName === 'sprint' ? 'Sprint: 30 sekundit, püüa punkte' : 'Klassika: ainult punktid';
       introT = 0;
     }
@@ -3879,7 +3888,7 @@
       // Peatuse vahetus: ainult teade, kaubik jääb paigale
       if (phase === 'stop') {
         const pr = Math.min(1, phaseT / HALT.total);
-        const nextText = 'Järgmine piir ' + stopLimit(stopsDone) + ' punkti';
+        const nextText = 'Järgmine piir ' + limitAt(stopsDone + 1) + ' punkti';
         const bandW = bw - 12;
         let fsz = Math.max(12, Math.min(19, Math.round(cellSize * .72)));
         ctx.font = '700 ' + fsz + 'px Gabarito, sans-serif';
@@ -3987,7 +3996,7 @@
         const blinkNow = order && orderT < ORDER.blink && Math.floor(animClock * 4) % 2 === 0;
         if (Boolean(blinkNow) !== orderBlinkOn) { orderBlinkOn = Boolean(blinkNow); if (orderEl) orderEl.style.opacity = blinkNow ? '.3' : '1'; }
         if (score !== hudScore || Math.ceil(timeLimit - levelT) !== lastTimeShown) updateStopHud();
-        if (modeName === 'tarne' && phase === 'play' && !gf && score >= stopLimit(stopsDone)) startHalt();
+        if (modeName === 'tarne' && phase === 'play' && !gf && score >= limitAt(stopsDone + 1)) startHalt();
         if (levelT >= timeLimit && phase === 'play') {
           levelT = timeLimit;
           phase = 'ending';
