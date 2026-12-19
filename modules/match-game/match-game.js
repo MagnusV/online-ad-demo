@@ -15,7 +15,7 @@
   const ROWS = Engine.ROWS;
   const STORAGE_KEY = 'ad_mod_match_game_v1';
 
-  const DEFAULT_NAMES = ['Maasikas', 'Apelsin', 'Sidrun', 'Õun', 'Mustikas', 'Ploom'];
+  const DEFAULT_NAMES = ['Maasikas', 'Apelsin', 'Sidrun', 'Õun', 'Mustikas', 'Ploom', 'Lagrits', 'Hapu mari'];
   // Kõik nähtavad tekstid. Teise keele või kliendi sõnastuse annab opts.texts (js/site/game-options.js).
   const TEXTS = {
     sound: 'Heli', level: 'Tase', moves: 'Käike', points: 'punkti', best: 'Rekord', foil: 'Kuldpaber', kind: 'Liik {n}',
@@ -26,7 +26,9 @@
     lost: 'Käigud said otsa', missing: 'Tasemel {n} jäi puudu: {list}', extra: 'Veel {n} käiku', retry: 'Proovi uuesti',
     good: 'Kena töö', over: 'Mäng läbi', gotCode: 'Kood on käes', newBest: 'Sinu rekord, tase {n}', bestIs: 'Rekord {b}, tase {n}',
     submit: 'Saada kood endale', toBoard: 'Edetabel', resume: 'Mängi edasi', again: 'Veel üks kord',
-    shuffled: 'Segasin laua ümber', finale: 'Järelejäänud käigud', tip: 'Tee rida kuldpaberi peal, siis paber kaob'
+    shuffled: 'Segasin laua ümber', finale: 'Järelejäänud käigud', tip: 'Tee rida kuldpaberi peal, siis paber kaob',
+    newLagrits: 'Uus komm: lagrits. Iga rida annab ühe käigu juurde', newHapu: 'Uus komm: hapu mari. Iga rida annab topeltpunktid',
+    plusMove: 'Käike +{n}'
   };
 
   const DEFAULT_GOALS = [
@@ -56,7 +58,9 @@
     { w: 31, z: 0.24, amp: 0.2, bend: 0.4, flex: 0.35, rock: 0.9, pulse: 0, push: 1 }, // pralinee: paber lehvib
     { w: 27, z: 0.27, amp: 0.5, bend: 0.3, flex: 0.8, rock: 0.2, pulse: 1.3, push: 0.8 },  // iiris: sitke, pulseerib
     { w: 20, z: 0.24, amp: 0.36, bend: 0.5, flex: 0.45, rock: 0.75, pulse: 0.5, push: 0.9 }, // apelsinilõik: kiigub kaarel
-    { w: 18, z: 0.19, amp: 0.6, bend: 0.62, flex: 1, rock: 0, pulse: 0.8, push: 0.8 }  // pirn: kõige pehmem, õõtsub
+    { w: 18, z: 0.19, amp: 0.6, bend: 0.62, flex: 1, rock: 0, pulse: 0.8, push: 0.8 }, // pirn: kõige pehmem, õõtsub
+    { w: 30, z: 0.34, amp: 0.32, bend: 0.45, flex: 0.25, rock: 0.9, pulse: 0, push: 0.7 }, // lagrits: sitke rull, veereb
+    { w: 62, z: 0.08, amp: 0.13, bend: 0.14, flex: 0.5, rock: 0.5, pulse: 0.6, push: 0.8 } // hapu mari: väriseb peenelt
   ];
   const SOFT_AXES = ['sq', 'be', 'ox', 'oy'];
   const SOFT_MAX = { sq: 0.42, be: 0.34, ox: 0.5, oy: 0.5 };
@@ -260,11 +264,12 @@
 
     const state = {
       level: base.level,
+      kinds: base.kinds,
       seed: (Number(a.seed) >>> 0) || base.seed,
       rng: (Number(a.rng) >>> 0) || base.rng,
       cols: COLS,
       rows: ROWS,
-      moves: Math.max(0, Math.min(base.maxMoves, Math.floor(Number(a.moves) || 0))),
+      moves: Math.max(0, Math.min(99, Math.floor(Number(a.moves) || 0))),
       maxMoves: base.maxMoves,
       score: Math.max(0, Math.floor(Number(a.levelScore) || 0)),
       bestChain: Math.max(0, Math.floor(Number(a.bestChain) || 0)),
@@ -427,7 +432,7 @@
     const q = function (name) { return root.querySelector('[data-mt-' + name + ']'); };
     const canvas = q('canvas');
     const tipEl = q('tip');
-    let tipSeen = false;
+    const tipSeen = Object.create(null);
     const ctx = canvas.getContext('2d');
     const overEl = q('over');
     const levelEl = q('level');
@@ -835,7 +840,7 @@
 
     // Punktid on seda värvi, mida kadus kõige rohkem
     function mainKind(removed) {
-      const n = [0, 0, 0, 0, 0, 0, 0];
+      const n = new Array(Engine.KINDS + 1).fill(0);
       let best = 0;
       for (let i = 0; i < removed.length; i += 1) {
         const k = removed[i].kind;
@@ -865,6 +870,7 @@
         }
       }
       shown.jelly -= step.jelly.length;
+      if (step.extraMoves) shown.moves += step.extraMoves;
       paintHeader();
 
       if (!calm) {
@@ -894,10 +900,22 @@
           x: pt.x,
           y: pt.y,
           kind: mainKind(step.removed),
-        text: '+' + step.gained + (step.chain > 1 ? ' ×' + step.chain : ''),
+          text: '+' + step.gained + (step.chain > 1 ? ' ×' + step.chain : ''),
           start: now,
           dur: 1050
         });
+        if (step.extraMoves) {
+          // Lagrits: käik juurde. Tekst tuleb punktide alla veidi hiljem
+          floaters.push({
+            x: pt.x,
+            y: Math.min(box.y + box.size * (ROWS - 0.3), pt.y + box.size * 0.75),
+            kind: Engine.LAGRITS,
+            size: 0.72,
+            text: tx('plusMove', { n: step.extraMoves }),
+            start: now + 160,
+            dur: 1350
+          });
+        }
       }
     }
 
@@ -1232,7 +1250,7 @@
           if (p >= 1) continue;
           nextFloaters.push(f);
           if (f.kind != null && theme.drawNumber) {
-            const big = Math.min(1.5, 1 + Math.max(0, f.text.length - 3) * 0.06);
+            const big = f.size || Math.min(1.5, 1 + Math.max(0, f.text.length - 3) * 0.06);
             const half = f.text.length * box.size * 0.2 * big;
             theme.drawNumber(ctx, f.text, Math.max(half + 6, Math.min(cssW - half - 6, f.x)), f.y - (1 - Math.pow(1 - p, 2)) * box.size * 0.75, box.size * 0.5 * big, p, f.kind, calm);
             continue;
@@ -1393,6 +1411,7 @@
       const preJelly = cloneJelly(levelState.jelly);
       const prevScore = currentTotalScore();
       const before = {
+        moves: levelState.moves - 1,
         score: prevScore,
         pct: earnedPct,
         jelly: levelState.jellyRemaining,
@@ -1469,11 +1488,19 @@
       return res;
     }
 
-    // Kuldpaberi selgitus: üks kord mängu jooksul, kaob esimese puudutuse või klahviga
+    // Uue kommi või kuldpaberi selgitus: igaüks korra mängu jooksul, kaob esimese puudutuse või klahviga
     function showTip() {
-      if (tipSeen || levelState.jellyRemaining <= 0 || !overEl.hidden) return;
-      tipSeen = true;
-      tipEl.textContent = tx('tip');
+      if (!overEl.hidden) return;
+      const has = function (kind) { return levelState.kinds.indexOf(kind) !== -1; };
+      const list = [
+        { key: 'newLagrits', on: has(Engine.LAGRITS), icon: 'data-k="' + Engine.LAGRITS + '"' },
+        { key: 'newHapu', on: has(Engine.HAPU), icon: 'data-k="' + Engine.HAPU + '"' },
+        { key: 'tip', on: levelState.jellyRemaining > 0, icon: '' }
+      ];
+      const next = list.find(function (t) { return t.on && !tipSeen[t.key]; });
+      if (!next) return;
+      tipSeen[next.key] = true;
+      tipEl.innerHTML = '<span class="mt-swatch' + (next.icon ? '' : ' mt-swatch--jelly') + '" ' + next.icon + '></span><span>' + esc(tx(next.key)) + '</span>';
       tipEl.hidden = false;
     }
 

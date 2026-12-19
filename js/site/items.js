@@ -282,20 +282,20 @@ window.ITEMS = [
   "k": "mang",
   "s": "kolm-ritta",
   "n": "Kolm ritta",
-  "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
+  "t": "Vaheta kommide kohti ja lao kolm ritta. Lagrits annab käigu juurde, hapu mari topeltpunktid.",
   "w": 1,
-  "time": "umbes 2 minutit, pikk versioon kuni 15",
+  "time": "kuni 25 minutit, lühike versioon umbes 3",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
   "sees": "tooted, taust, tasemed, keel, sooduskoodid",
   "b": 0,
   "o": [
    [
-    "luhike",
-    "Lühike"
-   ],
-   [
     "pikk",
     "Pikk"
+   ],
+   [
+    "luhike",
+    "Lühike"
    ],
    [
     "fi",
