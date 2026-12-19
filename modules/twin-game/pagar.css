@@ -2,7 +2,7 @@
 .game .ad-mod-gm-panel:has(.ad-twin-root) { --choc: #4a2412; --cloth: color-mix(in srgb, var(--qg-bg) 11%, transparent); position: relative; padding: 0 16px 14px; color: var(--qg-dark);
   background: radial-gradient(75% 60% at 50% 48%, rgba(255, 255, 255, .75), transparent), linear-gradient(90deg, var(--cloth) 50%, transparent 0) 0 0 / 56px 56px, linear-gradient(var(--cloth) 50%, transparent 0) 0 0 / 56px 56px, #fffaf3; }
 /* varikatus */
-.game .ad-mod-gm-panel:has(.ad-twin-root)::before { content: ""; position: absolute; z-index: 0; inset: 0 0 auto; height: 60px; background: linear-gradient(180deg, color-mix(in srgb, var(--qg-bg) 88%, #fff), var(--qg-bg)); }
+.game .ad-mod-gm-panel:has(.ad-twin-root)::before { content: ""; position: absolute; z-index: 0; inset: 0 0 auto; height: 60px; background: linear-gradient(180deg, var(--qg-bg), color-mix(in srgb, var(--qg-bg) 86%, #000)); }
 .game .ad-mod-gm-panel:has(.ad-twin-root)::after { content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: 59px; height: 25px; background: radial-gradient(circle at 20px 1px, var(--qg-bg) 19.5px, transparent 20.5px) 50% 0 / 80px 25px repeat-x, radial-gradient(circle at 60px 1px, #fff 19.5px, transparent 20.5px) 50% 0 / 80px 25px repeat-x, radial-gradient(circle at 20px 5px, rgba(70, 30, 10, .22) 18px, transparent 21px) 50% 0 / 40px 25px repeat-x; }
 .game .ad-twin-root { position: relative; z-index: 1; width: 100%; max-width: 980px; height: 100%; margin: 0 auto; overflow: visible; font-family: var(--gu-font); } .game .ad-twin__card { gap: 8px; }
 .game .ad-twin__card > .gu-head { min-height: 60px; margin-bottom: 24px; color: #fff; } .game .ad-twin-root .gu-title { font: 700 clamp(27px, 7.5vw, 32px)/1 "Oleo Script", Gabarito, cursive; letter-spacing: 0; }

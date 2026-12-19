@@ -22,7 +22,7 @@
 .pm-sol-title { margin: 0; font: 700 34px/1 "Oleo Script", Georgia, serif; color: var(--sol-on); text-shadow: 0 2px 0 rgba(4, 22, 17, .55); white-space: nowrap; }
 .pm-sol-bill { position: relative; display: flex; align-items: baseline; gap: 16px; padding: 11px 16px 13px; background: var(--sol-paper); color: var(--sol-ink); font: 500 15px/1 var(--gu-font); font-variant-numeric: tabular-nums; white-space: nowrap; filter: drop-shadow(0 3px 4px rgba(2, 16, 12, .4)); -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, radial-gradient(circle at 50% 0, #000 3.500px, transparent 4px) 0 100% / 9px 5px repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, radial-gradient(circle at 50% 0, #000 3.500px, transparent 4px) 0 100% / 9px 5px repeat-x; }
 .pm-sol-bill strong { font: 700 20px/1 Gabarito, sans-serif; }
-.pm-sol-combo { margin-left: 7px; padding: 2px 6px; border-radius: 5px; background: var(--sol-warm); color: #fff; font: 700 14px/1 var(--gu-font); }
+.pm-sol-combo { margin-left: 7px; padding: 2px 6px; border-radius: 5px; background: var(--sol-warm); color: #fff; font: 700 15px/1 var(--gu-font); }
 
 /* Teade ja kliendikaart */
 .pm-sol-club { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: none; width: min(100%, 930px); min-height: 46px; margin: 0 auto; }
@@ -46,8 +46,9 @@
 .pm-sol-slot { position: relative; display: grid; place-items: center; flex: none; width: var(--sol-card-w); height: var(--sol-card-h); border-radius: var(--sol-r); background: rgba(3, 24, 18, .36); box-shadow: inset 0 0 0 1.500px rgba(217, 179, 106, .62), inset 0 3px 7px rgba(0, 0, 0, .38); color: rgba(240, 212, 150, .82); }
 .pm-sol-slot--foundation > .pm-sol-suit { width: 50%; height: auto; }
 .pm-sol-slot--stock { cursor: pointer; } .pm-sol-recycle svg { width: calc(var(--sol-card-w) * .42); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pm-sol-slot--col-empty span { font: 700 calc(var(--sol-card-w) * .36)/1 Gabarito, sans-serif; opacity: .7; }
-.pm-sol-stock-count { position: absolute; z-index: 3; right: -5px; bottom: -5px; min-width: 26px; padding: 5px 6px; border-radius: 13px; background: var(--sol-paper); color: var(--sol-ink); font: 700 14px/1.1 var(--gu-font); text-align: center; box-shadow: 0 2px 5px rgba(2, 16, 12, .5); }
+:is(.pm-sol-slot--stock, .pm-sol-card.is-face-up)::before { content: ""; position: absolute; left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
+.pm-sol-slot--col-empty span { font: 700 max(15px, calc(var(--sol-card-w) * .36))/1 Gabarito, sans-serif; color: #f6e3ba; opacity: .9; }
+.pm-sol-stock-count { position: absolute; z-index: 3; right: -5px; bottom: -5px; min-width: 26px; padding: 5px 6px; border-radius: 13px; background: var(--sol-paper); color: var(--sol-ink); font: 700 15px/1.1 var(--gu-font); text-align: center; box-shadow: 0 2px 5px rgba(2, 16, 12, .5); }
 
 /* Kaart */
 .pm-sol-card { position: relative; width: 100%; height: 100%; border-radius: var(--sol-r); box-shadow: 0 1px 0 #cdbf9f, 0 2px 3px rgba(2, 14, 10, .45), 0 5px 10px rgba(2, 14, 10, .20); }
@@ -78,9 +79,10 @@
 /* Alariba */
 .pm-sol-bar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; width: min(100%, 930px); margin: 0 auto; }
 .pm-sol-modes { display: flex; padding: 4px; border-radius: 14px; background: rgba(3, 24, 18, .62); box-shadow: inset 0 0 0 1px rgba(217, 179, 106, .4); }
-.pm-sol-mode-btn { min-height: 40px; padding: 0 15px; border: 0; border-radius: 10px; background: none; color: var(--sol-on); font: 600 15px/1 var(--gu-font); } .pm-sol-mode-btn.is-active { background: var(--sol-paper); color: var(--sol-ink); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
+.pm-sol-mode-btn { position: relative; min-width: 44px; min-height: 44px; padding: 0 15px; border: 0; border-radius: 10px; background: none; color: var(--sol-on); font: 600 15px/1 var(--gu-font); } .pm-sol-mode-btn.is-active { background: var(--sol-paper); color: var(--sol-ink); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
 .pm-sol-actions { display: flex; gap: 8px; }
-.pm-sol-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #f4ead6); color: var(--sol-ink); box-shadow: 0 3px 6px rgba(2, 16, 12, .45), inset 0 0 0 2px var(--sol-paper), inset 0 0 0 3.500px var(--qg-bg, #1f5a48); transition: transform .12s; }
+.pm-sol-btn { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #f4ead6); color: var(--sol-ink); box-shadow: 0 3px 6px rgba(2, 16, 12, .45), inset 0 0 0 2px var(--sol-paper), inset 0 0 0 3.500px var(--qg-bg, #1f5a48); transition: transform .12s; }
+.pm-sol-btn::after { content: ""; position: absolute; left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
 .pm-sol-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pm-sol-btn:active { transform: scale(.93); } .pm-sol-btn:disabled { cursor: default; } .pm-sol-btn:disabled svg { opacity: .32; }
 .pm-sol-call { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: linear-gradient(#ffd879, #efb545); color: #351a08; font: 700 16px/1 var(--gu-font); box-shadow: 0 4px 0 #a86f1c, 0 8px 14px rgba(2, 16, 12, .4); }
 
@@ -103,10 +105,10 @@
   .pm-sol-say { font-size: 15px; } .pm-sol-stamps { gap: 5px; padding: 5px 7px; } .pm-sol-stamp { width: 30px; height: 30px; padding: 7px; }
   .pm-sol-board { gap: 12px; }
   .pm-sol-prop--cup { left: -46px; bottom: 56px; width: 210px; height: 210px; } .pm-sol-prop--bun { display: block; right: -64px; top: auto; bottom: 84px; width: 216px; height: 216px; }
-  .pm-sol-modes { padding: 3px; } .pm-sol-mode-btn { min-height: 42px; padding: 0 8px; font-size: 14px; } .pm-sol-actions { gap: 4px; } .pm-sol-btn { width: 42px; height: 44px; border-radius: 21px; } .pm-sol-bar { gap: 6px; }
+  .pm-sol-modes { padding: 3px; } .pm-sol-mode-btn { min-height: 44px; padding: 0 8px; font-size: 15px; } .pm-sol-actions { gap: 4px; } .pm-sol-btn { width: 42px; height: 44px; border-radius: 21px; } .pm-sol-bar { gap: 6px; }
   .pm-sol-call { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; }
   .pm-sol-win__card { padding: 22px 18px 18px; } .pm-sol-win__stamp { width: 58px; height: 58px; padding: 13px; }
 }
-@media (max-width: 385px) { .pm-sol-mode-btn { padding: 0 6px; } .pm-sol-actions { gap: 3px; } .pm-sol-btn { width: 37px; height: 44px; border-radius: 19px; } .pm-sol-btn svg { width: 20px; } .pm-sol-title { font-size: 22px; } .pm-sol-stamp { width: 26px; height: 26px; padding: 6px; } .pm-sol-say { font-size: 14px; } }
+@media (max-width: 385px) { .pm-sol-mode-btn { padding: 0 6px; } .pm-sol-actions { gap: 3px; } .pm-sol-btn { width: 37px; height: 44px; border-radius: 19px; } .pm-sol-btn svg { width: 20px; } .pm-sol-title { font-size: 22px; } .pm-sol-stamp { width: 26px; height: 26px; padding: 6px; } .pm-sol-say { font-size: 15px; } }
 @media (max-height: 560px) { .pm-sol-prop { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pm-sol-root *, .pm-sol-root *::after { animation: none !important; transition: none !important; } }
