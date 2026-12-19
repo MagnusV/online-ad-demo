@@ -62,6 +62,9 @@ Ilma `images.background` pildita joonistab vaade maailma koodis: kolm parallaks-
 ### Tegelaste tutvustus ja tunnetus
 Iga meie tegelane tutvustatakse kaardiga esimesel tasemel, kus ta kuulide reas on (pilt, nimi, oskus), enne uusi ehituselemente. Paus tutvustuse ajal hoiab kaardid alles. Tabamuse paus (hit-stop): vastase kukkumine 5 kaadrit, plahvatus 4, purunemine 2. Viimane vastane kukub aegluubis (0,3x umbes 1 s). Osakesed: killud materjali värvi, tolm, suits, sädemed, flamingo suled. Kaamera tõstab sisu ekraani keskele, vaba kõrgusest 30% läheb maa alla.
 
+### Jõudlus
+Taevas tuleb vahemälust (uus ainult suuruse muutudes). Paigalseisev maastik (linnakihid, muld, lumi, luustik) joonistatakse vahemällu, kui kaamera on kaks kaadrit paigal, ja kasutatakse, kuni kaamera liigub; liikudes joonistatakse otse. Lumehelbed, pilved ja rohi joonistuvad igas kaadris. Kaamera jääb lõpuks täpselt seisma. Kui 90 kaadrist üle 54 on aeglased (üle 24 ms), astub joonistuse tihedus alla 2 > 1.6 > 1.25. Kui elus vastane jõuab kaadri servale, liigub kaamera kiiremini järele. Mõõdetud tools/perf.mjs tase 10, CPU 4x: 13 fps enne, 17 kuni 21 fps pärast (mõõtmine kõigub).
+
 ### Sujuvus
 Sihtmärkide spritelehtedel haihtub eelmine kaader 90 ms jooksul uue peal. Tarretis: pilt joonistatakse 10 ribana, ülaosa (juuksed, müts) jääb liikumisel vedruna järele, alaosa (lõug) loksub. Vähendatud liikumise korral välja lülitatud.
 
