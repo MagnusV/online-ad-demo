@@ -28,7 +28,7 @@
     {
       name: 'Kõrge torn',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 27000, 33000],
+      stars: [1, 20000, 25000],
       blocks: [
         { x: 1100, y: 60, w: 24, h: 120, mat: 'wood' },
         { x: 1200, y: 60, w: 24, h: 120, mat: 'wood' },
@@ -118,7 +118,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic'],
-      stars: [1, 40000, 49000],
+      stars: [1, 38000, 47000],
       blocks: [
         { x: 900, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1000, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -206,7 +206,7 @@
     {
       name: 'Mägi',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 19000, 24000],
       terrain: [
         { pts: [[880, 0], [990, 110], [1290, 110], [1400, 0]] }
       ],
@@ -248,7 +248,7 @@
     {
       name: 'Rahn',
       shots: ['basic', 'heavy', 'basic'],
-      stars: [1, 19000, 24000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[800, 0], [800, 150], [960, 150], [1150, 0]] }
       ],
@@ -268,7 +268,7 @@
     {
       name: 'Katused',
       shots: ['split', 'boost', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 21000, 26000],
       blocks: [
         { x: 1040, y: 50, w: 24, h: 100, mat: 'glass' },
         { x: 1160, y: 50, w: 24, h: 100, mat: 'glass' },
@@ -288,7 +288,7 @@
     {
       name: 'Raamid',
       shots: ['basic', 'split', 'heavy'],
-      stars: [1, 23000, 28000],
+      stars: [1, 24000, 29000],
       blocks: [
         { x: 1080, y: 42, w: 84, h: 84, mat: 'wood', shape: 'frame', t: 12 },
         { x: 1080, y: 126, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
@@ -332,7 +332,7 @@
     {
       name: 'Ahel',
       shots: ['basic', 'bomb'],
-      stars: [1, 26000, 31000],
+      stars: [1, 25000, 31000],
       blocks: [
         { x: 980, y: 45, w: 24, h: 90, mat: 'wood' },
         { x: 1060, y: 45, w: 24, h: 90, mat: 'wood' },
@@ -378,7 +378,7 @@
     {
       name: 'Kuplid',
       shots: ['split', 'bomb', 'heavy'],
-      stars: [1, 32000, 39000],
+      stars: [1, 32000, 40000],
       terrain: [
         { pts: [[1000, 0], [1000, 60], [1400, 60], [1400, 0]] }
       ],
@@ -403,7 +403,7 @@
     {
       name: 'Suur linnus',
       shots: ['bomb', 'split', 'heavy', 'boost'],
-      stars: [1, 43000, 53000],
+      stars: [1, 43000, 52000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -436,7 +436,7 @@
     {
       name: 'Teleekraanid',
       shots: ['basic', 'split', 'heavy', 'basic'],
-      stars: [1, 22000, 27000],
+      stars: [1, 27000, 33000],
       blocks: [
         { x: 1030, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1130, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -479,7 +479,7 @@
     {
       name: 'Plaanipärane',
       shots: ['basic', 'split', 'bomb', 'heavy'],
-      stars: [1, 33000, 41000],
+      stars: [1, 32000, 39000],
       blocks: [
         { x: 960, y: 22, w: 60, h: 44, mat: 'wood' },
         { x: 960, y: 64, w: 52, h: 40, mat: 'tv' },
@@ -509,7 +509,7 @@
     {
       name: 'Punker',
       shots: ['heavy', 'bomb', 'basic', 'heavy'],
-      stars: [1, 29000, 36000],
+      stars: [1, 28000, 35000],
       blocks: [
         { x: 900, y: 15, w: 120, h: 30, mat: 'wire' },
         { x: 1150, y: 55, w: 140, h: 110, mat: 'concrete', shape: 'frame', t: 20 },

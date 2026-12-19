@@ -91,7 +91,7 @@
       cage:  { frame: true, density: 0.0016, hp: 45, friction: 0.7, restitution: 0.05, shards: [1, 0.12, 5], cage: { keep: 0.5 }, color: '#6d737b', edge: '#3c4046' }
     },
     // Maastik (level.terrain): liikumatud kumerad hulknurgad, mulla ja muru värv
-    terrainColor: '#9a6a43', terrainEdge: '#6f4a2c', grassColor: '#7fae5a',
+    terrainColor: '#6e4a33', terrainEdge: '#3f2b1f', grassColor: '#f3f8fc',   // talvine: tume muld, lumine serv
     projectiles: {
       // bonk: esimesel tabamusel lühike lööklaine (raadius, kahju, tõuge), raputab lähedasi plokke
       // NAFO: puudutus laeb löögijõu, järgmine tabamus teeb suure lööklaine (bonkBig); laadimata teeb väikese. robotSteps: robot puudutab kohe
@@ -1724,12 +1724,12 @@
     function buildBg() {
       var R = rnd(1857);
       BG = {
-        // kauge linn: paneelmajad, korstnad, stalinistlikud kõrghooned tornikiivriga
-        far: bgLayer(2400, 460, function (x, w, h) {
-          x.fillStyle = '#b4d2e4'; var px = 0;
+        // kauge linn: paneelmajad, korstnad, stalinistlikud kõrghooned tornikiivriga (lilla udu)
+        far: bgLayer(2400, 470, function (x, w, h) {
+          x.fillStyle = '#ddd4ee'; var px = 0;
           while (px < w) {
             var bw = 40 + R() * 90, bh = 70 + R() * 150;
-            if (R() < 0.12) {   // kõrghoone astmetena
+            if (R() < 0.12) {
               var cx = px + 70, t = [[140, 170], [100, 260], [64, 330], [34, 380]];
               t.forEach(function (q) { x.fillRect(cx - q[0] / 2, h - q[1], q[0], q[1]); });
               x.fillRect(cx - 2, h - 450, 4, 75); star5(x, cx, h - 452, 7); px += 150; continue;
@@ -1738,55 +1738,106 @@
             x.fillRect(px, h - bh, bw, bh); px += bw + R() * 8;
           }
         }),
-        // Kremli müür pääsukesesaba hammastega, telgkatusega tornid tähega, sibulkuplitega kirik
-        mid: bgLayer(2000, 330, function (x, w, h) {
-          x.fillStyle = '#9dc0d8'; var wy = h - 70;
+        // Kremli müür pääsukesesaba hammastega, Spasski torn kellaga, Vassili katedraali kuplid
+        mid: bgLayer(2200, 420, function (x, w, h) {
+          x.fillStyle = '#c8bbe2'; var wy = h - 70, i;
           x.fillRect(0, wy, w, 70);
           for (var m = 0; m < w; m += 22) { x.beginPath(); x.moveTo(m + 3, wy); x.lineTo(m + 3, wy - 16); x.lineTo(m + 9, wy - 10); x.lineTo(m + 15, wy - 16); x.lineTo(m + 15, wy); x.fill(); }
-          for (var tx = 160; tx < w; tx += 520) {
-            x.fillRect(tx - 28, h - 150, 56, 150); x.fillRect(tx - 22, h - 190, 44, 40);
-            x.beginPath(); x.moveTo(tx - 24, h - 190); x.lineTo(tx, h - 285); x.lineTo(tx + 24, h - 190); x.fill();
-            x.fillRect(tx - 1.5, h - 300, 3, 18); star5(x, tx, h - 304, 9);
-          }
-          var c0 = 1180;   // kirik müüri taga
-          x.fillRect(c0 - 70, h - 170, 140, 100);
-          onion(x, c0, h - 170, 70, 80); onion(x, c0 - 52, h - 150, 40, 50); onion(x, c0 + 52, h - 150, 40, 50);
+          [300, 1500].forEach(function (tx) {   // väiksemad müüritornid
+            x.fillRect(tx - 26, h - 150, 52, 150); x.beginPath(); x.moveTo(tx - 24, h - 150); x.lineTo(tx, h - 240); x.lineTo(tx + 24, h - 150); x.fill();
+            x.fillRect(tx - 1.5, h - 256, 3, 18); star5(x, tx, h - 260, 8);
+          });
+          var sx = 780;   // Spasski torn: alus, kellaosa, kaheksanurksed astmed, telkkatus, täht
+          x.fillRect(sx - 40, h - 190, 80, 190); x.fillRect(sx - 34, h - 250, 68, 60);
+          x.fillStyle = '#ddd4ee'; x.beginPath(); x.arc(sx, h - 220, 18, 0, Math.PI * 2); x.fill(); x.fillStyle = '#c8bbe2';
+          x.fillRect(sx - 26, h - 290, 52, 40); x.fillRect(sx - 18, h - 318, 36, 28);
+          x.beginPath(); x.moveTo(sx - 18, h - 318); x.lineTo(sx, h - 392); x.lineTo(sx + 18, h - 318); x.fill();
+          x.fillRect(sx - 1.5, h - 404, 3, 14); star5(x, sx, h - 408, 11);
+          // Vassili katedraal: kuplid eri kõrgusel, iga kuppel trummel, sibul ja rist
+          var bx = 1150; x.fillRect(bx - 110, h - 140, 220, 140);
+          [[-85, 150, 44], [-45, 205, 50], [0, 270, 62], [45, 205, 50], [85, 150, 44], [-20, 175, 38], [22, 175, 38]].forEach(function (d) {
+            var cx = bx + d[0], top = h - d[1];
+            x.fillRect(cx - d[2] * 0.28, top, d[2] * 0.56, d[1] - 120);
+            onion(x, cx, top, d[2], d[2] * 1.05);
+          });
         }),
-        // lähedal kased ja põõsad
-        near: bgLayer(1600, 200, function (x, w, h) {
-          x.fillStyle = '#86aebd';
-          for (var bx = 0; bx < w; bx += 60 + R() * 120) {
-            if (R() < 0.45) {   // kask: tüvi ja võra
-              var th = 90 + R() * 70; x.fillRect(bx - 3, h - th, 6, th);
-              for (var k = 0; k < 6; k++) { x.beginPath(); x.ellipse(bx + (R() - 0.5) * 50, h - th - 10 + R() * 50, 16 + R() * 14, 22 + R() * 14, 0, 0, Math.PI * 2); x.fill(); }
-            } else for (var k2 = 0; k2 < 4; k2++) { x.beginPath(); x.arc(bx + k2 * 16 - 24, h - 14 - R() * 16, 18 + R() * 12, 0, Math.PI * 2); x.fill(); }
+        // lähedal lumised kuused ja põõsad
+        near: bgLayer(1600, 210, function (x, w, h) {
+          x.fillStyle = '#b4a7d1';
+          for (var bx = 0; bx < w; bx += 70 + R() * 130) {
+            if (R() < 0.55) {
+              var th = 110 + R() * 70;
+              for (var k = 0; k < 4; k++) { var ww = (4 - k) * 14 + 10, yb = h - 12 - k * th / 5; x.beginPath(); x.moveTo(bx - ww, yb); x.lineTo(bx, yb - th / 3); x.lineTo(bx + ww, yb); x.fill(); }
+              x.fillRect(bx - 3, h - 14, 6, 14);
+            } else for (var k2 = 0; k2 < 4; k2++) { x.beginPath(); x.arc(bx + k2 * 16 - 24, h - 14 - R() * 14, 16 + R() * 10, 0, Math.PI * 2); x.fill(); }
           }
           x.fillRect(0, h - 8, w, 8);
         }),
-        // muld: tume, kivikesed ja juured
-        soil: bgLayer(256, 128, function (x, w, h) {
-          x.fillStyle = '#4a3b30'; x.fillRect(0, 0, w, h);
-          for (var i = 0; i < 70; i++) { x.fillStyle = R() < 0.5 ? 'rgba(0,0,0,.18)' : 'rgba(255,230,200,.08)'; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 8, 2 + R() * 5, R() * 3, 0, Math.PI * 2); x.fill(); }
-          x.strokeStyle = 'rgba(30,20,15,.35)'; x.lineWidth = 2;
-          for (var j = 0; j < 6; j++) { var sx = R() * w, sy = R() * h; x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(sx + 20, sy + 10 * R(), sx + 40, sy + 4); x.stroke(); }
-        }),
-        // rohututid valmis ribana (360 laiune kordus), tuul kallutab ribasid nihkega
-        grass: bgLayer(360, 30, function (x, w, h) {
-          x.strokeStyle = '#6aa046'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath();
-          for (var gx = 4; gx < w; gx += 18) {
-            var gh = 10 + R() * 14;
-            for (var bl = -1; bl <= 1; bl++) { x.moveTo(gx + bl * 4, h); x.quadraticCurveTo(gx + bl * 5, h - gh * 0.6, gx + bl * 7, h - gh * (bl ? 0.75 : 1)); }
+        // muld ristlõikes: tumepruun, ümarad kivid tumeda kontuuriga
+        soil: bgLayer(320, 200, function (x, w, h) {
+          x.fillStyle = '#3f2c21'; x.fillRect(0, 0, w, h);
+          for (var i = 0; i < 26; i++) {
+            var cx = (i % 6) * 54 + (Math.floor(i / 6) % 2) * 27 + R() * 12, cy = Math.floor(i / 6) * 46 + 18 + R() * 10, rw = 16 + R() * 9, rh = 11 + R() * 6;
+            x.fillStyle = '#5a3f2e'; x.strokeStyle = '#24170f'; x.lineWidth = 3;
+            for (var dx = -w; dx <= w; dx += w) { x.beginPath(); x.ellipse(cx + dx, cy, rw, rh, R() * 0.6 - 0.3, 0, Math.PI * 2); x.fill(); x.stroke(); }
+            x.fillStyle = 'rgba(255,220,190,.10)'; x.beginPath(); x.ellipse(cx - 4, cy - 4, rw * 0.5, rh * 0.35, 0, 0, Math.PI * 2); x.fill();
           }
-          x.stroke();
         }),
-        clouds: []
+        // jäätunud rohi: kahvatusinised teravad tutid lumes
+        grass: bgLayer(360, 34, function (x, w, h) {
+          x.fillStyle = '#d6ecfa'; x.strokeStyle = '#7fa9c8'; x.lineWidth = 1.5; x.lineJoin = 'round';
+          for (var gx = 6; gx < w; gx += 20 + R() * 10) {
+            var gh = 12 + R() * 16; x.beginPath(); x.moveTo(gx - 8, h);
+            for (var k = 0; k < 4; k++) { var tx = gx - 6 + k * 4 + (R() - 0.5) * 6; x.lineTo(tx, h - gh * (0.6 + R() * 0.4)); x.lineTo(tx + 2, h - 4); }
+            x.lineTo(gx + 8, h); x.closePath(); x.fill(); x.stroke();
+          }
+        }),
+        flakes: [], clouds: []
       };
       for (var i = 0; i < 9; i++) BG.clouds.push({ x: R() * 3200 - 800, y: 120 + R() * 260, k: 0.6 + R() * 0.8, v: 0.08 + R() * 0.12, n: 3 + Math.floor(R() * 3) });
       BG.soilPat = ctx.createPattern(BG.soil, 'repeat');
+      for (var f = 0; f < 60; f++) BG.flakes.push({ x: R(), y: R(), r: 1 + R() * 2.2, v: 0.15 + R() * 0.35, ph: R() * 6.3 });
+    }
+    // akvarelltaevas: virsiku, lilla ja türkiisi laigud, pehmed valgusringid (ekraani mõõdus, tehakse uuesti ainult suuruse muutudes)
+    var skyCv = null;
+    function skyImg() {
+      if (skyCv && skyCv.width === Math.ceil(cw) && skyCv.height === Math.ceil(ch)) return skyCv;
+      var W2 = Math.max(1, Math.ceil(cw)), H2 = Math.max(1, Math.ceil(ch)), R = rnd(2012);
+      skyCv = bgLayer(W2, H2, function (x, w, h) {
+        var g0 = x.createLinearGradient(0, 0, 0, h); g0.addColorStop(0, '#93cfe2'); g0.addColorStop(0.45, '#d9e7f2'); g0.addColorStop(0.8, '#f3dfd2'); g0.addColorStop(1, '#e7d7ee');
+        x.fillStyle = g0; x.fillRect(0, 0, w, h);
+        var cols = ['rgba(250,210,190,', 'rgba(215,195,240,', 'rgba(170,220,230,', 'rgba(255,240,215,'];
+        for (var i = 0; i < 14; i++) { var cx = R() * w, cy = h * (0.25 + R() * 0.6), rr = Math.max(w, h) * (0.12 + R() * 0.2), c = cols[i % 4];
+          var gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, c + '.45)'); gr.addColorStop(1, c + '0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }
+        for (var j = 0; j < 22; j++) { var bx = R() * w, by = R() * h * 0.85, br = 18 + R() * Math.min(w, h) * 0.09;
+          x.fillStyle = 'rgba(255,255,255,' + (0.06 + R() * 0.1) + ')'; x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill();
+          x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 2; x.stroke(); }
+      });
+      return skyCv;
+    }
+    // maetud luustik karvamütsiga (peidetud nali mullas), maailma koordinaatides
+    function drawSkeleton(x0, y0) {
+      ctx.save(); ctx.translate(x0, y0); ctx.rotate(-0.12); ctx.scale(1.5, 1.5);
+      ctx.fillStyle = '#efe6d2'; ctx.strokeStyle = '#5a4a3a'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      function bone(ax, ay, bx2, by2) { ctx.lineWidth = 7; ctx.strokeStyle = '#5a4a3a'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx2, by2); ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#efe6d2'; ctx.stroke(); }
+      bone(0, 10, 70, 14); for (var rb = 0; rb < 4; rb++) { bone(16 + rb * 12, 2, 16 + rb * 12, 26); }
+      bone(70, 14, 105, -4); bone(70, 14, 108, 30); bone(8, 12, -8, 42); bone(30, 12, 20, 46);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a4a3a';
+      ctx.beginPath(); ctx.ellipse(-22, 4, 20, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3a2a20'; ctx.beginPath(); ctx.arc(-29, 0, 4.5, 0, Math.PI * 2); ctx.arc(-16, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6b5a4c'; ctx.fillRect(-38, -20, 34, 12); ctx.fillRect(-44, -12, 9, 22); ctx.fillRect(-9, -12, 9, 22);   // karvamüts kõrvaklappidega
+      ctx.fillStyle = '#c0392b'; star5(ctx, -21, -14, 4);
+      ctx.restore();
     }
     function drawWorld() {
       if (!BG) buildBg();
       var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i, L;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(skyImg(), 0, 0, cw, ch);
+      // lumehelbed ekraani mõõdus, kerge parallaksiga
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      for (i = 0; i < BG.flakes.length; i++) { var fl = BG.flakes[i], fx = ((fl.x * cw + Math.sin(now * 0.8 + fl.ph) * 14 - camX * s * 0.08) % cw + cw) % cw, fy = ((fl.y * ch + now * 40 * fl.v) % ch + ch) % ch;
+        ctx.beginPath(); ctx.arc(fx, fy, fl.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
       // pilved: kerge parallaks ja aeglane triiv
       ctx.fillStyle = 'rgba(255,255,255,.85)';
       for (i = 0; i < BG.clouds.length; i++) {
@@ -1800,8 +1851,10 @@
       });
       // maa: muld (muster) ja rohukamar
       ctx.save(); ctx.fillStyle = BG.soilPat; ctx.translate(0, GROUND_Y); ctx.fillRect(vx0, 10, vx1 - vx0, 1400); ctx.restore();
-      ctx.fillStyle = '#7fae5a'; ctx.fillRect(vx0, GROUND_Y, vx1 - vx0, 16);
-      ctx.fillStyle = '#5f8f3e'; ctx.fillRect(vx0, GROUND_Y + 14, vx1 - vx0, 4);
+      if (vx0 < 760 && vx1 > 560) drawSkeleton(640, GROUND_Y + 150);
+      // lumi maapinnal: valge kiht sinaka varjuga
+      ctx.fillStyle = '#9fc3dc'; ctx.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
+      ctx.fillStyle = '#f3f8fc'; ctx.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
       // rohututid: valmis riba, iga kordus kaldub tuules oma faasiga (laine liigub üle välja)
       var GT = BG.grass;
       for (var gx = Math.floor(vx0 / 360) * 360; gx < vx1; gx += 360) {
@@ -1879,6 +1932,26 @@
           ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2; ctx.beginPath();
           ctx.moveTo(-b.sl.w * 0.3, -b.sl.h * 0.4); ctx.lineTo(b.sl.w * 0.1, 0); ctx.lineTo(-b.sl.w * 0.1, b.sl.h * 0.4); ctx.stroke();
         }
+        ctx.restore();
+      }
+      // lumi: iga ploki ülespoole jääval küljel lumemüts (pööratud plokil see külg, mis on üleval)
+      for (i = 0; i < game.blocks.length; i++) {
+        b = game.blocks[i]; var bm2 = c.materials[b.sl.mat];
+        if (!b.sl.w || bm2.frame || b.sl.mat === 'tv' || b.sl.mat === 'speaker' || b.sl.mat === 'sign' || (b.sl.shape && b.sl.shape !== 'rect')) continue;
+        var ang = b.ra + (b.sl.a0 || 0), uy = -Math.cos(ang), ux = -Math.sin(ang);   // maailma "üles" ploki teljestikus: (ux, uy) = R(-a)(0,-1)
+        var hw = b.sl.w / 2, hh = b.sl.h / 2, side, len;
+        if (Math.abs(uy) >= Math.abs(ux)) { side = uy < 0 ? 0 : 2; len = b.sl.w; } else { side = ux > 0 ? 1 : 3; len = b.sl.h; }
+        if (Math.max(Math.abs(ux), Math.abs(uy)) < 0.8) continue;   // viltu: lumi libises maha
+        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2);
+        var e = side % 2 ? hw : hh, th = Math.min(7, len * 0.12 + 3), L2 = len / 2;
+        ctx.fillStyle = '#f6fbff'; ctx.strokeStyle = 'rgba(120,160,200,.55)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-L2 - 1, -e + 2);
+        ctx.quadraticCurveTo(-L2 - 2, -e - th, -L2 + th, -e - th * 0.9);
+        for (var sk = 1; sk <= 3; sk++) ctx.quadraticCurveTo(-L2 + len * (sk - 0.5) / 3, -e - th * (1.25 + (sk % 2) * 0.2), -L2 + len * sk / 3 - (sk === 3 ? th : 0), -e - th * 0.9);
+        ctx.quadraticCurveTo(L2 + 2, -e - th, L2 + 1, -e + 2);
+        ctx.quadraticCurveTo(L2 * 0.3, -e + th * 0.55, -L2 * 0.2, -e + th * 0.35);
+        ctx.quadraticCurveTo(-L2 * 0.7, -e + th * 0.5, -L2 - 1, -e + 2);
+        ctx.fill(); ctx.stroke();
         ctx.restore();
       }
       for (i = fallen.length - 1; i >= 0; i--) {
