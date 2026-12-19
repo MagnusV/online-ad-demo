@@ -81,6 +81,8 @@ Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi te
 Kootud nailonlint nagu relvarihm, Ukraina lipu värvides (sinine peal, kollane all), servas õmblusjooned, haru küljes metallaas.
 Kumbki pool on 8-lüliline köis (Verlet, 12 kordust): pingul venib sirgeks, lõdvana ripub raskuse all, pärast lasku lööb ette ja lehvib rahuni.
 Tasku on laiem topeltlint. Ainult vaade, füüsikat ega tulemusi ei mõjuta.
+Lahendaja käib lülid läbi vaheldumisi mõlemast otsast (24 korda), nii et pingul venib lint ühtlaselt. Laskmise hetkel saavad lülid kiiruse, mis kasvab harust tasku poole, nii et lint tõmbub kogu pikkuses kokku.
+Koormustest: `node tools/strap-test.mjs` (raputamine, äärmuslik tõmme, nõrk ja täislask, paus, tasemevahetus, väike aken, 6x aeglasem protsessor, rahunemine).
 
 ## Gravitatsioon ja täpsus
 

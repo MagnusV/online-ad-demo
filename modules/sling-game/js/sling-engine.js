@@ -634,7 +634,7 @@
     // Kummi tasku: vedru, mis lastes lööb ette, lendab üle puhkeasendi ja võngub vaibudes tagasi.
     // carry: lasu algul kannab tasku kuuli kuni ragulka keskpunktini, alles siis kuul eraldub.
     var band = { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, carry: null }, alpha = 1;
-    var BAND_K = 0.14, BAND_C = 0.1, FORK = 22, SAG = 2;   // SAG: tühi kumm ripub harude otstest veidi allpool
+    var BAND_K = 0.14, BAND_C = 0.2, FORK = 22, SAG = 2;   // SAG: tühi kumm ripub harude otstest veidi allpool
     function restPt() { return { x: game.anchor.x, y: game.anchor.y + SAG }; }
 
     /* Tegelased: squash and stretch (vaate kiht, mänguloogikat ei mõjuta).
@@ -1343,21 +1343,39 @@
     function ropeStep() {
       if (!rope) ropeInit();
       var g = geomNow(), sides = [['B', g.tipB, g.endB], ['F', g.tipF, g.endF]];
+      // laskmise hetk: kumm tõmbub kogu pikkuses kokku, mitte ainult otsast. Lülid saavad kiiruse, mis kasvab
+      // harust (0) tasku poole (tasku kiirus), siis ei jää rihm kuulist maha
+      var fb = game.current && game.current.body, startCarry = band.carry && !rope.carry;
+      rope.carry = !!band.carry;
+      if (startCarry && fb) {
+        var bv = M.Body.getVelocity(fb);   // px sammu kohta (velocity on alamsammu kohta)
+        ['B', 'F'].forEach(function (k) { var P = rope[k].pts; for (var i = 1; i < ROPE_N; i++) { var f = i / ROPE_N; P[i].px = P[i].x - bv.x * f; P[i].py = P[i].y - bv.y * f; } });
+      }
       for (var si = 0; si < 2; si++) {
         var R = rope[sides[si][0]], P = R.pts, t = sides[si][1], e = sides[si][2], i, it;
         for (i = 0; i <= ROPE_N; i++) { P[i].ox = P[i].x; P[i].oy = P[i].y; }
         for (i = 1; i < ROPE_N; i++) {
           var p = P[i], vx = (p.x - p.px) * 0.96, vy = (p.y - p.py) * 0.96;
-          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 0.45;
+          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 0.35;
         }
-        for (it = 0; it < 12; it++) {
+        // Lülid: pingul venivad ühtlaselt (lint venib kogu pikkuses), lõdvana ei suru. Kordused vaheldumisi mõlemast otsast,
+        // et venitus jaguneks ühtlaselt ja rihm ei vajuks oma raskuse all pikemaks.
+        var total = Math.hypot(e.x - t.x, e.y - t.y);
+        // puhkepikkus: laetud ragulka puhkeasend (kuul taskus, keegi ei tõmba) peab jääma lõdvaks
+        if (!pull && !band.carry && game.state === 'aim') R.seg = Math.max(R.seg, total * 1.1 / ROPE_N);
+        var sg = Math.max(R.seg, total / ROPE_N);
+        for (it = 0; it < 24; it++) {
           P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
-          for (i = 0; i < ROPE_N; i++) {
+          var fwd = it % 2 === 0;
+          for (var q = 0; q < ROPE_N; q++) {
+            i = fwd ? q : ROPE_N - 1 - q;
             var A = P[i], B = P[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
-            if (d <= R.seg) continue;            // lõtv rihm ei suru
-            var c = (d - R.seg) / d * 0.5, cx = dx * c, cy = dy * c;
-            if (i > 0) { A.x += cx; A.y += cy; }
-            if (i + 1 < ROPE_N) { B.x -= cx; B.y -= cy; }
+            if (d <= sg) continue;               // lõtv rihm ei suru
+            var pa = i > 0 ? 1 : 0, pb = i + 1 < ROPE_N ? 1 : 0, w2 = pa + pb;
+            if (!w2) continue;
+            var c = (d - sg) / d / w2, cx = dx * c, cy = dy * c;
+            if (pa) { A.x += cx; A.y += cy; }
+            if (pb) { B.x -= cx; B.y -= cy; }
           }
         }
         P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
@@ -1616,7 +1634,7 @@
           band.x = body.position.x; band.y = body.position.y; return;
         }
         // eraldumine: kumm annab suurema osa energiast kuulile, tasku jätkab aeglasemalt ja võngub
-        if (body) { band.vx = body.velocity.x * 0.75; band.vy = body.velocity.y * 0.75; }
+        if (body) { var bv2 = M.Body.getVelocity(body); band.vx = bv2.x * 0.5; band.vy = bv2.y * 0.5; }
         band.carry = null;
       }
       if (reduced) { band.x = r.x; band.y = r.y; band.vx = band.vy = 0; return; }
@@ -1676,6 +1694,16 @@
         destroyed = true; root.cancelAnimationFrame(raf);
         if (ro) ro.disconnect(); else root.removeEventListener('resize', resize);
         if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      },
+      // testidele: rihma seis (kas arvud on lõplikud, kui pikk on rihm puhkeosade suhtes, kas lülid on kokku kukkunud)
+      get rope() {
+        if (!rope) return null;
+        var o = {}; ['B', 'F'].forEach(function (k) {
+          var P = rope[k].pts, tot = 0, mx = 0, mn = 1e9, fin = true;
+          for (var i = 0; i < P.length - 1; i++) { var d = Math.hypot(P[i + 1].x - P[i].x, P[i + 1].y - P[i].y); tot += d; mx = Math.max(mx, d); mn = Math.min(mn, d); if (!isFinite(d)) fin = false; }
+          o[k] = { len: tot / (rope[k].seg * ROPE_N), maxSeg: mx / rope[k].seg, minSeg: mn / rope[k].seg, finite: fin, lowY: Math.max.apply(null, P.map(function (p) { return p.y; })) };
+        });
+        return o;
       },
       get view() { return { s: s, camX: camX, cw: cw, ch: ch, finger: finger, toScreen: toScreen, band: { x: band.x, y: band.y, carry: !!band.carry }, queue: queue.map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), k: +q.d.k.toFixed(2) }; }), loading: !!loadAnim, curDef: game.current && game.current.body && game.current.body.sl.def ? +game.current.body.sl.def.k.toFixed(2) : null }; },
       get game() { return game; }
