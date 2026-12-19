@@ -91,6 +91,7 @@
 .pm-sol-back--turn { z-index: 5; opacity: 0; transform: scaleX(-1); }
 .pm-sol-card.is-waste-under { pointer-events: none; }
 @media (hover: hover) {
+  .pm-sol-joker:not(.is-used):hover .pm-sol-joker__card { transform: translateY(-5px) rotate(4deg); }
   .pm-sol-slot--stock.has-cards:hover:not(:active) .pm-sol-card { transform: translate(3px, -4px) rotate(1.5deg); }
   .pm-sol-card.is-face-up { transition: transform .16s ease-out, box-shadow .16s; }
   .pm-sol-board .pm-sol-card.is-face-up:not(.is-waste-under):hover { transform: translateY(-4px) rotate(var(--hr, 1deg)); box-shadow: 0 1px 0 #cdbf9f, 0 8px 14px rgba(24, 9, 3, .45); }
@@ -110,9 +111,14 @@
 .pm-sol-modes { display: flex; padding: 4px; border-radius: 14px; background: #55301f; box-shadow: 0 3px 7px rgba(24, 9, 3, .4), inset 0 0 0 1.500px #a87445; }
 .pm-sol-mode-btn { min-height: 40px; padding: 0 15px; border: 0; border-radius: 10px; background: none; color: var(--sol-on); font: 600 15px/1 var(--gu-font); } .pm-sol-mode-btn.is-active { background: linear-gradient(#fff6e6, #f3dfbe); color: var(--sol-ink); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
 .pm-sol-actions { display: flex; gap: 8px; }
+.pm-sol-mode-btn { position: relative; white-space: nowrap; } .pm-sol-mode-btn.is-new::after { content: ""; position: absolute; right: 5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ffcf5c; }
+.pm-sol-joker { display: flex; align-items: center; gap: 9px; height: 48px; margin-left: auto; padding: 0 15px 0 9px; border: 0; border-radius: 14px; background: #55301f; color: var(--sol-on); font: 600 15px/1 var(--gu-font); box-shadow: 0 3px 7px rgba(24, 9, 3, .4), inset 0 0 0 1.500px #a87445; } .pm-sol-joker[hidden] { display: none; }
+.pm-sol-joker__card { position: relative; display: block; flex: none; width: 36px; height: 51px; margin: -10px 0 -2px; --sol-card-w: 36px; --sol-r: 4px; border-radius: 4px; background: var(--sol-paper); box-shadow: 0 2px 5px rgba(20, 8, 2, .6); transform: rotate(-7deg); transition: transform .16s ease-out, opacity .2s; } .pm-sol-joker__card .pm-sol-back { inset: 2px; }
+.pm-sol-joker.is-used .pm-sol-joker__card { opacity: 0; } .pm-sol-joker.is-used { color: rgba(253, 240, 216, .5); } .pm-sol-joker.is-help { box-shadow: 0 0 0 3px #ffcf5c, 0 0 18px rgba(255, 207, 92, .7); } .pm-sol-joker.is-help .pm-sol-joker__card { animation: sol-joker 1s ease-in-out infinite; }
+@keyframes sol-joker { 50% { transform: translateY(-5px) rotate(5deg); } }
 .pm-sol-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(#fff4e0, #ecd3ac); color: var(--sol-ink); box-shadow: 0 0 0 2px #9b6a42, 0 4px 7px rgba(24, 9, 3, .5), inset 0 1.500px 0 #fff, inset 0 -2px 3px rgba(150, 96, 50, .35); transition: transform .12s; }
 .pm-sol-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pm-sol-btn:active { transform: scale(.93); } @media (hover: hover) { .pm-sol-btn:not(:disabled):hover { background: linear-gradient(#fffaf0, #f5dfba); } .pm-sol-mode-btn:not(.is-active):hover { background: rgba(217, 179, 106, .2); } } .pm-sol-btn:disabled { cursor: default; } .pm-sol-btn:disabled svg { opacity: .32; }
-.pm-sol-call { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: linear-gradient(#ffd879, #efb545); color: #351a08; font: 700 16px/1 var(--gu-font); box-shadow: 0 4px 0 #a86f1c, 0 8px 14px rgba(24, 9, 3, .4); }
+.pm-sol-call { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: linear-gradient(#ffd879, #efb545); color: #351a08; font: 700 16px/1 var(--gu-font); box-shadow: 0 4px 0 #a86f1c, 0 8px 14px rgba(24, 9, 3, .4); position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; }
 
 /* Tulemus: täis kliendikaart */
 .pm-sol-win { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(24, 9, 3, .55); }
@@ -138,8 +144,7 @@
   .pm-sol-club { flex-wrap: wrap; gap: 8px; } .pm-sol-say { flex: 1 1 0; } .pm-sol-order { order: 3; flex: 1 0 100%; min-height: 42px; padding-block: 2px; }
   .pm-sol-board { gap: 12px; }
   .pm-sol-prop--cup { width: 168px; } .pm-sol-prop--bun { display: block; top: auto; bottom: 92px; width: 106px; }
-  .pm-sol-modes { padding: 3px; } .pm-sol-mode-btn { min-height: 42px; padding: 0 8px; font-size: 14px; } .pm-sol-actions { gap: 4px; } .pm-sol-btn { width: 42px; height: 44px; border-radius: 21px; } .pm-sol-bar { gap: 6px; }
-  .pm-sol-call { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; }
+  .pm-sol-modes { padding: 3px; } .pm-sol-mode-btn { min-height: 42px; padding: 0 8px; font-size: 14px; } .pm-sol-actions { gap: 4px; } .pm-sol-btn { width: 42px; height: 44px; border-radius: 21px; } .pm-sol-bar { flex-wrap: wrap; gap: 8px 6px; } .pm-sol-modes { width: 100%; } .pm-sol-mode-btn { flex: 1 1 auto; } .pm-sol-joker { height: 44px; margin-left: 0; } .pm-sol-actions { gap: 8px; } .pm-sol-btn { width: 44px; }
   .pm-sol-win__card { padding: 22px 18px 18px; } .pm-sol-win__stamp { width: 58px; height: 58px; padding: 13px; }
 }
 @media (max-width: 385px) { .pm-sol-mode-btn { padding: 0 6px; } .pm-sol-actions { gap: 3px; } .pm-sol-btn { width: 37px; height: 44px; border-radius: 19px; } .pm-sol-btn svg { width: 20px; } .pm-sol-title { font-size: 22px; } .pm-sol-stamp { width: 26px; height: 26px; padding: 6px; } .pm-sol-say { font-size: 14px; } }
@@ -150,7 +155,7 @@
   .pm-sol-head { grid-area: head; width: 100%; min-height: 40px; } .pm-sol-title { font-size: 22px; } .pm-sol-bill { padding: 8px 10px 11px; gap: 8px; } .pm-sol-bill__moves, .pm-sol-bill [data-sol-time] { display: none; }
   .pm-sol-club { grid-area: club; width: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; min-height: 0; } .pm-sol-say { order: 3; font-size: 14px; } .pm-sol-order { min-height: 48px; padding-block: 2px; } .pm-sol-order__pic { width: 42px; height: 38px; } .pm-sol-order__pic > .pm-sol-face { left: -6px; top: -25px; width: 54px; height: 76.500px; } .pm-sol-order__text strong { font-size: 16px; } .pm-sol-stamps__col { flex: 1; }
   .pm-sol-stage { grid-area: stage; height: 100%; padding-top: 8px; }
-  .pm-sol-bar { grid-area: bar; width: 100%; flex-wrap: wrap; gap: 8px; } .pm-sol-modes { width: 100%; } .pm-sol-mode-btn { flex: 1; min-height: 34px; padding: 0 6px; font-size: 14px; } .pm-sol-actions { width: 100%; justify-content: space-between; } .pm-sol-btn { width: 42px; height: 42px; }
-  .pm-sol-call { width: 100%; min-height: 42px; }
+  .pm-sol-bar { grid-area: bar; width: 100%; flex-wrap: wrap; gap: 8px; } .pm-sol-modes { width: 100%; } .pm-sol-mode-btn { flex: 1; min-height: 34px; padding: 0 6px; font-size: 14px; } .pm-sol-actions { gap: 5px; } .pm-sol-btn { width: 42px; height: 42px; }
+  .pm-sol-call { min-height: 42px; } .pm-sol-joker { height: 42px; margin: 0; padding: 0 5px; } .pm-sol-joker__name { display: none; } .pm-sol-joker__card { width: 28px; height: 40px; margin: -4px 0 0; } .pm-sol-mode-btn { padding: 0 3px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .pm-sol-root *, .pm-sol-root *::after { animation: none !important; transition: none !important; } }

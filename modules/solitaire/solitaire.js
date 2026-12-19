@@ -52,7 +52,7 @@
     roll: 'M16.2 17.0L16.3 16.7L16.1 16.3L16.1 15.9L16.1 15.7L16.3 15.4L16.6 15.2L16.9 15.1L17.3 15.1L17.6 15.3L17.9 15.7L18.1 16.2L18.2 16.9L18.1 17.4L17.8 18.0L17.4 18.5L17.0 18.8L16.4 19.1L15.4 19.3L14.7 19.3L14.1 19.2L13.7 19.0L13.0 18.6L12.5 18.1L12.2 17.7L11.7 16.9L11.5 16.3L11.4 15.3L11.4 14.7L11.6 14.0L12.0 13.0L12.3 12.4L12.8 11.8L13.3 11.4L13.8 11.0L14.9 10.5L15.7 10.3L17.0 10.2L17.9 10.3L19.2 10.7L20.0 11.1L20.6 11.5L21.1 12.0L21.7 12.6L22.1 13.3L22.5 13.9L22.8 14.7L23.0 15.6L23.1 16.5L23.1 17.3L23.0 18.1L22.7 19.1L22.4 19.9L22.0 20.7L21.5 21.4L20.9 22.1L20.1 22.7L19.3 23.3L18.4 23.7L17.5 24.0L16.6 24.2L15.6 24.4L14.6 24.3L13.4 24.2L12.5 23.9L11.6 23.6L10.5 23.0L9.7 22.4L9.0 21.7L8.2 20.8L7.6 19.8L7.1 18.9L6.8 17.9L6.5 16.8L6.4 15.5L6.4 14.3L6.6 13.2L6.9 12.1L7.3 11.0L7.9 9.9L8.6 8.9L9.4 8.0L10.5 7.2L11.5 6.5L12.6 6.0L13.9 5.5L15.1 5.2L16.3 5.1L17.8 5.1L19.1 5.3L20.4 5.7L21.5 6.2L22.8 6.9L23.9 7.7L24.9 8.5L25.8 9.7L26.6 10.9L27.2 12.2L27.7 13.4L28.0 14.8L28.2 16.4L28.1 17.9L27.9 19.3L27.6 20.7L27.0 22.1L26.2 23.5L25.4 24.7L24.6 25.6L24.6 25.9L24.9 26.2L25.2 26.2L25.4 26.1L26.2 25.3L27.1 24.2L28.0 22.8L28.9 21.0L29.4 19.3L29.7 17.4L29.8 15.7L29.6 14.0L29.4 12.6L29.0 11.3L28.5 10.1L27.8 8.9L27.1 7.8L26.2 6.7L25.3 5.8L24.2 4.9L23.1 4.2L21.9 3.5L20.6 3.0L19.3 2.6L18.0 2.3L16.7 2.2L15.3 2.2L14.0 2.4L13.0 2.5L11.8 2.8L11.2 3.1L9.7 3.9L8.4 4.7L7.2 5.8L6.0 7.0L5.2 8.3L4.4 9.7L3.8 11.2L3.4 12.7L3.2 14.2L3.2 15.7L3.4 17.3L3.7 18.8L4.2 20.2L4.9 21.5L5.7 22.8L6.6 23.9L7.7 24.9L9.0 25.8L10.2 26.4L11.5 26.9L12.9 27.3L14.2 27.5L15.6 27.5L17.0 27.4L18.4 27.1L19.7 26.6L20.8 26.1L21.9 25.3L23.0 24.5L23.9 23.4L24.7 22.4L25.2 21.3L25.7 20.2L26.1 18.9L26.2 17.6L26.3 16.4L26.2 15.2L25.9 14.0L25.5 12.9L24.9 11.8L24.3 10.8L23.6 9.9L22.7 9.2L21.7 8.4L20.8 7.9L19.8 7.5L18.6 7.2L17.5 7.0L16.4 7.0L15.4 7.1L14.4 7.3L13.3 7.7L12.5 8.1L11.6 8.7L10.8 9.3L10.1 10.1L9.5 11.0L9.1 11.7L8.7 12.6L8.4 13.7L8.3 14.5L8.3 15.4L8.4 16.5L8.5 17.3L8.8 18.1L9.3 19.0L9.7 19.6L10.3 20.3L11.0 21.0L11.6 21.4L12.3 21.8L13.2 22.1L13.8 22.3L14.6 22.4L15.5 22.5L16.2 22.4L16.9 22.2L17.7 21.9L18.9 21.2L19.5 20.7L20.0 20.2L20.4 19.6L20.9 18.5L21.2 17.2L21.2 16.5L21.0 15.3L20.5 14.2L19.8 13.3L19.0 12.7L18.4 12.4L17.5 12.1L16.9 12.1L16.1 12.1L15.5 12.3L14.8 12.6L14.2 13.1L13.7 13.9L13.5 14.2L13.3 14.8L13.3 15.6L13.6 16.4L14.1 17.0L14.4 17.2L14.8 17.4L15.2 17.5L15.6 17.4L15.9 17.3Z'
   });
 
-  const GAME_MODES = Object.freeze({
+  const MODE_TABLE = {
     quick: {
       id: 'quick',
       label: 'Kiire',
@@ -83,16 +83,47 @@
       topRank: 13,
       totalCards: 52
     }
-  });
+  };
+  // Päeva laud: Tavalise reeglid, aga jagamine tuleb kuupäevast ja on kõigil sama.
+  MODE_TABLE.daily = Object.assign({}, MODE_TABLE.draw1, { id: 'daily', label: 'Päeva laud' });
+  const GAME_MODES = Object.freeze(MODE_TABLE);
 
   function suitIconSvg(suitId) {
     return '<svg class="pm-sol-suit" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="' + SUIT_PATH[suitId] + '"/></svg>';
   }
 
+  // Juhuslikkuse allikas jagamisel. Päeva laual arvutatakse arvud kuupäevast.
+  let rng = Math.random;
+  function seeded(text) {
+    let a = 2166136261;
+    for (let i = 0; i < text.length; i += 1) a = Math.imul(a ^ text.charCodeAt(i), 16777619);
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function dayKey(shift) {
+    const d = new Date();
+    d.setDate(d.getDate() + (shift || 0));
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  // Mitu päeva järjest on päeva laud mängitud. Hoitakse ainult mängija enda brauseris.
+  const DAY_STORE = 'kohvipasjanss-paev';
+  function readDay() { try { return JSON.parse(window.localStorage.getItem(DAY_STORE)) || {}; } catch (_) { return {}; } }
+  function markDay(day) {
+    const old = readDay();
+    if (old.day === day) return old.run;
+    const run = old.day === dayKey(-1) ? (old.run || 0) + 1 : 1;
+    try { window.localStorage.setItem(DAY_STORE, JSON.stringify({ day: day, run: run })); } catch (_) {}
+    return run;
+  }
+
   function shuffleArray(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rng() * (i + 1));
       const tmp = a[i];
       a[i] = a[j];
       a[j] = tmp;
@@ -202,7 +233,11 @@
     return moves >= 3;
   }
 
-  function dealWinnable(modeId) {
+  function dealWinnable(modeId, seed) {
+    rng = seed ? seeded(seed) : Math.random;
+    try { return findDeal(modeId); } finally { rng = Math.random; }
+  }
+  function findDeal(modeId) {
     let dealt = null, spare = null;
     for (let i = 0; i < 1500; i += 1) {
       dealt = dealKlondike(modeId);
@@ -310,7 +345,8 @@
       order: st.order,
       served: st.served,
       orderedProducts: Object.assign({}, st.orderedProducts),
-      lastOrder: st.lastOrder
+      lastOrder: st.lastOrder,
+      jokerUsed: st.jokerUsed
     };
   }
 
@@ -534,7 +570,7 @@
     const idleHint = opts.idleHintSec === undefined ? IDLE_HINT_SEC : Number(opts.idleHintSec) || 0;
 
     let destroyed = false;
-    let modeId = opts.mode && GAME_MODES[opts.mode] ? opts.mode : (window.innerWidth < 560 ? 'quick' : 'draw1');
+    let modeId = opts.mode && GAME_MODES[opts.mode] ? opts.mode : (window.innerWidth < 560 ? 'quick' : 'daily');
     let state = null;
     let history = [];
     let selected = null;
@@ -595,7 +631,8 @@
           '<div class="pm-sol-drag-layer" data-sol-drag-layer aria-hidden="true"></div>' +
         '</div>' +
         '<div class="pm-sol-bar">' +
-          '<div class="pm-sol-modes" role="group" aria-label="Raskus">' +
+          '<div class="pm-sol-modes" role="group" aria-label="Mängu valik">' +
+            '<button type="button" class="pm-sol-mode-btn" data-sol-mode="daily">Päeva laud</button>' +
             '<button type="button" class="pm-sol-mode-btn" data-sol-mode="quick">Kiire</button>' +
             '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw1">Tavaline</button>' +
             '<button type="button" class="pm-sol-mode-btn" data-sol-mode="draw3">Raske</button>' +
@@ -603,6 +640,7 @@
           '<button type="button" class="pm-sol-call" data-sol-autocomplete hidden>Lõpeta automaatselt</button>' +
           '<button type="button" class="pm-sol-call" data-sol-shuffle hidden>Sega kinnised kaardid</button>' +
           '<button type="button" class="pm-sol-call" data-sol-finish hidden>Lõpeta mäng</button>' +
+          '<button type="button" class="pm-sol-joker" data-sol-joker aria-label="Jokker toob ühe peidus kaardi otse üles"><span class="pm-sol-joker__card"><i class="pm-sol-back"></i></span><span class="pm-sol-joker__name">Jokker</span></button>' +
           '<div class="pm-sol-actions">' + btn('undo', 'Võta käik tagasi', ICON.undo, ' disabled') + btn('hint', 'Näita käiku', ICON.hint) + btn('new', 'Jaga uued kaardid', ICON.fresh) + btn('sound', 'Heli', ICON.sound(soundOn)) + '</div>' +
         '</div>' +
         '<div class="pm-sol-win" data-sol-win hidden>' +
@@ -651,6 +689,8 @@
     trackEl.innerHTML = '<i class="pm-sol-track__fill"></i>' + goals.map(function (g) { return '<i class="pm-sol-track__goal" style="left:' + g.done + '%"></i>'; }).join('');
     const cardBtn = container.querySelector('[data-sol-card-open]');
     const codeEl = container.querySelector('[data-sol-code]');
+    const jokerBtn = container.querySelector('[data-sol-joker]');
+    if (opts.joker === false) jokerBtn.hidden = true;
     const finishBtn = container.querySelector('[data-sol-finish]');
     const continueBtn = container.querySelector('[data-sol-continue]');
     const againBtn = container.querySelector('[data-sol-play-again]');
@@ -736,12 +776,66 @@
       return true;
     }
     // Ummik: vihjeloogika ei leia ühtegi kasulikku käiku ega aita ka pakk.
+    // Jokker toob üles järgmise vajaliku kaardi, mis on alles peidus: kinni veerus või paki sees.
+    // Eelistab kaarti, mille järel saab mängu lõpuni mängida, siis väiksemat ja seda, mis avab veergu.
+    function pickJoker() {
+      if (opts.joker === false || state.jokerUsed) return null;
+      let best = null;
+      SUITS.forEach(function (x) {
+        const rank = state.foundations[x.id].length + 1, is = function (c) { return c.suit === x.id && c.rank === rank; };
+        let at = null;
+        state.tableau.forEach(function (col, n) { col.forEach(function (c, i) { if (is(c) && !c.faceUp) at = { zone: 'tableau', col: n, index: i }; }); });
+        state.stock.forEach(function (c, i) { if (is(c)) at = { zone: 'stock', index: i }; });
+        state.waste.forEach(function (c, i) { if (is(c) && i < state.waste.length - 1) at = { zone: 'waste', index: i }; });
+        if (!at) return;
+        const t = cloneBoard(state);
+        t.spec = state.spec;
+        t.drawCount = state.drawCount;
+        t.foundations[x.id].push((at.zone === 'tableau' ? t.tableau[at.col] : t[at.zone]).splice(at.index, 1)[0]);
+        const worth = (isWinnable(t) ? 100 : 0) - rank * 2 + (at.zone === 'tableau' ? 1 : 0);
+        if (!best || worth > best.worth) best = { at: at, suit: x.id, worth: worth };
+      });
+      return best;
+    }
+    function useJoker() {
+      if (!state || state.completed || isBusy || paused || autoTimer || dragState) return;
+      const pick = pickJoker();
+      if (!pick) {
+        sfx.play('miss');
+        say(state.jokerUsed ? 'Jokker on selles mängus juba kasutatud' : 'Jokkeril pole praegu midagi tuua, kõik vajalik on nähtaval');
+        return;
+      }
+      pushHistory();
+      const at = pick.at, box = at.zone === 'tableau' ? state.tableau[at.col] : state[at.zone];
+      const was = spot(at.zone === 'tableau' ? boardEl.querySelector('[data-card-id="' + box[at.index].id + '"]') : at.zone === 'stock' ? stockEl : wasteEl);
+      const card = box.splice(at.index, 1)[0];
+      card.faceUp = true;
+      state.foundations[pick.suit].push(card);
+      state.jokerUsed = true;
+      state.moves += 1;
+      state.streak = 0;
+      state.paid[card.id] = true; // jokkeri toodud kaart punkte ei anna
+      selected = null;
+      hintPair = null;
+      animCardIds.landed.add(card.id);
+      animCardIds.joker = card.id;
+      applyScoreAndNotify('joker', 0, scoreEl, false);
+      if (!noteGoal()) say('Jokker tõi puuduva kaardi', 'good');
+      serveOrder([card], true, true);
+      orderTick();
+      checkStuck();
+      sfx.play('riffle', 0, 0.7);
+      if (!checkWin()) render();
+      burst(was, pick.suit, false);
+    }
+
     function checkStuck() {
       if (state.completed || autoTimer) return;
       state.stuck = !findHint();
+      state.jokerHelp = state.stuck && Boolean(pickJoker());
       if (!state.stuck) return;
       state.canRescue = true;
-      say(state.shuffleUsed ? 'Kasulikku käiku enam ei leia. Lõpeta mäng või võta käik tagasi' : 'Kasulikku käiku enam ei leia. Sega kinnised kaardid');
+      say(state.jokerHelp ? 'Kasulikku käiku enam ei leia. Proovi jokkerit' : state.shuffleUsed ? 'Kasulikku käiku enam ei leia. Lõpeta mäng või võta käik tagasi' : 'Kasulikku käiku enam ei leia. Sega kinnised kaardid');
     }
     // Uus tellimus võetakse käikudest, mis vihjeteed pidi ees ootavad. Nii saab iga tellimuse päriselt täita.
     function nextOrder() {
@@ -764,8 +858,8 @@
       if (!fit.length) return null;
       // Esimese kliendi tellimus on kõige lähem, edasi valib juhus. Tooted tulevad ette sagedamini.
       if (first) fit = fit.slice().sort(function (a, b) { return a.at - b.at; }).slice(0, 1);
-      else { const p = fit.filter(function (o) { return o.kind === 'product'; }); if (p.length && Math.random() < 0.65) fit = p; }
-      const o = fit[Math.floor(Math.random() * fit.length)];
+      else { const p = fit.filter(function (o) { return o.kind === 'product'; }); if (p.length && state.rand() < 0.65) fit = p; }
+      const o = fit[Math.floor(state.rand() * fit.length)];
       return { no: (state.orderNo += 1), kind: o.kind, id: o.id || '', suit: o.suit, label: o.label || '', need: o.need, got: 0, since: state.moves };
     }
     function placeOrder() {
@@ -925,6 +1019,8 @@
         ordersServed: state ? state.served : 0,
         totalCards: total,
         completed: Boolean(state && state.completed),
+        jokerUsed: Boolean(state && state.jokerUsed),
+        day: state ? state.day : '',
         rewardCode: rewardCode
       };
     }
@@ -1169,6 +1265,16 @@
         const e = q[0], id = q[1], flipped = animCardIds.flipped.has(id), landed = animCardIds.landed.has(id);
         const inWaste = wasteEl.contains(e), here = q[2], item = e.parentNode, faceUp = e.classList.contains('is-face-up');
         const raise = function (an, ms) { lift(item, ms); };
+        if (id === animCardIds.joker) {
+          // Jokker lendab nupult üles ja keerdub lennul vajalikuks kaardiks.
+          const from = spot(jokerBtn.firstElementChild), ms = 820;
+          animCardIds.joker = null;
+          raise(glide(e, from.x - here.x, from.y - here.y, { toX: here.x, toY: here.y, ms: ms, lift: h * 0.45, tilt: 12, grow: 0.3, size: 0.45, flip: 'up', flipAt: 0.2 }), ms);
+          sfx.play('slide', 60, 0.7);
+          landUp(e.dataset.suit, ms * 0.78);
+          later(ms * 0.8, function () { burst(here, e.dataset.suit, true); });
+          return;
+        }
         if (deal) {
           const delay = nDeal * 30;
           nDeal += 1;
@@ -1368,6 +1474,7 @@
       rootEl.querySelectorAll('[data-sol-mode]').forEach(function (btn) {
         const active = btn.getAttribute('data-sol-mode') === modeId;
         btn.classList.toggle('is-active', active);
+        if (btn.getAttribute('data-sol-mode') === 'daily') btn.classList.toggle('is-new', !active && readDay().day !== dayKey());
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
@@ -1393,7 +1500,11 @@
         if (state.recycles >= 2) state.canRescue = true;
         shuffleBtn.hidden = !state.canRescue || !canShuf;
       }
-      finishBtn.hidden = !state.stuck || !shuffleBtn.hidden || state.completed;
+      if (state.jokerHelp) shuffleBtn.hidden = true;
+      finishBtn.hidden = !state.stuck || state.jokerHelp || !shuffleBtn.hidden || state.completed;
+      jokerBtn.classList.toggle('is-used', state.jokerUsed);
+      jokerBtn.classList.toggle('is-help', state.jokerHelp && !state.jokerUsed);
+      jokerBtn.disabled = state.completed || Boolean(autoTimer);
 
       // Varupakk (Stock)
       const stockHintCls = hintCls('stock');
@@ -1512,7 +1623,7 @@
               '<h3 class="pm-sol-win__title">' + (state.completed ? 'Kliendikaart on täis' : stuck ? 'Mäng läbi' : 'Kood on sinu') + '</h3>' +
               '<div class="pm-sol-win__stamps">' + SUITS.map(function (x, i) { return '<span class="pm-sol-win__stamp' + (state.foundations[x.id].length === state.spec.topRank ? '' : ' is-part') + '" style="--i:' + i + '">' + suitIconSvg(x.id) + '</span>'; }).join('') + '</div>' +
               '<p class="pm-sol-win__score">' + payload.score + ' pt</p>' +
-              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + (payload.moves === 1 ? ' käik' : ' käiku') + (payload.ordersServed ? '<br>Teenindasid ' + payload.ordersServed + (payload.ordersServed === 1 ? ' kliendi' : ' klienti') : '') + '</p>' +
+              '<p class="pm-sol-win__facts">' + formatClock(payload.elapsedSec) + ' ja ' + payload.moves + (payload.moves === 1 ? ' käik' : ' käiku') + (payload.ordersServed ? '<br>Teenindasid ' + payload.ordersServed + (payload.ordersServed === 1 ? ' kliendi' : ' klienti') : '') + (state.completed && state.day ? '<br>' + (state.dayRun > 1 ? state.dayRun + '. päev järjest. ' : '') + 'Homme ootab uus päeva laud' : '') + '</p>' +
               (payload.rewardCode ? '<p class="pm-sol-win__code">Sinu kood <strong>' + esc(payload.rewardCode) + '</strong></p>' : '<p class="pm-sol-win__code">' + goalText() + '</p>') +
               (!state.completed && !stuck && payload.rewardCode ? '<p class="pm-sol-win__more">' + goalText() + '</p>' : '');
           }
@@ -1544,6 +1655,7 @@
       state.served = snap.served;
       state.orderedProducts = snap.orderedProducts;
       state.lastOrder = snap.lastOrder;
+      state.jokerUsed = snap.jokerUsed;
     }
 
     function applyScoreAndNotify(action, rawDelta, fxPos, useCombo) {
@@ -1588,6 +1700,7 @@
         const timeBonus = Math.max(80, (modeId === 'quick' ? 360 : 520) - state.elapsedSec * 2);
         state.score += timeBonus;
         animateScoreTo(state.score);
+        if (state.day) state.dayRun = markDay(state.day);
         const payload = buildResultPayload();
         render();
         sfx.play('win', 320);
@@ -1996,7 +2109,8 @@
       live.clear();
       foundationsEl._parts = tableauEl._parts = null;
       history = [];
-      const dealt = dealWinnable(modeId);
+      const daily = modeId === 'daily', day = daily ? dayKey() : '';
+      const dealt = dealWinnable(modeId, daily ? (opts.codePrefix || 'KOHV') + day : '');
       state = {
         mode: dealt.mode,
         spec: dealt.spec,
@@ -2013,6 +2127,11 @@
         stuck: false,
         bestCount: 0,
         paid: {},
+        day: day,
+        dayRun: 0,
+        rand: daily ? seeded('tellimus' + day) : Math.random,
+        jokerUsed: false,
+        jokerHelp: false,
         order: null,
         orderNo: 0,
         served: 0,
@@ -2026,7 +2145,7 @@
       animCardIds.flipped.clear();
       animCardIds.landed.clear();
       animCardIds.dealAnim = true;
-      say(RULE);
+      say(daily ? 'Täna mängivad kõik sama lauda. Kohv käib saiakese peale' : RULE);
       thanks = false;
       shownOrder = '';
       idleSec = 0;
@@ -2271,6 +2390,7 @@
       if (snd) { if (Core.Sound) { const live = Core.Sound.toggle(); snd.innerHTML = ICON.sound(live); if (live) { sfx.wake(); sfx.play('place'); } else sfx.mute(); } return; }
       if (ev.target.closest('[data-sol-undo]')) { undoMove(); return; }
       if (ev.target.closest('[data-sol-hint]')) { showHint(); return; }
+      if (ev.target.closest('[data-sol-joker]')) { useJoker(); return; }
       if (ev.target.closest('[data-sol-shuffle]')) { useShuffleLifeline(); return; }
       if (ev.target.closest('[data-sol-card-open]') || ev.target.closest('[data-sol-finish]')) { if (!isBusy && !autoTimer && !state.completed) setPaused(true); return; }
       if (paused && !state.stuck && ev.target.closest('[data-sol-play-again]')) { setPaused(false); return; }
@@ -2280,6 +2400,7 @@
         return;
       }
       if (ev.target.closest('[data-sol-continue]')) {
+        if (state.day) markDay(state.day);
         const payload = buildResultPayload();
         Core.emit(container, 'submit', payload, opts.onSubmit);
         if (typeof opts.onContinue === 'function') {
