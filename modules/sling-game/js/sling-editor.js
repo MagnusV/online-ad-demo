@@ -16,6 +16,7 @@
     { id: 'slab', label: 'Plaat', kind: 'block', w: 120, h: 40 },
     { id: 'tri', label: 'Kolmnurk', kind: 'block', w: 100, h: 60, shape: 'tri' },
     { id: 'wedge', label: 'Kiil', kind: 'block', w: 50, h: 100, shape: 'wedge' },
+    { id: 'onion', label: 'Sibulkuppel', kind: 'block', w: 70, h: 90, shape: 'onion' },
     { id: 'circle', label: 'Ratas / rahn', kind: 'block', w: 60, h: 60, shape: 'circle' },
     { id: 'frame', label: 'Raam', kind: 'block', w: 84, h: 84, shape: 'frame', t: 12 },
     { id: 'tnt', label: 'Lõhkekast', kind: 'block', w: 44, h: 44, mat: 'tnt' },
@@ -139,6 +140,7 @@
       ctx.beginPath();
       if (b.shape === 'circle') ctx.arc(0, 0, b.w / 2, 0, 7);
       else if (b.shape === 'tri') { ctx.moveTo(-b.w / 2, b.h / 2); ctx.lineTo(b.w / 2, b.h / 2); ctx.lineTo(0, -b.h / 2); ctx.closePath(); }
+      else if (b.shape === 'onion' && window.Sling && Sling.onionVerts) { var ov = Sling.onionVerts(b.w, b.h); ctx.moveTo(ov[0].x, ov[0].y); for (var oi = 1; oi < ov.length; oi++) ctx.lineTo(ov[oi].x, ov[oi].y); ctx.closePath(); }
       else if (b.shape === 'wedge') { var f = b.flip ? -1 : 1; ctx.moveTo(-b.w / 2 * f, -b.h / 2); ctx.lineTo(-b.w / 2 * f, b.h / 2); ctx.lineTo(b.w / 2 * f, b.h / 2); ctx.closePath(); }
       else if (b.shape === 'frame') { var t = b.t || Math.round(Math.min(b.w, b.h) * 0.16); ctx.rect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.rect(-b.w / 2 + t, -b.h / 2 + t, b.w - 2 * t, b.h - 2 * t); }
       else ctx.rect(-b.w / 2, -b.h / 2, b.w, b.h);
@@ -195,7 +197,7 @@
       row.appendChild(field('kõrgus', it.h, function (v) { it.h = Math.max(6, v); }));
       row.appendChild(field('nurk', it.angle || 0, function (v) { it.angle = v; }));
       row.appendChild(field('materjal', it.mat, function (v) { it.mat = v; }, null, MATS));
-      row.appendChild(field('kuju', it.shape || 'rect', function (v) { if (v === 'rect') delete it.shape; else it.shape = v; }, null, ['rect', 'tri', 'wedge', 'circle', 'frame']));
+      row.appendChild(field('kuju', it.shape || 'rect', function (v) { if (v === 'rect') delete it.shape; else it.shape = v; }, null, ['rect', 'tri', 'wedge', 'onion', 'circle', 'frame']));
       if (it.shape === 'wedge') row.appendChild(field('peegel', it.flip ? 'jah' : 'ei', function (v) { if (v === 'jah') it.flip = true; else delete it.flip; }, null, ['ei', 'jah']));
       if (it.mat === 'sign') row.appendChild(field('tekst', it.text || '', function (v) { if (v) it.text = v; else delete it.text; }, 'text'));
       if (it.shape === 'frame') row.appendChild(field('sein', it.t || 12, function (v) { it.t = Math.max(4, v); }));

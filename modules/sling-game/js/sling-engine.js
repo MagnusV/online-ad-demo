@@ -173,6 +173,8 @@
       var w = b.w, h = b.h, f = b.flip ? -1 : 1;
       if (b.shape === 'tri') return [{ x: -w / 2, y: h / 2 }, { x: w / 2, y: h / 2 }, { x: 0, y: -h / 2 }];
       if (b.shape === 'wedge') return [{ x: -w / 2 * f, y: -h / 2 }, { x: -w / 2 * f, y: h / 2 }, { x: w / 2 * f, y: h / 2 }];
+      // sibulkuppel: kitsas alus, lai keskel, terav tipp (kumer, et füüsika oleks täpne)
+      if (b.shape === 'onion') return onionVerts(w, h);
       return null;
     }
     g.shapeVerts = shapeVerts;
@@ -186,7 +188,7 @@
       if (shape === 'frame' && mat.cage && !b.t) b = merge(b, { t: 6 });
       var cx = b.x, cy = GROUND_Y - b.y, body, verts = null;
       if (shape === 'circle') body = M.Bodies.circle(cx, cy, b.w / 2, opt);
-      else if (shape === 'tri' || shape === 'wedge') {
+      else if (shape === 'tri' || shape === 'wedge' || shape === 'onion') {
         verts = shapeVerts(b);
         var vs = verts.map(function (v) { return { x: cx + v.x, y: cy + v.y }; }), c = M.Vertices.centre(vs);
         body = M.Bodies.fromVertices(c.x, c.y, [vs], opt);
@@ -1290,6 +1292,10 @@
       if (sl.mat === 'cage') { drawCage(sl, hp, m); ctx.restore(); return; }
       if (sl.mat === 'wire') { drawWire(sl, b.id); ctx.restore(); return; }
       if (sl.mat === 'speaker') { drawSpeaker(sl, hp); ctx.restore(); return; }
+      if (sl.shape === 'onion') {   // tipp: varras, kuul ja väike rist (ainult pilt, ei põrka)
+        ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -sl.h / 2); ctx.lineTo(0, -sl.h / 2 - sl.h * 0.22); ctx.moveTo(-sl.w * 0.1, -sl.h / 2 - sl.h * 0.15); ctx.lineTo(sl.w * 0.1, -sl.h / 2 - sl.h * 0.15); ctx.stroke();
+        ctx.fillStyle = '#e0b54a'; ctx.beginPath(); ctx.arc(0, -sl.h / 2 - 3, 4, 0, Math.PI * 2); ctx.fill();
+      }
       shapePath(sl);
       if (sl.mat === 'tnt') {
         ctx.save(); ctx.clip(rule);
@@ -1318,6 +1324,12 @@
           ctx.strokeStyle = 'rgba(90,50,20,.35)'; ctx.lineWidth = 2;
           for (var rr = sl.w * 0.12; rr < sl.w / 2; rr += sl.w * 0.11) { ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke(); }
           ctx.beginPath(); ctx.moveTo(-sl.w / 2, 0); ctx.lineTo(sl.w / 2, 0); ctx.stroke();
+        }
+        // sibulkuplil keerdribid (nagu Vassili katedraalil)
+        if (sl.shape === 'onion') {
+          if (sl.mat === 'wood') { ctx.fillStyle = 'rgba(235,135,35,.38)'; ctx.fillRect(-sl.w, -sl.h, sl.w * 2, sl.h * 2); }   // oranž puukuppel
+          ctx.strokeStyle = 'rgba(70,35,10,.35)'; ctx.lineWidth = 3;
+          for (var rb = -1; rb <= 1; rb++) { ctx.beginPath(); ctx.moveTo(rb * sl.w * 0.22, sl.h * 0.48); ctx.bezierCurveTo(rb * sl.w * 0.5 + sl.w * 0.18, sl.h * 0.1, rb * sl.w * 0.3 - sl.w * 0.12, -sl.h * 0.25, 0, -sl.h * 0.5); ctx.stroke(); }
         }
         // valgus: ülemine serv heledam, alumine tumedam (maailma suunas, mitte ploki)
         ctx.rotate(-b.ra);
@@ -2180,7 +2192,14 @@
     };
   }
 
-  var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount };
+  // sibulkuppel: kitsas alus, lai keskel, terav tipp (kumer, et füüsika oleks täpne)
+  function onionVerts(w, h) {
+    var P = [[-0.25, 0.5], [-0.42, 0.38], [-0.5, 0.15], [-0.47, -0.05], [-0.36, -0.22], [-0.2, -0.36], [0, -0.5]], out = [];
+    P.forEach(function (q) { out.push({ x: q[0] * w, y: q[1] * h }); });
+    for (var i = P.length - 2; i >= 0; i--) out.push({ x: -P[i][0] * w, y: P[i][1] * h });
+    return out;
+  }
+  var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount, onionVerts: onionVerts };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sling;
   root.Sling = Sling;
   // online_ad moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }
