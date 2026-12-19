@@ -1,4 +1,5 @@
-// node tools/stars.mjs <json> : tähtede piirid roboti parima tulemuse järgi, kirjutab js/levels.js
+// node tools/stars.mjs <json> [indeksid komaga] : tähtede piirid roboti parima tulemuse järgi, kirjutab js/levels.js.
+// Indeksitega arvutab ainult need tasemed, teised jäävad oma tähtedega.
 import { createRequire } from 'module';
 import { readFileSync, writeFileSync } from 'fs';
 const require = createRequire(import.meta.url);
@@ -7,7 +8,9 @@ const Sling = require('../js/sling-engine.js');
 const R = require('../js/sling-robot.js');
 const L = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const D = Sling.DEFAULTS;
-for (const l of L) {
+const only = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
+for (const [li, l] of L.entries()) {
+  if (only && !only.includes(li)) continue;
   delete l.stars;
   const r = R.check(l, { forgiveN: 0 });
   const win = l.targets.length * D.scoreTarget;
@@ -15,14 +18,18 @@ for (const l of L) {
   l.stars = [1, s2, s3];
   console.log(`${l.name}: robot ${r.score} -> tähed ${l.stars.join(' / ')}`);
 }
-const f = (o) => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`).join(', ') + ' }';
+const val = (v) => typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? '[' + v.map(val).join(', ') + ']' : String(v);
+const f = (o) => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${val(v)}`).join(', ') + ' }';
 let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
- * mat: wood | glass | stone | fixed.
+ * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas).
+ * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
+ * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
  *   boost (kiirendab, tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
  * stars: punktid 1, 2 ja 3 tähe jaoks (tools/stars.mjs arvutab roboti parima tulemuse järgi).
- * Õppimiskõver: 1 sihtimine, 2 torni ümberlükkamine, 3 split, 4 boost, 5 heavy, 6 bomb, 7 kuni 10 segud.
+ * Õppimiskõver: 1 sihtimine, 2 torni ümberlükkamine, 3 split, 4 boost, 5 heavy, 6 bomb, 7 kuni 10 segud,
+ *   11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid, 16 saar, 17 kuni 20 segud.
  */
 (function (root) {
   var LEVELS = [
@@ -30,7 +37,10 @@ let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
 out += L.map(l => `    {
       name: '${l.name}',
       shots: [${l.shots.map(s => `'${s}'`).join(', ')}],
-      stars: [${l.stars.join(', ')}],
+      stars: [${l.stars.join(', ')}],${l.terrain ? `
+      terrain: [
+${l.terrain.map(t => '        ' + f(t)).join(',\n')}
+      ],` : ''}
       blocks: [
 ${l.blocks.map(b => '        ' + f(b)).join(',\n')}
       ],

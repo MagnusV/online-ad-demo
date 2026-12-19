@@ -282,20 +282,20 @@ window.ITEMS = [
   "k": "mang",
   "s": "kolm-ritta",
   "n": "Kolm ritta",
-  "t": "Vaheta kommide kohti ja lao kolm ritta. Neljast saab triibuline komm, viiest vahvel.",
+  "t": "Vaheta kommide kohti ja lao kolm ritta. Lagrits annab käigu juurde, hapu mari topeltpunktid.",
   "w": 1,
-  "time": "umbes 2 minutit, pikk versioon kuni 15",
+  "time": "kuni 25 minutit, lühike versioon umbes 3",
   "fit": "maiustused, jaekett, lojaalsusprogramm",
   "sees": "tooted, taust, tasemed, keel, sooduskoodid",
   "b": 0,
   "o": [
    [
-    "luhike",
-    "Lühike"
-   ],
-   [
     "pikk",
     "Pikk"
+   ],
+   [
+    "luhike",
+    "Lühike"
    ],
    [
     "fi",
@@ -377,12 +377,11 @@ window.ITEMS = [
   "k": "mang",
   "s": "angry-kremlins",
   "n": "Angry Kremlins",
-  "t": "Tõmba ragulkat, lase lahti ja lõhu kindlus. Kümme taset, viis eri kuuli, igaüks tugev oma materjali vastu.",
+  "t": "Satiiriline ragulkamäng: traktorist, NAFO, päevalilleseeme ja bavovna lõhuvad propagandakindlusi. 25 taset telerite, valjuhääldite, punkrite, okastraadi, puuride ja lõhkekastidega.",
   "w": 1,
   "time": "mõni minut kuni pool tundi",
-  "fit": "meelelahutus, kampaania, oma mäng",
-  "sees": "pealkiri ja tekstid, gravitatsioon, purunemine, lisakuulid, sihtimisjoon, tasemed (redaktoriga), statistika",
-  "b": 0
+  "b": 0,
+  "own": 1
  },
  {
   "k": "video",
