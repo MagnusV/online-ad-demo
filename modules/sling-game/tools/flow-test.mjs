@@ -23,8 +23,14 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   ok(await on(p, 'pause') && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: paus`);
   await p.click('#resumeB');
   ok(!(await on(p, 'pause')), `${w}x${h}: jätka`);
+  // tegelase tutvustus: esimesel tasemel NAFO, mäng ootab Selge vajutust
+  await p.waitForTimeout(700);
+  const tipT = await p.evaluate(() => document.getElementById('tip').classList.contains('on') ? document.getElementById('tipT').textContent : '');
+  ok(tipT === 'NAFO' && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: tegelase tutvustus (${tipT})`);
+  await p.click('#tipB');
+  ok(!(await p.evaluate(() => window.__api.isPaused())), `${w}x${h}: Selge jätkab mängu`);
   // võit: lase, eemalda sihtmärgid
-  await p.waitForTimeout(1600);
+  await p.waitForTimeout(1000);
   await p.evaluate(() => { window.__api.launch(-100, 50); window.__api.game.targets.length = 0; });
   await p.waitForFunction(() => document.getElementById('end').classList.contains('on'), null, { timeout: 15000 });
   const t = await p.innerText('#endT');

@@ -72,6 +72,14 @@
     lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati']
   };
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
+  // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)
+  var CHAR_TIPS = {
+    basic: ['NAFO', 'Tavaline kuul, aga kiusab. Esimesel tabamusel teeb bonk ja raputab kõike ümberringi.', 'basic'],
+    split: ['Päevalilleseeme', 'Puuduta lennu ajal: jaguneb kolmeks. Parim klaasi vastu, okastraadist läheb läbi.', 'split'],
+    boost: ['Flamingo', 'Puuduta lennu ajal: muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
+    heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
+    bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi.', 'bomb']
+  };
   var TIPS = {
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
     circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
@@ -119,7 +127,7 @@
       '<div class="screen" id="select"><div class="card"><h2>Vali tase</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">Tagasi</button></div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>Paus</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">Jätka</button><button id="restartB">Alusta tase uuesti</button><button id="toSelect1">Tasemed</button><button id="muteB2">Heli</button></div></div></div>' +
-      '<div id="tip" role="dialog" aria-live="polite"><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">Selge</button></div>' +
+      '<div id="tip" role="dialog" aria-live="polite"><i id="tipI"></i><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">Selge</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">Tasemed</button><button id="againB">Uuesti</button><button class="main" id="nextB">Järgmine</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.</p>' +
@@ -185,10 +193,12 @@
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
       if (id) $('hint').style.display = 'none';
-      if (id) { tipQ = []; $('tip').classList.remove('on'); if (api) api.highlight(null); }
+      // paus või menüü tutvustuse ajal: pooleli kaart ja ülejäänud järjekord jäävad alles ja tulevad pärast tagasi
+      if (id) { if (curTip) { tipQ.unshift(curTip); curTip = null; } $('tip').classList.remove('on'); if (api) api.highlight(null); if (id !== 'pause') tipQ = []; }
+      else if (tipQ.length && startPending == null) setTimeout(function () { if (!curTip && !document.querySelector('.screen.on')) nextTip(); }, 300);
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
-    var tipQ = [];
+    var tipQ = [], curTip = null;
     function seenTips() { try { return JSON.parse(localStorage.getItem('angry-kremlins:seen') || '[]'); } catch (e) { return []; } }
     function showTips() {
       if (set.tips === 'ei' || q.get('intro') === '0' || !api) return;
@@ -197,14 +207,20 @@
         (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
       L.blocks.forEach(function (b) { var k = b.shape === 'circle' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
       L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); });
-      tipQ = Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; });
-      nextTip();
+      var A = api.game.anchor, sling = [{ x: A.x, y: 820 - A.y, r: 70 }], chars = [];
+      L.shots.forEach(function (t) { if (CHAR_TIPS[t] && chars.indexOf(t) < 0 && seen.indexOf('shot:' + t) < 0) chars.push(t); });
+      tipQ = chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; })
+        .concat(Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; }));
+      if (!document.querySelector('.screen.on')) nextTip();   // paus lahti: kaardid tulevad pärast jätkamist
     }
     function nextTip() {
-      var t = tipQ.shift();
+      var t = tipQ.shift(); curTip = t || null;
       if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
       var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
-      $('tipT').textContent = TIPS[t.k][0]; $('tipX').textContent = TIPS[t.k][1];
+      var tx = t.c ? CHAR_TIPS[t.c] : TIPS[t.k], im = $('tipI'), cs = t.c && charsFor()['projectile:' + t.c];
+      $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
+      im.style.display = cs ? 'block' : 'none';
+      if (cs) { var bw = 72 * cs.scale / 1.2, o = -(bw - 72) / 2; im.style.backgroundImage = 'url(' + cs.sheet + ')'; im.style.backgroundSize = bw + 'px auto'; im.style.backgroundPosition = o + 'px ' + (o - (tx[3] || 0) * bw) + 'px'; }
       $('tip').classList.add('on'); api.pause(true); api.highlight(t.at);
     }
     function hint(txt, key) {

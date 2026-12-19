@@ -31,7 +31,9 @@ const res = await p.evaluate(async () => {
   return { idlePix, scaredPix, seen: Object.keys(seen.projectile), state: api.getState().state };
 });
 ok(res.idlePix === '255,0,0', `spriteleht: sihtmärk ootab -> rida 0 (${res.idlePix})`);
-ok(res.scaredPix === '0,255,0', `spriteleht: kuul läheneb -> kardab, rida 1 (${res.scaredPix})`);
+// kaadrivahetusel haihtub eelmine kaader 90 ms jooksul: lubame vähese punase segunemise
+const sp = (res.scaredPix || '0,0,0').split(',').map(Number);
+ok(sp[1] > 200 && sp[0] < 60 && sp[2] < 40, `spriteleht: kuul läheneb -> kardab, rida 1 (${res.scaredPix})`);
 ok(['idle', 'fly', 'hit'].every(s => res.seen.includes(s)), `oma joonistus sai kuuli olekud: ${res.seen.join(', ')}`);
 // sisseehitatud näod: sihtmärkide olekud ühe viske jooksul
 const st = await p.evaluate(async () => {

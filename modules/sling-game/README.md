@@ -58,6 +58,9 @@ Tegelase anim võib olla kaadrijärjestus: `{ row, fps, seq: [0, 0, 3, 1], loop 
 ### Maailm ja kaamera
 Ilma `images.background` pildita joonistab vaade maailma koodis: kolm parallaks-kihti (kauge linn kõrghoonetega, Kremli müür tornidega, kased), triivivad pilved, muld ja tuules õõtsuv rohi. Mängu lõpus (võit või kaotus) suumib kaamera välja kogu maailmale koos ragulka ja traktoriga, lõpukaart tuleb 1,7 s pärast.
 
+### Tegelaste tutvustus ja tunnetus
+Iga meie tegelane tutvustatakse kaardiga esimesel tasemel, kus ta kuulide reas on (pilt, nimi, oskus), enne uusi ehituselemente. Paus tutvustuse ajal hoiab kaardid alles. Tabamuse paus (hit-stop): vastase kukkumine 5 kaadrit, plahvatus 4, purunemine 2. Viimane vastane kukub aegluubis (0,3x umbes 1 s). Osakesed: killud materjali värvi, tolm, suits, sädemed, flamingo suled. Kaamera tõstab sisu ekraani keskele, vaba kõrgusest 30% läheb maa alla.
+
 ### Sujuvus
 Sihtmärkide spritelehtedel haihtub eelmine kaader 90 ms jooksul uue peal. Tarretis: pilt joonistatakse 10 ribana, ülaosa (juuksed, müts) jääb liikumisel vedruna järele, alaosa (lõug) loksub. Vähendatud liikumise korral välja lülitatud.
 

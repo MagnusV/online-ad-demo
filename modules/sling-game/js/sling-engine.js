@@ -838,9 +838,70 @@
       ctx.globalAlpha = 1;
     }
     Object.keys(opts.effects || {}).forEach(function (k) { var im = new Image(); im.onload = function () { fxImg[k] = im; }; im.src = opts.effects[k]; });
+    var hitStop = 0, slowMo = 0, parts = [];
+    // osakesed: kind 'chip' (kild, pöörleb), 'puff' (tolm/suits, kasvab ja haihtub), 'feather' (sulg, langeb loperdades), 'spark' (täht/säde)
+    function burst(kind, n, x, y, o) {
+      if (reduced) return;
+      o = o || {};
+      for (var i = 0; i < n; i++) {
+        var a = (o.a0 != null ? o.a0 : 0) + (o.spread != null ? o.spread : Math.PI * 2) * (i + Math.random() * 0.8) / n, sp = (o.sp || 4) * (0.5 + Math.random() * 0.8);
+        parts.push({ k: kind, x: x + (Math.random() - 0.5) * (o.jit || 10), y: y + (Math.random() - 0.5) * (o.jit || 10), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.up || 0),
+          r: (o.r || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4, t: 0, life: (o.life || 40) * (0.7 + Math.random() * 0.6), col: o.col || '#d8cbb8', col2: o.col2 || null });
+      }
+    }
+    function stepParts() {
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var q = parts[i], k = q.t / q.life; q.t++;
+        if (q.k === 'chip') { q.vy += 0.38; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
+        else if (q.k === 'puff') { q.vx *= 0.92; q.vy = q.vy * 0.92 - 0.04; }
+        else if (q.k === 'feather') { q.vx = q.vx * 0.95 + Math.sin(q.t * 0.15 + q.rot) * 0.35; q.vy = Math.min(q.vy * 0.95 + 0.06, 1.2); }
+        else if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
+        q.x += q.vx; q.y += q.vy; q.rot += q.vr;
+        if (q.t >= q.life) { parts.splice(i, 1); continue; }
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+        if (q.k === 'chip') {
+          ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col;
+          ctx.beginPath(); ctx.moveTo(-q.r, -q.r * 0.3); ctx.lineTo(q.r * 0.7, -q.r * 0.45); ctx.lineTo(q.r, q.r * 0.25); ctx.lineTo(-q.r * 0.5, q.r * 0.4); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+        } else if (q.k === 'puff') {
+          var pr = q.r * (1 + k * 1.6); ctx.globalAlpha = 0.55 * (1 - k);
+          var gr = ctx.createRadialGradient(0, 0, pr * 0.1, 0, 0, pr); gr.addColorStop(0, q.col); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.fill();
+        } else if (q.k === 'feather') {
+          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.fillStyle = q.col; ctx.strokeStyle = q.col2 || 'rgba(120,40,60,.5)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, q.r * 1.3, q.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-q.r * 1.5, 0); ctx.lineTo(q.r * 1.2, 0); ctx.stroke();
+        } else {
+          ctx.globalAlpha = 1 - k; ctx.fillStyle = q.col; star5(ctx, 0, 0, q.r * (1 - k * 0.5));
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function aliveTargets() { var n = 0; for (var i = 0; i < game.targets.length; i++) if (!game.targets[i].sl.dead) n++; return n; }
     function onEvent(type, d) {
+      // kallid detailid: tolm, killud, suled, sädemed, tabamuse paus, viimane vastane aegluubis
+      if (type === 'break') {
+        var mc = game.cfg.materials[d.mat] || {};
+        burst('chip', 10, d.x, d.y, { sp: 5, up: 2.5, r: 7, life: 60, col: mc.color || '#b08a5a', jit: 20 });
+        burst('puff', 5, d.x, d.y, { sp: 1.6, r: 22, life: 45, col: d.mat === 'glass' ? 'rgba(220,240,255,1)' : 'rgba(225,212,190,1)', jit: 24 });
+        if (!reduced) hitStop = Math.max(hitStop, 2);
+      }
+      if (type === 'targetDown') {
+        burst('puff', 8, d.x, d.y, { sp: 2.4, r: 26, life: 55, col: 'rgba(235,225,210,1)', jit: 16 });
+        burst('spark', 7, d.x, d.y, { sp: 5, r: 9, life: 34, col: '#ffd84a' });
+        if (!reduced) { hitStop = Math.max(hitStop, 5); if (aliveTargets() === 0) slowMo = 70; }
+      }
+      if (type === 'blast') {
+        burst('puff', 12, d.x, d.y, { sp: 3.5, r: 30, life: 70, col: 'rgba(120,110,100,1)', jit: 30 });
+        burst('chip', 12, d.x, d.y, { sp: 8, up: 3, r: 5, life: 50, col: '#3a3a3a' });
+        burst('spark', 10, d.x, d.y, { sp: 9, r: 6, life: 22, col: '#ffb340' });
+        if (!reduced) hitStop = Math.max(hitStop, 4);
+      }
+      if (type === 'hit' && d.kind === 'projectile' && d.strength > 8) burst('puff', 3, d.x, d.y + 10, { sp: 1.4, r: 18, life: 40, col: 'rgba(225,212,190,1)' });
+      if (type === 'ability' && d.ability === 'egg') burst('feather', 9, d.x, d.y, { sp: 3, up: 1, r: 7, life: 90, col: '#f29bb0', col2: 'rgba(160,60,90,.55)' });
+      if (type === 'hit' && d.kind === 'projectile' && d.type === 'boost' && d.strength > 6) burst('feather', 6, d.x, d.y, { sp: 3.5, up: 1.5, r: 7, life: 90, col: '#f29bb0' });
       if (type === 'break' || type === 'targetDown') {
-        if (!reduced) for (var i = 0; i < 8; i++) fx.push({ x: d.x, y: d.y, vx: (i % 4 - 1.5) * 2.2, vy: -2 - (i % 3) * 1.6, life: 34, col: d.who ? '#e9a27c' : colorOf(type === 'break' ? 'block' : 'target', d.mat || d.type) });
         floats.push({ x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? 'kombo x' + d.mult : '' });
       }
       if (type === 'won') saveBest(d.stars);
@@ -869,7 +930,7 @@
       levelIndex = Math.max(0, Math.min(levels.length - 1, i));
       game = createGame(levels[levelIndex], opts.config, onEvent);
       introT = (opts.intro === false || reduced) ? 0 : 75;
-      fx = []; floats = []; rings = []; shake = 0; drag = null; pull = null; camSnap = true;
+      fx = []; floats = []; rings = []; shake = 0; parts = []; hitStop = 0; slowMo = 0; jelly = {}; drag = null; pull = null; camSnap = true;
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
@@ -916,10 +977,12 @@
         add(a.x - 70 - 58 * Math.max(0, queue.length - 1) - 40, a.x + 60, a.y - 80);
       }
       if (minX > maxX) { minX = 0; maxX = W; minY = GROUND_Y - 300; }
-      var w = maxX - minX + CAM_PAD * 2, h = camB - (minY - CAM_PAD);
+      var B0 = GROUND_Y + 50, w = maxX - minX + CAM_PAD * 2, h = B0 - (minY - CAM_PAD);
       var base = Math.min(ch / H, cw / 1100);
       var ts = Math.max(0.12, Math.min(base * 1.15, cw / w, (ch - HUD_TOP) / h));
-      return { s: ts, x: (minX + maxX) / 2 - cw / ts / 2 };
+      // vaba kõrgus jagatakse: osa läheb maa alla (muld), sisu tõuseb ekraani keskele, mitte ei kleepu alla
+      var extra = Math.max(0, (ch - HUD_TOP) / ts - h);
+      return { s: ts, x: (minX + maxX) / 2 - cw / ts / 2, b: B0 + extra * 0.3 };
     }
 
     function down(e) {
@@ -964,11 +1027,11 @@
     function updateCam() {
       if (introT) introT--;
       var f = framing();
-      if (camSnap || reduced) { s = f.s; camX = f.x; camSnap = false; return; }
+      if (camSnap || reduced) { s = f.s; camX = f.x; camB = f.b; camSnap = false; return; }
       // suum muutub logaritmiliselt sujuvalt, sihtimise ajal ei liigu kaamera üldse (raam on sama)
       var k = game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' ? 0.06 : 0.05;
       s = Math.exp(Math.log(s) + (Math.log(f.s) - Math.log(s)) * k);
-      camX += (f.x - camX) * k;
+      camX += (f.x - camX) * k; camB += (f.b - camB) * k;
     }
 
     function sprite(key, x, y, w, h, angle, hurt) {
@@ -1865,6 +1928,7 @@
         if (++fe.t > fe.life) fxs.splice(i, 1);
       }
       ctx.globalAlpha = 1;
+      stepParts();
       for (i = fx.length - 1; i >= 0; i--) {
         var f = fx[i]; f.x += f.vx; f.y += f.vy; f.vy += 0.35; f.life--;
         ctx.globalAlpha = Math.max(0, f.life / 34); ctx.fillStyle = f.col; ctx.fillRect(f.x - 6, f.y - 6, 12, 12);
@@ -1945,7 +2009,10 @@
     function frame(now) {
       if (destroyed) return;
       raf = root.requestAnimationFrame(frame);
-      var dt = Math.min(100, now - (last || now)); last = now; acc += dt;
+      var dt = Math.min(100, now - (last || now)); last = now;
+      // tabamuse paus (hit-stop): maailm seisab mõne kaadri, raputus ja osakesed jätkavad; viimane vastane kukub aegluubis
+      if (hitStop > 0) { hitStop--; dt = 0; } else if (slowMo > 0) { slowMo--; dt *= 0.3; }
+      acc += dt;
       var n = 0;
       if (paused) acc = 0;
       while (acc >= DT && n < 5) {
