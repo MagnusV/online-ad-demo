@@ -76,8 +76,8 @@
 .kb-m-num { fill: #fff; stroke: var(--kb-pri); stroke-width: 4px; paint-order: stroke fill; font-family: Gabarito, sans-serif; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 @media (max-width: 420px) { .kb-title { font-size: 22px; } .kb-stat { gap: 8px; padding: 8px 10px; font-size: 14px; } .kb-stat strong { font-size: 17px; } .kb-dots { gap: 4px; } .kb-dots i { width: 9px; height: 9px; border-width: 1.5px; } }
 
-/* Suhkru tamm: täpselt kolm kuubikut üksteise otsas (üksik kuubik kolm korda, pruuniks toonitud) */
-.kb-piece.is-cube.is-king i { background-position: 66.667% 0; transform: translateY(14%) scale(.5); filter: sepia(1) saturate(3) brightness(.7) hue-rotate(-24deg) contrast(1.05); }
+/* Suhkru tamm: täpselt kolm pruuni suhkrukuubikut üksteise otsas */
+.kb-piece.is-cube.is-king i { background: url(../../assets/mangud/kabe-suhkur-pruun.webp) 0 0 / 100% 100% no-repeat; transform: translateY(14%) scale(.5); filter: none; }
 .kb-piece.is-cube.is-king i::before, .kb-piece.is-cube.is-king i::after { content: ""; position: absolute; inset: 0; background: inherit; }
 .kb-piece.is-cube.is-king i::before { transform: translate(1.5%, -22%) rotate(-4deg); }
 .kb-piece.is-cube.is-king i::after { transform: translate(-1.5%, -44%) rotate(3deg); }
