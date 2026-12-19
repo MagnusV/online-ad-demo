@@ -55,6 +55,12 @@ Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõl
 ### Animeeritud lehed
 Tegelase anim võib olla kaadrijärjestus: `{ row, fps, seq: [0, 0, 3, 1], loop }` (kordus = hoidmine, `loop: false` jääb viimasele). Sihtmärgi olekud: idle, scared, hit, hurt, angry (tabatud, elu üle 60%), smug (lask läks mööda), ko. Kuulil lisaks boost (pärast kiirendust). Puuduv olek langeb tagasi idle (boost: fly) peale. Peskov (foe-1, `art/foes/anim`) ja flamingo (`art/flamingo`) kasutavad seda. Tase 1 näitab Peskovit (`who: 'foe-1'`).
 
+### Maailm ja kaamera
+Ilma `images.background` pildita joonistab vaade maailma koodis: kolm parallaks-kihti (kauge linn kõrghoonetega, Kremli müür tornidega, kased), triivivad pilved, muld ja tuules õõtsuv rohi. Mängu lõpus (võit või kaotus) suumib kaamera välja kogu maailmale koos ragulka ja traktoriga, lõpukaart tuleb 1,7 s pärast.
+
+### Sujuvus
+Sihtmärkide spritelehtedel haihtub eelmine kaader 90 ms jooksul uue peal. Tarretis: pilt joonistatakse 10 ribana, ülaosa (juuksed, müts) jääb liikumisel vedruna järele, alaosa (lõug) loksub. Vähendatud liikumise korral välja lülitatud.
+
 ### Vastased (vaikimisi kestas)
 
 Kuus karikatuuri (`img/foe-1..6.webp`, Magnus Vulpi kunst, lähtepilt ja lõikaja `art/foes/`), igaühel neli olekut: ootel, hirmul, pekstud (`hit` ja `hurt`), KO.

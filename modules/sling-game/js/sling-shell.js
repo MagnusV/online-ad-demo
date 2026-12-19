@@ -244,7 +244,7 @@
         var won = type === 'won', L = lv(curLevel);
         if (won) { stats.wins++; L.wins++; L.best = Math.max(L.best, d.score); } else { stats.losses++; L.losses++; }
         saveStats(); report(won ? 'win' : 'loss', { level: curLevel + 1, score: d.score, stars: d.stars || 0 });
-        setTimeout(function () { endScreen(won, d); }, 900);
+        setTimeout(function () { endScreen(won, d); }, 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
     function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab' }[a] || a; }
