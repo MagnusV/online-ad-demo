@@ -34,7 +34,8 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   const t3 = await p.evaluate(() => ({ g: window.__api.game.cfg.gravity, shots: window.__api.getState().shotsLeft, dots: window.__api.game.cfg.aimDots }));
   ok(t3.g === 1.2 && t3.shots === 3 + 3 && t3.dots === 12, `${w}x${h}: piirid kehtivad (g ${t3.g}, kuule ${t3.shots}, täppe ${t3.dots})`);
   // statistika ja sündmused
-  await p.goto(base + '?tase=1&intro=0'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  // oota, kuni leht on oma alustuse salvestanud, alles siis tühjenda (muidu kirjutab leht vana loenduri tagasi)
+  await p.goto(base + '?tase=1&intro=0'); await p.waitForTimeout(500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
   await p.evaluate(() => { window.__sev = []; addEventListener('sling:event', e => window.__sev.push(e.detail.type)); window.__api.launch(-100, 50); window.__api.game.targets.length = 0; });
   await p.waitForFunction(() => document.getElementById('end').classList.contains('on'), null, { timeout: 15000 });
   const tally = await p.evaluate(() => document.getElementById('tally').innerText);

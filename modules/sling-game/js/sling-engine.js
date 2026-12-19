@@ -662,7 +662,8 @@
     // taevas on CSS-is, mitte igas kaadris kanvasel (odavam nõrgas telefonis)
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(#bfe3f5,#eef7fb)';
     el.appendChild(canvas);
-    var ctx = canvas.getContext('2d');
+    // läbipaistmatu lõuend: brauser ei pea seda lehe taustaga segama (taevas katab alati kogu pinna)
+    var ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     // Kaamera: s = suum, camX = vasak serv maailmas, ekraani alumine serv on alati maailma camB kõrgusel (maa all).
     var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140;
     var HUD_TOP = 64, CAM_PAD = 60, camB = GROUND_Y + 50;
@@ -979,7 +980,7 @@
     }
 
     // joonistuse tihedus: kui kaadrid jäävad järjest aeglaseks, astutakse alla 2 > 1.6 > 1.25 (ainult alla, mitte tagasi)
-    var DPR_STEPS = [2, 1.6, 1.25], dprStep = 0, slowN = 0, frameN = 0;
+    var DPR_STEPS = [2, 1.6, 1.25], dprStep = (root.devicePixelRatio || 1) >= 2.5 ? 1 : 0, slowN = 0, frameN = 0;   // 3x ekraaniga telefon alustab 1.6 pealt
     function densityWatch(dt) {
       if (dprStep >= DPR_STEPS.length - 1 || paused || dt <= 0 || dt >= 100) return;
       frameN++; if (dt > 24) slowN++;
@@ -1867,20 +1868,7 @@
     function drawWorld() {
       if (!BG) buildBg();
       var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i, L;
-      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(skyImg(), 0, 0, cw, ch);
-      // lumehelbed ekraani mõõdus, kerge parallaksiga
-      ctx.fillStyle = 'rgba(255,255,255,.8)';
-      for (i = 0; i < BG.flakes.length; i++) { var fl = BG.flakes[i], fx = ((fl.x * cw + Math.sin(now * 0.8 + fl.ph) * 14 - camX * s * 0.08) % cw + cw) % cw, fy = ((fl.y * ch + now * 40 * fl.v) % ch + ch) % ch;
-        ctx.beginPath(); ctx.arc(fx, fy, fl.r, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-      // pilved: kerge parallaks ja aeglane triiv
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
-      for (i = 0; i < BG.clouds.length; i++) {
-        var cl = BG.clouds[i], span = 4000, cx = ((cl.x + now * cl.v * 60 + camX * 0.85) % span + span) % span - 1000 + camX * 0.15;
-        for (var q = 0; q < cl.n; q++) { ctx.beginPath(); ctx.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); ctx.fill(); }
-      }
-      // linnakihid kaugelt lähedale
-      // paigalseisev maastik (linnakihid, muld, lumi, luustik) vahemälust, kuni kaamera ja suurus ei muutu; liikuv (lumehelbed, pilved, rohi) joonistub igas kaadris
+      // taevas ja paigalseisev maastik (linnakihid, muld, lumi, luustik) ühe pildina vahemälust, kuni kaamera ja suurus ei muutu
       var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
       function paintLand(X) {
         [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]].forEach(function (Ly) {
@@ -1892,18 +1880,32 @@
         X.fillStyle = '#9fc3dc'; X.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
         X.fillStyle = '#f3f8fc'; X.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
       }
-      if (land.key === key) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore(); }
+      if (land.key === key) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore(); }   // taevas + maastik ühe pildina
       else if (land.prev === key) {
         // kaamera seisis kaks kaadrit: joonista vahemällu ja kasuta seda, kuni kaamera liigub
         var LW = Math.round(cw * dpr), LH = Math.round(ch * dpr);
         if (!land.cv) { land.cv = document.createElement('canvas'); land.x = land.cv.getContext('2d'); }
         if (land.cv.width !== LW || land.cv.height !== LH) { land.cv.width = LW; land.cv.height = LH; land.pat = null; }
-        var X = land.x; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, LW, LH);
+        var X = land.x; X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(skyImg(), 0, 0, LW, LH);   // taevas samasse pilti
         X.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, (ch - camB * s) * dpr);
         paintLand(X); land.key = key;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore();
-      } else { land.key = null; paintLand(ctx); }   // kaamera liigub: otse, ilma vahemäluta
+      } else { land.key = null; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(skyImg(), 0, 0, cw, ch); ctx.restore(); paintLand(ctx); }   // kaamera liigub: otse, ilma vahemäluta
       land.prev = key;
+      // pilved ja lumehelbed liiguvad: joonistuvad igas kaadris maastiku peale
+      // pilved: kerge parallaks ja aeglane triiv
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (i = 0; i < BG.clouds.length; i++) {
+        var cl = BG.clouds[i], span = 4000, cx = ((cl.x + now * cl.v * 60 + camX * 0.85) % span + span) % span - 1000 + camX * 0.15;
+        for (var q = 0; q < cl.n; q++) { ctx.beginPath(); ctx.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // lumehelbed ekraani mõõdus, kerge parallaksiga
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      var gyS = ch - (camB - GROUND_Y) * s;   // maapind ekraanil: helbed ainult selle kohal
+      for (i = 0; i < BG.flakes.length; i++) { var fl = BG.flakes[i], fx = ((fl.x * cw + Math.sin(now * 0.8 + fl.ph) * 14 - camX * s * 0.08) % cw + cw) % cw, fy = ((fl.y * ch + now * 40 * fl.v) % ch + ch) % ch;
+        if (fy < gyS) { ctx.beginPath(); ctx.arc(fx, fy, fl.r, 0, Math.PI * 2); ctx.fill(); } }
+      ctx.restore();
       // rohututid: valmis riba, iga kordus kaldub tuules oma faasiga (laine liigub üle välja)
       var GT = BG.grass;
       for (var gx = Math.floor(vx0 / 360) * 360; gx < vx1; gx += 360) {
@@ -1920,7 +1922,7 @@
       var sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
       if (shake) shake = shake < 0.5 ? 0 : shake * 0.85;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, (-camX * s + sx) * dpr, (ch - camB * s + sy) * dpr);
-      if (images.background) ctx.drawImage(images.background, 0, 0, W, H);
+      if (images.background) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#d6ecf5'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); ctx.drawImage(images.background, 0, 0, W, H); }
       else drawWorld();
       // eelmise viske jälg (heledam) ja praeguse lennu jälg, et järgmist viset oleks lihtne parandada
       var tr = [[lastTrail, 0.55], [trail, 1]];
