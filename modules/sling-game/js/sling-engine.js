@@ -848,7 +848,7 @@
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
-      queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; hl = null; syncQueue(false);
+      rope = null; queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; hl = null; syncQueue(false);
       if (cw > 1) resize();
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
     }
@@ -1322,23 +1322,99 @@
       var d2 = (e2.x - tipB.x) * (e2.x - tipB.x) + (e2.y - tipB.y) * (e2.y - tipB.y);
       return { P: P, dx: dx, dy: dy, r: r, endB: d1 < d2 ? e1 : e2, endF: d1 < d2 ? e2 : e1, tipB: tipB, tipF: tipF };
     }
-    // Kumm läheb venitades õhemaks ja heledamaks.
-    function drawRubber(t, e) {
-      var L = Math.sqrt((e.x - t.x) * (e.x - t.x) + (e.y - t.y) * (e.y - t.y)), st = Math.max(0, L - 28), k = Math.min(1, st / 150);
-      var w = Math.max(3.5, 9 - st * 0.035);
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgb(' + Math.round(59 + k * 63) + ',' + Math.round(36 + k * 45) + ',' + Math.round(20 + k * 34) + ')';
-      ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(e.x, e.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = Math.max(1, w * 0.3);
-      ctx.beginPath(); ctx.moveTo(t.x, t.y - w * 0.2); ctx.lineTo(e.x, e.y - w * 0.2); ctx.stroke();
+    // Rihm: relvarihma moodi kootud nailonlint Ukraina lipu värvides. Kumbki pool on köis (Verlet), mis venib ainult
+    // pingul olles (sirge joon) ja lõdvana ripub raskuse all ning lehvib pärast lasku. Ainult vaade, füüsikat ei mõjuta.
+    var ROPE_N = 8, rope = null, STRAP_W = 9, POUCH_W = 13;
+    function geomNow() {
+      var a = game.anchor, ld = game.state === 'aim' && game.current && !loadAnim, px = a.x, py = a.y, al = alpha;
+      if (pull) { px += pull.x; py += pull.y; }
+      alpha = 1; var g = slingGeom(ld, px, py); alpha = al; return g;
     }
-    // Nahktasku: kaar kuuli tagaküljel.
-    function drawPouch(g) {
-      var cx = g.P.x + g.dx * (g.r ? g.r * 0.35 : 5), cy = g.P.y + g.dy * (g.r ? g.r * 0.35 : 5);
-      ctx.lineCap = 'round'; ctx.strokeStyle = '#4e3220'; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.moveTo(g.endB.x, g.endB.y); ctx.quadraticCurveTo(cx, cy, g.endF.x, g.endF.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(g.endB.x, g.endB.y); ctx.quadraticCurveTo(cx, cy, g.endF.x, g.endF.y); ctx.stroke();
+    function ropeInit() {
+      var g = geomNow(); rope = {};
+      [['B', g.tipB, g.endB], ['F', g.tipF, g.endF]].forEach(function (s) {
+        var t = s[1], e = s[2], d = Math.sqrt((e.x - t.x) * (e.x - t.x) + (e.y - t.y) * (e.y - t.y)), pts = [];
+        for (var i = 0; i <= ROPE_N; i++) { var k = i / ROPE_N; pts.push({ x: t.x + (e.x - t.x) * k, y: t.y + (e.y - t.y) * k, px: 0, py: 0, ox: 0, oy: 0 }); }
+        pts.forEach(function (p) { p.px = p.ox = p.x; p.py = p.oy = p.y; });
+        // puhkeasendis veidi lõtv: rihm ei veni, vaid ripub
+        rope[s[0]] = { pts: pts, seg: Math.max(4, d * 1.12) / ROPE_N };
+      });
+    }
+    function ropeStep() {
+      if (!rope) ropeInit();
+      var g = geomNow(), sides = [['B', g.tipB, g.endB], ['F', g.tipF, g.endF]];
+      for (var si = 0; si < 2; si++) {
+        var R = rope[sides[si][0]], P = R.pts, t = sides[si][1], e = sides[si][2], i, it;
+        for (i = 0; i <= ROPE_N; i++) { P[i].ox = P[i].x; P[i].oy = P[i].y; }
+        for (i = 1; i < ROPE_N; i++) {
+          var p = P[i], vx = (p.x - p.px) * 0.96, vy = (p.y - p.py) * 0.96;
+          p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + 0.45;
+        }
+        for (it = 0; it < 12; it++) {
+          P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
+          for (i = 0; i < ROPE_N; i++) {
+            var A = P[i], B = P[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+            if (d <= R.seg) continue;            // lõtv rihm ei suru
+            var c = (d - R.seg) / d * 0.5, cx = dx * c, cy = dy * c;
+            if (i > 0) { A.x += cx; A.y += cy; }
+            if (i + 1 < ROPE_N) { B.x -= cx; B.y -= cy; }
+          }
+        }
+        P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
+        // maa
+        for (i = 1; i < ROPE_N; i++) if (P[i].y > GROUND_Y - 2) { P[i].y = GROUND_Y - 2; P[i].py = P[i].y; }
+      }
+    }
+    function ropePts(side, al) {
+      return rope[side].pts.map(function (p) { return { x: p.ox + (p.x - p.ox) * al, y: p.oy + (p.y - p.oy) * al }; });
+    }
+    // Lint: kaks triipu (sinine peal, kollane all), kootud tekstuur, tumedamad servad
+    function drawStrap(pts, w) {
+      var n = pts.length, L = [], Rr = [], Mid = [], i;
+      for (i = 0; i < n; i++) {
+        var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var nx = -dy / d, ny = dx / d;
+        if (ny > 0 || (ny === 0 && nx < 0)) { nx = -nx; ny = -ny; }   // normaal ülespoole: sinine jääb peale
+        L.push({ x: pts[i].x + nx * w / 2, y: pts[i].y + ny * w / 2 }); Rr.push({ x: pts[i].x - nx * w / 2, y: pts[i].y - ny * w / 2 }); Mid.push(pts[i]);
+      }
+      function band2(e1, e2, col) {
+        ctx.beginPath(); ctx.moveTo(e1[0].x, e1[0].y);
+        for (var k = 1; k < n; k++) ctx.lineTo(e1[k].x, e1[k].y);
+        for (k = n - 1; k >= 0; k--) ctx.lineTo(e2[k].x, e2[k].y);
+        ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      }
+      band2(L, Mid, '#0057b7'); band2(Mid, Rr, '#ffd500');
+      // kude: peen läige keskjoonel ja kaks õmblusjoont servade lähedal (nagu relvarihmal)
+      ctx.lineWidth = Math.max(0.8, w * 0.12); ctx.strokeStyle = 'rgba(255,255,255,.22)';
+      ctx.beginPath(); ctx.moveTo((L[0].x + Mid[0].x) / 2, (L[0].y + Mid[0].y) / 2);
+      for (i = 1; i < n; i++) ctx.lineTo((L[i].x + Mid[i].x) / 2, (L[i].y + Mid[i].y) / 2);
+      ctx.stroke();
+      ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      for (i = 0; i < n; i++) { var qx = L[i].x + (Mid[i].x - L[i].x) * 0.2, qy = L[i].y + (Mid[i].y - L[i].y) * 0.2; if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); }
+      for (i = 0; i < n; i++) { var rx2 = Rr[i].x + (Mid[i].x - Rr[i].x) * 0.2, ry2 = Rr[i].y + (Mid[i].y - Rr[i].y) * 0.2; if (i) ctx.lineTo(rx2, ry2); else ctx.moveTo(rx2, ry2); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,25,70,.75)';
+      ctx.beginPath(); ctx.moveTo(L[0].x, L[0].y); for (i = 1; i < n; i++) ctx.lineTo(L[i].x, L[i].y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,90,0,.75)';
+      ctx.beginPath(); ctx.moveTo(Rr[0].x, Rr[0].y); for (i = 1; i < n; i++) ctx.lineTo(Rr[i].x, Rr[i].y); ctx.stroke();
+    }
+    // rihma ots haru küljes: metallaas ja X-õmblus
+    function drawStrapEnd(t) {
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#6f757c'; ctx.fillStyle = 'rgba(0,0,0,0)';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, 6, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#c9cdd2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(t.x - 0.5, t.y + 1.5, 5, 3, 0, Math.PI * 1.05, Math.PI * 1.9); ctx.stroke();
+    }
+    // tasku: laiem topeltlint, mis on ümber kuuli tagakülje
+    function drawStrapPouch(g) {
+      var cx = g.P.x + g.dx * (g.r ? g.r * 0.35 : 5), cy = g.P.y + g.dy * (g.r ? g.r * 0.35 : 5), pts = [];
+      for (var i = 0; i <= 10; i++) {
+        var t = i / 10, u = 1 - t;
+        pts.push({ x: u * u * g.endB.x + 2 * u * t * cx + t * t * g.endF.x, y: u * u * g.endB.y + 2 * u * t * cy + t * t * g.endF.y });
+      }
+      drawStrap(pts, POUCH_W);
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.setLineDash([2.5, 2.5]);
+      ctx.beginPath(); ctx.moveTo(pts[1].x, pts[1].y); for (i = 2; i < 10; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke(); ctx.setLineDash([]);
     }
 
     function draw() {
@@ -1369,8 +1445,9 @@
       ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
       var loaded = game.state === 'aim' && game.current && !loadAnim;
       var sl = slingGeom(loaded, px, py);
-      drawRubber(sl.tipB, sl.endB);
-      drawPouch(sl);
+      if (!rope) ropeInit();
+      drawStrap(ropePts('B', alpha), STRAP_W); drawStrapEnd(sl.tipB);
+      drawStrapPouch(sl);
 
       for (i = 0; i < game.terrain.length; i++) drawTerrain(game.terrain[i]);
       // telerite kaitselaine: ringid levivad telerist välja
@@ -1468,7 +1545,7 @@
         }
       }
       // ragulka eesmine kumm ja haru (kuuli ees)
-      drawRubber(sl.tipF, sl.endF);
+      drawStrap(ropePts('F', alpha), STRAP_W); drawStrapEnd(sl.tipF);
       ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16;
       ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke();
 
@@ -1566,7 +1643,7 @@
       var n = 0;
       if (paused) acc = 0;
       while (acc >= DT && n < 5) {
-        snapshot(); game.step(); bandStep(); charStep(); quipTick(); acc -= DT; n++;
+        snapshot(); game.step(); bandStep(); ropeStep(); charStep(); quipTick(); acc -= DT; n++;
         var cb = game.state === 'fly' && game.current && game.current.body;
         if (cb && !game.current.exploded && game.steps % 3 === 0 && !(trail.length && Math.abs(trail[trail.length - 1].x - cb.position.x) < 2 && Math.abs(trail[trail.length - 1].y - cb.position.y) < 2)) trail.push({ x: cb.position.x, y: cb.position.y });
       }
@@ -1593,7 +1670,7 @@
       isPaused: function () { return paused; },
       // esiletõst taseme koordinaatides [{ x, y (kõrgus maast), r }] või null
       highlight: function (l) { hl = l && l.length ? l : null; draw(); },
-      tick: function (n) { for (var i = 0; i < (n || 1); i++) game.step(); setRender(1); updateCam(); draw(); },
+      tick: function (n) { for (var i = 0; i < (n || 1); i++) { snapshot(); game.step(); bandStep(); ropeStep(); } setRender(1); updateCam(); draw(); },
       getState: function () { var st = game.getState(); st.level = levelIndex; st.levels = levels.length; st.best = best.slice(); return st; },
       destroy: function () {
         destroyed = true; root.cancelAnimationFrame(raf);

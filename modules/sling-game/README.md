@@ -76,6 +76,12 @@ Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi te
 - Kõnemullid: tabatud vaenlane vabandab („See oli provokatsioon!“), telerid ja valjuhääldi räägivad iga ~4 s. Lõpuaknas on riigitelevisiooni pealkiri, mis tulemust ümber pöörab. Seade „Kõnemullid ja uudised“ lülitab välja.
 - Tekstid on kestas (`QUIPS`, `HEADLINES`, `TIPS` failis `js/sling-shell.js`), mootor näitab ainult seda, mis antakse (`opts.quips`, `api.highlight`).
 
+## Ragulka rihm
+
+Kootud nailonlint nagu relvarihm, Ukraina lipu värvides (sinine peal, kollane all), servas õmblusjooned, haru küljes metallaas.
+Kumbki pool on 8-lüliline köis (Verlet, 12 kordust): pingul venib sirgeks, lõdvana ripub raskuse all, pärast lasku lööb ette ja lehvib rahuni.
+Tasku on laiem topeltlint. Ainult vaade, füüsikat ega tulemusi ei mõjuta.
+
 ## Gravitatsioon ja täpsus
 
 - Mastaap: umbes 100 px = 1 m (vaenlase pea ~0,5 m). `worldGravity: 0.98` on selles mastaabis päris 9,8 m/s²: 2,8 m kukkumine võtab 0,77 s ja maandub 7,2 m/s (päriselt 0,76 s ja 7,4 m/s).
