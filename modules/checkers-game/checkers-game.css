@@ -143,3 +143,9 @@
 .kb-title__b { display: block; font: 800 34px/.88 Gabarito, system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--kb-pri); transform: skewX(-7deg); transform-origin: left bottom; }
 .kb-title__b::after { content: none; }
 @media (max-width: 420px) { .kb-title__a { font-size: 9px; letter-spacing: .26em; } .kb-title__b { font-size: 27px; } }
+
+/* Logo v3: kaks rida täpselt ühe laiusega, KABE on joonistatud (B augud on suhkrukuubikud) */
+.kb-wm { display: block; width: 124px; height: 46px; overflow: visible; }
+.kb-wm__a { font: 800 10.5px Gabarito, system-ui, sans-serif; fill: var(--kb-ink); opacity: .85; }
+.kb-wm__b { font: 800 39px Gabarito, system-ui, sans-serif; fill: var(--kb-pri); }
+@media (max-width: 420px) { .kb-wm { width: 100px; height: 37px; } }
