@@ -44,9 +44,37 @@
     { key: 'damage', label: 'Purunemise tugevus', type: 'range', min: 0.5, max: 2, step: 0.1, def: 1 },
     { key: 'extraShots', label: 'Lisakuule igal tasemel', type: 'range', min: 0, max: 3, step: 1, def: 0 },
     { key: 'aim', label: 'Sihtimisjoon', type: 'select', options: [['pikk', 'Pikk'], ['luhike', 'Lühike'], ['puudub', 'Puudub']], def: 'pikk' },
-    { key: 'allLevels', label: 'Kõik tasemed kohe lahti', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' }
+    { key: 'allLevels', label: 'Kõik tasemed kohe lahti', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' },
+    { key: 'quips', label: 'Kõnemullid ja uudised', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
+    { key: 'tips', label: 'Uute asjade tutvustus', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' }
   ];
   window.SLING_SETTINGS = SETTINGS;
+
+  // Satiirikiht: vaenlaste vabandused, telerite pealkirjad, valjuhääldi hüüded, riigitelevisiooni pealkiri lõpus
+  var QUIPS = {
+    target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Rünnak oli kaitse!'],
+    tv: ['kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus'],
+    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!']
+  };
+  var HEADLINES = {
+    won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad'],
+    lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati']
+  };
+  // Uute asjade tutvustus: esimest korda tasemel ette tulles
+  var TIPS = {
+    terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
+    circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
+    tnt: ['Lõhkekast', 'Plahvatab purunedes ja paneb lähedased kastid kaasa plahvatama.'],
+    tv: ['Teler', 'Annab lähedal olevatele vaenlastele kilbi ja lükkab kuuli kõrvale. Lõhu ekraan, siis kilp kaob.'],
+    cage: ['Puur', 'Kuul lendab läbi, aga kaotab poole kiirusest. Traktorist kaotab vähem.'],
+    sign: ['Papist silt', 'Ainult papp. Kuul lendab läbi, punkte annab vähe.'],
+    facade: ['Maalitud müür', 'Näeb välja nagu tellis, aga on vineer. Kaks tabamust ja pikali.'],
+    concrete: ['Punker', 'Betoon. Ainult traktorist ja bavovna teevad sellele midagi.'],
+    brick: ['Tellis', 'Tugevam kui puit, nõrgem kui kivi. Traktorist lõhub selle kõige paremini.'],
+    wire: ['Okastraat', 'Pidurdab kuuli ja kallutab selle alla. Seeme ja bavovna lähevad takistamata läbi.'],
+    speaker: ['Valjuhääldi', 'Propagandalaine lükkab kuuli eemale. Võta see esimesena maha.'],
+    tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.']
+  };
   if (window.GAME_SETTINGS) window.GAME_SETTINGS.sling = SETTINGS;
 
   // lingi osa s= -> puhastatud seaded
@@ -80,7 +108,8 @@
       '<div class="screen" id="select"><div class="card"><h2>Vali tase</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">Tagasi</button></div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>Paus</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">Jätka</button><button id="restartB">Alusta tase uuesti</button><button id="toSelect1">Tasemed</button><button id="muteB2">Heli</button></div></div></div>' +
-      '<div class="screen" id="end"><div class="card"><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
+      '<div id="tip" role="dialog" aria-live="polite"><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">Selge</button></div>' +
+      '<div class="screen" id="end"><div class="card"><p class="news" id="endN"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">Tasemed</button><button id="againB">Uuesti</button><button class="main" id="nextB">Järgmine</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
@@ -118,13 +147,13 @@
     function config() {
       // gravitatsiooni muutes muudame ka jõudu nii, et kaugus jääb samaks (tasemed jäävad läbitavaks)
       var D = Sling.DEFAULTS, k = Math.sqrt(set.gravity / D.gravity);
-      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
+      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, worldGravity: set.gravity * D.worldGravity / D.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
     }
     function mountGame(level) {
       if (api) api.destroy();
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
-        storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0',
+        storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : QUIPS,
         sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp' }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
@@ -140,8 +169,30 @@
       ['title', 'select', 'pause', 'end', 'settings', 'stats'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex';
       if (api) api.pause(!!id);
+      if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
       if (id) $('hint').style.display = 'none';
+      if (id) { tipQ = []; $('tip').classList.remove('on'); if (api) api.highlight(null); }
+    }
+    // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
+    var tipQ = [];
+    function seenTips() { try { return JSON.parse(localStorage.getItem('angry-kremlins:seen') || '[]'); } catch (e) { return []; } }
+    function showTips() {
+      if (set.tips === 'ei' || q.get('intro') === '0' || !api) return;
+      var L = BASE_LEVELS[curLevel], seen = seenTips(), found = {};
+      (L.terrain || []).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
+        (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
+      L.blocks.forEach(function (b) { var k = b.shape === 'circle' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
+      L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); });
+      tipQ = Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; });
+      nextTip();
+    }
+    function nextTip() {
+      var t = tipQ.shift();
+      if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
+      var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
+      $('tipT').textContent = TIPS[t.k][0]; $('tipX').textContent = TIPS[t.k][1];
+      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at);
     }
     function hint(txt, key) {
       if (key && hintShown[key]) return;
@@ -191,6 +242,8 @@
     function endScreen(won, d) {
       var st = api.getState(), last = st.level >= BASE_LEVELS.length - 1, t = st.tally, c = api.game.cfg;
       $('endT').textContent = won ? set.winText : 'Kuulid said otsa';
+      var hl = HEADLINES[won ? 'won' : 'lost'];
+      $('endN').textContent = set.quips === 'ei' ? '' : hl[(stats.wins + stats.losses) % hl.length];
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
@@ -283,7 +336,8 @@
     };
     $('statB').onclick = function () { buildStats(); show('stats'); };
     $('statDone').onclick = function () { show('title'); };
-    $('statReset').onclick = function () { stats = blankStats(); saveStats(); buildStats(); };
+    $('statReset').onclick = function () { stats = blankStats(); saveStats(); buildStats(); try { localStorage.removeItem('angry-kremlins:seen'); } catch (e) {} };
+    $('tipB').onclick = function () { nextTip(); };
     function muteLabel() { var m = audio.isMuted(); $('muteB').textContent = m ? '🔇' : '🔊'; $('muteB2').textContent = m ? 'Heli sisse' : 'Heli välja'; }
     $('muteB').onclick = $('muteB2').onclick = function () { audio.unlock(); audio.setMuted(!audio.isMuted()); muteLabel(); };
     muteLabel();
