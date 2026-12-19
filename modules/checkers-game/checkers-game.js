@@ -173,7 +173,7 @@
       boardEl.style.backgroundImage = 'url(' + ART + 'kabelaud' + n + '-' + kind + '.webp)';
       const mask = 'url(' + ART + 'kabelina-' + kind + '.webp)'; cloth.style.webkitMaskImage = mask; cloth.style.maskImage = mask;
       const tall = h > W * 1.08;
-      propA.hidden = tall ? h < W * 1.4 : w < W * 1.12; propB.hidden = propA.hidden;
+      propA.hidden = !opts.props || (tall ? h < W * 1.4 : w < W * 1.12); propB.hidden = propA.hidden; // marjad ja suhkrukauss tulevad ainult opts.props korral
       propA.at = tall ? [-0.30, -0.93] : [-0.94, -0.16]; propB.at = tall ? [0.36, 0.98] : [0.93, 0.28];
       root.classList.toggle('is-tall', tall);
       paintArt(); draw();
@@ -328,10 +328,10 @@
     // Iga nupp seisab veidi omamoodi: väike kalle, nihe ja suuruse vahe. Ei ole päris ruudu keskel ega täpselt ühesugune.
     function jitter(el, cup) {
       const r = function (k) { return (Math.random() * 2 - 1) * k; };
-      el.style.setProperty('--jr', r(cup ? 2.2 : 7).toFixed(1) + 'deg');
-      el.style.setProperty('--jx', r(4).toFixed(1) + '%');
-      el.style.setProperty('--jy', r(3).toFixed(1) + '%');
-      el.style.setProperty('--js', (1 + r(0.035)).toFixed(3));
+      el.style.setProperty('--jr', r(cup ? 3 : 9).toFixed(1) + 'deg');
+      el.style.setProperty('--jx', r(6).toFixed(1) + '%');
+      el.style.setProperty('--jy', r(4.5).toFixed(1) + '%');
+      el.style.setProperty('--js', (1 + r(0.05)).toFixed(3));
     }
     function say(t, k) { const e = q('[data-kb-say]'); e.textContent = t; e.className = 'kb-say' + (k ? ' is-' + k : ''); }
     function hud() {
