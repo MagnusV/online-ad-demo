@@ -40,7 +40,14 @@ def add(name, im):
     y, x = np.nonzero(im[..., 3] > 3); x0, x1, y0, y1 = x.min(), x.max() + 1, y.min(), y.max() + 1; imgs[name] = im[y0:y1, x0:x1]; sprites[name] = [0, 0, int(x1 - x0), int(y1 - y0), int(x0), int(y0)]
 orange = np.median(BC[195:215, 170:185].reshape(-1, 3), 0); dk = np.clip((nd.distance_transform_edt(HELM & solid) - 3) / 4, 0, 1)[..., None]; under = cv2.inpaint(BC, (dil(HELM & solid, 4)).astype(np.uint8), 4, cv2.INPAINT_TELEA); base = np.where((HELM | dil(helm, 4))[..., None] & solid[..., None], under * (1 - dk) + orange * dk, BC).astype(np.uint8)
 keep = poly([(60, 300), (80, 200), (120, 150), (170, 118), (235, 108), (290, 125), (336, 150), (342, 215), (360, 260), (399, 300), (399, 439), (0, 439), (0, 300)]); add('base', rgba(base, np.where(HELM, SA * blur(keep, 1.5), SA)))
-add('helm', rgba(np.where(hm[..., None], hc, bleed(hc, hm)), ha)); elm = ero(EL); add('ear_l', rgba(bleed(BC, elm), np.where(dil(~solid, 4), SA * blur(dil(EL, 2), .8), soft(EL)))); add('ear_r', ear_r)
+# kõrvad: liigend on joon p-q, sellest allapoole jääv karvane alus on kiivri küljes paigal, ülemine osa paindub (leht on pööratud nii, et kõrv on püsti)
+def ear(im, p, q, up, dn):
+    p, q = np.array(p, float), np.array(q, float); o = (p + q) / 2; u = (q - p) / np.linalg.norm(q - p); v = np.array([u[1], -u[0]]); w = int(np.linalg.norm(q - p)) + 26; h = up + dn      # u piki liigendit, v tipu poole
+    pm = im.astype(np.float32); pm[..., :3] *= pm[..., 3:] / 255; M = np.float32([[u[0], -v[0], o[0] - u[0] * w / 2 + v[0] * up], [u[1], -v[1], o[1] - u[1] * w / 2 + v[1] * up]])
+    s = cv2.warpAffine(pm, M, (w, h), flags=FL, borderMode=cv2.BORDER_CONSTANT); s[..., :3] /= np.maximum(s[..., 3:] / 255, 1e-3); return np.clip(s, 0, 255).astype(np.uint8), [float(o[0]), float(o[1]), float(np.arctan2(v[0], -v[1])), w, up, dn]
+pL, qL = (70, 196), (147, 133); above = (qL[0] - pL[0]) * (ys - pL[1]) - (qL[1] - pL[1]) * (xs - pL[0]) < 0; stay = blur(EL & ~above, .7)[..., None]
+hs = (np.where(hm[..., None], hc, bleed(hc, hm)) * (1 - stay) + BC * stay).astype(np.uint8); add('helm', rgba(hs, np.maximum(ha, np.where(EL & ~above, SA, 0)))); elm = ero(EL); EARS = {}; sL, EARS['earL'] = ear(rgba(bleed(BC, elm), np.where(dil(~solid, 4), SA * blur(dil(EL, 2), .8), soft(EL))), pL, qL, 100, 4); sR, EARS['earR'] = ear(ear_r, (258, 90), (324, 154), 84, 6)
+for n, s in (('ear_l', sL), ('ear_r', sR)): imgs[n] = s; sprites[n] = [0, 0, s.shape[1], s.shape[0], 0, 0]
 EYES = {'idle': ('idle', 0), 'wide': ('idle', 1), 'smug': ('idle', 2), 'shut': ('idle', 3), 'joy': ('happy', 1), 'wow': ('happy', 3), 'wink': ('happy', 4), 'aim': ('fly', 0), 'spark': ('fly', 2), 'fly': ('fly', 3), 'wind': ('fly', 4), 'cry': ('fly', 5), 'hit': ('after', 0), 'squash': ('after', 1), 'dizzy': ('after', 2), 'daze': ('after', 3), 'proud': ('after', 5)}
 MOUTHS = {'idle': ('idle', 0), 'open': ('idle', 4), 'tongue': ('idle', 5), 'laugh': ('after', 4), 'wow': ('happy', 3), 'aim': ('fly', 0), 'clench': ('fly', 1), 'joy': ('fly', 3), 'wind': ('fly', 4), 'cry': ('fly', 5), 'hit': ('after', 0), 'squash': ('after', 1), 'dizzy': ('after', 2), 'daze': ('after', 3), 'proud': ('after', 5)}
 for n, rk in EYES.items(): add('eye_' + n, patch(rk, 170, 252, 1))
@@ -59,6 +66,6 @@ atlas = np.zeros((y + sh, AW, 4), np.uint8)
 for n, im in imgs.items(): X, Y = sprites[n][:2]; atlas[Y:Y + im.shape[0], X:X + im.shape[1]] = im
 OUT = os.path.join(MOD, 'img', ID + '-rig.webp'); Image.fromarray(cv2.cvtColor(atlas, cv2.COLOR_BGRA2RGBA)).save(OUT, quality=84, alpha_quality=88, method=6)
 Z = [[0, 0, 0], [0, 0, 0]]
-data = dict(sheet=ID + '-rig.webp', w=W, h=H, s=sprites, open={}, iris={}, brow={n: Z for n in ('idle',)}, head=[40, 41, 360, 410], body=340, mz=[262, 404], half=2.3, sit=.3, foot=.85, proj=1, earL=[98, 168], earR=[300, 140], flap=[252, 338])
+data = dict(sheet=ID + '-rig.webp', w=W, h=H, s=sprites, open={}, iris={}, brow={n: Z for n in ('idle',)}, head=[40, 41, 360, 410], body=340, mz=[262, 404], half=2.3, sit=.3, foot=.85, proj=1, **EARS, flap=[252, 338])
 js = json.dumps(data, separators=(',', ':'), default=float); T = re.sub(r'(/\*<basic>\*/).*?(/\*</basic>\*/)', lambda m: m[1] + js + m[2], T, flags=re.S); open(J, 'w', encoding='utf8').write(T)
 print(atlas.shape, os.path.getsize(OUT) // 1024, 'kB', sprites['flap'])
