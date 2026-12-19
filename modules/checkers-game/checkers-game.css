@@ -76,8 +76,8 @@
 .kb-m-num { fill: #fff; stroke: var(--kb-pri); stroke-width: 4px; paint-order: stroke fill; font-family: Gabarito, sans-serif; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 @media (max-width: 420px) { .kb-title { font-size: 22px; } .kb-stat { gap: 8px; padding: 8px 10px; font-size: 14px; } .kb-stat strong { font-size: 17px; } .kb-dots { gap: 4px; } .kb-dots i { width: 9px; height: 9px; border-width: 1.5px; } }
 
-/* Suhkru tamm: täpselt kolm kuubikut üksteise otsas (üksik kuubik kolm korda, pruuniks toonitud) */
-.kb-piece.is-cube.is-king i { background-position: 66.667% 0; transform: translateY(14%) scale(.5); filter: sepia(1) saturate(3) brightness(.7) hue-rotate(-24deg) contrast(1.05); }
+/* Suhkru tamm: täpselt kolm pruuni suhkrukuubikut üksteise otsas */
+.kb-piece.is-cube.is-king i { background: url(../../assets/mangud/kabe-suhkur-pruun.webp) 0 0 / 100% 100% no-repeat; transform: translateY(14%) scale(.5); filter: none; }
 .kb-piece.is-cube.is-king i::before, .kb-piece.is-cube.is-king i::after { content: ""; position: absolute; inset: 0; background: inherit; }
 .kb-piece.is-cube.is-king i::before { transform: translate(1.5%, -22%) rotate(-4deg); }
 .kb-piece.is-cube.is-king i::after { transform: translate(-1.5%, -44%) rotate(3deg); }
@@ -90,8 +90,40 @@
 .kb-piece i { rotate: var(--jr, 0deg); translate: var(--jx, 0%) var(--jy, 0%); scale: var(--js, 1); }
 .kb-root::after { content: ""; position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; opacity: .85;
   background:
-    radial-gradient(130% 95% at 50% 42%, rgba(255, 255, 255, 0) 52%, rgba(52, 26, 18, .30) 100%),
-    linear-gradient(112deg, rgba(255, 255, 255, 0) 0 18%, rgba(70, 40, 28, .11) 24%, rgba(255, 255, 255, 0) 32% 55%, rgba(70, 40, 28, .13) 61%, rgba(255, 255, 255, 0) 69%),
-    linear-gradient(74deg, rgba(255, 255, 255, 0) 0 40%, rgba(70, 40, 28, .09) 47%, rgba(255, 255, 255, 0) 54%),
+    radial-gradient(130% 95% at 50% 42%, rgba(255, 255, 255, 0) 52%, rgba(52, 26, 18, .24) 100%),
+    linear-gradient(112deg, rgba(255, 255, 255, 0) 0 18%, rgba(70, 40, 28, .07) 24%, rgba(255, 255, 255, 0) 32% 55%, rgba(70, 40, 28, .09) 61%, rgba(255, 255, 255, 0) 69%),
+    linear-gradient(74deg, rgba(255, 255, 255, 0) 0 40%, rgba(70, 40, 28, .06) 47%, rgba(255, 255, 255, 0) 54%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .18 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
+
+/* UI ülevaatus: tasakaal, kaaned, paberlipik */
+/* 1. Lina: soe ja vaikne, et bränd (topsid, nupud, pealkiri) paistaks esile */
+.kb-cloth { background: color-mix(in srgb, var(--kb-pri) 34%, #7a6a5c); opacity: .2; }
+/* 2. Skoor: kaks suurt kaant (jogurtikaane täpiline rant), number on peamine */
+.kb-vs { padding: 4px; border-radius: 999px; background: rgba(255, 252, 244, .94); box-shadow: 0 3px 10px rgba(40, 24, 16, .16); }
+.kb-team { height: 52px; padding: 0 20px 0 6px; border-radius: 999px; font-size: 30px; gap: 6px; box-shadow: inset 0 0 0 2px var(--kb-line); }
+.kb-team--b { padding: 0 6px 0 20px; } .kb-team b { min-width: 34px; }
+.kb-team.is-turn { background: #fff; box-shadow: inset 0 0 0 3px var(--kb-pri); outline: 2.5px dotted var(--kb-pri); outline-offset: -8px; }
+.kb-pic { width: 42px; height: 42px; }
+.kb-say { font-size: 16px; padding: 0 6px; }
+.kb-stat { background: rgba(255, 252, 244, .94); box-shadow: 0 3px 10px rgba(40, 24, 16, .16); }
+.kb-dots { gap: 6px; } .kb-dots i { width: 14px; height: 14px; border-width: 2.5px; }
+/* 3. Nupud: vihje on peamine, Uus mäng vaikne */
+.kb-main { min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 600; background: rgba(255, 252, 244, .9); color: var(--kb-ink); box-shadow: inset 0 0 0 2px var(--kb-line), 0 2px 6px rgba(40, 24, 16, .14); }
+.kb-main:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px var(--kb-line); }
+.kb-btn { background: rgba(255, 252, 244, .92); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--kb-pri) 38%, transparent), 0 2px 6px rgba(40, 24, 16, .16); }
+.kb-btn--hint { width: 58px; height: 58px; background: var(--kb-pri); color: #fff; box-shadow: 0 4px 0 var(--kb-ink), 0 8px 14px rgba(40, 24, 16, .22); } .kb-btn--hint:disabled { background: var(--kb-line); color: var(--kb-ink); box-shadow: none; }
+.kb-btn--hint .kb-badge { background: var(--kb-hi); color: var(--kb-ink); box-shadow: 0 0 0 2px #fff; }
+.kb-tools { align-items: center; }
+/* 4. Vihje on paberlipik, teibiga, laua all, laiem */
+.kb-tip { --r: -1.2deg; top: auto; bottom: 8px; width: max-content; max-width: min(94%, 460px); padding: 12px 18px; border: 0; border-radius: 4px 9px 6px 10px; background: #fffbea; transform: translateX(-50%) rotate(var(--r)); box-shadow: 0 6px 16px rgba(40, 24, 16, .28), inset 0 -2px 0 rgba(120, 90, 40, .12); }
+.kb-tip::before { content: ""; position: absolute; top: -9px; left: 50%; width: 56px; height: 16px; margin-left: -28px; background: rgba(255, 212, 94, .8); transform: rotate(2deg); box-shadow: 0 1px 2px rgba(40, 24, 16, .2); }
+@keyframes kb-tip { from { transform: translate(-50%, 14px) rotate(var(--r)); opacity: 0; } }
+/* 8. Kaardid on paber: kreem, katkendjoon, väike kalle */
+.kb-card { background: #fffbf0; box-shadow: 0 24px 60px rgba(30, 18, 12, .42); outline: 2px dashed color-mix(in srgb, var(--kb-pri) 42%, transparent); outline-offset: -11px; }
+.kb-card--menu { transform: rotate(-.5deg); } .kb-over { background: rgba(40, 24, 16, .4); }
+@media (max-width: 420px) { .kb-team { height: 46px; font-size: 26px; padding-right: 14px; } .kb-team--b { padding-left: 14px; padding-right: 6px; } .kb-pic { width: 36px; height: 36px; } .kb-btn--hint { width: 54px; height: 54px; } }
+.kb-card .kb-main { min-height: 50px; padding: 0 22px; border-radius: 15px; font-size: 16px; font-weight: 700; background: var(--kb-pri); color: #fff; box-shadow: 0 4px 0 var(--kb-ink), 0 8px 14px rgba(40, 24, 16, .22); } .kb-card .kb-main:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--kb-ink); }
+.kb-cloth { opacity: .24; }
+@keyframes kb-tip-l { from { transform: translateY(-10px) rotate(var(--r)); opacity: 0; } }
+@media (min-width: 700px) { .kb-tip { left: 14px; top: 14px; bottom: auto; width: 236px; max-width: 236px; text-align: left; transform: rotate(var(--r)); animation-name: kb-tip-l; } .kb-tip::before { left: 40px; } }

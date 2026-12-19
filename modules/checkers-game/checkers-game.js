@@ -359,7 +359,7 @@
         return;
       }
       if (mode === '2p') say((turn > 0 ? 'Jogurti kord' : 'Suhkru kord') + (must ? ', pead võtma' : ''), must ? 'must' : '');
-      else if (turn > 0) say(must ? 'Pead võtma' : !count && !tipSeen ? 'Vali helendav nupp, siis ruut' : lastCaps ? 'Suhkur võttis nupu. Sinu kord' : 'Sinu kord', must ? 'must' : '');
+      else if (turn > 0) say(must ? 'Pead võtma' : !count && !tipSeen ? 'Vali nupp, siis ruut' : lastCaps ? 'Suhkur võttis nupu. Sinu kord' : 'Sinu kord', must ? 'must' : '');
       else say(pickOne(lastCaps ? GRUMBLE : THINK));
     }
     function emitScore(d) { Core.emit(host, 'scorechange', { module: 'checkers-game', score: score, delta: d || 0, captures: caps, kings: kings }, opts.onScoreChange); }
@@ -371,7 +371,7 @@
 
     function start(quietStart) {
       run += 1; timers.forEach(clearTimeout); timers = []; tweens = []; bits.forEach(function (s) { s.el.remove(); }); bits = [];
-      clearInterval(clock);
+      clearInterval(clock); hov = null; hovKind = ''; // vana hiirepealne ruut ei kuulu uuele lauale
       if (puz) n = 6;
       hints = puz ? 1 : HINTS; used = 0; b = puz ? puz.board.slice() : E.initial(n); turn = 1; sel = null; hint = null; last = null; winner = null; reason = ''; score = caps = lost = kings = count = quiet = sec = 0; past = []; busy = false; chosen = []; step = 0; drag = null;
       legal = E.moves(b, n, turn); must = false;
