@@ -1,7 +1,7 @@
 /* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
  * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas).
- * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
+ * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
  *   boost (flamingo: muneb, muna plahvatab all, lind sööstab edasi; tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
@@ -101,8 +101,8 @@
     },
     {
       name: 'Pommiauk',
-      shots: ['bomb', 'bomb', 'basic'],
-      stars: [1, 20000, 25000],
+      shots: ['basic', 'bomb', 'bomb'],
+      stars: [1, 19000, 24000],
       blocks: [
         { x: 1180, y: 25, w: 50, h: 50, mat: 'stone' },
         { x: 1320, y: 25, w: 50, h: 50, mat: 'stone' },
@@ -118,7 +118,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic'],
-      stars: [1, 38000, 47000],
+      stars: [1, 41000, 50000],
       blocks: [
         { x: 900, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1000, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -129,7 +129,10 @@
         { x: 1300, y: 70, w: 24, h: 140, mat: 'wood' },
         { x: 1420, y: 70, w: 24, h: 140, mat: 'wood' },
         { x: 1360, y: 152, w: 160, h: 24, mat: 'glass' },
-        { x: 1160, y: 30, w: 40, h: 60, mat: 'stone' }
+        { x: 1160, y: 30, w: 40, h: 60, mat: 'stone' },
+        { x: 950, y: 288, w: 60, h: 80, mat: 'wood', shape: 'onion' },
+        { x: 1300, y: 192, w: 40, h: 56, mat: 'wood', shape: 'onion' },
+        { x: 1420, y: 192, w: 40, h: 56, mat: 'wood', shape: 'onion' }
       ],
       targets: [
         { x: 950, y: 26 },
@@ -178,7 +181,7 @@
     {
       name: 'Suur kindlus',
       shots: ['split', 'heavy', 'bomb', 'boost', 'heavy', 'basic'],
-      stars: [1, 52000, 64000],
+      stars: [1, 53000, 65000],
       blocks: [
         { x: 910, y: 50, w: 20, h: 100, mat: 'glass' },
         { x: 990, y: 50, w: 20, h: 100, mat: 'glass' },
@@ -191,7 +194,8 @@
         { x: 1430, y: 132, w: 140, h: 24, mat: 'wood' },
         { x: 1390, y: 194, w: 24, h: 100, mat: 'wood' },
         { x: 1470, y: 194, w: 24, h: 100, mat: 'wood' },
-        { x: 1430, y: 256, w: 120, h: 24, mat: 'wood' }
+        { x: 1430, y: 256, w: 120, h: 24, mat: 'wood' },
+        { x: 1430, y: 313, w: 70, h: 90, mat: 'wood', shape: 'onion' }
       ],
       targets: [
         { x: 950, y: 26 },
@@ -307,7 +311,7 @@
     },
     {
       name: 'Saar',
-      shots: ['bomb', 'boost', 'basic', 'basic'],
+      shots: ['bomb', 'boost', 'bomb', 'basic'],
       stars: [1, 32000, 39000],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
@@ -331,8 +335,8 @@
     },
     {
       name: 'Ahel',
-      shots: ['basic', 'bomb'],
-      stars: [1, 25000, 31000],
+      shots: ['basic', 'bomb', 'basic'],
+      stars: [1, 33000, 40000],
       blocks: [
         { x: 980, y: 45, w: 24, h: 90, mat: 'wood' },
         { x: 1060, y: 45, w: 24, h: 90, mat: 'wood' },
@@ -384,13 +388,13 @@
       ],
       blocks: [
         { x: 1060, y: 102, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
-        { x: 1060, y: 174, w: 100, h: 60, mat: 'wood', shape: 'tri' },
+        { x: 1060, y: 189, w: 70, h: 90, mat: 'wood', shape: 'onion' },
         { x: 1200, y: 82, w: 24, h: 44, mat: 'wood' },
         { x: 1200, y: 126, w: 44, h: 44, mat: 'tnt' },
         { x: 1270, y: 110, w: 24, h: 100, mat: 'stone' },
         { x: 1370, y: 110, w: 24, h: 100, mat: 'stone' },
         { x: 1320, y: 172, w: 140, h: 24, mat: 'stone' },
-        { x: 1320, y: 232, w: 140, h: 96, mat: 'glass', shape: 'tri' },
+        { x: 1320, y: 249, w: 110, h: 130, mat: 'glass', shape: 'onion' },
         { x: 1450, y: 22, w: 44, h: 44, mat: 'tnt' }
       ],
       targets: [
@@ -435,8 +439,8 @@
     },
     {
       name: 'Teleekraanid',
-      shots: ['basic', 'split', 'heavy', 'basic'],
-      stars: [1, 27000, 33000],
+      shots: ['basic', 'split', 'heavy', 'basic', 'basic'],
+      stars: [1, 35000, 43000],
       blocks: [
         { x: 1030, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1130, y: 50, w: 24, h: 100, mat: 'wood' },
@@ -529,8 +533,8 @@
     },
     {
       name: 'Kõnepult',
-      shots: ['basic', 'split', 'boost', 'bomb'],
-      stars: [1, 25000, 30000],
+      shots: ['basic', 'split', 'boost', 'bomb', 'basic'],
+      stars: [1, 32000, 39000],
       blocks: [
         { x: 1000, y: 60, w: 24, h: 120, mat: 'wood' },
         { x: 1080, y: 60, w: 24, h: 120, mat: 'wood' },

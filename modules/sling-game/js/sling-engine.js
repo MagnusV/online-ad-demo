@@ -178,6 +178,8 @@
       var w = b.w, h = b.h, f = b.flip ? -1 : 1;
       if (b.shape === 'tri') return [{ x: -w / 2, y: h / 2 }, { x: w / 2, y: h / 2 }, { x: 0, y: -h / 2 }];
       if (b.shape === 'wedge') return [{ x: -w / 2 * f, y: -h / 2 }, { x: -w / 2 * f, y: h / 2 }, { x: w / 2 * f, y: h / 2 }];
+      // sibulkuppel: kitsas alus, lai keskel, terav tipp (kumer, et füüsika oleks täpne)
+      if (b.shape === 'onion') return onionVerts(w, h);
       return null;
     }
     g.shapeVerts = shapeVerts;
@@ -191,7 +193,7 @@
       if (shape === 'frame' && mat.cage && !b.t) b = merge(b, { t: 6 });
       var cx = b.x, cy = GROUND_Y - b.y, body, verts = null;
       if (shape === 'circle') body = M.Bodies.circle(cx, cy, b.w / 2, opt);
-      else if (shape === 'tri' || shape === 'wedge') {
+      else if (shape === 'tri' || shape === 'wedge' || shape === 'onion') {
         verts = shapeVerts(b);
         var vs = verts.map(function (v) { return { x: cx + v.x, y: cy + v.y }; }), c = M.Vertices.centre(vs);
         body = M.Bodies.fromVertices(c.x, c.y, [vs], opt);
@@ -976,10 +978,20 @@
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
     }
 
+    // joonistuse tihedus: kui kaadrid jäävad järjest aeglaseks, astutakse alla 2 > 1.6 > 1.25 (ainult alla, mitte tagasi)
+    var DPR_STEPS = [2, 1.6, 1.25], dprStep = 0, slowN = 0, frameN = 0;
+    function densityWatch(dt) {
+      if (dprStep >= DPR_STEPS.length - 1 || paused || dt <= 0 || dt >= 100) return;
+      frameN++; if (dt > 24) slowN++;
+      if (frameN >= 90) {
+        if (slowN > 54 && (root.devicePixelRatio || 1) > DPR_STEPS[dprStep + 1]) { dprStep++; resize(); }
+        frameN = 0; slowN = 0;
+      }
+    }
     function resize() {
       var r = el.getBoundingClientRect();
       cw = Math.max(1, r.width); ch = Math.max(1, r.height);
-      dpr = Math.min(2, root.devicePixelRatio || 1);
+      dpr = Math.min(DPR_STEPS[dprStep], root.devicePixelRatio || 1);
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       finger = Math.max(110, Math.min(170, Math.min(cw, ch) * game.cfg.aimFinger));
       camSnap = true;
@@ -1066,9 +1078,14 @@
       var f = framing();
       if (camSnap || reduced) { s = f.s; camX = f.x; camB = f.b; camSnap = false; return; }
       // suum muutub logaritmiliselt sujuvalt, sihtimise ajal ei liigu kaamera üldse (raam on sama)
-      var k = game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
+      // elus vastane läheb kaadri servale: kaamera liigub kiiremini järele
+      var edge = false;
+      for (var ti = 0; ti < game.targets.length && !edge; ti++) { var tb = game.targets[ti]; if (tb.sl.dead) continue; var qx = (tb.position.x - camX) * s, rr = tb.sl.r * s + 6; if (qx - rr < 0 || qx + rr > cw) edge = true; }
+      var k = edge ? 0.2 : game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
       s = Math.exp(Math.log(s) + (Math.log(f.s) - Math.log(s)) * k);
       camX += (f.x - camX) * k; camB += (f.b - camB) * k;
+      // väga lähedal: kinni, et kaader oleks täpselt sama ja paigalseisev maastik tuleks vahemälust
+      if (Math.abs(f.x - camX) < 0.05 && Math.abs(f.b - camB) < 0.05 && Math.abs(f.s - s) < 0.0002) { camX = f.x; camB = f.b; s = f.s; }
     }
 
     function sprite(key, x, y, w, h, angle, hurt) {
@@ -1295,6 +1312,10 @@
       if (sl.mat === 'cage') { drawCage(sl, hp, m); ctx.restore(); return; }
       if (sl.mat === 'wire') { drawWire(sl, b.id); ctx.restore(); return; }
       if (sl.mat === 'speaker') { drawSpeaker(sl, hp); ctx.restore(); return; }
+      if (sl.shape === 'onion') {   // tipp: varras, kuul ja väike rist (ainult pilt, ei põrka)
+        ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -sl.h / 2); ctx.lineTo(0, -sl.h / 2 - sl.h * 0.22); ctx.moveTo(-sl.w * 0.1, -sl.h / 2 - sl.h * 0.15); ctx.lineTo(sl.w * 0.1, -sl.h / 2 - sl.h * 0.15); ctx.stroke();
+        ctx.fillStyle = '#e0b54a'; ctx.beginPath(); ctx.arc(0, -sl.h / 2 - 3, 4, 0, Math.PI * 2); ctx.fill();
+      }
       shapePath(sl);
       if (sl.mat === 'tnt') {
         ctx.save(); ctx.clip(rule);
@@ -1323,6 +1344,12 @@
           ctx.strokeStyle = 'rgba(90,50,20,.35)'; ctx.lineWidth = 2;
           for (var rr = sl.w * 0.12; rr < sl.w / 2; rr += sl.w * 0.11) { ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke(); }
           ctx.beginPath(); ctx.moveTo(-sl.w / 2, 0); ctx.lineTo(sl.w / 2, 0); ctx.stroke();
+        }
+        // sibulkuplil keerdribid (nagu Vassili katedraalil)
+        if (sl.shape === 'onion') {
+          if (sl.mat === 'wood') { ctx.fillStyle = 'rgba(235,135,35,.38)'; ctx.fillRect(-sl.w, -sl.h, sl.w * 2, sl.h * 2); }   // oranž puukuppel
+          ctx.strokeStyle = 'rgba(70,35,10,.35)'; ctx.lineWidth = 3;
+          for (var rb = -1; rb <= 1; rb++) { ctx.beginPath(); ctx.moveTo(rb * sl.w * 0.22, sl.h * 0.48); ctx.bezierCurveTo(rb * sl.w * 0.5 + sl.w * 0.18, sl.h * 0.1, rb * sl.w * 0.3 - sl.w * 0.12, -sl.h * 0.25, 0, -sl.h * 0.5); ctx.stroke(); }
         }
         // valgus: ülemine serv heledam, alumine tumedam (maailma suunas, mitte ploki)
         ctx.rotate(-b.ra);
@@ -1836,6 +1863,7 @@
       ctx.fillStyle = '#c0392b'; star5(ctx, -21, -14, 4);
       ctx.restore();
     }
+    var land = { key: null, prev: null, cv: null, x: null, pat: null };
     function drawWorld() {
       if (!BG) buildBg();
       var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i, L;
@@ -1852,16 +1880,30 @@
         for (var q = 0; q < cl.n; q++) { ctx.beginPath(); ctx.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); ctx.fill(); }
       }
       // linnakihid kaugelt lähedale
-      [[BG.far, 0.25, 0], [BG.mid, 0.45, 0], [BG.near, 0.7, 0]].forEach(function (Ly) {
-        var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw;
-        for (var lx = l0; lx + off < vx1; lx += tw) ctx.drawImage(im, lx + off, GROUND_Y - im.height + 2);
-      });
-      // maa: muld (muster) ja rohukamar
-      ctx.save(); ctx.fillStyle = BG.soilPat; ctx.translate(0, GROUND_Y); ctx.fillRect(vx0, 10, vx1 - vx0, 1400); ctx.restore();
-      if (vx0 < 760 && vx1 > 560) drawSkeleton(640, GROUND_Y + 150);
-      // lumi maapinnal: valge kiht sinaka varjuga
-      ctx.fillStyle = '#9fc3dc'; ctx.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
-      ctx.fillStyle = '#f3f8fc'; ctx.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
+      // paigalseisev maastik (linnakihid, muld, lumi, luustik) vahemälust, kuni kaamera ja suurus ei muutu; liikuv (lumehelbed, pilved, rohi) joonistub igas kaadris
+      var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
+      function paintLand(X) {
+        [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]].forEach(function (Ly) {
+          var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw;
+          for (var lx = l0; lx + off < vx1; lx += tw) X.drawImage(im, lx + off, GROUND_Y - im.height + 2);
+        });
+        X.save(); X.fillStyle = X === ctx ? (BG.soilPat) : (land.pat || (land.pat = X.createPattern(BG.soil, 'repeat'))); X.translate(0, GROUND_Y); X.fillRect(vx0, 10, vx1 - vx0, 1400); X.restore();
+        if (vx0 < 760 && vx1 > 560) { var cx0 = ctx; ctx = X; drawSkeleton(640, GROUND_Y + 150); ctx = cx0; }
+        X.fillStyle = '#9fc3dc'; X.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
+        X.fillStyle = '#f3f8fc'; X.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
+      }
+      if (land.key === key) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore(); }
+      else if (land.prev === key) {
+        // kaamera seisis kaks kaadrit: joonista vahemällu ja kasuta seda, kuni kaamera liigub
+        var LW = Math.round(cw * dpr), LH = Math.round(ch * dpr);
+        if (!land.cv) { land.cv = document.createElement('canvas'); land.x = land.cv.getContext('2d'); }
+        if (land.cv.width !== LW || land.cv.height !== LH) { land.cv.width = LW; land.cv.height = LH; land.pat = null; }
+        var X = land.x; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, LW, LH);
+        X.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, (ch - camB * s) * dpr);
+        paintLand(X); land.key = key;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore();
+      } else { land.key = null; paintLand(ctx); }   // kaamera liigub: otse, ilma vahemäluta
+      land.prev = key;
       // rohututid: valmis riba, iga kordus kaldub tuules oma faasiga (laine liigub üle välja)
       var GT = BG.grass;
       for (var gx = Math.floor(vx0 / 360) * 360; gx < vx1; gx += 360) {
@@ -2131,7 +2173,7 @@
     function frame(now) {
       if (destroyed) return;
       raf = root.requestAnimationFrame(frame);
-      var dt = Math.min(100, now - (last || now)); last = now;
+      var dt = Math.min(100, now - (last || now)); last = now; densityWatch(dt);
       // tabamuse paus (hit-stop): maailm seisab mõne kaadri, raputus ja osakesed jätkavad; viimane vastane kukub aegluubis
       if (hitStop > 0) { hitStop--; dt = 0; } else if (slowMo > 0) { slowMo--; dt *= 0.3; }
       acc += dt;
@@ -2187,7 +2229,14 @@
     };
   }
 
-  var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount };
+  // sibulkuppel: kitsas alus, lai keskel, terav tipp (kumer, et füüsika oleks täpne)
+  function onionVerts(w, h) {
+    var P = [[-0.25, 0.5], [-0.42, 0.38], [-0.5, 0.15], [-0.47, -0.05], [-0.36, -0.22], [-0.2, -0.36], [0, -0.5]], out = [];
+    P.forEach(function (q) { out.push({ x: q[0] * w, y: q[1] * h }); });
+    for (var i = P.length - 2; i >= 0; i--) out.push({ x: -P[i][0] * w, y: P[i][1] * h });
+    return out;
+  }
+  var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount, onionVerts: onionVerts };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sling;
   root.Sling = Sling;
   // online_ad moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }

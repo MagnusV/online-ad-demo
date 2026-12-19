@@ -56,11 +56,14 @@ Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõl
 Tegelase anim võib olla kaadrijärjestus: `{ row, fps, seq: [0, 0, 3, 1], loop }` (kordus = hoidmine, `loop: false` jääb viimasele). Sihtmärgi olekud: idle, scared, hit, hurt, angry (tabatud, elu üle 60%), smug (lask läks mööda), ko. Kuulil lisaks boost (pärast kiirendust). Puuduv olek langeb tagasi idle (boost: fly) peale. Peskov (foe-1, `art/foes/anim`) ja flamingo (`art/flamingo`) kasutavad seda. Tase 1 näitab Peskovit (`who: 'foe-1'`).
 
 ### Maailm ja kaamera
-Talvine Moskva (Magnuse 2012 näidise meeleolu): akvarelltaevas valgusringidega, lumehelbed, lillad parallaks-kihid (kauge linn, Kremli müür Spasski torni ja Vassili katedraaliga, lumised kuused), lumi maal ja plokkide ülemisel küljel, jäätunud rohi, kividega mulla ristlõige ja maetud luustik karvamütsiga. Maastik on tume muld lumeservaga.
+Talvine Moskva (Magnuse 2012 näidise meeleolu): akvarelltaevas valgusringidega, lumehelbed, lillad parallaks-kihid (kauge linn, Kremli müür Spasski torni ja Vassili katedraaliga, lumised kuused), lumi maal ja plokkide ülemisel küljel, jäätunud rohi, kividega mulla ristlõige ja maetud luustik karvamütsiga. Maastik on tume muld lumeservaga. Plokikuju `onion` (sibulkuppel: kitsas alus, lai keskel, terav tipp, kumer füüsika jaoks; puidust kuppel on oranž, ribid ja rist on ainult pilt). Kuplid on tasemetel 7, 10 ja 19, redaktoris eelseade Sibulkuppel.
 Ilma `images.background` pildita joonistab vaade maailma koodis: kolm parallaks-kihti (kauge linn kõrghoonetega, Kremli müür tornidega, kased), triivivad pilved, muld ja tuules õõtsuv rohi. Mängu lõpus (võit või kaotus) suumib kaamera välja kogu maailmale koos ragulka ja traktoriga, lõpukaart tuleb 1,7 s pärast.
 
 ### Tegelaste tutvustus ja tunnetus
 Iga meie tegelane tutvustatakse kaardiga esimesel tasemel, kus ta kuulide reas on (pilt, nimi, oskus), enne uusi ehituselemente. Paus tutvustuse ajal hoiab kaardid alles. Tabamuse paus (hit-stop): vastase kukkumine 5 kaadrit, plahvatus 4, purunemine 2. Viimane vastane kukub aegluubis (0,3x umbes 1 s). Osakesed: killud materjali värvi, tolm, suits, sädemed, flamingo suled. Kaamera tõstab sisu ekraani keskele, vaba kõrgusest 30% läheb maa alla.
+
+### Jõudlus
+Taevas tuleb vahemälust (uus ainult suuruse muutudes). Paigalseisev maastik (linnakihid, muld, lumi, luustik) joonistatakse vahemällu, kui kaamera on kaks kaadrit paigal, ja kasutatakse, kuni kaamera liigub; liikudes joonistatakse otse. Lumehelbed, pilved ja rohi joonistuvad igas kaadris. Kaamera jääb lõpuks täpselt seisma. Kui 90 kaadrist üle 54 on aeglased (üle 24 ms), astub joonistuse tihedus alla 2 > 1.6 > 1.25. Kui elus vastane jõuab kaadri servale, liigub kaamera kiiremini järele. Mõõdetud tools/perf.mjs tase 10, CPU 4x: 13 fps enne, 17 kuni 21 fps pärast (mõõtmine kõigub).
 
 ### Sujuvus
 Sihtmärkide spritelehtedel haihtub eelmine kaader 90 ms jooksul uue peal. Tarretis: pilt joonistatakse 10 ribana, ülaosa (juuksed, müts) jääb liikumisel vedruna järele, alaosa (lõug) loksub. Vähendatud liikumise korral välja lülitatud.
@@ -223,32 +226,32 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
-| 1 Värav | sihtimine | basic x3 | 1 vise | 46 kuni 63% |
-| 2 Kõrge torn | torni ümberlükkamine | basic x3 | 2 viset | 56% |
-| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 69% |
-| 4 Puukuur | boost puidu vastu | boost, boost, basic | 2 viset | 56% |
-| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 56% |
-| 6 Pommiauk | pomm | bomb, bomb, basic | 2 viset | 38% |
-| 7 Kaks torni | segu | boost, heavy, bomb, basic | 2 viset | 38 kuni 46% |
-| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 42% |
-| 9 Sild | segu | split, basic, heavy, boost | 2 viset | 50% |
-| 10 Suur kindlus | kõik koos | 6 kuuli | 3 viset | 31% (kõige raskem) |
-| 11 Mägi | maastik, küngas | basic x3 | 2 viset | 38% |
-| 12 Lõhkekast | lõhkekast | basic x2 | 1 vise | 50% |
-| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
-| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
-| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
-| 16 Saar | õhus saar | bomb, boost, basic, basic | 2 viset | 13% |
-| 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
-| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
-| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
-| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
-| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic | 2 viset | 25% |
+| 1 Värav | sihtimine | basic, basic, basic | 1 vise | 100% |
+| 2 Kõrge torn | torni ümberlükkamine | basic, basic, basic | 2 viset | 75% |
+| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 100% |
+| 4 Puukuur | boost puidu vastu | boost, boost, basic | 1 vise | 31% |
+| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 94% |
+| 6 Pommiauk | pomm | basic, bomb, bomb | 2 viset | 50% |
+| 7 Kaks torni | segu | boost, heavy, bomb, basic | 1 vise | 100% |
+| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 94% |
+| 9 Sild | segu | split, basic, heavy, boost | 2 viset | 19% |
+| 10 Suur kindlus | kõik koos | split, heavy, bomb, boost, heavy, basic | 3 viset | 63% |
+| 11 Mägi | maastik, küngas | basic, basic, basic | 2 viset | 44% |
+| 12 Lõhkekast | lõhkekast | basic, basic | 1 vise | 100% |
+| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 56% |
+| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 38% |
+| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 69% |
+| 16 Saar | õhus saar | bomb, boost, bomb, basic | 2 viset | 19% |
+| 17 Ahel | lõhkekastide ahel | basic, bomb, basic | 1 vise | 19% |
+| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 50% |
+| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 31% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 1 vise | 56% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic, basic | 2 viset | 25% |
 | 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
-| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
-| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
-| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb | 3 viset | 25% |
-| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost (flamingo), split, bomb, heavy | 1 vise | 25% |
+| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 38% |
+| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 19% |
+| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb, basic | 3 viset | 13% |
+| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost, split, bomb, heavy | 2 viset | 63% |
 
 NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 
