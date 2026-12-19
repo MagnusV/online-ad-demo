@@ -1240,6 +1240,7 @@
     function projState(b, hitStep) {
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
+      else if (game.current && game.current.used && game.current.def.ability === 'boost') st.state = 'boost';
       return st;
     }
 
@@ -1249,10 +1250,11 @@
     function lifeAnim(st, r, x) {
       if (reduced) return;
       var t = st.t || 0, sd = (x * 0.037) % 6.28, k = 0, rot = 0, jx = 0;
-      if (st.state === 'idle' || st.state === 'aim' || st.state === 'smug') { k = 0.028 * Math.sin(game.steps * 0.075 + sd); rot = 0.035 * Math.sin(game.steps * 0.031 + sd); }
+      if (st.state === 'idle' || st.state === 'aim') { k = 0.032 * Math.sin(game.steps * 0.08 + sd); rot = 0.05 * Math.sin(game.steps * 0.033 + sd) + 0.02 * Math.sin(game.steps * 0.11 + sd * 2); }
+      else if (st.state === 'smug') { k = 0.05 * Math.abs(Math.sin(t * 0.35)); rot = 0.07 * Math.sin(t * 0.12); }
       else if (st.state === 'scared') { jx = Math.sin(t * 1.7) * r * 0.035; k = 0.02 * Math.sin(t * 0.9); }
       else if (st.state === 'hit') { k = 0.16 * Math.exp(-t / 14) * Math.sin(t * 0.85); rot = 0.06 * Math.exp(-t / 18) * Math.sin(t * 0.5); }
-      else if (st.state === 'angry') { k = 0.03 * Math.sin(game.steps * 0.11 + sd); jx = Math.sin(game.steps * 1.3) * r * 0.008; }
+      else if (st.state === 'angry') { k = 0.045 * Math.sin(game.steps * 0.16 + sd); rot = 0.03 * Math.sin(game.steps * 0.07 + sd); jx = Math.sin(game.steps * 1.3) * r * 0.015; }
       else if (st.state === 'hurt') { rot = 0.09 * Math.sin(game.steps * 0.045 + sd); k = 0.02 * Math.sin(game.steps * 0.06 + sd); }
       if (!k && !rot && !jx) return;
       ctx.translate(jx, r); ctx.rotate(rot); ctx.scale(1 / (1 + k), 1 + k); ctx.translate(0, -r);
@@ -1270,7 +1272,7 @@
       var ck = kind + ':' + key, cs = opts.characters && opts.characters[ck];
       if (cs && cs.draw) { cs.draw(ctx, st); ctx.restore(); return; }
       if (cs && chars[ck]) {
-        var an = cs.anims[st.state] || cs.anims.idle, sz = cs.size || 128;
+        var an = cs.anims[st.state] || (st.state === 'boost' && cs.anims.fly) || cs.anims.idle, sz = cs.size || 128;
         // an.seq: kaadrite järjestus (kordused = hoidmine), loop:false jääb viimasele; tsüklid nihkes, et kõik ei pilguta koos
         var n = an.seq ? an.seq.length : an.frames, tt = an.loop === false ? st.t : st.t + (st.off || 0);
         var ix = an.loop === false ? Math.min(n - 1, Math.floor(tt / 60 * (an.fps || 10))) : Math.floor(tt / 60 * (an.fps || 10)) % n;

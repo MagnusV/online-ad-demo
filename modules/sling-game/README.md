@@ -52,6 +52,9 @@ Kolm võimalust (`window.SLING_SHELL.characters` või `Sling.mount(el, { charact
 
 Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõlemat liidest.
 
+### Animeeritud lehed
+Tegelase anim võib olla kaadrijärjestus: `{ row, fps, seq: [0, 0, 3, 1], loop }` (kordus = hoidmine, `loop: false` jääb viimasele). Sihtmärgi olekud: idle, scared, hit, hurt, angry (tabatud, elu üle 60%), smug (lask läks mööda), ko. Kuulil lisaks boost (pärast kiirendust). Puuduv olek langeb tagasi idle (boost: fly) peale. Peskov (foe-1, `art/foes/anim`) ja flamingo (`art/flamingo`) kasutavad seda. Tase 1 näitab Peskovit (`who: 'foe-1'`).
+
 ### Vastased (vaikimisi kestas)
 
 Kuus karikatuuri (`img/foe-1..6.webp`, Magnus Vulpi kunst, lähtepilt ja lõikaja `art/foes/`), igaühel neli olekut: ootel, hirmul, pekstud (`hit` ja `hurt`), KO.
