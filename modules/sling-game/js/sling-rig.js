@@ -22,7 +22,7 @@
   };
   var reduced = root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mem = {}, all = [], A = document.createElement('canvas'), B = document.createElement('canvas'), a = A.getContext('2d'), b = B.getContext('2d'),
-    C = document.createElement('canvas'), D = document.createElement('canvas'), c2 = C.getContext('2d'), d2 = D.getContext('2d');
+    C = document.createElement('canvas'), c2 = C.getContext('2d');
   var clamp = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }, mix = function (p, q, t) { return p + (q - p) * t; };
   var ease = function (t) { return t * t * (3 - 2 * t); };
 
@@ -51,7 +51,7 @@
     var c = txt.charAt(i).toLowerCase(); return VIS[c] || (/[a-zšž]/.test(c) ? 'S' : 'M');
   }
   function newMem(id, key, x, y, step) {
-    return { id: id, key: key, x: x, y: y, vx: 0, vy: 0, step: step - 1, seen: step, seed: Math.random() * 1000, state: null, t: 0,
+    return { id: id, key: key, x: x, y: y, vx: 0, vy: 0, step: step - 1, seen: step, drawn: -9, out: null, dx: 0, seed: Math.random() * 1000, state: null, t: 0,
       eye: { idle: 1 }, brow: { idle: 1 }, mouth: { idle: 1 }, dmg: 0, dot: 0, gx: 0, gy: 0, lid: 0, blink: 60 + Math.random() * 120, bt: -1, sac: 0, sx: 0, sy: 0,
       hx: 0, hy: 0, jx: 0, jy: 0, lean: 0, mo: 0, st: 0, sink: 0.15, still: 9, red: 0, bob: 0, stars: 0, sweat: 0, fx: [] };
   }
@@ -171,12 +171,15 @@
   }
 
   // Koolutus: horisontaalsed ribad täispikslites, fn(v) annab nihke ja laiuse, Y(v) kõrguse. v: 0 ülal, 1 all
+  // Naaberread liidetakse üheks ribaks, kuni serv nihkub alla poole piksli: pilt on sama, joonistusi on mitu korda vähem
   function warp(src, dst, w, h, fn, Y) {
-    var step = h > 420 ? 2 : 1, y, cx = w / 2;   // peened ribad: kontuur jääb sile
-    for (y = 0; y < h; y += step) {
-      var v0 = Y(y / h) * h, v1 = Y(Math.min(1, (y + step) / h)) * h, d1 = y + step, o = fn((y + step / 2) / h);
-      var sy = clamp(v0, 0, h - 0.01), sh = clamp(v1, 0.01, h) - sy; if (sh <= 0) continue;
-      dst.drawImage(src, 0, sy, w, sh, cx - cx * o[1] + o[0] * w, y, w * o[1], d1 - y);
+    var cx = w / 2, y0 = 0, o0 = fn(0.5 / h), s0 = Y(0) * h, y, o, s1, s2, TOL = 0.45;
+    for (y = 1; y <= h; y++) {
+      s1 = Y(y / h) * h; o = y < h ? fn((y + 0.5) / h) : null;
+      if (o && Math.abs(o[0] - o0[0]) * w + Math.abs(o[1] - o0[1]) * cx < TOL && Math.abs((s1 - y) - (s0 - y0)) < TOL) continue;
+      s0 = clamp(s0, 0, h - 0.01); s2 = clamp(s1, 0.01, h);
+      if (s2 > s0) { var om = fn((y0 + y) / 2 / h); dst.drawImage(src, 0, s0, w, s2 - s0, cx - cx * om[1] + om[0] * w, y0, w * om[1], y - y0); }
+      y0 = y; s0 = s1; o0 = o;
     }
   }
 
@@ -210,17 +213,20 @@
   }
 
   // Istumine: pea vajub d võrra alla ja see osa, mis läheks maast läbi, surutakse tulpade kaupa laiaks põhjaks (kontuur jääb sama paks)
-  function settle(n, o, r, d, wide, rolled) {
-    var RR = r * 1.05, RX = RR * (1 + wide), G = o + r * 1.045, pad = r * 0.07, y0 = Math.round(o - r * 0.15), e = r * 0.035, st = n > 280 ? 2 : 1, x, u, sb, ov, lift, sh, f;
+  function settle(d2, n, o, r, d, wide, rolled) {
+    var RR = r * 1.05, RX = RR * (1 + wide), G = o + r * 1.045, pad = r * 0.07, y0 = Math.round(o - r * 0.15), e = r * 0.035, st = 1, x, u, sb, ov, lift, sh, f;
     // tulpi on vaja ainult seal, kus põhi maani ulatub
     var need = clamp((G - 4 * e - d - o) / RR, 0, 1), xa = Math.ceil(o - RX * (rolled ? 1.5 : Math.sqrt(1 - need * need))), xb = 2 * o - xa;
     d2.setTransform(1, 0, 0, 1, 0, 0); d2.clearRect(0, 0, n + 1, n + 1); d2.imageSmoothingQuality = 'medium';
     d2.drawImage(C, 0, 0, n, y0, 0, d, n, y0); d2.drawImage(C, 0, y0, xa, n - y0, 0, y0 + d, xa, n - y0);
+    function at(px) { u = (px - o) / RX; sb = o + RR * Math.sqrt(Math.max(0, 1 - u * u)); ov = sb + d - G; lift = (ov + Math.sqrt(ov * ov + e * e)) / 2; }
     for (x = xa; x < xb; x += st) {
-      u = (x + st / 2 - o) / RX; sb = o + RR * Math.sqrt(Math.max(0, 1 - u * u)); ov = sb + d - G; lift = (ov + Math.sqrt(ov * ov + e * e)) / 2; sh = sb + pad - y0;
+      at(x + 0.5); var l0 = lift; st = 1;
+      while (x + st < xb && st < 12) { at(x + st + 0.5); if (Math.abs(lift - l0) > 0.4) break; st++; }   // sama kõrgusega tulbad korraga
+      at(x + st / 2); sh = sb + pad - y0;
       d2.drawImage(C, x, y0, st, sh, x, y0 + d, st, sh - lift);
       f = rolled ? Math.max(sb + pad, G + pad - d + lift) : n;       // tagurpidi pea: maast madalamale jäävad juuksed surutakse lapikuks
-      d2.drawImage(C, x, sb + pad, st, f - sb - pad, x, sb + pad + d - lift, st, f - sb - pad);
+      if (f > sb + pad) d2.drawImage(C, x, sb + pad, st, f - sb - pad, x, sb + pad + d - lift, st, f - sb - pad);
       if (rolled) d2.drawImage(C, x, f, st, n - f, x, f + d - lift, st, (n - f) * 0.16);
     }
     d2.drawImage(C, x, y0, n - x, n - y0, x, y0 + d, n - x, n - y0);
@@ -246,6 +252,12 @@
     // mitu ekraanipikslit on üks lehe piksel: näkku joonistame täpselt vajaliku suurusega
     var T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, dev = Math.sqrt(T.a * T.a + T.b * T.b) || 1, k = 2 * r / R.body, s = clamp(k * dev, 0.08, 1.25);
     var li = s > 0.6 ? 0 : s > 0.3 ? 1 : s > 0.15 ? 2 : 3, img = R.lv[li], ls = 1 / Math.pow(2, li), w = Math.ceil(R.w * s), h = Math.ceil(R.h * s);
+    // valmis pea on tegelase enda vahemälus: sama sammu (120 Hz ekraan) ei joonistata uuesti, rahulik tegelane uueneb igal teisel sammul
+    var P = s / k, half = 2.15 * r, n2 = Math.ceil(half * 2 * P), o2 = n2 / 2, rr = r * P, heavy = clamp(m.sink / 0.155, 0, 1), dx = 0;
+    var calm = m.still > 20 && m.bt < 0 && m.t > 24 && !st.say && Math.abs(m.hxv || 0) + Math.abs(m.sinkv || 0) < 0.004 && (st.state === 'idle' || st.state === 'smug' || st.state === 'hurt');
+    var age = step - m.drawn, fresh = m.out && m.on === n2 && Math.abs(m.oa - ang) < 0.004 && age >= 0 && age < (calm ? 2 : 1);
+    if (!fresh) {
+    m.drawn = step; m.on = n2; m.oa = ang;
     if (A.width < w || A.height < h) { A.width = B.width = Math.max(A.width, w); A.height = B.height = Math.max(A.height, h); }
     a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w + 1, h + 1); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w + 1, h + 1);
     a.imageSmoothingQuality = b.imageSmoothingQuality = 'medium';
@@ -269,7 +281,7 @@
     }, function (v) { var u = (root0 - v) / hs; return u > 0 ? root0 - (root0 - v) / (1 + hy * 0.9) : v; });
 
     // elu: hingamine, kalle, värin; pöördepunkt on tegelase all
-    var sd = m.seed, br = 0, rot = 0, dx = 0, t = m.t, S = m.state;
+    var sd = m.seed, br = 0, rot = 0, t = m.t, S = m.state;
     if (!reduced) {
       var g = step + sd;
       br = 0.022 * Math.sin(g * 0.06); rot = 0.035 * Math.sin(g * 0.027) + m.gx * 0.025;
@@ -279,21 +291,25 @@
       else if (S === 'angry') { dx = Math.sin(g * 1.3) * r * 0.012; br += 0.025 * Math.sin(g * 0.15); }
       else if (S === 'hurt') rot += 0.07 * Math.sin(g * 0.045);
     }
-    br += m.st + m.jy * 0.25; var heavy = clamp(m.sink / 0.155, 0, 1); rot *= 1 - 0.5 * heavy;
+    br += m.st + m.jy * 0.25; rot *= 1 - 0.5 * heavy;
 
     // maailma telgedes: raskus mõjub alati alla, ka siis, kui pea on viltu veerenud
-    var P = s / k, half = 2.15 * r, n2 = Math.ceil(half * 2 * P), o2 = n2 / 2, rr = r * P;
-    if (C.width < n2) C.width = C.height = D.width = D.height = n2;
-    c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, n2 + 1, n2 + 1); c2.imageSmoothingQuality = 'medium';
-    c2.setTransform(P, 0, 0, P, o2, o2); c2.translate(dx, r); c2.rotate(rot); c2.scale(1 / (1 + br), 1 + br); c2.translate(0, -r); c2.rotate(ang);
-    c2.drawImage(B, 0, 0, w, h, -(R.head[0] + R.head[2]) / 2 * k, r * 1.05 - R.head[3] * k, w / s * k, h / s * k);
-    var src = C;
-    if (m.sink > 0.004) { settle(n2, o2, rr, m.sink * rr, wide * 0.8, Math.cos(ang) < 0.85); src = D; }
+    if (!m.out) { m.out = document.createElement('canvas'); m.og = m.out.getContext('2d'); }
+    if (m.out.width < n2 || m.out.width > n2 * 1.6) m.out.width = m.out.height = n2 + 8;
+    if (C.width < n2) C.width = C.height = n2;
+    var g2 = m.og, sit = m.sink > 0.004; if (!sit) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, n2 + 1, n2 + 1); } var tg = sit ? c2 : g2;
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, n2 + 1, n2 + 1); tg.imageSmoothingQuality = 'medium';
+    tg.setTransform(P, 0, 0, P, o2, o2); tg.translate(dx, r); tg.rotate(rot); tg.scale(1 / (1 + br), 1 + br); tg.translate(0, -r); tg.rotate(ang);
+    tg.drawImage(B, 0, 0, w, h, -(R.head[0] + R.head[2]) / 2 * k, r * 1.05 - R.head[3] * k, w / s * k, h / s * k);
+    if (sit) settle(g2, n2, o2, rr, m.sink * rr, wide * 0.8, Math.cos(ang) < 0.85);
+    m.dx = dx;
+    }
+    dx = m.dx;
     ctx.save(); ctx.rotate(-ang);
     if (heavy > 0.05 && m.still > 3) {   // kontaktivari ainult siis, kui ta päriselt istub
       var al0 = ctx.globalAlpha; ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(dx, r * 1.045, r * (0.5 + m.sink * 1.6), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     ctx.save(); ctx.rotate(ang); fxDraw(R, ctx, m, img, ls, false, r); ctx.restore();
-    ctx.drawImage(src, 0, 0, n2, n2, -o2 / P, -o2 / P, n2 / P, n2 / P);
+    ctx.drawImage(m.out, 0, 0, n2, n2, -o2 / P, -o2 / P, n2 / P, n2 / P);
     fxDraw(R, ctx, m, img, ls, true, r, ang);
     ctx.restore(); return true;
   }
