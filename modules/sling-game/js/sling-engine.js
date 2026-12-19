@@ -1327,6 +1327,13 @@
     var ROPE_N = 8, rope = null, STRAP_W = 9, POUCH_W = 13;
     // rihma pildid (opts.strapArt: { strap, pouch }): kootud lint kulumise, põletusjälgede ja narmastega; band = lindi kõrgus pildil
     var strapImg = {};
+    // ragulka pildid (opts.slingArt: { back, front, backBox, frontBox }): kast = [dx ankrust, ülaserva kõrgus maast, laius, kõrgus]
+    var slingImg = {}, SA = opts.slingArt || {};
+    ['back', 'front'].forEach(function (k) { if (!SA[k]) return; var im = new Image(); im.onload = function () { slingImg[k] = im; }; im.src = SA[k]; });
+    function slingPic(k) {
+      var im = slingImg[k], bx = SA[k + 'Box']; if (!im || !bx) return false;
+      ctx.drawImage(im, game.anchor.x + bx[0], GROUND_Y - bx[1], bx[2], bx[3]); return true;
+    }
     Object.keys(opts.strapArt || {}).forEach(function (k) { var im = new Image(); im.onload = function () { strapImg[k] = im; }; im.src = opts.strapArt[k]; });
     var STRAP_BAND = { strap: 36, pouch: 44 };
     function smoothPts(pts, sub) {
@@ -1521,8 +1528,10 @@
       var px = a.x, py = a.y;
       if (pull) { px += pull.x; py += pull.y; }
       ctx.lineCap = 'round';
-      ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
-      ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
+      if (!slingPic('back')) {
+        ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
+      }
       var loaded = game.state === 'aim' && game.current && !loadAnim;
       var sl = slingGeom(loaded, px, py);
       if (!rope) ropeInit();
@@ -1626,8 +1635,10 @@
       }
       // ragulka eesmine kumm ja haru (kuuli ees)
       drawStrap(ropePts('F', alpha), STRAP_W); drawStrapEnd(sl.tipF);
-      ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke();
+      if (!slingPic('front')) {
+        ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke();
+      }
 
       if (pull && loaded) {
         var pts = game.trajectory(pull.x, pull.y, c.aimDots, 4);

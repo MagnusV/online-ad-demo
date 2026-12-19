@@ -76,6 +76,10 @@ Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi te
 - Kõnemullid: tabatud vaenlane vabandab („See oli provokatsioon!“), telerid ja valjuhääldi räägivad iga ~4 s. Lõpuaknas on riigitelevisiooni pealkiri, mis tulemust ümber pöörab. Seade „Kõnemullid ja uudised“ lülitab välja.
 - Tekstid on kestas (`QUIPS`, `HEADLINES`, `TIPS` failis `js/sling-shell.js`), mootor näitab ainult seda, mis antakse (`opts.quips`, `api.highlight`).
 
+## Ragulka
+
+Vallutatud tankitorn traktori haakes: püstine kahuritoru on post, harud on keevitatud kahest torust, ühendused sinikollase teibi ja kaabliköidikutega, kett traktori haakesse. Blenderi mudel `art/sling/make-sling.py` (bpy, renderdab `img/sling-back.webp` ja `img/sling-front.webp`), kastid kestas `slingArt`. Haruotsad on samas kohas nagu enne, mehaanika ei muutu. Ilma piltideta joonistatakse puust harud.
+
 ## Ragulka rihm
 
 Kootud nailonlint nagu relvarihm, Ukraina lipu värvides (sinine peal, kollane all), servas õmblusjooned, haru küljes metallaas.
