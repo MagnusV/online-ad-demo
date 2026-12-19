@@ -46,11 +46,11 @@
     opts = opts || {};
     var shots = level.shots || [], defs = S().DEFAULTS.projectiles;
     var total = 0, done = 0, i;
-    for (i = 0; i < shots.length; i++) total += PULLS.length * (defs[shots[i]] && defs[shots[i]].ability ? ABIL_STEPS.length : 1);
+    for (i = 0; i < shots.length; i++) total += PULLS.length * (defs[shots[i]] && defs[shots[i]].ability ? (defs[shots[i]].robotSteps || ABIL_STEPS).length : 1);
     var res = { stable: stable(level), won: false, shots: shots.length, seq: [] };
     var seq = [];
     for (var shot = 0; shot < shots.length && !res.won; shot++) {
-      var steps = defs[shots[shot]] && defs[shots[shot]].ability ? ABIL_STEPS : [null], best = null;
+      var steps = defs[shots[shot]] && defs[shots[shot]].ability ? (defs[shots[shot]].robotSteps || ABIL_STEPS) : [null], best = null;
       for (i = 0; i < PULLS.length; i++) for (var j = 0; j < steps.length; j++) {
         var v = [Math.round(PULLS[i][0] * 10) / 10, Math.round(PULLS[i][1] * 10) / 10, steps[j]];
         var g = play(level, seq.concat([v]));

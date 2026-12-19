@@ -74,7 +74,7 @@
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
   // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)
   var CHAR_TIPS = {
-    basic: ['NAFO', 'Tavaline kuul, aga kiusab. Esimesel tabamusel teeb bonk ja raputab kõike ümberringi.', 'basic'],
+    basic: ['NAFO', 'Puuduta lennu ajal: kogub löögijõu ja järgmine tabamus teeb suure BONK lööklaine. Ilma puudutuseta teeb väikese.', 'basic'],
     split: ['Päevalilleseeme', 'Puuduta lennu ajal: jaguneb kolmeks. Parim klaasi vastu, okastraadist läheb läbi.', 'split'],
     boost: ['Flamingo', 'Puuduta lennu ajal: muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
@@ -263,7 +263,7 @@
         setTimeout(function () { endScreen(won, d); }, 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
-    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab' }[a] || a; }
+    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a] || a; }
 
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
     function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
