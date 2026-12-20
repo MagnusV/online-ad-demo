@@ -25,8 +25,8 @@ const res = await p.evaluate(async () => {
   // jälgime olekuid: ühendame target:basic jaoks ajutiselt draw-i, et olekuid lugeda
   const saveSheet = null;
   api.launch(-118, 70);
-  let scaredPix = null, frames = 0;
-  await new Promise(res => { (function f() { frames++; const g = api.game; if (!scaredPix && g.state === 'fly') { const pr = g.current.body; const t = g.targets[1]; if (t && Math.hypot(t.position.x - pr.position.x, t.position.y - pr.position.y) < 300) scaredPix = pix(); }
+  let scaredPix = null, frames = 0, near = 0;
+  await new Promise(res => { (function f() { frames++; const g = api.game; if (!scaredPix && g.state === 'fly') { const pr = g.current.body; const t = g.targets[1]; if (t && Math.hypot(t.position.x - pr.position.x, t.position.y - pr.position.y) < 300 && ++near >= 8) scaredPix = pix(); }   // 8 kaadrit lähedal: kaadrivahetuse haihtumine (90 ms) on läbi
     if (g.state === 'aim' || g.state === 'won' || g.state === 'lost' || frames > 600) res(); else requestAnimationFrame(f); })(); });
   return { idlePix, scaredPix, seen: Object.keys(seen.projectile), state: api.getState().state };
 });
@@ -39,7 +39,7 @@ ok(['idle', 'fly', 'hit'].every(s => res.seen.includes(s)), `oma joonistus sai k
 const st = await p.evaluate(async () => {
   document.getElementById('game').innerHTML = '';
   const seen = {}; const host = document.getElementById('game');
-  const api = Sling.mount(host, { levels: SLING_LEVELS, intro: false, characters: { 'target:basic': { draw: (ctx, info) => { seen[info.state] = 1; } } } });
+  const api = Sling.mount(host, { levels: SLING_LEVELS, intro: false, characters: { 'target:basic': { draw: (ctx, info) => { seen[info.state] = 1; } }, 'target:soldier': { draw: (ctx, info) => { seen[info.state] = 1; } } } });
   await new Promise(r => setTimeout(r, 300));
   api.launch(-118, 70);
   await new Promise(res => { let n = 0; (function f() { n++; const s = api.game.state; if ((s === 'aim' || s === 'won' || s === 'lost') && n > 60 || n > 900) res(); else requestAnimationFrame(f); })(); });

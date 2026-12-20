@@ -27,7 +27,8 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   await p.waitForTimeout(700);
   const tipT = await p.evaluate(() => document.getElementById('tip').classList.contains('on') ? document.getElementById('tipT').textContent : '');
   ok(tipT === 'NAFO' && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: tegelase tutvustus (${tipT})`);
-  await p.click('#tipB');
+  // esimesel tasemel võib tulla mitu kaarti järjest (tegelane, sõdur): Selge iga kord
+  for (let k = 0; k < 4 && await p.evaluate(() => document.getElementById('tip').classList.contains('on')); k++) { await p.click('#tipB'); await p.waitForTimeout(150); }
   ok(!(await p.evaluate(() => window.__api.isPaused())), `${w}x${h}: Selge jätkab mängu`);
   // võit: lase, eemalda sihtmärgid
   await p.waitForTimeout(1000);
