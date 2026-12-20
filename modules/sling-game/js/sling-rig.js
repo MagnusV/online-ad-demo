@@ -21,7 +21,9 @@
     'projectile:basic': /*<basic>*/{"sheet":"char-basic-rig.webp","w":400,"h":440,"s":{"base":[0,0,322,308,40,105],"helm":[332,0,309,225,38,67],"ear_l":[534,1024,125,104,0,0],"ear_r":[805,1024,117,90,0,0],"eye_idle":[0,1200,218,78,107,178],"eye_wide":[228,1200,218,78,107,178],"eye_smug":[456,1200,218,78,107,178],"eye_shut":[684,1200,218,78,107,178],"eye_joy":[0,1288,218,78,107,178],"eye_wow":[228,1288,218,78,107,178],"eye_wink":[456,1288,218,78,107,178],"eye_aim":[684,1288,218,78,107,178],"eye_spark":[0,1376,218,78,107,178],"eye_fly":[228,1376,218,78,107,178],"eye_wind":[456,1376,218,78,107,178],"eye_cry":[684,1376,218,78,107,178],"eye_hit":[0,1464,218,78,107,178],"eye_squash":[228,1464,218,78,107,178],"eye_dizzy":[456,1464,218,78,107,178],"eye_daze":[684,1464,218,78,107,178],"eye_proud":[0,1552,218,78,107,178],"mouth_idle":[651,0,257,167,105,245],"mouth_open":[0,318,257,167,105,245],"mouth_tongue":[0,672,257,166,105,245],"mouth_laugh":[267,318,257,167,105,245],"mouth_wow":[267,672,257,166,105,245],"mouth_aim":[534,318,257,167,105,245],"mouth_clench":[534,672,257,166,105,245],"mouth_joy":[0,848,257,166,105,245],"mouth_wind":[0,495,263,167,105,245],"mouth_cry":[273,495,257,167,105,245],"mouth_hit":[540,495,257,167,105,245],"mouth_squash":[267,848,268,166,105,245],"mouth_dizzy":[545,848,257,166,105,245],"mouth_daze":[0,1024,257,166,105,245],"mouth_proud":[267,1024,257,166,105,245],"flap":[669,1024,126,96,108,115],"star":[284,1552,42,42,0,0],"drop":[336,1552,56,41,0,0],"puff":[228,1552,46,45,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[40,41,360,410],"body":340,"mz":[262,404],"half":2.3,"sit":0.3,"foot":0.85,"proj":1,"earL":[108.5,164.5,-0.6857295109062862,125,100,4],"earR":[291.0,122.0,0.7700147616168531,117,84,6],"flap":[252,338]}/*</basic>*/,
     'projectile:heavy': /*<heavy>*/{"sheet":"char-heavy-rig.webp","w":440,"h":440,"s":{"base":[0,0,276,327,28,75],"helm":[0,518,290,160,41,63],"helm_hurt":[0,1023,284,155,40,58],"hair":[0,1188,266,152,35,70],"straw":[804,1578,131,69,259,299],"eye_idle":[276,1188,191,104,105,153],"eye_wide":[477,1188,191,104,105,153],"eye_smug":[678,1188,191,104,105,153],"eye_shut":[0,1350,191,104,105,153],"eye_joy":[201,1350,191,104,105,153],"eye_wow":[402,1350,191,104,105,153],"eye_wink":[603,1350,191,104,105,153],"eye_aim":[804,1350,191,104,105,153],"eye_spark":[0,1464,191,104,105,153],"eye_fly":[201,1464,191,104,105,153],"eye_wind":[402,1464,191,104,105,153],"eye_cry":[603,1464,191,104,105,153],"eye_hit":[804,1464,191,104,105,153],"eye_squash":[0,1578,191,104,105,153],"eye_dizzy":[201,1578,191,104,105,153],"eye_daze":[402,1578,191,104,105,153],"eye_proud":[603,1578,191,104,105,153],"mouth_idle":[294,1023,248,155,64,247],"mouth_open":[515,337,247,163,65,247],"mouth_tongue":[300,518,245,159,65,247],"mouth_laugh":[540,0,251,176,63,247],"mouth_wow":[0,337,245,171,61,247],"mouth_aim":[552,1023,246,154,65,247],"mouth_clench":[257,688,246,157,64,247],"mouth_joy":[255,337,250,169,64,247],"mouth_wind":[513,688,254,157,64,247],"mouth_cry":[286,0,244,179,64,247],"mouth_hit":[0,856,246,157,64,247],"mouth_squash":[555,518,268,158,61,247],"mouth_dizzy":[256,856,247,157,64,247],"mouth_daze":[0,688,247,158,64,247],"mouth_proud":[513,856,247,157,64,247],"star":[0,1692,42,42,0,0],"drop":[52,1692,56,41,0,0],"puff":[945,1578,46,45,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[30,65,314,400],"body":326,"mz":[250,396],"half":2.5,"sit":0.2,"foot":0.85,"proj":1,"noShadow":1,"hopUp":74,"pivot":[180,190],"strawAt":[266,303]}/*</heavy>*/,
     'projectile:bomb': /*<bomb>*/{"sheet":"char-bomb-rig.webp","w":440,"h":440,"s":{"base":[0,0,336,314,28,88],"base_r":[346,0,336,314,28,88],"rope":[865,1338,97,48,65,57],"eye_idle":[782,324,227,241,114,136],"eye_shut":[0,585,227,241,114,136],"eye_up":[237,585,227,241,114,136],"eye_grin":[474,585,227,241,114,136],"eye_aim":[711,585,227,241,114,136],"eye_laugh":[0,836,227,241,114,136],"eye_cry":[237,836,227,241,114,136],"eye_wind":[474,836,227,241,114,136],"eye_hit":[711,836,227,241,114,136],"eye_hit_r":[692,0,237,251,109,131],"eye_dizzy":[0,1087,227,241,114,136],"eye_dizzy_r":[0,324,237,251,109,131],"eye_panic":[237,1087,227,241,114,136],"eye_panic_r":[247,324,237,251,109,131],"eye_puff":[474,1087,273,235,82,136],"eye_puff_r":[494,324,278,245,77,131],"spark0":[252,1338,96,96,0,0],"spark1":[757,1087,128,128,0,0],"smk0":[727,1338,64,64,0,0],"smk1":[567,1338,70,70,0,0],"smk2":[358,1338,96,96,0,0],"smk3":[0,1338,122,122,0,0],"smk4":[132,1338,110,110,0,0],"smk5":[464,1338,93,93,0,0],"smk6":[647,1338,70,70,0,0],"smk7":[801,1338,54,54,0,0],"star":[972,1338,42,42,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[30,100,362,400],"body":312,"mz":[270,396],"half":2.5,"sit":0.45,"foot":0.85,"proj":1,"bomb":1,"noShadow":1,"soft":1.4}/*</bomb>*/,
-    'projectile:split': /*<split>*/{"sheet":"char-split-rig.webp","w":300,"h":300,"s":{"up_idle":[0,0,205,270,0,0],"up_shut":[215,0,205,270,0,0],"up_up":[430,0,205,270,0,0],"up_grin":[645,0,205,270,0,0],"up_aim":[860,0,205,270,0,0],"up_laugh":[0,280,205,270,0,0],"shell_crack":[215,280,213,163,0,0],"shell_beak":[438,280,213,163,0,0],"shell_top":[661,280,213,163,0,0],"shell_low":[884,280,213,163,0,0],"side_joy":[0,560,213,158,0,0],"side_wind":[223,560,213,158,0,0],"side_puff":[446,560,213,158,0,0],"side_hit":[669,560,213,158,0,0],"side_dizzy":[892,560,213,158,0,0],"side_proud":[0,728,213,158,0,0],"kern_cry":[223,728,216,135,0,0],"kern_aim":[449,728,216,135,0,0],"kern_grin":[675,728,216,135,0,0],"kern_hit":[901,728,216,135,0,0],"kern_dizzy":[0,896,216,135,0,0],"kern_proud":[226,896,216,135,0,0],"bit0":[452,896,106,62,0,0],"bit1":[568,896,81,59,0,0],"bit3":[659,896,96,59,0,0],"bit2":[765,896,53,50,0,0],"star":[828,896,42,42,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[0,0,200,260],"body":200,"proj":1,"seed":1,"noShadow":1,"tall":1.1}/*</split>*/
+    'projectile:split': /*<split>*/{"sheet":"char-split-rig.webp","w":300,"h":300,"s":{"up_idle":[0,0,205,270,0,0],"up_shut":[215,0,205,270,0,0],"up_up":[430,0,205,270,0,0],"up_grin":[645,0,205,270,0,0],"up_aim":[860,0,205,270,0,0],"up_laugh":[0,280,205,270,0,0],"lill5":[215,280,128,220,54.6,218.7],"lill4":[353,280,105,198,55.8,195.9],"lill3":[468,280,100,178,49.8,176.7],"shell_crack":[578,280,213,163,0,0],"shell_beak":[801,280,213,163,0,0],"shell_top":[1024,280,213,163,0,0],"shell_low":[0,560,213,163,0,0],"side_joy":[223,560,213,158,0,0],"side_wind":[446,560,213,158,0,0],"side_puff":[669,560,213,158,0,0],"side_hit":[892,560,213,158,0,0],"side_dizzy":[0,733,213,158,0,0],"side_proud":[223,733,213,158,0,0],"lill2":[446,733,103,158,54.6,155.7],"kern_cry":[559,733,216,135,0,0],"kern_aim":[785,733,216,135,0,0],"kern_grin":[1011,733,216,135,0,0],"kern_hit":[0,901,216,135,0,0],"kern_dizzy":[226,901,216,135,0,0],"kern_proud":[452,901,216,135,0,0],"lill1":[678,901,103,112,52.2,110.7],"bit0":[791,901,106,62,0,0],"bit1":[907,901,81,59,0,0],"bit3":[998,901,96,59,0,0],"lill0":[1104,901,73,58,36.6,56.7],"bit2":[1187,901,53,50,0,0],"star":[0,1046,42,42,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[0,0,200,260],"body":200,"proj":1,"seed":1,"noShadow":1,"tall":1.1}/*</split>*/,
+    'projectile:boost': /*<boost>*/{"sheet":"char-boost-rig.webp","w":300,"h":300,"s":{"st_bored":[0,0,176,268,82.8,263.2],"st_shut":[186,0,176,268,82.8,263.2],"st_side":[372,0,176,268,82.8,263.2],"st_yawn":[558,0,176,268,82.8,263.2],"st_angry":[744,0,176,268,82.8,263.2],"st_smug":[930,0,176,268,82.8,263.2],"ru_shock":[1116,0,252,214,131.9,113.4],"ru_dizzy":[0,278,252,214,131.9,113.4],"ru_angry":[262,278,252,214,131.9,113.4],"ru_bored":[524,278,252,214,131.9,113.4],"w_up":[786,278,117,165,90.0,146.9],"v_up":[913,278,117,165,90.0,146.9],"nowing":[1040,278,336,160,108.0,78.4],"w_down":[0,502,112,160,80.3,32.4],"v_down":[122,502,112,160,80.3,32.4],"fl_bored":[244,502,326,146,100.8,72.8],"fl_wind":[580,502,326,146,100.8,72.8],"fl_push":[916,502,326,146,100.8,72.8],"fl_happy":[0,672,326,146,100.8,72.8],"fl_shock":[336,672,326,146,100.8,72.8],"fl_dizzy":[672,672,326,146,100.8,72.8],"w_back":[1008,672,181,91,157.7,63.4],"v_back":[1199,672,181,91,157.7,63.4],"scarf":[0,828,131,89,65.5,44.5],"fe1":[141,828,54,79,27.0,39.5],"fe2":[205,828,97,50,48.5,25.0],"fe0":[312,828,35,47,17.5,23.5],"star":[357,828,42,42,0,0]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[0,0,200,260],"body":200,"proj":1,"noShadow":1,"bird":1,"tall":1.1}/*</boost>*/,
+    'projectile:egg': /*<egg>*/{"sheet":"char-egg-rig.webp","w":300,"h":300,"s":{"egg_bored":[0,0,118,149,59.0,74.5],"egg_crack":[128,0,118,149,59.0,74.5],"egg_scared":[256,0,118,141,59.0,70.5]},"open":{},"iris":{},"brow":{"idle":[[0,0,0],[0,0,0]]},"head":[0,0,200,260],"body":200,"proj":1,"noShadow":1,"egg":1}/*</egg>*/
   };
   // olek -> ilme. seq: [kestus sammudes, { eye, brow, mouth }] (kordub, kui pole once); by/ba: kulmude lisanihe ja -pööre
   var EXPR = {
@@ -610,7 +612,7 @@
   }
   function seedFace(m, st) {
     var S = st.state, t = m.t, i, q, n;
-    if (m.ot > BURST) return 'kern_' + (S === 'hit' ? 'hit' : S === 'dizzy' ? t < 150 ? 'dizzy' : 'proud' : m.ot < BURST + 16 ? 'cry' : KERN[m.kn % 3]);
+    if (m.ot > BURST) return 'kern_' + (S === 'hit' ? 'hit' : S === 'dizzy' ? t < 70 ? 'dizzy' : 'proud' : m.ot < BURST + 16 ? 'cry' : KERN[m.kn % 3]);
     if (m.ot > BEAK) return 'shell_beak';
     if (m.ot > CRACK) return 'shell_crack';
     if (m.ot) return 'side_puff';
@@ -633,6 +635,7 @@
       m.lie = mix(m.lie || 0, m.still > 3 ? 1 : 0, 0.12);
     } else { m.dir = -Math.PI / 2; m.da = m.dir - ang; m.lie = 0; }
     if (S === 'hit' && m.t === 1) m.zv = (m.zv || 0) + 0.5;
+    if (S === 'dizzy' && m.ot > BURST && m.still > 8 || m.gw) m.gw = Math.min(m.gw ? m.gw + 1 : 1, 999);   // maha jäänud tuumast kasvab lill
     spring(m, 'zz', 0, 0.55, 0.13);   // terav ots väriseb tabamusel
     for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * 0.009; f.vx *= 0.985; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
   }
@@ -646,6 +649,10 @@
     function put(nm, w, a) { q = R.s[nm]; if (!q || a <= 0.01) return; z = w / R.s[nm.slice(0, 3) === 'up_' ? 'up_idle' : 'side_joy'][2]; ctx.globalAlpha = al * a; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[2] * z / 2, -q[3] * z / 2, q[2] * z, q[3] * z); }
     ctx.save(); ctx.rotate(-ang);
     for (i = 0; i < m.sh.length; i++) { f = m.sh[i]; ctx.save(); ctx.translate(f.x - x, f.y - y); ctx.rotate(f.a); put(f.k, r * 2.7, Math.min(1, (f.T - f.t) / 12)); ctx.restore(); }
+    if (m.gw > 24) {   // kuus kasvujärku, iga uus hüppab korraks suuremaks; täis lill õõtsub
+      var ga = reduced ? 999 : m.gw - 25, gi = Math.min(5, Math.floor(ga / 15)), gt = ga - gi * 15, gp = gi === 5 ? Math.min(1, gt / 22) : gt / 15, gs = r * 4.3 / 219 * (1 + 0.16 * Math.sin(Math.min(1, gp * 1.4) * Math.PI) * (1 - gp)); q = R.s['lill' + gi];
+      ctx.save(); ctx.translate(0, r * 0.55); ctx.rotate(0.045 * Math.sin(m.t * 0.045 + m.seed) * (gi + 1) / 6); ctx.scale(gs * (2 - Math.min(1, 0.75 + gp)), gs * Math.min(1, 0.75 + gp)); ctx.globalAlpha = al; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore();
+    }
     var nm = seedFace(m, st); if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === nm.slice(0, 3) && !m.ot ? m.fn : null; m.fn = nm; m.f0 = step; }
     u = clamp((step - m.f0) / 6, 0, 1);
     var up = nm.slice(0, 3) === 'up_', w = r * (up ? 1.95 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
@@ -667,8 +674,72 @@
     return true;
   }
 
+  /* ---------- roosa flamingo ja tema muna ----------
+   * Seisab tüdinult ühel jalal, lennul lehvivad kaks tiiba, muna poetamisel pingutab, tabamusel läheb sasiseks (sall ja suled lendavad). */
+  var BIRDF = [[130, 'bored'], [9, 'shut'], [70, 'bored'], [70, 'side'], [50, 'bored'], [9, 'shut'], [40, 'bored'], [62, 'yawn'], [14, 'shut'], [60, 'bored'], [60, 'smug']];
+  function birdFace(m, st) {
+    var S = st.state, t = m.t, q, i, n;
+    if (S === 'hit') return 'ru_shock';
+    if (S === 'dizzy') return 'ru_' + (t < 110 ? 'dizzy' : t < 190 ? 'angry' : 'bored');
+    if (S === 'boost') return t < 13 ? 'fl_push' : t < 60 ? 'fl_happy' : 'fl_bored';
+    if (S === 'fly') return t < 12 ? 'fl_shock' : t % 120 < 70 ? 'fl_bored' : 'fl_wind';
+    if (S === 'aim') return st.tension > 0.35 ? 'fl_push' : 'st_angry';
+    if (reduced) return 'st_bored';
+    for (n = 0, i = 0; i < BIRDF.length; i++) n += BIRDF[i][0];
+    for (q = Math.floor(t + m.seed) % n, i = 0; i < BIRDF.length; i++) { if (q < BIRDF[i][0]) return 'st_' + BIRDF[i][1]; q -= BIRDF[i][0]; }
+    return 'st_bored';
+  }
+  function birdDraw(ctx, key, R, st, r, x, y, ang, step) {
+    var m = find(key, st, x, y, r, step), first = m.state === null, n = clamp(Math.round(step - m.step), 0, 6), al = ctx.globalAlpha, S = st.state, i, f, q, was = m.state;
+    if (!m.sh) { m.sh = []; m.dir = 0; m.da = 0; m.zz = 0; m.fp = 0; m.lie = 0; }
+    var c = Math.cos(ang), s = Math.sin(ang), lk = st.look || { x: 1, y: 0 }, wx = lk.x * c - lk.y * s, wy = lk.x * s + lk.y * c, air = S === 'fly' || S === 'boost'; st.look = { x: wx, y: wy };
+    if (first || n > 0) {
+      var N = Math.max(1, n); update(m, R, st, x, y, r, ang, N, true);
+      if (S === 'hit' && was !== 'hit' && was !== null && !reduced) {   // sall ja suled lendavad laiali
+        var add = function (k, vx, vy, w, T) { m.sh.push({ k: k, x: x, y: y, vx: (vx + clamp(m.vx, -0.5, 0.5) * 0.7) * r, vy: vy * r, a: Math.random() * 6, w: w, t: 0, T: T, g: k === 'scarf' ? 0.0045 : 0.0016 }); };
+        if (!m.bare) add('scarf', -0.06, -0.15, 0.05, 80); m.bare = 1; for (i = 0; i < 6; i++) add('fe' + i % 3, 0.11 * Math.cos(i * 1.05), -0.05 - 0.07 * Math.abs(Math.sin(i * 1.9)), (i & 1 ? 1 : -1) * 0.07, 60 + i * 5);
+      }
+      while (N-- > 0) {
+        if (air) { var up = S === 'boost' && m.t < 40; m.fp += up ? 0.42 : 0.25; var left = wx < -0.2, to = Math.atan2(wy, Math.abs(wx)) * 0.75; m.flip = left ? -1 : 1; m.dir += (to - m.dir) * 0.16; m.da = m.dir * m.flip - ang; m.lie = 0; m.bare = 0; }
+        else if (S === 'hit' || S === 'dizzy') { if (m.still > 14 && S === 'dizzy') m.da += clamp(wrap(-(ang + m.da)) * 0.06, -0.12, 0.12); m.dir = ang + m.da; m.flip = 1; }
+        else { m.dir = mix(m.dir, 0, 0.3); m.da = -ang; m.flip = 1; }
+        for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * f.g; f.vx *= 0.95; f.vy *= 0.97; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
+      }
+      if (first && (S === 'hit' || S === 'dizzy')) m.da = -ang;
+    }
+    m.step = m.seen = m.last = step;
+    var T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, dev = Math.sqrt(T.a * T.a + T.b * T.b) || 1, kf = r / 75, px = kf * dev, li = px > 0.55 ? 0 : px > 0.27 ? 1 : px > 0.13 ? 2 : 3, img = R.lv[li], ls = 1 / Math.pow(2, li);
+    function put(nm, a) { q = R.s[nm]; if (!q || a <= 0.01) return; ctx.globalAlpha = al * a; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); }
+    function wing(p, ox, oy) {   // kolm joonistust ühe löögi kohta, vahepeal pöörab ümber õla
+      var v = Math.sin(m.fp), nm = v > 0.38 ? 'up' : v > -0.38 ? 'back' : 'down'; ctx.save(); ctx.translate(ox, oy); ctx.rotate(nm === 'up' ? (v - 0.75) * 0.7 : nm === 'back' ? v * 1.1 : (v + 0.75) * 0.7); put(p + nm, 1); ctx.restore();
+    }
+    var nm = birdFace(m, st), kind = nm.slice(0, 3); if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === kind ? m.fn : null; m.fn = nm; m.f0 = step; }
+    var u = m.pn ? clamp((step - m.f0) / 6, 0, 1) : 1, L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
+    ctx.save(); ctx.rotate(-ang);
+    for (i = 0; i < m.sh.length; i++) { f = m.sh[i]; ctx.save(); ctx.translate(f.x - x, f.y - y); ctx.rotate(f.a + (f.k !== 'scarf' ? 0.5 * Math.sin(f.t * 0.16) : 0)); ctx.scale(kf * 0.95, kf * 0.95); put(f.k, Math.min(1, (f.T - f.t) / 14)); ctx.restore(); }
+    if (kind === 'st_') {   // seisab: pöördepunkt on jala all
+      ctx.translate(L.dx, r * 1.02); var z1; ctx.rotate(ang + L.rot * 0.8 - m.hx * 0.6); z1 = r * 3.6 / 258; ctx.scale(z1 / (1 + L.br * 0.5 + jl), z1 * (1 + L.br * 0.5 + jl)); if (u < 1) put(m.pn, 1); put(nm, u);
+    } else if (kind === 'fl_') {
+      var fv = air && !reduced, push = nm === 'fl_push' && S === 'boost' ? Math.sin(m.t * 2.6) * r * 0.06 : 0;
+      ctx.scale(m.flip || 1, 1); ctx.translate(L.dx + push, fv ? Math.sin(m.fp - 0.5) * r * 0.13 : 0); ctx.rotate(air ? m.dir : (m.flip || 1) * (ang + L.rot)); var sq = S === 'boost' && m.t < 13 ? 0.12 * Math.sin(m.t / 13 * Math.PI) : L.br * 0.6; ctx.scale(kf * (1 - sq), kf * (1 + sq));
+      if (fv) wing('v_', 34, -40); if (u < 1) put(m.pn, 1); put(nm, u); if (fv) { put('nowing', 1); wing('w_', 12, -26); }
+    } else {
+      var kr = r / 88; ctx.translate(0, r * 0.04); ctx.rotate(m.dir); ctx.scale(kr * (1 - jl - L.br), kr * (1 + jl + L.br)); if (u < 1) put(m.pn, 1); put(nm, u);
+    }
+    ctx.restore(); ctx.globalAlpha = al;
+    if (m.stars > 0.02) { ctx.save(); ctx.rotate(-ang); fxDraw(R, ctx, m, img, ls, true, r, 0); ctx.restore(); ctx.globalAlpha = al; }
+    return true;
+  }
+  function eggDraw(ctx, key, R, st, r, x, y, ang, step) {   // kukub: alguses tüdinud nagu ema, siis saab aru
+    var m = find(key, st, x, y, r, step), n = clamp(Math.round(step - m.step), 0, 6), first = m.state === null; if (first || n > 0) { update(m, R, st, x, y, r, ang, Math.max(1, n), true); m.age = (m.age || 0) + Math.max(1, n); } m.step = m.seen = m.last = step;
+    var nm = st.state === 'hit' || st.state === 'dizzy' ? 'egg_crack' : m.age < 9 ? 'egg_bored' : 'egg_scared', q = R.s[nm], T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, k = r * 2.7 / 142, px = k * (Math.sqrt(T.a * T.a + T.b * T.b) || 1), li = px > 0.55 ? 0 : px > 0.27 ? 1 : px > 0.13 ? 2 : 3, ls = 1 / Math.pow(2, li), pop = m.age < 8 ? 0.35 * (1 - m.age / 8) : 0;
+    ctx.save(); ctx.rotate(-ang + (reduced ? 0 : 0.16 * Math.sin(m.age * 0.55))); ctx.scale(k * (1 - pop * 0.6), k * (1 + pop)); ctx.drawImage(R.lv[li], q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore(); return true;
+  }
+
   function draw(ctx, key, st, x, y, ang, step) {
     var R = RIGS[key]; if (!R || !R.lv) return false;
+    if (R.bird) return birdDraw(ctx, key, R, st, st.r, x, y, ang, step);
+    if (R.egg) return eggDraw(ctx, key, R, st, st.r, x, y, ang, step);
     if (R.seed) return seedDraw(ctx, key, R, st, st.r, x, y, ang, step);
     var r = st.r, m = find(key, st, x, y, r, step), n = clamp(Math.round(step - m.step), 0, 6);
     // mitu ekraanipikslit on üks lehe piksel: näkku joonistame täpselt vajaliku suurusega

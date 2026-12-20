@@ -583,7 +583,7 @@
         var e = eggs.shift(), cur = g.current, ed = e.sl.eggDef, pos = { x: e.position.x, y: e.position.y };
         M.Composite.remove(world, e);
         if (cur) { var ix = cur.extra.indexOf(e); if (ix >= 0) cur.extra.splice(ix, 1); }
-        blastAt(pos, ed.blastR, ed.blastDmg, ed.blastPush, null);
+        blastAt(pos, ed.blastR, ed.blastDmg, ed.blastPush, null); emit('splat', { x: pos.x, y: pos.y });
       }
     }
 
@@ -1160,6 +1160,7 @@
       if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0 });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
+      if (type === 'splat' && fxImg.egg) fxs.unshift({ k: 'egg', x: d.x, y: d.y, s: 130, t: 0, life: 44 });   // rebu ja koored plahvatuse peal
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
       if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
       else if (type === 'ability' && d.ability !== 'bomb') rings.push({ x: d.x, y: d.y, r: 70, t: 0 });
@@ -1650,8 +1651,8 @@
     function projState(b, hitStep) {
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
-      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
       else if (game.current && game.current.used && (game.current.def.ability === 'boost' || game.current.def.ability === 'egg')) st.state = 'boost';
+      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
       return st;
     }
 
@@ -1742,6 +1743,7 @@
         } else ctx.drawImage(chars[ck], fr * sz, row * sz, sz, sz, -r * sc, -r * sc, r * 2 * sc, r * 2 * sc);
         ctx.restore(); return;
       }
+      if (ck === 'projectile:egg' && hasRig(ck) && root.SlingRig.draw(ctx, ck, st, x, y, angle || 0, game.steps)) { ctx.restore(); return; }
       if (ck === 'projectile:egg' && !images[ck]) { drawEgg(r); ctx.restore(); return; }
       var img = (hpRatio < 0.6 && images[ck + ':hurt']) || images[ck];
       if (img) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; }
