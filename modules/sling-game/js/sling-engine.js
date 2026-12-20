@@ -679,11 +679,14 @@
     var levelIndex = opts.level || 0;
     var reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var canvas = document.createElement('canvas');
-    // taevas on CSS-is, mitte igas kaadris kanvasel (odavam nõrgas telefonis)
-    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(#bfe3f5,#eef7fb)';
-    el.appendChild(canvas);
-    // läbipaistmatu lõuend: brauser ei pea seda lehe taustaga segama (taevas katab alati kogu pinna)
-    var ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
+    // taust (taevas, pilved, linnakihid, muld) on oma lõuendil mängu lõuendi all: joonistatakse väiksema resolutsiooniga ja ainult kaamera liikudes
+    // (seistes 15 korda sekundis pilvede triivi jaoks); kahe lõuendi kokkupanek on brauseri graafikakaardi töö
+    var bgc = document.createElement('canvas'), bgx = bgc.getContext('2d', { alpha: false }) || bgc.getContext('2d');
+    if (root.getComputedStyle && root.getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    bgc.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0;background:linear-gradient(#bfe3f5,#eef7fb)';
+    canvas.style.cssText = 'position:relative;z-index:1;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none';
+    el.appendChild(canvas); el.appendChild(bgc);   // mängu lõuend esimesena (querySelector('canvas')), kihid z-indexiga
+    var ctx = canvas.getContext('2d');
     // Kaamera: s = suum, camX = vasak serv maailmas, ekraani alumine serv on alati maailma camB kõrgusel (maa all).
     var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140;
     var HUD_TOP = 64, CAM_PAD = 60, camB = GROUND_Y + 50;
@@ -917,6 +920,8 @@
     // osakesed: kind 'chip' (kild, pöörleb), 'puff' (tolm/suits, kasvab ja haihtub), 'feather' (sulg, langeb loperdades), 'spark' (täht/säde)
     function burst(kind, n, x, y, o) {
       if (reduced) return;
+      if (parts.length > 140) n = Math.ceil(n / 3);   // suure purustuse ajal vähem osakesi (kaadriaeg)
+      if (parts.length > 220) return;
       o = o || {};
       for (var i = 0; i < n; i++) {
         var a = (o.a0 != null ? o.a0 : 0) + (o.spread != null ? o.spread : Math.PI * 2) * (i + Math.random() * 0.8) / n, sp = (o.sp || 4) * (0.5 + Math.random() * 0.8);
@@ -938,7 +943,7 @@
           ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col;
           var cr = q.k === 'chunk' ? q.r * 0.9 : q.r;
           ctx.beginPath(); ctx.moveTo(-cr, -cr * 0.3); ctx.lineTo(cr * 0.7, -cr * 0.6); ctx.lineTo(cr, cr * 0.35); ctx.lineTo(-cr * 0.4, cr * 0.6); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+          if (parts.length < 90) { ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke(); }   // kontuur ainult siis, kui osakesi on vähe
         } else if (q.k === 'splinter') {
           ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col; ctx.strokeStyle = 'rgba(60,35,15,.45)'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(-q.r * 1.6, 0); ctx.lineTo(q.r * 1.4, -q.r * 0.22); ctx.lineTo(q.r * 1.7, q.r * 0.05); ctx.lineTo(-q.r * 1.2, q.r * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1948,45 +1953,39 @@
       ctx.fillStyle = '#c0392b'; star5(ctx, -21, -14, 4);
       ctx.restore();
     }
-    var land = { key: null, prev: null, cv: null, x: null, pat: null };
-    function drawWorld() {
-      if (!BG) buildBg();
-      var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i, L;
-      // taevas ja paigalseisev maastik (linnakihid, muld, lumi, luustik) ühe pildina vahemälust, kuni kaamera ja suurus ei muutu
-      var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
-      function paintLand(X) {
-        [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]].forEach(function (Ly) {
-          var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw;
-          for (var lx = l0; lx + off < vx1; lx += tw) X.drawImage(im, lx + off, GROUND_Y - im.height + 2);
-        });
-        X.save(); X.fillStyle = X === ctx ? (BG.soilPat) : (land.pat || (land.pat = X.createPattern(BG.soil, 'repeat'))); X.translate(0, GROUND_Y); X.fillRect(vx0, 10, vx1 - vx0, 1400); X.restore();
-        if (vx0 < 760 && vx1 > 560) { var cx0 = ctx; ctx = X; drawSkeleton(640, GROUND_Y + 150); ctx = cx0; }
-        X.fillStyle = '#9fc3dc'; X.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
-        X.fillStyle = '#f3f8fc'; X.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
-      }
-      if (land.key === key) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore(); }   // taevas + maastik ühe pildina
-      else if (land.prev === key) {
-        // kaamera seisis kaks kaadrit: joonista vahemällu ja kasuta seda, kuni kaamera liigub
-        var LW = Math.round(cw * dpr), LH = Math.round(ch * dpr);
-        if (!land.cv) { land.cv = document.createElement('canvas'); land.x = land.cv.getContext('2d'); }
-        if (land.cv.width !== LW || land.cv.height !== LH) { land.cv.width = LW; land.cv.height = LH; land.pat = null; }
-        var X = land.x; X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(skyImg(), 0, 0, LW, LH);   // taevas samasse pilti
-        X.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, (ch - camB * s) * dpr);
-        paintLand(X); land.key = key;
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land.cv, 0, 0); ctx.restore();
-      } else { land.key = null; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(skyImg(), 0, 0, cw, ch); ctx.restore(); paintLand(ctx); }   // kaamera liigub: otse, ilma vahemäluta
-      land.prev = key;
-      // pilved ja lumehelbed liiguvad: joonistuvad igas kaadris maastiku peale
-      // pilved: kerge parallaks ja aeglane triiv
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
+    var bgKey = null, bgFrame = 0, bgAt = -99, bgPat = null;
+    function bgRes() { return Math.min(1.25, Math.max(0.75, dpr * 0.6)); }
+    function paintBg(now) {
+      var R = bgRes(), bw = Math.max(1, Math.round(cw * R)), bh = Math.max(1, Math.round(ch * R)), X = bgx, i;
+      if (bgc.width !== bw || bgc.height !== bh) { bgc.width = bw; bgc.height = bh; bgPat = null; }
+      var vx0 = camX - 40, vx1 = camX + cw / s + 40;
+      X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(skyImg(), 0, 0, bw, bh);
+      X.setTransform(R * s, 0, 0, R * s, -camX * s * R, (ch - camB * s) * R);
+      X.fillStyle = 'rgba(255,255,255,.85)';   // pilved: kerge parallaks ja aeglane triiv
       for (i = 0; i < BG.clouds.length; i++) {
         var cl = BG.clouds[i], span = 4000, cx = ((cl.x + now * cl.v * 60 + camX * 0.85) % span + span) % span - 1000 + camX * 0.15;
-        for (var q = 0; q < cl.n; q++) { ctx.beginPath(); ctx.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); ctx.fill(); }
+        for (var q = 0; q < cl.n; q++) { X.beginPath(); X.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); X.fill(); }
       }
+      [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]].forEach(function (Ly) {
+        var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw;
+        for (var lx = l0; lx + off < vx1; lx += tw) X.drawImage(im, lx + off, GROUND_Y - im.height + 2);
+      });
+      X.save(); X.fillStyle = bgPat || (bgPat = X.createPattern(BG.soil, 'repeat')); X.translate(0, GROUND_Y); X.fillRect(vx0, 10, vx1 - vx0, 1400); X.restore();
+      if (vx0 < 760 && vx1 > 560) { var cx0 = ctx; ctx = X; drawSkeleton(640, GROUND_Y + 150); ctx = cx0; }
+      X.fillStyle = '#9fc3dc'; X.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
+      X.fillStyle = '#f3f8fc'; X.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
+    }
+    function drawWorld() {
+      if (!BG) buildBg();
+      var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i;
+      // taustalõuend uueneb kaamera liikudes kohe, seistes iga 4. kaadri järel (pilved triivivad aeglaselt)
+      var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
+      bgFrame++;
+      if (key !== bgKey || bgFrame - bgAt >= 4) { paintBg(now); bgKey = key; bgAt = bgFrame; }
+      // lumehelbed ekraani mõõdus mängu lõuendil (täisresolutsioon), ainult maapinnast kõrgemal
       ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // lumehelbed ekraani mõõdus, kerge parallaksiga
       ctx.fillStyle = 'rgba(255,255,255,.8)';
-      var gyS = ch - (camB - GROUND_Y) * s;   // maapind ekraanil: helbed ainult selle kohal
+      var gyS = ch - (camB - GROUND_Y) * s;
       for (i = 0; i < BG.flakes.length; i++) { var fl = BG.flakes[i], fx = ((fl.x * cw + Math.sin(now * 0.8 + fl.ph) * 14 - camX * s * 0.08) % cw + cw) % cw, fy = ((fl.y * ch + now * 40 * fl.v) % ch + ch) % ch;
         if (fy < gyS) { ctx.beginPath(); ctx.arc(fx, fy, fl.r, 0, Math.PI * 2); ctx.fill(); } }
       ctx.restore();
@@ -2006,7 +2005,7 @@
       var sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
       if (shake) shake = shake < 0.5 ? 0 : shake * 0.85;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, (-camX * s + sx) * dpr, (ch - camB * s + sy) * dpr);
-      if (images.background) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#d6ecf5'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); ctx.drawImage(images.background, 0, 0, W, H); }
+      if (images.background) { bgc.style.display = 'none'; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#d6ecf5'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); ctx.drawImage(images.background, 0, 0, W, H); }
       else drawWorld();
       // eelmise viske jälg (heledam) ja praeguse lennu jälg, et järgmist viset oleks lihtne parandada
       var tr = [[lastTrail, 0.55], [trail, 1]];
@@ -2305,6 +2304,7 @@
         destroyed = true; root.cancelAnimationFrame(raf);
         if (ro) ro.disconnect(); else root.removeEventListener('resize', resize);
         if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        if (bgc.parentNode) bgc.parentNode.removeChild(bgc);
       },
       // testidele: rihma seis (kas arvud on lõplikud, kui pikk on rihm puhkeosade suhtes, kas lülid on kokku kukkunud)
       get rope() {

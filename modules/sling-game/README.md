@@ -80,6 +80,9 @@ Maastikuta tasemetel seisavad ehitised lumise mullaplatoo peal (kumer trapets, k
 ### Piltide laadimine
 Tegelaste spritelehed laaditakse taseme alguses ainult nendele tegelastele, keda tase kasutab (`preloadLevel`). Kihtanimatsiooniga tegelase (sling-rig.js) vana lehte ei laadita, rig laeb oma pildi ise. Laadimine ootab, kuni rig on kohal. Peskovi vana leht `foe-1-anim.webp` on eemaldatud, `target:foe-1` on `f(1)` nagu teistel.
 
+### Taustalõuend
+Taust (taevas, pilved, linnakihid, muld, luustik) on oma lõuendil mängu lõuendi all (z-index). Joonistatakse resolutsiooniga 0.75 kuni 1.25 (dpr x 0.6) ainult kaamera liikudes, seistes iga 4. kaadri järel pilvede pärast. Lumehelbed ja rohi on mängu lõuendil täisresolutsioonis. Osakesi kõige rohkem umbes 220, üle 140 kolmandik uutest. Mõõdetud tase 10, art/foes/rigperf.mjs: CPU 4x kaadri mediaan 83 ms enne, 33 ms pärast; CPU 1x 17 ms (p95 17).
+
 ### Kaadri ajastus
 Kaadriaja müra ümardatakse sammu pikkuseks (alla 12% kõrvalekalle 0.5, 1, 2 sammust), et ei tekiks vaheldumisi 0 ja 2 füüsikasammu. Kaamera liigub ajapõhiselt (sama 30, 60 ja 120 Hz juures). Tabamuse paus on 2 kaadrit.
 
