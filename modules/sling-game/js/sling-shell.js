@@ -33,7 +33,9 @@
         scared: { row: 3, fps: 12, seq: [1, 2, 3, 4, 3, 2, 3, 4, 5, 2] },
         angry: { row: 4, fps: 9, seq: [0, 5, 4, 1, 2, 3, 2, 3, 4, 5, 0, 1, 4, 5] },
         ko: { row: 2, fps: 1, seq: [3] } } },
-      'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6)
+      'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6),
+      'target:foe-7': f(7), 'target:foe-8': f(8),   // Schröder, Seagal
+      'target:foe-9': f(9)   // sõdur (peakate vahetub riggis)
     };
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
@@ -92,7 +94,8 @@
     brick: ['Tellis', 'Tugevam kui puit, nõrgem kui kivi. Traktorist lõhub selle kõige paremini.'],
     wire: ['Okastraat', 'Pidurdab kuuli ja kallutab selle alla. Seeme ja bavovna lähevad takistamata läbi.'],
     speaker: ['Valjuhääldi', 'Propagandalaine lükkab kuuli eemale. Võta see esimesena maha.'],
-    tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.']
+    tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.'],
+    soldier: ['Sõdur', 'Väike ja nõrk, kukub ühest tabamusest. Ülemused peidavad end tema taha.']
   };
   if (window.GAME_SETTINGS) window.GAME_SETTINGS.sling = SETTINGS;
 
@@ -166,7 +169,7 @@
     function config() {
       // gravitatsiooni muutes muudame ka jõudu nii, et kaugus jääb samaks (tasemed jäävad läbitavaks)
       var D = Sling.DEFAULTS, k = Math.sqrt(set.gravity / D.gravity);
-      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, worldGravity: set.gravity * D.worldGravity / D.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
+      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4', 'foe-7', 'foe-8'], gravity: set.gravity, worldGravity: set.gravity * D.worldGravity / D.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
     }
     function mountGame(level) {
       if (api) api.destroy();
@@ -178,7 +181,7 @@
         slingArt: CFG.slingArt || { back: BASE + 'img/sling-back.webp', front: BASE + 'img/sling-front.webp', backBox: [-520, 259.5, 619.5, 269.5], frontBox: [-29.5, 158.5, 36, 57] }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
-      window.__api = api;
+      window.__api = api; api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
     }
 
     function applyTexts() {
@@ -203,10 +206,10 @@
     function showTips() {
       if (set.tips === 'ei' || q.get('intro') === '0' || !api) return;
       var L = BASE_LEVELS[curLevel], seen = seenTips(), found = {};
-      (L.terrain || []).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
+      (L.terrain || []).filter(function (t) { return Math.min.apply(null, t.pts.map(function (p) { return p[1]; })) > 0; }).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
         (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
       L.blocks.forEach(function (b) { var k = b.shape === 'circle' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
-      L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); });
+      L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); if (t.type === 'soldier') (found.soldier = found.soldier || []).push({ x: t.x, y: t.y, r: 24 }); });
       var A = api.game.anchor, sling = [{ x: A.x, y: 820 - A.y, r: 70 }], chars = [];
       L.shots.forEach(function (t) { if (CHAR_TIPS[t] && chars.indexOf(t) < 0 && seen.indexOf('shot:' + t) < 0) chars.push(t); });
       tipQ = chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; })
@@ -250,10 +253,11 @@
       if (type === 'load') {
         curLevel = d.level;
         $('lvlName').textContent = (d.level + 1) + '. ' + d.name;
-        hint(d.level === 0 ? 'Tõmba ragulkast tagasi ja lase lahti' : '', d.level === 0 ? 'aim' : null);
+        hint(d.level === 0 ? 'Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.' : '', d.level === 0 ? 'aim' : null);
+        if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
-      if (type === 'launch') { hint(''); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
+      if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
       if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint('Puuduta lennu ajal: ' + abilityName(api.game.cfg.projectiles[d.type].ability), 'ab:' + d.type);
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
       if (type === 'won' || type === 'lost') {
