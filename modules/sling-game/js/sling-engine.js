@@ -583,7 +583,7 @@
         var e = eggs.shift(), cur = g.current, ed = e.sl.eggDef, pos = { x: e.position.x, y: e.position.y };
         M.Composite.remove(world, e);
         if (cur) { var ix = cur.extra.indexOf(e); if (ix >= 0) cur.extra.splice(ix, 1); }
-        blastAt(pos, ed.blastR, ed.blastDmg, ed.blastPush, null);
+        blastAt(pos, ed.blastR, ed.blastDmg, ed.blastPush, null); emit('splat', { x: pos.x, y: pos.y });
       }
     }
 
@@ -856,7 +856,7 @@
     });
 
     // efektipildid (opts.effects: { blast, split, bonk }): lühike animatsioon sündmuse kohas
-    var fxImg = {}, fxs = [], fallen = [];
+    var fxImg = {}, fxs = [], fallen = [], EGGT = [1, 2, 4, 13, 20, 27, 35];   // EGGT: muna plahvatuse kaadrite lõpud sammudes
     // Kõnemullid (opts.quips: { target, tv, speaker }: tekstide loendid) ja esiletõst (api.highlight)
     var quips = opts.quips || null, bubbles = [], quipN = {}, lastQuip = -999, hl = null, said = {};
     var TR = opts.t || function (x) { return x; };
@@ -1160,8 +1160,14 @@
       if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0 });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
+      if (type === 'splat') {   // muna plahvatab: välgatus, kohe täissuur tulepall, lööklaine ja väikesed koorekillud; tolm ei kata tuld
+        parts = parts.filter(function (q) { return !(q.k === 'puff' && !q.t && Math.abs(q.x - d.x) < 60 && Math.abs(q.y - d.y) < 60); });
+        for (var bi = fxs.length - 1; bi >= 0; bi--) if (fxs[bi].k === 'blast' && !fxs[bi].t) { fxs[bi].s = 250; fxs[bi].hot = 1; if (fxImg.eggboom) { fxs[bi].k = 'eggboom'; fxs[bi].life = 42; } break; }
+        rings.push({ x: d.x, y: d.y, r: 130, t: 0 });
+        burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#1763c6' }); burst('chip', 12, d.x, d.y, { sp: 10, up: 4, r: 5, life: 42, col: '#ffd60a' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
+      }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
-      if (type === 'ability' && d.ability === 'split' && fxImg.split) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
+      if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
       else if (type === 'ability' && d.ability !== 'bomb') rings.push({ x: d.x, y: d.y, r: 70, t: 0 });
       if (opts.onEvent) opts.onEvent(type, d);
     }
@@ -1651,6 +1657,7 @@
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
       else if (game.current && game.current.used && (game.current.def.ability === 'boost' || game.current.def.ability === 'egg')) st.state = 'boost';
+      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
       return st;
     }
 
@@ -1741,6 +1748,7 @@
         } else ctx.drawImage(chars[ck], fr * sz, row * sz, sz, sz, -r * sc, -r * sc, r * 2 * sc, r * 2 * sc);
         ctx.restore(); return;
       }
+      if (ck === 'projectile:egg' && hasRig(ck) && root.SlingRig.draw(ctx, ck, st, x, y, angle || 0, game.steps)) { ctx.restore(); return; }
       if (ck === 'projectile:egg' && !images[ck]) { drawEgg(r); ctx.restore(); return; }
       var img = (hpRatio < 0.6 && images[ck + ':hurt']) || images[ck];
       if (img) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; }
@@ -2284,7 +2292,7 @@
         ctx.globalAlpha = 1;
         if (b.sl.maxLives > 1 && !b.sl.dead) bossPips(b, inv);
       }
-      for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 } }); }
+      for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 }, id: b.sl.type === 'split' ? 'p' + b.id : undefined }); }
       // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks
       for (i = 0; i < ghosts.length; i++) {
         var gh = ghosts[i], gt = gh.t / 34;
@@ -2308,7 +2316,7 @@
         // NAFO laetud: kuldne pulseeriv rõngas kuni tabamuseni
         var gc = game.current;
         if (gc.used && gc.def.ability === 'bonk' && !gc.bonked && gc.body && !reduced) { var pu = 0.5 + 0.5 * Math.sin(game.steps * 0.5); ctx.strokeStyle = 'rgba(255,214,60,' + (0.5 + pu * 0.4) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(gc.body.rx, gc.body.ry, gc.body.sl.r + 6 + pu * 5, 0, Math.PI * 2); ctx.stroke(); }
-        if (game.current.fuse && (game.current.fuse >> 2) % 2) { b = game.current.body; ctx.fillStyle = 'rgba(255,60,30,.6)'; ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 4, 0, Math.PI * 2); ctx.fill(); }
+        if (game.current.fuse && (game.current.fuse >> 2) % 2 && !hasRig('projectile:' + game.current.body.sl.type)) { b = game.current.body; ctx.fillStyle = 'rgba(255,60,30,.6)'; ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 4, 0, Math.PI * 2); ctx.fill(); }
         else if (loaded && !loadAnim) {
           // tõmmates litsub tasku kuuli tõmbe suunas kokku
           var cdf = game.current.d || newDef(), pd = cdf;
@@ -2343,7 +2351,12 @@
       for (i = fxs.length - 1; i >= 0; i--) {
         var fe = fxs[i], fk = fe.t / fe.life, fs = fe.s * (0.55 + 0.45 * Math.min(1, fk * 3));
         ctx.globalAlpha = fk < 0.6 ? 1 : Math.max(0, (1 - fk) / 0.4);
-        ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        if (fe.hot) fs = fe.s * (0.85 + 0.15 * Math.min(1, fk * 6));
+        if (fe.k === 'eggboom') {   // muna plahvatuse riba: kaks kiiret kaadrit koort, siis tulepall ja suits
+          var en = 0; while (en < 7 && fe.t >= EGGT[en]) en++; fs = fe.s * (en < 1 ? 0.35 : en < 2 ? 0.5 : en < 3 ? 0.68 : 1.1 + 0.2 * fk); ctx.globalAlpha = en < 7 ? 1 : Math.max(0, (1 - fk) * 5);
+          ctx.drawImage(fxImg.eggboom, en % 4 * 208, (en >> 2) * 208, 208, 208, fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        } else ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        if (fe.hot && fe.t < 6 && !reduced) { var fg = ctx.createRadialGradient(fe.x, fe.y, 0, fe.x, fe.y, fs * 0.55); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.45, 'rgba(255,240,170,.95)'); fg.addColorStop(1, 'rgba(255,150,40,0)'); ctx.globalAlpha = 1 - fe.t / 7; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fe.x, fe.y, fs * 0.55, 0, Math.PI * 2); ctx.fill(); }
         if (++fe.t > fe.life) fxs.splice(i, 1);
       }
       ctx.globalAlpha = 1;
