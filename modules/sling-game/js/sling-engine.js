@@ -110,7 +110,7 @@
       // vs: kahju kordaja materjali järgi (kuul on tugev ühe ja nõrk teise vastu)
       heavy: { r: 34, density: 0.006, power: 1.3, vs: { stone: 2, wood: 1.1, glass: 0.9, concrete: 1.6, brick: 1.5 }, color: '#3b4a5a' },
       // Oskus käivitub lennu ajal puudutusega (useAbility).
-      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 14, dart: { at: 13, k: 0.45, dens: 2.6, speed: 2.6, max: 42, steps: 50 } },   // dart: koor puruneb, väike terav tuum sööstab otse edasi
+      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 14, dart: { k: 0.45, dens: 2.6, speed: 2.6, max: 42, steps: 50 } },   // dart: koor puruneb, väike terav tuum sööstab otse edasi
       // flamingo: puudutusel muneb, muna kukub otse alla ja plahvatab esimesel puudutusel; tagasilöögist sööstab lind üles ja edasi
       boost: { r: 24, density: 0.005, power: 1.3, vs: { wood: 2, glass: 1, stone: 0.6, concrete: 0.4, brick: 0.8 }, color: '#e8c63a', ability: 'egg', boost: 1.6, minSpeed: 16, lift: 6,
         egg: { r: 13, density: 0.012, drop: 9, blastR: 95, blastDmg: 85, blastPush: 11 } },
@@ -580,15 +580,17 @@
     var eggs = [];
     // Päevalilleseeme: hetk pärast jagunemist puruneb igal seemnel koor. Alles jääb väike raske tuum, mis lendab mitu korda kiiremini
     // sirgjooneliselt edasi, kuni esimese tabamuseni (kiirus kukub või suund muutub) või dart.steps sammu.
+    function dartify(b, def) {   // seeme plahvatab kohe: alles jääb väike raske must tuum, mis sööstab otse edasi
+      var dd = def.dart, v = b.velocity, sp = Math.sqrt(v.x * v.x + v.y * v.y) || 1, ns = Math.min(sp * dd.speed, dd.max);
+      M.Body.scale(b, dd.k, dd.k); b.sl.r = b.circleRadius || b.sl.r * dd.k; M.Body.setDensity(b, def.density * dd.dens);
+      var s = b.sl.dart = { vx: v.x / sp * ns, vy: v.y / sp * ns, end: g.steps + dd.steps }; M.Body.setVelocity(b, { x: s.vx, y: s.vy });
+    }
     function dartStep() {
       var cur = g.current, dd = cur && cur.splitAt != null && cur.def.dart; if (!dd) return;
-      var list = [cur.body].concat(cur.extra).filter(function (b) { return b && b.sl && b.sl.type === 'split'; }), n = g.steps - cur.splitAt;
-      list.forEach(function (b) {
-        var v = b.velocity, sp = Math.sqrt(v.x * v.x + v.y * v.y), s = b.sl.dart;
-        if (n === dd.at && !s && sp > 1) {
-          M.Body.scale(b, dd.k, dd.k); b.sl.r = b.circleRadius || b.sl.r * dd.k; M.Body.setDensity(b, cur.def.density * dd.dens);
-          var ns = Math.min(sp * dd.speed, dd.max); s = b.sl.dart = { vx: v.x / sp * ns, vy: v.y / sp * ns, end: g.steps + dd.steps }; M.Body.setVelocity(b, { x: s.vx, y: s.vy });
-        } else if (s && s.end) {
+      [cur.body].concat(cur.extra).forEach(function (b) {
+        var v = b && b.velocity, s = b && b.sl && b.sl.dart; if (!s || !s.end) return;
+        var sp = Math.sqrt(v.x * v.x + v.y * v.y);
+        {
           var ns2 = Math.sqrt(s.vx * s.vx + s.vy * s.vy), dot = (v.x * s.vx + v.y * s.vy) / (sp * ns2 || 1);
           if (g.steps > s.end || sp < ns2 * 0.75 || dot < 0.95) s.end = 0; else M.Body.setVelocity(b, { x: s.vx, y: s.vy });
         }
@@ -627,7 +629,9 @@
           M.Body.setVelocity(nb, { x: v.x * c - v.y * sn, y: v.x * sn + v.y * c });
           M.Composite.add(world, nb);
           cur.extra.push(nb);
+          if (def.dart) dartify(nb, def);
         }
+        if (def.dart) dartify(b, def);
         cur.splitAt = g.steps;
       } else if (def.ability === 'bomb') {
         explode();
@@ -1184,6 +1188,7 @@
         burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#1763c6' }); burst('chip', 12, d.x, d.y, { sp: 10, up: 4, r: 5, life: 42, col: '#ffd60a' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
       }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
+      if (type === 'ability' && d.ability === 'split' && hasRig('projectile:split')) { burst('chip', 12, d.x, d.y, { sp: 7, up: 2, r: 5, life: 34, col: '#5a5246' }); burst('chip', 6, d.x, d.y, { sp: 6, up: 2, r: 4, life: 30, col: '#e8dcc0' }); burst('puff', 3, d.x, d.y, { sp: 1.4, r: 18, life: 30, col: 'rgba(235,225,210,1)', jit: 8 }); }
       if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
       else if (type === 'ability' && d.ability !== 'bomb') rings.push({ x: d.x, y: d.y, r: 70, t: 0 });
       if (opts.onEvent) opts.onEvent(type, d);
@@ -1674,7 +1679,7 @@
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
       else if (game.current && game.current.used && (game.current.def.ability === 'boost' || game.current.def.ability === 'egg')) st.state = 'boost';
-      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
+      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; st.lead = b === game.current.body; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
       return st;
     }
 
