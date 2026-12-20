@@ -73,4 +73,11 @@ save('char-boost', 'boost', 1400, dict(bird=1, tall=1.1))
 imgs, anch = {}, {}; B = boxes('egg', 20000); print(len(B), B)
 for nm, b in zip(['bored', 'scared', 'crack'], B[:3]): one('egg_' + nm, 'egg', b, .34)
 save('char-egg', 'egg', 512, dict(egg=1)); open(J, 'w', encoding='utf8').write(T)
-b = (1288, 506, 1726, 946); im = crop('egg', 1280, 500, 454, 454, 256 / 454); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(os.path.join(MOD, 'img/fx-egg.webp'), quality=85, method=6)
+# plahvatuse tükid: ülemine koor, alumine koor, rebu (igaüks 128 px lahtris); mootor laseb need paugust välja lennata
+one('a', 'egg', B[4], .34); one('b', 'egg', B[5], .34)
+x, y = 1288, 560; c = S['egg'][y:946, x:1726].copy(); h = cv2.cvtColor(c, cv2.COLOR_BGR2HSV).astype(int); m = (h[..., 1] > 88) & (h[..., 0] > 9) & (h[..., 0] < 32) & (h[..., 2] > 130); l, n = nd.label(nd.binary_closing(m, iterations=2)); m = l == 1 + int(np.argmax(nd.sum(m, l, range(1, n + 1)))); m = nd.binary_fill_holes(dil(m, 2)); c[~m] = BG['egg']
+c = cv2.copyMakeBorder(c, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=BG['egg'].tolist()); imgs['y'] = sil(cv2.resize(c, None, fx=.30, fy=.30, interpolation=cv2.INTER_AREA))
+o = np.zeros((128, 384, 4), np.uint8)
+for i, n in enumerate('aby'):
+    w = imgs[n]; ay, ax = np.nonzero(w[..., 3] > 8); w = w[ay.min():ay.max() + 1, ax.min():ax.max() + 1][:128, :128]; X, Y = i * 128 + (128 - w.shape[1]) // 2, (128 - w.shape[0]) // 2; o[Y:Y + w.shape[0], X:X + w.shape[1]] = w
+Image.fromarray(cv2.cvtColor(o, cv2.COLOR_BGRA2RGBA)).save(os.path.join(MOD, 'img/fx-egg.webp'), quality=88, method=6)
