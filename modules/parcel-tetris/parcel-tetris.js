@@ -68,6 +68,19 @@
   function saveProgress(p) {
     try { window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (_) {}
   }
+  // Mängu logi jääb ainult selle brauseri localStorage'isse, kuhugi seda ei saadeta
+  const LOG_KEY = 'ad_mod_parcel_tetris_log';
+  const LOG_MAX = 30;
+  const LOG_COPY = 10;
+  function loadLog() {
+    try {
+      const a = JSON.parse(window.localStorage.getItem(LOG_KEY) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+  }
+  function addLog(entry) {
+    try { window.localStorage.setItem(LOG_KEY, JSON.stringify(loadLog().concat(entry).slice(-LOG_MAX))); } catch (_) {}
+  }
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
   const PX = 192;   // ühe paki ruut spritelehel (pakk-pakid-v2.webp, 1536 x 384)
   const PU = PX / 128;   // kliendivärvi kihi mõõdud on kirjutatud 128 px ruudu jaoks
@@ -296,6 +309,9 @@
     let surveGrace = 0;           // armuaeg, kui põhi on täis (s)
     let surveCalm = 0;            // rahu peatuse alguses (s)
     let runStartMs = 0;           // mängu algus (debug-logi jaoks)
+    let runStat = { firstRow: null, holds: 0, fast: false, loss: '', prevBest: 0 };   // ühe mängu logi andmed
+    let cardAt = 0;               // millal tulemuskaart avanes (ms)
+    const DEBUG_UI = /[?&]debug=1(&|$)/.test(window.location.search || '');
     let surveRows = 0;            // selle mängu lisaread
     let surveWarned = false;
     let shipped = false;          // selle peatuse read on juba ära viidud
@@ -1521,10 +1537,59 @@
       return opts.logo ? '<img class="pt-logo" src="' + Core.escapeHtml(opts.logo) + '" alt="">' : '';
     }
 
+    function logRun(reason) {
+      if (reason === 'force-win') return;
+      const e = {
+        aeg: new Date().toISOString(), raskus: diffKey, seeme: seedBase, kestus: Math.round(elapsedSec), peatusi: stopsDone, skoor: score,
+        kaotus: runStat.loss || (reason === 'time' ? 'aeg sai läbi' : 'ei mahu'), esimeneRida: runStat.firstRow, yllatusi: surprisesOpened,
+        hoia: runStat.holds, kiirtarne: runStat.fast, ekraan: window.innerWidth + 'x' + window.innerHeight
+      };
+      if (DEBUG_STOP > 1 || SURP_FORCE || SURVE_FAST > 1) e.test = true;   // testparameetriga mäng
+      addLog(e);
+    }
+
+    // Üks lause: kui palju jäi järgmisest peatusest puudu ja kuidas see parimaga võrreldes läks
+    function nearText() {
+      const missing = Math.max(1, limitAt(stopsDone + 1) - score);
+      const next = stopsDone < STOPS_SHOWN ? 'peatuseni ' + (stopsDone + 1) : 'järgmise peatuseni';
+      const lead = 'Puudus ' + missing + ' punkti ' + next;
+      if (stopsDone > runStat.prevBest) return 'Uus parim! ' + lead + '.';
+      if (!runStat.prevBest) return lead + '.';
+      return lead + ', sinu parim: ' + (runStat.prevBest > STOPS_SHOWN ? 'üle ' + STOPS_SHOWN + ' peatuse.' : runStat.prevBest + '. peatus.');
+    }
+
+    function retryRun() {
+      const d = diffKey;
+      reset();
+      if (hold === 'start') beginRun(d);
+      startMusic();
+    }
+
+    function copyLog(btn) {
+      const text = JSON.stringify(loadLog().slice(-LOG_COPY));
+      const done = function (ok) {
+        btn.textContent = ok ? 'Kopeeritud' : 'Kopeerimine ei õnnestunud';
+        const again = winEl.querySelector('[data-pt-retry]');
+        if (again) again.focus({ preventScroll: true });   // enter alustab jälle uut mängu
+      };
+      const fallback = function () {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        rootEl.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+        done(ok);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    }
+
     function finalButtons(reason, res) {
       const codeBtn = '<button type="button" data-pt-continue>Saada kood endale</button>';
       if (modeName === 'tarne' && reason !== 'force-win') {
-        return '<button type="button" class="is-def" data-pt-retry>Proovi uuesti</button>' + (res.rewardCode ? codeBtn : '');
+        return '<button type="button" class="is-def" data-pt-retry>Proovi uuesti</button>' + (res.rewardCode ? codeBtn : '') + (DEBUG_UI ? '<button type="button" data-pt-copy>Kopeeri andmed</button>' : '');
       }
       if (modeName === 'klassika') return '<button type="button" class="is-def" data-pt-restart>Veel üks kord</button>';
       return codeBtn + '<button type="button" data-pt-restart>Veel üks kord</button>';
@@ -1547,17 +1612,19 @@
         playSting('lose');
       }
       updateHudDom();
+      logRun(reason);
       const res = buildResultPayload();
       winEl.innerHTML =
         '<div class="pt-card" role="dialog" aria-label="Tulemus">' + logoHtml() + '<h4>' + (reason === 'force-win' ? 'Koorem on peal' : reason === 'time' ? 'Sprint lõppes' : modeName === 'tarne' ? 'Koorem täis' : 'Kaubik sai täis') + '</h4>' +
           '<p class="pt-card__stat"><strong>' + res.score + '</strong> punkti</p>' +
           '<p class="pt-card__meta">' + (res.score >= bestScore && res.score > 0 ? 'Sinu rekord' : 'Rekord ' + bestScore) + ', täis ridu: ' + res.lines + '</p>' +
-          (modeName === 'tarne' ? '<p class="pt-card__meta">Aeg ' + clockText(elapsedSec) + '</p><p class="pt-card__meta">Peatusi läbitud: ' + shownStops(stopsDone) + ', kaugeim: ' + shownStops(Math.max(stopsDone, loadProgress().best[diffKey])) + '</p>' : '') +
+          (modeName === 'tarne' ? '<p class="pt-card__meta">Aeg ' + clockText(elapsedSec) + '</p><p class="pt-card__meta">Peatusi läbitud: ' + shownStops(stopsDone) + '</p>' + (reason === 'force-win' ? '' : '<p class="pt-card__near">' + nearText() + '</p>') : '') +
           (surprisesOpened > 0 || featureOn('yllatus') ? '<p class="pt-card__meta">Üllatusi avatud: ' + surprisesOpened + '</p>' : '') +
           (modeName === 'tarne' ? '<p class="pt-card__meta">Avastatud: ' + loadProgress().found.length + '/' + COLLECT.length + '</p>' : '') +
           (res.rewardCode ? '<p class="pt-card__code">Sooduskood <strong>' + Core.escapeHtml(res.rewardCode) + '</strong></p>' : '<p class="pt-card__meta">' + (modeName === 'tarne' ? 'Sooduskoodi jaoks läbi vähemalt üks peatus.' : (modeName === 'sprint' ? 'Sooduskoodi jaoks vähemalt 600 punkti.' : 'Klassikas koodi ei ole.')) + '</p>') +
           '<div class="pt-card__actions">' + finalButtons(reason, res) + '</div></div>';
       winEl.hidden = false;
+      cardAt = performance.now();
       winEl.querySelector('button').focus({ preventScroll: true });
       const payload = buildResultPayload();
       Core.emit(container, 'scorechange', { module: 'parcel-tetris', score: payload.score, delta: 0 }, opts.onScoreChange);
@@ -1671,6 +1738,7 @@
         }
       }
       holdUsedThisTurn = true;
+      runStat.holds += 1;
       lockAccum = 0;
       lockResets = 0;
       dropAccum = 0;
@@ -1879,6 +1947,7 @@
     function topOut(why) {
       if (modeName !== 'tarne') { finishGame('topout'); return; }
       if (finished || phase === 'lose') return;
+      runStat.loss = why === 'lisarida' ? 'lisarida' : 'ei mahu';
       if (DEBUG_SFX) console.log('[pakiladu] kaotus: põhjus=' + (why || 'uus tükk ei mahu') + ', raskus=' + diffKey + ', peatusi=' + stopsDone + ', lisaridu=' + surveRows + ', täis ridu=' + lines + ', elas=' + Math.round((performance.now() - runStartMs) / 1000) + ' s (mänguaeg ' + Math.round(elapsedSec) + ' s), punkte=' + score);
       phase = 'lose';
       phaseT = 0;
@@ -1966,6 +2035,7 @@
       stopsDone = 0;
       resetSurprise(true);
       tutT = 0;
+      runStat = { firstRow: null, holds: 0, fast: false, loss: '', prevBest: pr.best[diffKey] || 0 };
       startRun();
       runStartMs = performance.now();
       if (DEBUG_STOP > 1 && modeName === 'tarne') {
@@ -2414,6 +2484,7 @@
       for (let c = 0; c < COLS; c += 1) { if (grid[ROWS - 1][c]) { any = true; break; } }
       if (!any) return;
       const calm = Core.prefersReducedMotion();
+      runStat.fast = true;
       pushed.push({ y: ROWS - 1, cells: grid[ROWS - 1], t: calm ? 0 : -FX.freeze / .55, slot: cargoNext % CARGO_SLOTS });
       cargoNext += 1;
       const offs = new Array(ROWS).fill(0);
@@ -2656,6 +2727,7 @@
         landN = 0;
         if (!calm) freezeT = FX.freeze;
         settle = calm ? null : { offs: offs, t: -FX.freeze / .26 };
+        if (runStat.firstRow === null) runStat.firstRow = Math.round(elapsedSec);
         lines += fullRows.length;
         relieveSurve(fullRows.length);
         const mult = rhythmMult;
@@ -4537,6 +4609,14 @@
     function onKeyDown(ev) {
       if (hold === 'book' && !destroyed && ev.key === 'Escape') { ev.preventDefault(); closeBook(); return; }
       if (hold === 'intro' && !destroyed && (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); endCine(); return; }
+      // Tulemuskaardil alustavad enter ja tühik uut mängu (teisele nupule liikununa töötab see nupp)
+      if (finished && !destroyed && !hold && !winEl.hidden && (ev.key === 'Enter' || ev.key === ' ') && winEl.querySelector('[data-pt-retry]')) {
+        const other = ev.target && ev.target.closest && ev.target.closest('button, input, textarea, a');
+        if (other && !other.hasAttribute('data-pt-retry')) return;
+        ev.preventDefault();
+        if (!ev.repeat && performance.now() - cardAt > 400) retryRun();   // et kukutamise vajutus kaarti vahele ei jätaks
+        return;
+      }
       if (destroyed || finished || hold || isPanelExiting()) return;
       const tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -4725,13 +4805,9 @@
         startCine();
         return;
       }
-      if (ev.target.closest('[data-pt-retry]')) {
-        const d = diffKey;
-        reset();
-        if (hold === 'start') beginRun(d);
-        startMusic();
-        return;
-      }
+      if (ev.target.closest('[data-pt-retry]')) { retryRun(); return; }
+      const copyBtn = ev.target.closest('[data-pt-copy]');
+      if (copyBtn) { copyLog(copyBtn); return; }
       if (ev.target.closest('[data-pt-restart]')) { reset(); return; }
       if (ev.target.closest('[data-pt-continue]')) {
         const payload = buildResultPayload();
