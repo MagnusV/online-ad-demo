@@ -24,15 +24,7 @@
       // roosa flamingo (Krimmi silla meemid 2026), keha pall kaadri keskel, kaader suurem, et leek mahuks
       'projectile:boost': { sheet: BASE + 'img/char-boost.webp', size: 416, scale: 2.667, anims: A({ idle: 0, aim: 1, fly: 2, boost: 3, hit: 4, dizzy: 4 }) },
       // vastased (img/foe-1..6.webp, Magnus Vulpi karikatuurid): ootel, hirmul, pekstud, KO
-      // Peskov: animeeritud leht (art/foes/anim), 5 rida x 6 kaadrit
-      'target:foe-1': { sheet: BASE + 'img/foe-1-anim.webp', size: 320, scale: 2, anims: {
-        idle: { row: 0, fps: 8, seq: [0, 0, 3, 0, 2, 2, 1, 1, 0, 5, 4, 4, 4, 5, 0, 3, 0, 2, 1, 0, 0, 5, 4, 5] },
-        smug: { row: 1, fps: 9, loop: false, seq: [0, 1, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5] },
-        hit: { row: 2, fps: 12, loop: false, seq: [0, 1, 0, 1] },
-        hurt: { row: 2, fps: 9, seq: [2, 3, 4, 5, 4, 3, 2, 5] },
-        scared: { row: 3, fps: 12, seq: [1, 2, 3, 4, 3, 2, 3, 4, 5, 2] },
-        angry: { row: 4, fps: 9, seq: [0, 5, 4, 1, 2, 3, 2, 3, 4, 5, 0, 1, 4, 5] },
-        ko: { row: 2, fps: 1, seq: [3] } } },
+      'target:foe-1': f(1),
       'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6),
       'target:foe-7': f(7), 'target:foe-8': f(8),   // Schröder, Seagal
       'target:foe-9': f(9)   // sõdur (peakate vahetub riggis)

@@ -140,7 +140,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic', 'basic'],
-      stars: [1, 40000, 50000],
+      stars: [1, 40000, 49000],
       terrain: [
         { pts: [[774, 0], [850, 80], [1050, 80], [1126, 0]] },
         { pts: [[1002, 0], [1120, 140], [1200, 140], [1318, 0]] },
@@ -215,7 +215,7 @@
     {
       name: 'Suur kindlus',
       shots: ['split', 'heavy', 'bomb', 'boost', 'heavy', 'basic'],
-      stars: [1, 55000, 68000],
+      stars: [1, 57000, 70000],
       terrain: [
         { pts: [[778, 0], [875, 110], [1025, 110], [1122, 0]] },
         { pts: [[1029, 0], [1105, 80], [1295, 80], [1371, 0]] },
@@ -313,7 +313,7 @@
     {
       name: 'Katused',
       shots: ['split', 'boost', 'basic'],
-      stars: [1, 21000, 26000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
       ],
@@ -335,7 +335,7 @@
     },
     {
       name: 'Raamid',
-      shots: ['basic', 'split', 'heavy', 'basic'],
+      shots: ['split', 'basic', 'heavy', 'basic'],
       stars: [1, 31000, 38000],
       terrain: [
         { pts: [[929, 0], [1005, 80], [1155, 80], [1231, 0]] },
@@ -360,7 +360,7 @@
     {
       name: 'Saar',
       shots: ['bomb', 'boost', 'bomb', 'basic'],
-      stars: [1, 31000, 38000],
+      stars: [1, 32000, 39000],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
       ],

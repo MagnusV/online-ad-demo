@@ -38,6 +38,7 @@ const MATS = Object.keys(D.materials).filter(m => !D.materials[m].fixed && !D.ma
 for (const m of MATS) {
   const g = Sling.createGame(empty({ blocks: [{ x: 700, y: 212, w: 100, h: 24, mat: m }] }));
   const b = g.blocks[0], y0 = b.position.y; let hit = false, top = 1e9, n = 0, still = 0, restAt = null;
+  for (let k = 0; k < D.graceSteps + 5; k++) { M.Body.setPosition(b, { x: 700, y: y0 }); M.Body.setVelocity(b, { x: 0, y: 0 }); g.step(); }   // esimesel sekundil kokkupõrkeid ei loeta
   for (n = 0; n < 600; n++) {
     g.step(); const v = M.Body.getVelocity(b);
     if (!hit && v.y < 0) hit = true;
@@ -48,6 +49,7 @@ for (const m of MATS) {
   const floorY = GY - 12, bounce = hit ? Math.max(0, (floorY - top) / (floorY - y0)) * 100 : 0;
   console.log(`${m.padEnd(13)} ${String(Math.round(bounce)).padStart(5)}    ${restAt == null ? (b.sl.dead ? 'purunes' : '> 10') : r2(restAt / 60)}`);
   ok(bounce < 35, `${m}: ei põrka liiga (${Math.round(bounce)}%)`);
+  if (m === 'wood') ok(bounce >= 3 && bounce <= 15, `puit põrkab veidi (${Math.round(bounce)}%, oodatud 3 kuni 15)`);
 }
 for (const p of Object.keys(D.projectiles)) {
   const g = Sling.createGame(empty({ shots: [p] })); settle(g);

@@ -24,9 +24,13 @@
   if (!M) throw new Error('Sling: Matter.js puudub');
 
   // tegelaste kihtanimatsioon laetakse mootori kõrvalt; kuni seda pole, joonistab ball() spritelehe
+  // rigWait: spritelehtede laadimine ootab, kuni rig on kohal (rigiga tegelase vana lehte pole vaja)
+  var rigLoaded = !!root.SlingRig, rigWait = [];
+  function rigDone() { rigLoaded = true; rigWait.splice(0).forEach(function (f) { f(); }); }
   if (root.document && document.currentScript && /sling-engine\.js/.test(document.currentScript.src)) {
-    var rigJs = document.createElement('script'); rigJs.src = document.currentScript.src.replace('sling-engine.js', 'sling-rig.js'); document.head.appendChild(rigJs);
-  }
+    var rigJs = document.createElement('script'); rigJs.src = document.currentScript.src.replace('sling-engine.js', 'sling-rig.js');
+    rigJs.onload = rigJs.onerror = rigDone; document.head.appendChild(rigJs);
+  } else rigLoaded = true;
 
   var W = 1600, H = 900, GROUND_Y = 820, DT = 1000 / 60;
   // Killumallid (art/shards/gen.py + pack.py): mat -> sq|long -> { w, h, p: [[cx, cy, ox, oy, dw, dh, ax, ay, aw, ah, hulknurk keskpunkti suhtes], ...] }
@@ -57,7 +61,8 @@
     blastMassExp: 0.5,             // plahvatuse tõuge ~ (mass)^-exp: 1 = füüsikaliselt täpne, 0.5 = kivi liigub siiski märgatavalt, 0 = mass ei loe   // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki
     rollResist: 0.1,               // ringide veeremistakistus pinnaga kokku puutudes (pöörlemise pidurdus sammus)
     debrisLife: 150, debrisMax: 40,  // killud: eluiga sammudes ja korraga maksimaalselt
-    debrisDensity: 0.05,           // killu tihedus materjali omast (kerged killud ei too mängu kaost)
+    debrisDensity: 0.05,
+    bounceMin: 4,          // põrge alles üle 4 px/samm kukkudes (virnad ei vibreeri); materjali bounce on osa kukkumiskiirusest (puit 0.28 ehk umbes 8% kõrgusest)           // killu tihedus materjali omast (kerged killud ei too mängu kaost)
     debrisSolid: true,            // true: killud lükkavad plokke (rohkem kaost, andestavus langes 46..67% -> 8..46%). false: ainult maa, liikumatud ja teised killud
     texScale: 0.5, frameSrc: 12, frameW: 5,   // plokkide kunst: tekstuuri suurus, raami serv pildil ja maailmas
     minScale: 0.27,                // väikseim suum (sihtmärk vähemalt ~14 px), muidu mahub kogu tase ekraanile
@@ -68,7 +73,7 @@
     materials: {
       // shards: killud [laiuse osa, kõrguse osa, mitu] purunemisel
       // grain: tekstuuri süü (vertikaalne pildil) käib piki ploki pikka külge
-      wood:  { density: 0.0012, hp: 50,  friction: 0.8, restitution: 0.15, shards: [1, 0.34, 3], grain: true, color: '#c08a4a', edge: '#8a5a26' },
+      wood:  { density: 0.0012, hp: 50,  friction: 0.8, restitution: 0.15, bounce: 0.28, shards: [1, 0.34, 3], grain: true, color: '#c08a4a', edge: '#8a5a26' },
       glass: { density: 0.0010, hp: 12,  friction: 0.4, restitution: 0.1, shards: [0.25, 0.5, 6], color: '#a9dcef', edge: '#5fa9c4' },
       stone: { density: 0.0030, hp: 135, friction: 0.9, restitution: 0.04, shards: [0.5, 0.5, 4], color: '#9a9fa6', edge: '#666b72' },
       fixed: { fixed: true, friction: 0.9, color: '#5b5f66', edge: '#3d4046' },
@@ -267,6 +272,12 @@
         // muna ei reageeri kuulidele (lind, teised munad), plahvatab kõige muu vastu
         if (a.sl && a.sl.egg) { if (!(b.sl && b.sl.kind === 'projectile') && !a.sl.cracked) { a.sl.cracked = true; eggs.push(a); } continue; }
         if (b.sl && b.sl.egg) { if (!(a.sl && a.sl.kind === 'projectile') && !b.sl.cracked) { b.sl.cracked = true; eggs.push(b); } continue; }
+        // puidu põrge: kukkudes vastu staatilist (maa, maastik, liikumatu plokk) saab väikese tagasipõrke (Matteri lävi summutaks selle)
+        var dyn = a.isStatic ? b : b.isStatic ? a : null, stat = dyn === a ? b : a;
+        if (dyn && dyn.sl && dyn.sl.kind === 'block' && cfg.materials[dyn.sl.mat].bounce && rel > cfg.bounceMin) {
+          var vd = M.Body.getVelocity(dyn), nn = (stat.position.y > dyn.position.y ? 1 : -1) * Math.abs(n.y);
+          if (nn > 0.7 && vd.y > 0) bounces.push({ b: dyn, v: -vd.y * cfg.materials[dyn.sl.mat].bounce });   // ainult pinnale kukkudes
+        }
         if (cur && a.sl && b.sl && (a.sl.kind === 'projectile' || b.sl.kind === 'projectile') && !cur.hitAt) cur.hitAt = g.steps;
         if (cur && !cur.hitAt && cur.body && (a === cur.body || b === cur.body)) cur.hitAt = g.steps;
         if (cur && cur.body && (a === cur.body || b === cur.body) && cur.def.ability === 'bomb' && !cur.used && !cur.fuse) cur.fuse = cur.def.fuse;
@@ -505,6 +516,11 @@
       emit(ev || 'blast', { x: pos.x, y: pos.y, r: R });
     }
 
+    // puidu põrked rakendatakse sammu lõpus (pärast Matteri lahendajat, kes kiiruse nullis)
+    var bounces = [];
+    function bounceStep() {
+      while (bounces.length) { var q = bounces.shift(), v = M.Body.getVelocity(q.b); if (!q.b.sl.dead && v.y > q.v) M.Body.setVelocity(q.b, { x: v.x, y: q.v }); }
+    }
     // munad, mis said puudutuse: plahvatavad sammu lõpus (kollisioonisündmuse sees keha ei eemaldata)
     var eggs = [];
     function eggStep() {
@@ -597,7 +613,7 @@
       }
       g.steps++;
       var i, all;
-      eggStep(); propaganda();
+      eggStep(); bounceStep(); propaganda();
       var cb = g.current;
       if (cb && cb.body && cb.def.bonk && cb.hitAt && !cb.bonked && !cb.exploded) {
         cb.bonked = true; var bk = cb.used && cb.def.bonkBig ? cb.def.bonkBig : cb.def.bonk;
@@ -883,7 +899,7 @@
       if (!grip && t < 0.15) { ctx.globalAlpha = (1 - t / 0.15) * show; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -26, 10, 0, Math.PI * 2); ctx.stroke(); }
       ctx.restore();
     }
-    var hitStop = 0, slowMo = 0, parts = [], lastStop = -99, puffCache = {};
+    var camDt = DT, hitStop = 0, slowMo = 0, parts = [], lastStop = -99, puffCache = {};
     // pehme ring valmis pildina värvi kaupa (gradienti ei looda igas kaadris)
     function puffImg(col) {
       if (puffCache[col]) return puffCache[col];
@@ -954,13 +970,13 @@
       if (type === 'targetDown') {
         burst('puff', 8, d.x, d.y, { sp: 2.4, r: 26, life: 55, col: 'rgba(235,225,210,1)', jit: 16 });
         burst('spark', 7, d.x, d.y, { sp: 5, r: 9, life: 34, col: '#ffd84a' });
-        if (!reduced) { if (game.steps - lastStop > 30) { hitStop = 4; lastStop = game.steps; } if (aliveTargets() === 0) slowMo = 70; }
+        if (!reduced) { if (game.steps - lastStop > 30) { hitStop = 2; lastStop = game.steps; } if (aliveTargets() === 0) slowMo = 70; }
       }
       if (type === 'blast') {
         burst('puff', 12, d.x, d.y, { sp: 3.5, r: 30, life: 70, col: 'rgba(120,110,100,1)', jit: 30 });
         burst('chip', 12, d.x, d.y, { sp: 8, up: 3, r: 5, life: 50, col: '#3a3a3a' });
         burst('spark', 10, d.x, d.y, { sp: 9, r: 6, life: 22, col: '#ffb340' });
-        if (!reduced && game.steps - lastStop > 30) { hitStop = 3; lastStop = game.steps; }
+        if (!reduced && game.steps - lastStop > 30) { hitStop = 2; lastStop = game.steps; }
       }
       // lagunemise astmed: plokk pudeneb 66% ja 33% juures (killud ja tolm), praod tulevad juurde
       if (type === 'hit' && d.kind === 'block' && !reduced) {
@@ -1009,6 +1025,7 @@
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
       rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; hl = null; syncQueue(false);
       if (cw > 1) resize();
+      preloadLevel();   // ainult selle taseme tegelaste lehed
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
     }
 
@@ -1115,7 +1132,8 @@
       // elus vastane läheb kaadri servale: kaamera liigub kiiremini järele
       var edge = false;
       for (var ti = 0; ti < game.targets.length && !edge; ti++) { var tb = game.targets[ti]; if (tb.sl.dead) continue; var qx = (tb.position.x - camX) * s, rr = tb.sl.r * s + 6; if (qx - rr < 0 || qx + rr > cw) edge = true; }
-      var k = edge ? 0.2 : game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
+      var k0 = edge ? 0.2 : game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
+      var k = 1 - Math.pow(1 - k0, Math.max(0, Math.min(6, camDt / DT)));   // ajapõhine: sama liikumine 30, 60 ja 120 Hz juures
       s = Math.exp(Math.log(s) + (Math.log(f.s) - Math.log(s)) * k);
       camX += (f.x - camX) * k; camB += (f.b - camB) * k;
       // kindel piir: ükski elus vastane ei jää kaadrist välja (sujuv liikumine võib jääda mõne kaadri hiljaks)
@@ -1421,11 +1439,21 @@
     }
 
     /* ---------- tegelaste olekud ---------- */
-    var chars = {};   // laaditud spritelehed
-    Object.keys(opts.characters || {}).forEach(function (k) {
-      var c = opts.characters[k];
-      if (c.sheet) { var im = new Image(); im.onload = function () { chars[k] = im; }; im.src = c.sheet; }
-    });
+    // spritelehed laaditakse alles siis, kui neid vaja on (taseme algus või esimene joonistus); kihtanimatsiooniga tegelase lehte ei laadita, rig laeb oma pildi ise
+    var chars = {};
+    function hasRig(k) { return !!(root.SlingRig && root.SlingRig.rigs && root.SlingRig.rigs[k]); }
+    function needSheet(k) {
+      var c = opts.characters && opts.characters[k];
+      if (!c || !c.sheet || k in chars) return;
+      if (!rigLoaded) { chars[k] = null; rigWait.push(function () { delete chars[k]; needSheet(k); }); return; }
+      if (hasRig(k)) return;
+      chars[k] = null; var im = new Image(); im.onload = function () { chars[k] = im; }; im.src = c.sheet;
+    }
+    function preloadLevel() {
+      var L = game.level || {};
+      (L.targets || []).forEach(function (t) { needSheet('target:' + (t.who || t.type || 'basic')); needSheet('target:' + (t.type || 'basic')); });
+      (L.shots || []).forEach(function (t) { needSheet('projectile:' + t); });
+    }
     function unit(x, y) { var l = Math.sqrt(x * x + y * y) || 1; return { x: x / l, y: y / l }; }
     function flying() { var c = game.current; return game.state === 'fly' && c && c.body && !c.exploded ? c.body : null; }
     function targetState(b) {
@@ -1528,6 +1556,7 @@
       if (cs && cs.draw) { cs.draw(ctx, st); ctx.restore(); return; }
       if (cs && cs.sheet && st.id) for (var bq = 0; bq < bubbles.length; bq++) if ('t' + bubbles[bq].id === st.id) { st.say = bubbles[bq].txt; st.sayT = bubbles[bq].t; }   // kõnemull: rig liigutab suud
       if (cs && cs.sheet && root.SlingRig && root.SlingRig.draw(ctx, ck, st, x, y, angle || 0, game.steps)) { ctx.restore(); return; }   // kihtanimatsioon (sling-rig.js)
+      if (cs && cs.sheet && !chars[ck]) needSheet(ck);
       if (cs && chars[ck]) {
         var an = cs.anims[st.state] || (st.state === 'boost' && cs.anims.fly) || cs.anims.idle, sz = cs.size || 128;
         // an.seq: kaadrite järjestus (kordused = hoidmine), loop:false jääb viimasele; tsüklid nihkes, et kõik ei pilguta koos
@@ -2232,6 +2261,9 @@
       if (destroyed) return;
       raf = root.requestAnimationFrame(frame);
       var dt = Math.min(100, now - (last || now)); last = now; densityWatch(dt);
+      // kaadriaja müra (16.5, 16.9 ms...) teeks vaheldumisi 0 ja 2 sammu: sammu pikkuse lähedal ümardame täpseks
+      for (var dm = 0.5; dm <= 3; dm *= 2) if (Math.abs(dt - DT * dm) < DT * 0.12) { dt = DT * dm; break; }
+      camDt = dt;
       // tabamuse paus (hit-stop): maailm seisab mõne kaadri, raputus ja osakesed jätkavad; viimane vastane kukub aegluubis
       if (hitStop > 0) { hitStop--; dt = 0; } else if (slowMo > 0) { slowMo--; dt *= 0.3; }
       acc += dt;

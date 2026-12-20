@@ -77,6 +77,15 @@ Maastikuta tasemetel seisavad ehitised lumise mullaplatoo peal (kumer trapets, k
 ### Kontrollid
 `node tools/audit.mjs` (füüsika ilma brauserita: gravitatsioon, sihtimisjoon, põrked, elud materjalide ja kuulide kaupa, vastaste tabamused, tasemete stabiilsus, kujude geomeetria, läbitungimine, NaN). `node tools/rig-audit.mjs` (iga vastase kihtanimatsioon 7 olekus: vead, joonistusaeg, pea suurus raadiuse suhtes). Kindral (`tough`): üks tabamus võtab kõige rohkem 55% elust (`maxHit`), seega alati vähemalt 2 tabamust.
 
+### Piltide laadimine
+Tegelaste spritelehed laaditakse taseme alguses ainult nendele tegelastele, keda tase kasutab (`preloadLevel`). Kihtanimatsiooniga tegelase (sling-rig.js) vana lehte ei laadita, rig laeb oma pildi ise. Laadimine ootab, kuni rig on kohal. Peskovi vana leht `foe-1-anim.webp` on eemaldatud, `target:foe-1` on `f(1)` nagu teistel.
+
+### Kaadri ajastus
+Kaadriaja müra ümardatakse sammu pikkuseks (alla 12% kõrvalekalle 0.5, 1, 2 sammust), et ei tekiks vaheldumisi 0 ja 2 füüsikasammu. Kaamera liigub ajapõhiselt (sama 30, 60 ja 120 Hz juures). Tabamuse paus on 2 kaadrit.
+
+### Põrge
+Matter summutab väikesed põrked (läve all jääb plokk kohe paigale). Materjali `bounce` annab kukkudes vastu staatilist pinda tagasipõrke osana kukkumiskiirusest, kui kiirus on üle `bounceMin` (4 px/samm). Puit 0.28 ehk umbes 7% kukkumiskõrgusest, teised materjalid ei põrka. Virnad ei vibreeri, sest põrge tekib ainult kukkumisel.
+
 ### Peatükid
 Neli peatükki (`CHAPTERS` failis sling-shell.js): 1 Kremli müür (1 kuni 7), 2 Punane väljak (8 kuni 13), 3 Kuplite linn (14 kuni 20), 4 Propagandamasin (21 kuni 26). Tasemete valikus päised oma tähtede arvuga, peatüki esimesel tasemel avakaart (kord, localStorage). Tase 9 kannab nime Rippsild.
 
@@ -244,26 +253,26 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
-| 1 Värav | sihtimine | basic, basic, basic | 1 vise | 81% |
-| 2 Kõrge torn | torni ümberlükkamine | basic, basic, basic | 1 vise | 69% |
-| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 50% |
-| 4 Puukuur | boost puidu vastu | boost, boost, basic, basic | 2 viset | 50% |
+| 1 Värav | sihtimine | basic, basic, basic | 1 vise | 75% |
+| 2 Kõrge torn | torni ümberlükkamine | basic, basic, basic | 1 vise | 94% |
+| 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 69% |
+| 4 Puukuur | boost puidu vastu | boost, boost, basic, basic | 2 viset | 44% |
 | 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 19% |
 | 6 Pommiauk | pomm | basic, bomb, bomb | 1 vise | 25% |
-| 7 Kaks torni | segu | boost, heavy, bomb, basic, basic | 2 viset | 25% |
+| 7 Kaks torni | segu | boost, heavy, bomb, basic, basic | 2 viset | 44% |
 | 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 81% |
-| 9 Sild | segu | split, basic, heavy, boost | 1 vise | 50% |
-| 10 Suur kindlus | kõik koos | split, heavy, bomb, boost, heavy, basic | 2 viset | 19% |
+| 9 Rippsild | segu | split, basic, heavy, boost | 1 vise | 50% |
+| 10 Suur kindlus | kõik koos | split, heavy, bomb, boost, heavy, basic | 2 viset | 25% |
 | 11 Mägi | maastik, küngas | basic, basic, basic | 1 vise | 44% |
 | 12 Lõhkekast | lõhkekast | basic, basic | 1 vise | 94% |
 | 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 63% |
 | 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 56% |
-| 15 Raamid | vaenlased raamides | basic, split, heavy, basic | 2 viset | 44% |
-| 16 Saar | õhus saar | bomb, boost, bomb, basic | 2 viset | 44% |
+| 15 Raamid | vaenlased raamides | split, basic, heavy, basic | 2 viset | 63% |
+| 16 Saar | õhus saar | bomb, boost, bomb, basic | 2 viset | 50% |
 | 17 Ahel | lõhkekastide ahel | basic, bomb, basic, basic | 1 vise | 25% |
 | 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 44% |
 | 19 Kuplid | segu | split, bomb, heavy | 1 vise | 50% |
-| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 1 vise | 56% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 1 vise | 63% |
 | 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic, basic | 2 viset | 88% |
 | 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 44% |
 | 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 31% |
