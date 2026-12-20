@@ -1,6 +1,6 @@
 // node tools/rig-audit.mjs : iga vastase kihtanimatsioon igas olekus (vead, joonistusaeg, joonistatud pea suurus raadiuse suhtes)
 import { chromium } from 'playwright';
-const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+const b = await chromium.launch(); const p = await b.newPage({ locale: 'et-EE', viewport: { width: 800, height: 600 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 await p.goto('http://localhost:8125/index.html?tase=1&intro=0');
 await p.waitForFunction(() => window.SlingRig && Object.keys(SlingRig.rigs).every(k => SlingRig.rigs[k].lv), null, { timeout: 30000 });

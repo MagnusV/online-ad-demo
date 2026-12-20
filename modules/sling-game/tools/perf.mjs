@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 for (const rate of [1, 4]) {
-  const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
+  const p = await b.newPage({ locale: 'et-EE', viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
   if (process.env.NOART) await p.addInitScript(() => { window.SLING_SHELL = { materialArt: false }; });
   const cdp = await p.context().newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });

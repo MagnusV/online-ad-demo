@@ -1,7 +1,7 @@
 // node tools/strap-test.mjs : rihma koormustest (kiired ja äärmuslikud tõmbed, lasud, paus, tasemevahetus, pikk ootus)
 import { chromium } from 'playwright';
 const URL = process.env.URL || 'http://localhost:8125/index.html';
-const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 740 } });
+const b = await chromium.launch(); const p = await b.newPage({ locale: 'et-EE', viewport: { width: 1180, height: 740 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 let bad = 0, worst = { len: 0, maxSeg: 0 };
 const check = async (tag) => {

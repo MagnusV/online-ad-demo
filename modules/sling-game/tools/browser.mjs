@@ -4,7 +4,7 @@ const SIZES = [[1180, 740], [390, 780], [360, 640]];
 const b = await chromium.launch();
 let fail = 0;
 for (const [w, h] of SIZES) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+  const p = await b.newPage({ locale: 'et-EE', viewport: { width: w, height: h } });
   const errs = [];
   p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   p.on('pageerror', e => errs.push(e.message));

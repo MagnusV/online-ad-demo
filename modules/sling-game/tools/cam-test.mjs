@@ -5,7 +5,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'VIGA ') + m); if (!c) fail++; };
 for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   for (let lv = 1; lv <= 26; lv++) {
-    const p = await b.newPage({ viewport: { width: w, height: h } });
+    const p = await b.newPage({ locale: 'et-EE', viewport: { width: w, height: h } });
     await p.goto(`http://localhost:8125/index.html?tase=${lv}&intro=0`); await p.waitForTimeout(500);
     const r = await p.evaluate(() => new Promise(res => {
       const api = window.__api; let frames = 0, bad = 0, minPx = 1e9, worst = '';

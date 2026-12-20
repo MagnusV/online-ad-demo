@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 const lv = process.argv[2] || 10, rate = +(process.env.RATE || 4), N = +(process.env.N || 3), b = await chromium.launch(), med = a => a.sort((x, y) => x - y)[a.length >> 1], R = [];
 for (let i = 0; i < N; i++) {
-  const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await b.newPage({ locale: 'et-EE', viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }), errs = []; p.on('pageerror', e => errs.push(e.message));
   if (process.env.RIG === '0') await p.route('**/sling-rig.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   const cdp = await p.context().newCDPSession(p); await p.goto('http://localhost:8125/index.html?tase=' + lv + '&intro=0' + (process.env.RIG === 'live' ? '&rig=live' : '')); await p.waitForTimeout(+(process.env.WAIT || 4000)); await cdp.send('Emulation.setCPUThrottlingRate', { rate }); await p.waitForTimeout(1500);
   R.push(await p.evaluate(() => new Promise(res => {

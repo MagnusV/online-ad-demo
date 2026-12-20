@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 const b = await chromium.launch();
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'VIGA ') + m); if (!c) fail++; };
-const p = await b.newPage({ viewport: { width: 1180, height: 740 } });
+const p = await b.newPage({ locale: 'et-EE', viewport: { width: 1180, height: 740 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 await p.goto('http://localhost:8125/index.html?tase=1&intro=0'); await p.waitForTimeout(400);
 const res = await p.evaluate(async () => {

@@ -64,3 +64,16 @@
 .news::before { content: 'UUDISED  '; color: #ff6b6b; }
 #end .endH { font-size: 14px; line-height: 1.35; margin: 6px 0 0; color: #3d4a56; }
 #end .endH:empty { display: none; }
+#shots { display: flex; align-items: center; gap: 3px; }
+#shots i { width: 22px; height: 22px; border-radius: 50%; background: #dfe6ec no-repeat 0 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+#shots i.now { width: 30px; height: 30px; box-shadow: 0 0 0 2px #c62828; margin-right: 2px; }
+#score { flex-direction: column; justify-content: center; align-items: flex-end; gap: 3px; min-width: 64px; }
+#score b { line-height: 1; }
+#sbar { position: relative; display: block; width: 64px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.12); text-decoration: none; }
+#sbar u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: #e8a91c; transition: width .3s; }
+#sbar em { position: absolute; top: -2px; width: 2px; height: 8px; margin-left: -1px; background: #6b5a2a; }
+#lvlName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
+@media (max-width: 420px) { #hud .box { padding: 0 8px; gap: 6px; } #shots i:not(.now) { width: 18px; height: 18px; } }
+#langs { margin-top: 6px; gap: 4px; }
+#langs button { min-height: 32px; padding: 0 10px; font-size: 12px; opacity: .6; }
+#langs button.on { opacity: 1; box-shadow: inset 0 0 0 2px #9b1c1c; }

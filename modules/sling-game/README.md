@@ -346,3 +346,11 @@ Varje: kui lööklaine ja sihtmärgi vahel on kivi, telliskivi või betoon, saab
 - Lõpukaart: kaotusel vihje. Tasemetel, kus võtmetegelane on vajalik (`KEY_HINTS` failis `js/sling-shell.js`), öeldakse, kes aitab. Mujal öeldakse, mitu vastast jäi alles. Võidul alla kolme tähe öeldakse, mitu punkti järgmisest tähest puudu jäi.
 - Eelmise viske kaar jääb nõrgemalt näha (oli juba olemas).
 - Test: `node tools/endhint-test.mjs`.
+
+## Keeled
+
+Eesti (lähtekeel), inglise, vene ja ukraina. Kõik tõlked on failis `js/sling-i18n.js` kujul `'eesti tekst': ['english', 'русский', 'українська']`. Kest laadib selle ise, eraldi skriptisilti pole vaja. Keel valitakse nii: `?lang=et|en|ru|uk`, siis avaekraanil valitud keel (salvestatakse brauserisse), siis brauseri keel, muu keel annab inglise. Tundmatu tekst jääb eestikeelseks. Testid käivitavad brauseri lokaadiga `et-EE`.
+
+## Jutumullid
+
+Igal vastasel on oma propagandafraasid olukorra järgi (`LINES` failis `js/sling-shell.js`): `start` taseme alguses, `near` kui kuul lendab lähedalt mööda, `hit` tabamusel, `fall` kui vastane kukub ilma tabamuseta, `last` kui ta jääb viimasena. Teleri purunemisel ütleb lähim vastane `TV_DOWN` lause, meie tegelased hüüavad oskuse kasutamisel (`OURS`). Mull hüppab elastselt sisse, hõljub, tekst ilmub täht-tähelt (rig liigutab samal ajal suud), hüüded on sakilise servaga. Fraasid on satiir propagandaklišeedest, mitte päris tsitaadid.
