@@ -1160,10 +1160,11 @@
       if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0 });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
-      if (type === 'splat') {   // muna plahvatab: suur pauk ja lööklaine, sellest lendavad välja kooretükid ja rebu
-        for (var bi = fxs.length - 1; bi >= 0; bi--) if (fxs[bi].k === 'blast' && !fxs[bi].t) { fxs[bi].s = 230; break; }
-        rings.push({ x: d.x, y: d.y, r: 95, t: 0 }); burst('spark', 8, d.x, d.y, { sp: 8, up: 2, r: 7, life: 34, col: '#ffc42e' });
-        if (fxImg.egg && !reduced) [[0, -3.4, -8.5, 46], [1, 3.6, -7, 46], [2, -6, -6, 40], [2, 5.8, -8, 34], [2, 1, -10.5, 44]].forEach(function (e) { fxs.unshift({ k: 'egg', c: e[0], x: d.x, y: d.y - 8, vx: e[1], vy: e[2], a: e[1], w: e[1] * 0.05, s: e[3], t: 0, life: 52 }); });
+      if (type === 'splat') {   // muna plahvatab: välgatus, kohe täissuur tulepall, lööklaine ja väikesed koorekillud; tolm ei kata tuld
+        parts = parts.filter(function (q) { return !(q.k === 'puff' && !q.t && Math.abs(q.x - d.x) < 60 && Math.abs(q.y - d.y) < 60); });
+        for (var bi = fxs.length - 1; bi >= 0; bi--) if (fxs[bi].k === 'blast' && !fxs[bi].t) { fxs[bi].s = 250; fxs[bi].hot = 1; break; }
+        rings.push({ x: d.x, y: d.y, r: 130, t: 0 });
+        burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#fff1d6' }); burst('chip', 8, d.x, d.y, { sp: 10, up: 4, r: 4, life: 40, col: '#ffb81c' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
       }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
       if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
@@ -2350,10 +2351,9 @@
       for (i = fxs.length - 1; i >= 0; i--) {
         var fe = fxs[i], fk = fe.t / fe.life, fs = fe.s * (0.55 + 0.45 * Math.min(1, fk * 3));
         ctx.globalAlpha = fk < 0.6 ? 1 : Math.max(0, (1 - fk) / 0.4);
-        if (fe.c != null) {   // lendav tükk: lahter c, kaar ja pööre
-          fe.x += fe.vx; fe.y += fe.vy; fe.vy += 0.42; fe.a += fe.w; if (fe.y > GROUND_Y - 10 && fe.vy > 0) { fe.y = GROUND_Y - 10; fe.vy *= -0.3; fe.vx *= 0.6; fe.w *= 0.5; }
-          ctx.save(); ctx.translate(fe.x, fe.y); ctx.rotate(fe.a); ctx.drawImage(fxImg[fe.k], fe.c * 128, 0, 128, 128, -fe.s / 2, -fe.s / 2, fe.s, fe.s); ctx.restore();
-        } else ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        if (fe.hot) fs = fe.s * (0.85 + 0.15 * Math.min(1, fk * 6));
+        ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        if (fe.hot && fe.t < 7 && !reduced) { var fg = ctx.createRadialGradient(fe.x, fe.y, 0, fe.x, fe.y, fs * 0.55); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.45, 'rgba(255,240,170,.95)'); fg.addColorStop(1, 'rgba(255,150,40,0)'); ctx.globalAlpha = 1 - fe.t / 7; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fe.x, fe.y, fs * 0.55, 0, Math.PI * 2); ctx.fill(); }
         if (++fe.t > fe.life) fxs.splice(i, 1);
       }
       ctx.globalAlpha = 1;
