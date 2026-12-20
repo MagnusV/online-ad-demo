@@ -368,3 +368,14 @@ Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (clau
 - `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon.
 - Nahad: praegu **talv** (talvine maailm ka avaekraanil). Suvine nahk tuleb hiljem: `?skin=summer` või `SLING_SHELL.skin = 'summer'` paneb `body.skin-summer` ja avaekraanile võtmepildi; suvine maailm on veel tegemata.
 - Lõuendil: sihtimisjoon sinikollaste täppidega, mullid kreemjad tumepruuni kontuuriga, lendavad punktid Lilita Ones.
+
+## Boss
+
+Tase 26 lõpeb Putiniga (`type: 'boss'`, `who: 'foe-5'`): raadius 32, elu 26, üks tabamus võtab kõige rohkem 65%, **kolm elu**. Elu kaotamisel:
+
+- on ta 70 sammu puutumatu (vilgub), pea kohal südamed ja elu riba;
+- ütleb oma lause (`LINES['foe-5'].phase1/phase2`), kaamera rappub, lühike aegluup;
+- propaganda ehitab 24 sammu pärast tema kõrvale juurde (`cfg.bossRebuild`): 1. kord teler ja puitsein, 2. kord betoonsein ja valjuhääldi. Plokid kukuvad oma veerus kõige kõrgema asja peale, maandumine ei lõhu midagi (60 sammu);
+- mängija saab kohe ühe kuuli lisaks (1. kord raske, 2. kord pomm).
+
+Tase lõpeb alles siis, kui ümberehitus on tehtud. Robot võidab baaskuulidega (4/4, andestavus ~31%), lisakuulid on inimesele varuks. Test: `node tools/boss-test.mjs`. Uudised lõpus: „president on täiesti terve ja puhkab plaanipäraselt“.

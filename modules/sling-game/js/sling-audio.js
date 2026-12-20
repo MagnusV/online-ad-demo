@@ -126,6 +126,7 @@
         case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), d.strength / 60); break;
         case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); break;
         case 'targetDown': throttled(d.type === 'soldier' || d.who === 'foe-9' ? 'target:down:soldier' : d.who === 'foe-5' ? 'target:down:boss' : 'target:down', 1); break;
+        case 'bossPhase': throttled('target:down:boss', 0.8); break;
         case 'won': play('won'); break;
         case 'lost': play('lost'); break;
       }
