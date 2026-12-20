@@ -1,6 +1,7 @@
 /* SlingRig: tegelaste kihtanimatsioon (vanilla JS, canvas 2D). Mootor kutsub ball() sees SlingRig.draw(...).
  * Kihid on lõigatud tegelase enda kaadritest (art/foes/anim/cut-rig.py): põhi, silmapiirkond, iiris, laug, kulmud, suu, juuksed.
  * Aeg käib mootori sammudes (60 Hz), seega aegluup ja paus mõjuvad ka siin. Füüsikat ega tulemust rig ei mõjuta.
+ * Mängus joonistatakse tavaliselt küpsetatud kaader (vt FR, PLAY, bank): elav rig ainult lähivaates, sihtimisel ja kuni küpsetamine käib. ?rig=live näitab alati elavat riggi.
  * Uus tegelane: andmeplokk RIGS alla ja sama nimega osad; ilmed ja ajastus on tabelis EXPR.
  */
 (function (root) {
@@ -38,6 +39,7 @@
     hit: { eye: 'squash', mouth: 'squash', once: 1, seq: [[13, {}], [99, { eye: 'hit', mouth: 'hit' }]] },
     dizzy: { eye: 'dizzy', mouth: 'dizzy', seq: [[70, {}], [90, { eye: 'daze', mouth: 'daze' }], [100, { eye: 'proud', mouth: 'proud' }], [50, { eye: 'joy', mouth: 'laugh', laugh: 1 }]], once: 1 }
   };
+  var bakeOn = !/[?&]rig=live/.test(root.location && root.location.search);   // ?rig=live: alati elav rig (võrdluseks)
   var reduced = root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mem = {}, all = [], A = document.createElement('canvas'), B = document.createElement('canvas'), a = A.getContext('2d'), b = B.getContext('2d'),
     C = document.createElement('canvas'), c2 = C.getContext('2d');
@@ -96,7 +98,7 @@
     if (!e.brow) e.brow = 'idle';
     return e;
   }
-  function update(m, R, st, x, y, r, ang, n) {
+  function update(m, R, st, x, y, r, ang, n, lite) {
     if (st.state !== m.state) {
       if (m.state !== null) { m.mov = (m.mov || 0) + (st.state === 'hit' ? 0.12 : 0.05); if (st.state === 'scared') { m.hyv = (m.hyv || 0) - 0.05; m.stv = (m.stv || 0) + 0.02; } }
       if (st.state === 'hit') { m.hop = reduced ? 0 : 1; m.jyv = (m.jyv || 0) + 0.07; m.hxv = (m.hxv || 0) + (Math.random() - 0.5) * 0.1; }
@@ -113,16 +115,19 @@
     if (wy < -0.035) { m.still = 9; m.sinkv = (m.sinkv || 0) + Math.min(0.09, -wy * 0.45) * (R.sit || 1); }
     var rest = m.still > 3 && st.state !== 'aim' && st.state !== 'fly';
     if (reduced) ax = ay = 0;
-    var e = pose(m, st, R), say = st.say && st.state !== 'scared' && R.s.mouth_A ? viseme(st.say, st.sayT) : null; if (say) e.mouth = say;
+    var e = lite ? {} : pose(m, st, R), say = !lite && st.say && st.state !== 'scared' && R.s.mouth_A ? viseme(st.say, st.sayT) : null; if (say) e.mouth = say;
     var calm = st.state === 'idle' || st.state === 'smug';
     while (n-- > 0) {
       m.t++;
+      if (!lite) {
       fade(m.eye, e.eye, st.state === 'hit' || st.state === 'scared' ? 0.22 : 0.11); fade(m.mouth, e.mouth, say ? 0.34 : st.state === 'hit' ? 0.4 : 0.24);
       for (var bn in m.brow) if (!R.brow[bn]) delete m.brow[bn];
       fade(m.brow, e.brow, calm ? 0.07 : 0.16);
       if (e.mouth !== m.lm) { m.mov = (m.mov || 0) + (say ? 0.012 : 0.035); m.lm = e.mouth; }
+      }
       m.dmg = clamp(m.dmg + (st.state === 'hurt' || st.state === 'ko' || st.hp < 0.6 ? 0.09 : -0.09), 0, 1);
       m.red = mix(m.red, st.state === 'angry' ? 1 : 0, 0.04); m.stars = mix(m.stars, st.state === 'hurt' || st.state === 'ko' || st.state === 'dizzy' && m.t < 160 ? 1 : 0, 0.08); m.sweat = mix(m.sweat, st.state === 'scared' ? 1 : 0, 0.12);
+      if (!lite) {
       // pilk: jälgib kuuli, ootel heidab vahel pilgu kõrvale; silm hüppab, siis püsib
       if (--m.sac <= 0) { m.sac = 50 + Math.random() * 110; var away = calm && Math.random() < 0.45; m.sx = away ? (Math.random() - 0.5) * 1.5 : 0; m.sy = away ? (Math.random() - 0.5) * 0.7 : 0; if (away) m.sac = 26 + Math.random() * 30; }
       var lx = st.look ? st.look.x : 0, ly = st.look ? st.look.y : 0;
@@ -132,6 +137,7 @@
       if (m.bt >= 0) {
         m.bt++; m.lid = m.bt < 5 ? ease(m.bt / 4) : m.bt < 7 ? 1 : 1 - ease(clamp((m.bt - 6) / 8, 0, 1));
         if (m.bt > 14) { m.bt = -1; m.lid = 0; m.blink = Math.random() < 0.18 ? 5 : (st.state === 'scared' ? 50 : st.state === 'hurt' ? 45 : 110) + Math.random() * 150; }
+      }
       }
       // vedrud: juuksed (pehme), põsed ja lõug (raske), kalle, suu, venitus liikumise järgi
       spring(m, 'hx', clamp(-ax * 2.2 - m.vx * 0.25, -0.2, 0.2), 0.10, 0.13); spring(m, 'hy', clamp(-ay * 1.8 - m.vy * 0.5, -0.16, 0.16), 0.13, 0.15);
@@ -325,20 +331,25 @@
     return m;
   }
 
-  function draw(ctx, key, st, x, y, ang, step) {
-    var R = RIGS[key]; if (!R || !R.lv) return false;
-    var r = st.r, m = find(key, st, x, y, r, step), n = clamp(Math.round(step - m.step), 0, 6);
-    if (m.state === null || n > 0) update(m, R, st, x, y, r, ang, Math.max(1, n));
-    m.step = step; m.seen = step; m.last = step;
-    // mitu ekraanipikslit on üks lehe piksel: näkku joonistame täpselt vajaliku suurusega
-    var T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, dev = Math.sqrt(T.a * T.a + T.b * T.b) || 1, k = 2 * r / R.body, s = clamp(k * dev, 0.08, 1.25);
-    var li = s > 0.6 ? 0 : s > 0.3 ? 1 : s > 0.15 ? 2 : 3, img = R.lv[li], ls = 1 / Math.pow(2, li), w = Math.ceil(R.w * s), h = Math.ceil(R.h * s);
-    // valmis pea on tegelase enda vahemälus: sama sammu (120 Hz ekraan) ei joonistata uuesti, rahulik tegelane uueneb igal teisel sammul
-    var P = s / k, half = (R.half || 2.15) * r, n2 = Math.ceil(half * 2 * P), o2 = n2 / 2, rr = r * P, heavy = clamp(m.sink / 0.155 / (R.sit || 1), 0, 1), dx = 0;
-    var calm = m.still > 20 && m.bt < 0 && m.t > 24 && !st.say && Math.abs(m.hxv || 0) + Math.abs(m.sinkv || 0) < 0.004 && (st.state === 'idle' || st.state === 'smug' || st.state === 'hurt');
-    var age = step - m.drawn, fresh = m.out && m.on === n2 && Math.abs(m.oa - ang) < 0.004 && age >= 0 && age < (calm ? 2 : 1);
-    if (!fresh) {
-    m.drawn = step; m.on = n2; m.oa = ang;
+  // elu: hingamine, kalle, värin; pöördepunkt on tegelase all. Küpsetatud kaadris elu ei ole, see lisatakse joonistamisel
+  function life(m, st, r, step, heavy) {
+    var br = 0, rot = 0, dx = 0, t = m.t, S = m.state; if (m.bake) return { br: 0, rot: 0, dx: 0 };
+    if (!reduced) {
+      var g = step + m.seed;
+      br = 0.022 * Math.sin(g * 0.06); rot = 0.035 * Math.sin(g * 0.027) + m.gx * 0.025;
+      if (S === 'smug') { rot += 0.05 * Math.sin(t * 0.06); br += 0.02 * Math.abs(Math.sin(t * 0.37)) * (t > 26 && t < 70 ? 1 : 0.2); }
+      else if (S === 'scared') { dx = Math.sin(t * 1.9) * r * 0.028; br -= 0.03; }
+      else if (S === 'hit') { br += 0.15 * Math.exp(-t / 12) * Math.sin(t * 0.8); rot += 0.10 * Math.exp(-t / 16) * Math.sin(t * 0.5); }
+      else if (S === 'aim' && st.tension > 0.5) dx = Math.sin(g * 1.7) * r * 0.02 * st.tension;
+      else if (S === 'angry') { dx = Math.sin(g * 1.3) * r * 0.012; br += 0.025 * Math.sin(g * 0.15); }
+      else if (S === 'hurt') rot += 0.07 * Math.sin(g * 0.045);
+    }
+    return { br: br + m.st + m.jy * 0.25, rot: rot * (1 - 0.5 * heavy), dx: dx };
+  }
+
+  // Elav rig: kihid, koolutus ja istumine tegelase enda lõuendile m.out. q: mõõdud (vt draw ja bakeFrame)
+  function compose(R, m, st, r, ang, step, q0) {
+    var s = q0.s, k = q0.k, w = q0.w, h = q0.h, img = q0.img, ls = q0.ls, P = q0.P, n2 = q0.n2, o2 = q0.o2, rr = q0.rr, heavy = q0.heavy, dx = 0;
     if (A.width < w || A.height < h) { A.width = B.width = Math.max(A.width, w); A.height = B.height = Math.max(A.height, h); }
     a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w + 1, h + 1); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w + 1, h + 1);
     a.imageSmoothingQuality = b.imageSmoothingQuality = 'medium';
@@ -371,19 +382,7 @@
       return [lean(v) + hx * (0.30 * Math.pow(up, 1.5) + 0.10 * (R.drape || 1) * dn * dn) + amp * 0.006 * Math.sin(ph + v * 34) * (up + dn), 1 + Math.abs(hy) * 0.10 * up];
     }, function (v) { var u = (root0 - v) / hs; return u > 0 ? root0 - (root0 - v) / (1 + hy * 0.9) : v; });
     }
-    // elu: hingamine, kalle, värin; pöördepunkt on tegelase all
-    var sd = m.seed, br = 0, rot = 0, t = m.t, S = m.state;
-    if (!reduced) {
-      var g = step + sd;
-      br = 0.022 * Math.sin(g * 0.06); rot = 0.035 * Math.sin(g * 0.027) + m.gx * 0.025;
-      if (S === 'smug') { rot += 0.05 * Math.sin(t * 0.06); br += 0.02 * Math.abs(Math.sin(t * 0.37)) * (t > 26 && t < 70 ? 1 : 0.2); }
-      else if (S === 'scared') { dx = Math.sin(t * 1.9) * r * 0.028; br -= 0.03; }
-      else if (S === 'hit') { br += 0.15 * Math.exp(-t / 12) * Math.sin(t * 0.8); rot += 0.10 * Math.exp(-t / 16) * Math.sin(t * 0.5); }
-      else if (S === 'aim' && st.tension > 0.5) dx = Math.sin(g * 1.7) * r * 0.02 * st.tension;
-      else if (S === 'angry') { dx = Math.sin(g * 1.3) * r * 0.012; br += 0.025 * Math.sin(g * 0.15); }
-      else if (S === 'hurt') rot += 0.07 * Math.sin(g * 0.045);
-    }
-    br += m.st + m.jy * 0.25; rot *= 1 - 0.5 * heavy;
+    var L = life(m, st, r, step, heavy), br = L.br, rot = L.rot; dx = L.dx;
 
     // maailma telgedes: raskus mõjub alati alla, ka siis, kui pea on viltu veerenud
     if (!m.out) { m.out = document.createElement('canvas'); m.og = m.out.getContext('2d'); }
@@ -404,7 +403,151 @@
       if (m.dmg < 0.99) part(R, tg, 'cap', img, ls, 1); part(R, tg, 'cap_hurt', img, ls, ease(m.dmg)); tg.restore(); tg.globalAlpha = 1;
     }
     if (sit) settle(g2, n2, o2, rr, m.sink * rr, wide * 0.8, Math.cos(ang) < 0.85);
-    m.dx = dx;
+    return dx;
+  }
+
+  /* ---------- küpsetamine: olekud valmis kaadriteks, mängu ajal üks drawImage tegelase kohta ----------
+   * Pank on üks tegelane (sõduril ka peakate) ühes suuruses. Kaadrid tehakse jupikaupa vabal ajal, olek korraga omale ribale; seni joonistab elav rig.
+   * Kui kõik olekud on valmis, pannakse ribad ühele atlasele. Elav rig jääb lähivaateks (üle 90 px) ja sihtimiseks. */
+  var LIVE_PX = 90, banks = {}, jobs = [], baking = false, density = 1, denAt = -999;
+  var ORDER = ['idle', 'fly', 'scared', 'hit', 'ko', 'smug', 'dizzy', 'hurt', 'hit+', 'scared+', 'angry', 'talk'];
+  var T0 = { eye: 'idle', brow: 'idle', mouth: 'idle', gx: -0.75, gy: 0.05, lid: 0, dmg: 0, t: 0 };
+  var HT = [2, 6, 10, 15, 20, 26, 32, 40];   // tabamuse kaadrite sammud (müts hüppab 36 sammu)
+  function hits(d) { return HT.map(function (q) { return { eye: 'hit', brow: 'hit', mouth: q < 10 ? 'shout' : 'hit', dmg: d, t: q, hop: q < 36 ? q + 1 : 0, jy: 0.09 * Math.exp(-q / 10) * Math.cos(q * 0.5), hy: 0.10 * Math.exp(-q / 14) * Math.sin(q * 0.4), mo: q < 4 ? 0.08 : 0 }; }); }
+  function scare(d) { var o = []; [[-0.75, -0.55], [-0.9, 0.1], [0.7, -0.2]].forEach(function (g) { ['scared', 'fear'].forEach(function (mo, i) { o.push({ eye: 'scared', brow: 'scared', mouth: mo, gx: g[0], gy: g[1], dmg: d, t: i * 2 + 1 }); }); }); return o; }
+  var FR = {
+    idle: [{}, { lid: 0.5 }, { lid: 1 }, { gx: 0, gy: 0.15 }, { gx: 0.6, gy: -0.1 }, { mouth: 'smile' }, { mouth: 'smile', lid: 1 }, { eye: 'wide', brow: 'wide' }, { eye: 'wide', brow: 'wide', gx: -0.4, gy: -0.7 }, { brow: 'smug', mouth: 'smile' }, { brow: 'smug', mouth: 'smile', lid: 0.5 }, { mouth: 'smile', gx: 0, gy: 0.1 }],
+    smug: [{ eye: 'smug', brow: 'smug', mouth: 'smug' }, { eye: 'smug', brow: 'smug', mouth: 'laugh', jy: 0.05, hy: 0.04 }, { eye: 'smug', brow: 'smug', mouth: 'laugh', jy: -0.05, hy: -0.03 }, { eye: 'smug', brow: 'smug', mouth: 'smug', lid: 0.5 }, { eye: 'smug', brow: 'smug', mouth: 'smug', lid: 1 }, { eye: 'smug', brow: 'smug', mouth: 'smug', gx: 0.5 }],
+    scared: scare(0), 'scared+': scare(1), hit: hits(0), 'hit+': hits(1),
+    hurt: [{}, { lid: 0.5 }, { lid: 1 }, { mouth: 'ko' }, { mouth: 'hit' }, { gx: 0, gy: 0.2 }, { mouth: 'ko', lid: 0.5 }, { mouth: 'hit', gx: 0.5 }].map(function (q) { return Object.assign({ eye: 'hurt', brow: 'hurt', mouth: 'hurt', dmg: 1 }, q); }),
+    angry: [{}, { eye: 'rage', brow: 'rage', mouth: 'clench' }, { eye: 'rage', brow: 'rage', mouth: 'shout' }, { mouth: 'clench' }, { lid: 1 }, { eye: 'rage', brow: 'rage', mouth: 'clench', jy: 0.05 }, { eye: 'rage', brow: 'rage', mouth: 'shout', jy: 0.06 }, { gx: -0.4, gy: -0.6 }].map(function (q) { return Object.assign({ eye: 'angry', brow: 'angry', mouth: 'angry', red: 1 }, q); }),
+    ko: [0, 5, 10, 15, 19, 24].map(function (q) { return { eye: 'ko', brow: 'ko', mouth: 'ko', dmg: 1, t: q, air: 1 }; }),
+    talk: ['M', 'S', 'A', 'O', 'E', 'U'].map(function (q) { return { mouth: q }; })
+  };
+  var FRP = {   // NAFO
+    idle: [{}, { lid: 1 }, { mouth: 'open' }, { mouth: 'open', lid: 1 }, { eye: 'wide' }, { mouth: 'tongue' }, { eye: 'smug' }, { eye: 'wink' }, { eye: 'wide', mouth: 'open' }, { er: 0.35 }, { eye: 'smug', lid: 1 }, { mouth: 'tongue', er: 0.3 }],
+    fly: [{ eye: 'cry', mouth: 'cry', er: -0.3 }, { eye: 'cry', mouth: 'cry', er: -0.1 }, { eye: 'fly', mouth: 'joy', er: -0.32 }, { eye: 'fly', mouth: 'joy', er: -0.2, t: 2.86 }, { eye: 'fly', mouth: 'joy', er: -0.1, t: 5.71 }, { eye: 'fly', mouth: 'joy', er: -0.22, t: 8.57 }, { eye: 'wind', mouth: 'wind', er: -0.4 }, { eye: 'wind', mouth: 'wind', er: -0.28 }].map(function (q) { q.air = 1; return q; }),
+    hit: HT.map(function (q) { return { eye: q < 13 ? 'squash' : 'hit', mouth: q < 13 ? 'squash' : 'hit', t: q, hop: q < 36 ? q + 1 : 0, jy: 0.09 * Math.exp(-q / 10) * Math.cos(q * 0.5), er: 0.35 * Math.exp(-q / 14) * Math.cos(q * 0.45) }; }),
+    dizzy: [{ eye: 'dizzy', mouth: 'dizzy' }, { eye: 'dizzy', mouth: 'dizzy', er: 0.25 }, { eye: 'daze', mouth: 'daze' }, { eye: 'daze', mouth: 'daze', er: 0.25 }, { eye: 'proud', mouth: 'proud' }, { eye: 'proud', mouth: 'proud', er: 0.3 }, { eye: 'joy', mouth: 'laugh', jy: 0.05 }, { eye: 'joy', mouth: 'laugh', jy: -0.05 }]
+  };
+  // ajastus: [kaader, kestus sammudes]
+  var PLAY = {
+    idle: [[0, 90], [1, 3], [2, 3], [1, 4], [0, 50], [3, 34], [0, 40], [5, 40], [6, 6], [5, 34], [7, 40], [8, 26], [7, 10], [0, 70], [1, 3], [2, 3], [1, 4], [0, 36], [4, 30], [0, 44], [9, 50], [10, 8], [9, 30], [11, 24], [0, 30]],
+    smug: [[0, 80], [3, 3], [4, 4], [3, 4], [0, 40], [5, 34]], hurt: [[0, 60], [1, 5], [2, 6], [1, 6], [0, 24], [3, 40], [6, 8], [5, 40], [1, 5], [2, 5], [1, 5], [0, 30], [4, 36], [7, 20]],
+    angry: [[0, 60], [4, 5], [0, 22], [1, 24], [5, 5], [1, 21], [2, 7], [6, 7], [2, 7], [6, 7], [3, 30], [7, 24]]
+  };
+  var PLAYP = {
+    idle: [[0, 70], [1, 8], [0, 50], [2, 60], [3, 8], [2, 14], [4, 46], [5, 60], [11, 7], [5, 22], [0, 40], [9, 7], [0, 32], [6, 50], [10, 8], [6, 14], [7, 34], [8, 56]],
+    dizzy: [[0, 40], [1, 8], [0, 24], [2, 50], [3, 8], [2, 34], [4, 60], [5, 7], [4, 34]]
+  };
+  PLAYP.dizzy.once = 1;
+  function seqAt(S, t) { var tot = 0, i; for (i = 0; i < S.length; i++) tot += S[i][1]; t = S.once ? Math.min(t, tot - 1) : t % tot; for (i = 0; i < S.length; i++) { if (t < S[i][1]) return S[i][0]; t -= S[i][1]; } return 0; }
+
+  function bank(key, hat, px) {
+    var R = RIGS[key], id = key + (R.hats ? '#' + hat : ''), B0 = banks[id];
+    if (!B0 || (px > B0.rr * 1.35 && B0.rr < 40 && B0.full)) {     // ekraanil on ta kasvanud: küpsetame uuesti, seni kehtib vana
+      var rr = clamp(Math.ceil(px * 1.5), 24, 40), F = R.proj ? FRP : FR, n = { id: id, key: key, hat: hat, R: R, rr: rr, F: F, strips: {}, full: false, used: 0, old: B0 && B0.full ? B0 : null, ex: 1.62, ey: (R.half || 2.15) * 0.97, ed: 1.22 };
+      n.cw = Math.ceil(n.ex * 2 * rr); n.ch = Math.ceil((n.ey + n.ed) * rr); n.left = 0; jobs = jobs.filter(function (j) { return j.b.id !== id; });
+      ORDER.forEach(function (st, p) { if (!F[st] || (st === 'talk' && !R.s.mouth_A) || (R.hats && /\+/.test(st))) return; var c = st === 'ko' && !R.s.swirl ? 1 : F[st].length; n.left += c; for (var i = 0; i < c; i++) jobs.push({ b: n, st: st, i: i, n: c, p: p }); });
+      jobs.sort(function (q, w) { return q.p - w.p; }); banks[id] = B0 = n; kick();
+      var ids = Object.keys(banks); if (ids.length > 16) { ids.sort(function (q, w) { return banks[q].used - banks[w].used; }); if (ids[0] !== id) { jobs = jobs.filter(function (j) { return j.b.id !== ids[0]; }); delete banks[ids[0]]; } }
+    }
+    return B0;
+  }
+  var later = root.requestIdleCallback ? function (f) { root.requestIdleCallback(f, { timeout: 40 }); } : function (f) { setTimeout(function () { var e = performance.now() + 4; f({ timeRemaining: function () { return e - performance.now(); } }); }, 24); };
+  function kick() { if (!baking && jobs.length) { baking = true; later(work); } }
+  function work(dl) {
+    baking = false; var n = 0, t0 = performance.now();   // vabal ajal nii palju kui mahub, hõivatud kaadrite vahel kuni 5 ms
+    do { var j = jobs.shift(); if (!j) return; bakeFrame(j); n++; } while (jobs.length && (dl.timeRemaining() > 4 || performance.now() - t0 < 4) && n < 16);
+    kick();
+  }
+  var bm = null;
+  function bakeFrame(j) {
+    var B0 = j.b, R = B0.R, f = Object.assign({}, T0, B0.F[j.st][j.i]), rr = B0.rr, z = B0.strips[j.st];
+    if (!z) { z = B0.strips[j.st] = { c: document.createElement('canvas'), n: j.n, done: 0, x: 0, y: 0, cols: j.n }; z.c.width = j.n * B0.cw; z.c.height = B0.ch; z.g = z.c.getContext('2d'); }
+    if (!bm) { bm = newMem(null, B0.key, 0, 0, 0); bm.out = document.createElement('canvas'); bm.og = bm.out.getContext('2d'); }
+    var m = bm, o = {}; o[f.eye] = 1; m.eye = o; o = {}; o[f.mouth] = 1; m.mouth = o; o = {}; o[R.brow[f.brow] ? f.brow : 'idle'] = 1; m.brow = o;
+    m.bake = true; m.key = B0.key; m.hat = B0.hat; m.state = j.st.replace('+', '').replace('talk', 'idle'); m.t = f.t; m.seed = 0; m.gx = R.proj ? 0.8 : f.gx; m.gy = f.gy; m.lid = f.lid; m.dmg = f.dmg; m.red = f.red || 0; m.hop = f.hop || 0;
+    m.hx = 0; m.hy = f.hy || 0; m.jx = 0; m.jy = f.jy || 0; m.mo = f.mo || 0; m.st = 0; m.er = f.er || 0; m.tl = 0; m.gl = 0; m.gy2 = m.red * 1.5; m.gr = f.dmg * 0.075; m.sink = f.air ? 0 : 0.155 * (R.sit || 1);
+    var k = 2 * rr / R.body, li = k > 0.6 ? 0 : k > 0.3 ? 1 : k > 0.15 ? 2 : 3, half = (R.half || 2.15) * rr, n2 = Math.ceil(half * 2), o2 = n2 / 2;
+    compose(R, m, { state: m.state, tension: 0 }, rr, 0, 0, { s: k, k: k, w: Math.ceil(R.w * k), h: Math.ceil(R.h * k), img: R.lv[li], ls: 1 / Math.pow(2, li), P: 1, n2: n2, o2: o2, rr: rr, heavy: f.air ? 0 : 1 });
+    var ox = Math.round(o2 - B0.ex * rr), oy = Math.round(o2 - B0.ey * rr), cw = Math.min(B0.cw, n2 - ox), ch = Math.min(B0.ch, n2 - oy);
+    z.g.drawImage(m.out, ox, oy, cw, ch, j.i * B0.cw, 0, cw, ch);
+    if (++z.done === z.n) z.ready = true;
+    if (!--B0.left) pack(B0);
+  }
+  // valmis: ribad ühele atlasele, lisaks tähed, piisad, aur ja lendav müts väikselt, et suurt lehte enam vaja ei oleks
+  function pack(B0) {
+    var R = B0.R, names = Object.keys(B0.strips), tot = 0, cols, i = 0, rr = B0.rr, k = 2 * rr / R.body, li = k > 0.6 ? 0 : k > 0.3 ? 1 : k > 0.15 ? 2 : 3, img = R.lv[li], ls = 1 / Math.pow(2, li), fx = {}, X = 0, hh = 0;
+    names.forEach(function (n) { tot += B0.strips[n].n; }); cols = Math.max(4, Math.min(tot, Math.floor(1024 / B0.cw) || 1));
+    var small = ['star', 'drop', 'puff'].concat(R.s.cap_hurt ? ['cap_hurt'] : [], R.hats ? ['hb' + B0.hat + '_hurt', 'hf' + B0.hat + '_hurt'] : []).filter(function (n) { return R.s[n]; }), y1 = Math.ceil(tot / cols) * B0.ch + 2, c = document.createElement('canvas'), yy = y1;
+    small.forEach(function (n) { var q = R.s[n], w = Math.ceil(q[2] * k) + 2, h = Math.ceil(q[3] * k) + 2; if (X + w > cols * B0.cw) { X = 0; yy += hh; hh = 0; } fx[n] = [(X + 1) / k, (yy + 1) / k, q[2], q[3], q[4], q[5]]; X += w; hh = Math.max(hh, h); });
+    c.width = cols * B0.cw; c.height = yy + hh + 2; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    small.forEach(function (n) { var q = R.s[n], d = fx[n]; g.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, d[0] * k, d[1] * k, q[2] * k, q[3] * k); });
+    var cells = {};
+    names.forEach(function (n) { var z = B0.strips[n], a0 = cells[n] = []; for (var q = 0; q < z.n; q++, i++) { var cx = (i % cols) * B0.cw, cy = Math.floor(i / cols) * B0.ch; g.drawImage(z.c, q * B0.cw, 0, B0.cw, B0.ch, cx, cy, B0.cw, B0.ch); a0.push([cx, cy]); } });
+    function done(im) { B0.atlas = im; B0.cells = cells; B0.fxR = Object.create(R, { s: { value: fx } }); B0.fxLs = k; B0.full = true; B0.old = null; names.forEach(function (n) { B0.strips[n].c.width = 0; }); B0.strips = {}; }
+    if (root.createImageBitmap) createImageBitmap(c).then(function (im) { done(im); c.width = 0; }, function () { done(c); }); else done(c);
+  }
+  // milline olek ja kaader praegu: [riba, kaader, sujuv üleminek]
+  function pick(m, st, R) {
+    var S = st.state, t = m.t, hurt = st.hp < 0.6 && !R.hats, f = 0, g;
+    if (R.proj) {
+      if (S === 'fly') { if (t < 22) f = (t >> 2) & 1; else if (t >= 68 && t < 98) f = 6 + ((t >> 2) & 1); else f = 2 + Math.floor(t * 0.55 / (Math.PI / 2)) % 4; return ['fly', reduced ? 2 : f, 0]; }
+      if (S === 'hit') { for (f = 0; f < 7 && t > HT[f] + 2; f++); return ['hit', f, 0]; }
+      if (S === 'dizzy') return t > 265 ? ['dizzy', t < 330 ? 6 + ((t >> 2) & 1) : 4, 0] : ['dizzy', seqAt(PLAYP.dizzy, t), 0];
+      return S === 'idle' ? ['idle', reduced ? 0 : seqAt(PLAYP.idle, Math.floor(t + m.seed)), 1] : null;
+    }
+    if (S === 'hit') { for (f = 0; f < 7 && t > HT[f] + 2; f++); return [hurt ? 'hit+' : 'hit', f, 0]; }
+    if (S === 'scared') { g = st.look || { x: -1, y: 0 }; return [hurt ? 'scared+' : 'scared', (g.x > 0.25 ? 4 : g.y < -0.3 ? 0 : 2) + (t % 50 < 34 ? 0 : 1), 1]; }
+    if (S === 'ko') return ['ko', Math.floor(t / 4.76) % 6, 0];
+    if (st.say && (S === 'idle' || S === 'smug') && R.s.mouth_A) { g = viseme(st.say, st.sayT); if (g) return ['talk', 'MSAOEU'.indexOf(g), 0]; }
+    if (S === 'smug' && t >= 26 && t < 70 && !reduced) return ['smug', 1 + ((t >> 2) & 1), t < 30 ? 1 : 0];
+    return PLAY[S] ? [S, reduced ? 0 : seqAt(PLAY[S], Math.floor(t + (S === 'idle' ? m.seed : 0))), 1] : null;
+  }
+  function blit(ctx, B0, name, i, r) {
+    var im, sx, sy;
+    if (B0.atlas) { var c = B0.cells[name]; if (!c) return; c = c[i % c.length]; im = B0.atlas; sx = c[0]; sy = c[1]; } else { var z = B0.strips[name]; im = z.c; sx = (i % z.n) * B0.cw; sy = 0; }
+    ctx.drawImage(im, sx, sy, B0.cw, B0.ch, -B0.ex * r, -B0.ey * r, B0.cw / B0.rr * r, B0.ch / B0.rr * r);
+  }
+  function has(B0, name) { return B0.atlas ? B0.cells[name] : B0.strips[name] && B0.strips[name].ready; }
+  function play(ctx, B0, m, st, r, ang, step, p) {
+    var R = B0.R, heavy = clamp(m.sink / 0.155 / (R.sit || 1), 0, 1), L = life(m, st, r, step, heavy), al0 = ctx.globalAlpha, li, fr = B0.fxR || R, im = B0.atlas || R.lv[2], fl = B0.atlas ? B0.fxLs : 0.25, id = p[0] + p[1];
+    if (id !== m.bf) { m.pf = p[2] && m.bp && m.bb === B0 && Math.abs(step - m.bs) < 4 ? m.bp : m.bst !== st.state && m.bp && m.bb === B0 && st.state !== 'hit' ? m.bp : null; m.pt = step; m.bf = id; }
+    m.bp = p; m.bb = B0; m.bs = step; m.bst = st.state; m.dx = L.dx; B0.used = performance.now();
+    ctx.save(); ctx.rotate(-ang);
+    if (heavy > 0.05 && m.still > 3 && (!R.proj || st.state === 'dizzy' || st.state === 'hit')) { ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(L.dx, r * 1.045, r * (0.5 + m.sink * 1.6) * (R.foot || 1), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
+    if (m.stars > 0.02) { ctx.save(); ctx.rotate(ang); fxDraw(fr, ctx, m, im, fl, false, r); ctx.restore(); }
+    ctx.save(); ctx.translate(L.dx, r); ctx.rotate(L.rot); ctx.scale(1 / (1 + L.br), 1 + L.br); ctx.translate(0, -r); ctx.rotate(ang);
+    var c = -0.42 * m.hx; if (Math.abs(c) > 0.002) ctx.transform(1, 0, c, 1, -c * r, 0);      // tarretis: ülaosa jääb liikumisest maha, jalg püsib
+    blit(ctx, B0, p[0], p[1], r);
+    if (m.pf) { var u = 1 - (step - m.pt) / 6; if (u <= 0 || u > 1 || !has(B0, m.pf[0])) { if (u <= 0) m.pf = null; } else { ctx.globalAlpha = al0 * u; blit(ctx, B0, m.pf[0], m.pf[1], r); ctx.globalAlpha = al0; } }
+    ctx.restore();
+    if (m.fx.length || m.stars > 0.02 || (m.state === 'ko' && (R.s.cap || R.hats))) fxDraw(fr, ctx, m, im, fl, true, r, ang);
+    ctx.restore(); return true;
+  }
+
+  function draw(ctx, key, st, x, y, ang, step) {
+    var R = RIGS[key]; if (!R || !R.lv) return false;
+    var r = st.r, m = find(key, st, x, y, r, step), n = clamp(Math.round(step - m.step), 0, 6);
+    // mitu ekraanipikslit on üks lehe piksel: näkku joonistame täpselt vajaliku suurusega
+    var T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, dev = Math.sqrt(T.a * T.a + T.b * T.b) || 1, k = 2 * r / R.body, s = clamp(k * dev, 0.08, 1.25);
+    if (Math.abs(step - denAt) > 90 && ctx.canvas) { denAt = step; density = ctx.canvas.clientWidth ? clamp(ctx.canvas.width / ctx.canvas.clientWidth, 0.5, 4) : density; }
+    // väike ekraanil: küpsetatud kaader; suur (lähivaade) või olek veel küpsemas: elav rig
+    var size = 2 * r * dev / density, B1 = null, pk = null; m.near = size > (m.near ? LIVE_PX - 6 : LIVE_PX);
+    if (bakeOn && !m.near) { B1 = bank(key, m.hat, r * dev); if (B1.old) B1 = B1.old; }
+    if (m.state === null || n > 0) update(m, R, st, x, y, r, ang, Math.max(1, n), !!(B1 && m.lite));
+    m.step = step; m.seen = step; m.last = step;
+    if (B1 && (pk = pick(m, st, R)) && has(B1, pk[0])) { m.lite = true; m.out = null; return play(ctx, B1, m, st, r, ang, step, pk); }
+    if (m.lite) { m.lite = false; var e0 = pose(m, st, R), o0; o0 = {}; o0[e0.eye] = 1; m.eye = o0; o0 = {}; o0[e0.mouth] = 1; m.mouth = o0; o0 = {}; o0[R.brow[e0.brow] ? e0.brow : 'idle'] = 1; m.brow = o0; m.lm = e0.mouth; }
+    var li = s > 0.6 ? 0 : s > 0.3 ? 1 : s > 0.15 ? 2 : 3, img = R.lv[li], ls = 1 / Math.pow(2, li), w = Math.ceil(R.w * s), h = Math.ceil(R.h * s);
+    // valmis pea on tegelase enda vahemälus: sama sammu (120 Hz ekraan) ei joonistata uuesti, rahulik tegelane uueneb igal teisel sammul
+    var P = s / k, half = (R.half || 2.15) * r, n2 = Math.ceil(half * 2 * P), o2 = n2 / 2, rr = r * P, heavy = clamp(m.sink / 0.155 / (R.sit || 1), 0, 1), dx = 0;
+    var calm = m.still > 20 && m.bt < 0 && m.t > 24 && !st.say && Math.abs(m.hxv || 0) + Math.abs(m.sinkv || 0) < 0.004 && (st.state === 'idle' || st.state === 'smug' || st.state === 'hurt');
+    var age = step - m.drawn, fresh = m.out && m.on === n2 && Math.abs(m.oa - ang) < 0.004 && age >= 0 && age < (calm ? 2 : 1);
+    if (!fresh) {
+    m.drawn = step; m.on = n2; m.oa = ang;
+      dx = m.dx = compose(R, m, st, r, ang, step, { s: s, k: k, w: w, h: h, li: li, img: img, ls: ls, P: P, n2: n2, o2: o2, rr: rr, heavy: heavy });
     }
     dx = m.dx;
     ctx.save(); ctx.rotate(-ang);
@@ -416,5 +559,6 @@
     ctx.restore(); return true;
   }
 
-  root.SlingRig = { draw: draw, rigs: RIGS, expr: EXPR, list: function () { return all; }, reset: function () { mem = {}; all = []; } };
+  root.SlingRig = { draw: draw, rigs: RIGS, expr: EXPR, list: function () { return all; }, reset: function () { mem = {}; all = []; },
+    baked: function () { return { left: jobs.length, banks: Object.keys(banks).map(function (k) { var q = banks[k]; return { id: k, rr: q.rr, full: q.full, w: q.atlas ? q.atlas.width : 0, h: q.atlas ? q.atlas.height : 0, atlas: q.atlas }; }) }; }, setBake: function (on) { bakeOn = !!on; } };
 })(typeof window !== 'undefined' ? window : this);
