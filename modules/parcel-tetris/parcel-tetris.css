@@ -58,3 +58,4 @@
 .pt-book__card { width: min(100%, 340px); padding: 16px; border-radius: 6px; background: #fff; text-align: center; } .pt-book__card h4 { margin: 0 0 10px; font: 700 20px/1.2 var(--gu-font); } .pt-book__card p { min-height: 38px; margin: 10px 0; font-size: 14px; line-height: 1.35; }
 .pt-book__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .pt-book__grid button { padding: 4px; border: 0; border-radius: 8px; background: #eef1f2; } .pt-book__grid button.is-found { background: #fff5d6; } .pt-book__grid canvas { display: block; width: 100%; height: auto; }
 .pt-book__card > button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--acc); color: #fff; font-weight: 700; }
+.pt-card__actions button[data-pt-retry] { min-height: 62px; font-size: 20px; } .pt-card .pt-card__near { margin-top: 8px; font-weight: 700; }
