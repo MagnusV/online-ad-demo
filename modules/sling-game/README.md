@@ -77,6 +77,12 @@ Maastikuta tasemetel seisavad ehitised lumise mullaplatoo peal (kumer trapets, k
 ### Kontrollid
 `node tools/audit.mjs` (füüsika ilma brauserita: gravitatsioon, sihtimisjoon, põrked, elud materjalide ja kuulide kaupa, vastaste tabamused, tasemete stabiilsus, kujude geomeetria, läbitungimine, NaN). `node tools/rig-audit.mjs` (iga vastase kihtanimatsioon 7 olekus: vead, joonistusaeg, pea suurus raadiuse suhtes). Kindral (`tough`): üks tabamus võtab kõige rohkem 55% elust (`maxHit`), seega alati vähemalt 2 tabamust.
 
+### Peatükid
+Neli peatükki (`CHAPTERS` failis sling-shell.js): 1 Kremli müür (1 kuni 7), 2 Punane väljak (8 kuni 13), 3 Kuplite linn (14 kuni 20), 4 Propagandamasin (21 kuni 26). Tasemete valikus päised oma tähtede arvuga, peatüki esimesel tasemel avakaart (kord, localStorage). Tase 9 kannab nime Rippsild.
+
+### Helid
+Sünteesitud (WebAudio), failid asendavad võtme kaupa. Igal materjalil oma tabamuse ja purunemise heli, oskustel oma heli (`ability:bonk|split|egg|boost`, `bonk`), sõdur ja Putin kukuvad eri heliga, kindrali medalid kõlisevad.
+
 ### Algõpetus
 Esimesel tasemel kuni esimese viseteni näitab animeeritud käsi: võta kuulist kinni, tõmba taha ja alla, punktid näitavad lendu, lase lahti. Igal tasemel tuleb käsi tagasi, kui sihtimisel 8 s midagi ei juhtu. `api.tutor(true|false)`.
 

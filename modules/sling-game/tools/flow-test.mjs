@@ -15,7 +15,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   ok(await on(p, 'select'), `${w}x${h}: tasemete valik`);
   const locked = await p.evaluate(() => [...document.querySelectorAll('#levels button')].map(b => b.disabled));
   ok(locked[0] === false && locked.slice(1).every(Boolean), `${w}x${h}: ainult esimene tase lahti`);
-  await p.click('#levels button:nth-child(1)');
+  await p.click('#levels button:nth-of-type(1)');
   ok(!(await on(p, 'select')) && !(await p.evaluate(() => window.__api.isPaused())), `${w}x${h}: tase käib`);
   // intro: kaamera alguses paremal, siis tagasi
   await p.waitForTimeout(250);
@@ -26,7 +26,10 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   // tegelase tutvustus: esimesel tasemel NAFO, mäng ootab Selge vajutust
   await p.waitForTimeout(700);
   const tipT = await p.evaluate(() => document.getElementById('tip').classList.contains('on') ? document.getElementById('tipT').textContent : '');
-  ok(tipT === 'NAFO' && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: tegelase tutvustus (${tipT})`);
+  ok(tipT === 'Peatükk 1: Kremli müür' && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: peatüki avakaart (${tipT})`);
+  await p.click('#tipB'); await p.waitForTimeout(150);
+  const tip2 = await p.evaluate(() => document.getElementById('tipT').textContent);
+  ok(tip2 === 'NAFO', `${w}x${h}: seejärel tegelase tutvustus (${tip2})`);
   // esimesel tasemel võib tulla mitu kaarti järjest (tegelane, sõdur): Selge iga kord
   for (let k = 0; k < 4 && await p.evaluate(() => document.getElementById('tip').classList.contains('on')); k++) { await p.click('#tipB'); await p.waitForTimeout(150); }
   ok(!(await p.evaluate(() => window.__api.isPaused())), `${w}x${h}: Selge jätkab mängu`);
