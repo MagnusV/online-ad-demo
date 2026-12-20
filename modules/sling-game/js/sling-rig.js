@@ -664,6 +664,11 @@
       ctx.rotate(m.dir + (m.ot > BURST ? m.zz * 0.35 : m.zz * 0.12));
       if (Math.abs(wrap(m.dir)) > 1.75 && (st.state === 'fly' || st.state === 'boost')) ctx.scale(1, -1);   // lendab vasakule: nägu jääb püsti
       var pop = m.ot > BURST && m.ot < BURST + 10 ? (1 - (m.ot - BURST) / 10) : 0, str = (st.state === 'fly' ? 0.04 : 0) + L.br * 0.8; ctx.scale(1 + str + 0.30 * pop, 1 - str + 0.10 * pop);
+      if (m.ot > BURST && (st.state === 'fly' || st.state === 'boost') && !reduced) {   // kiiruse jutid tuuma taga
+        ctx.save(); ctx.globalAlpha = al * 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
+        for (var sl = 0; sl < 3; sl++) { var sy = (sl - 1) * r * 0.55, sx = -r * (1.3 + 0.5 * (sl & 1)), ln = r * (2.6 + ((m.t + sl * 3) % 5) * 0.4); ctx.lineWidth = Math.max(1, r * 0.22); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - ln, sy); ctx.stroke(); }
+        ctx.restore();
+      }
       if (nm === 'shell_beak') { ctx.save(); ctx.translate(r * (-0.25 + 0.14 * (m.ot - BEAK)), 0); ctx.scale(0.92, 0.80); put('kern_cry', w, 1); ctx.restore(); }   // ots tungib kestast välja
     }
     if (nm === 'shell_beak') {   // kestapooled avanevad tuuma ümber

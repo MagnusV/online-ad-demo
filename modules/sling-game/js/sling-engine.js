@@ -110,7 +110,7 @@
       // vs: kahju kordaja materjali järgi (kuul on tugev ühe ja nõrk teise vastu)
       heavy: { r: 34, density: 0.006, power: 1.3, vs: { stone: 2, wood: 1.1, glass: 0.9, concrete: 1.6, brick: 1.5 }, color: '#3b4a5a' },
       // Oskus käivitub lennu ajal puudutusega (useAbility).
-      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 14 },
+      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 14, dart: { at: 13, k: 0.45, dens: 2.6, speed: 2.6, max: 42, steps: 50 } },   // dart: koor puruneb, väike terav tuum sööstab otse edasi
       // flamingo: puudutusel muneb, muna kukub otse alla ja plahvatab esimesel puudutusel; tagasilöögist sööstab lind üles ja edasi
       boost: { r: 24, density: 0.005, power: 1.3, vs: { wood: 2, glass: 1, stone: 0.6, concrete: 0.4, brick: 0.8 }, color: '#e8c63a', ability: 'egg', boost: 1.6, minSpeed: 16, lift: 6,
         egg: { r: 13, density: 0.012, drop: 9, blastR: 95, blastDmg: 85, blastPush: 11 } },
@@ -578,6 +578,22 @@
     }
     // munad, mis said puudutuse: plahvatavad sammu lõpus (kollisioonisündmuse sees keha ei eemaldata)
     var eggs = [];
+    // Päevalilleseeme: hetk pärast jagunemist puruneb igal seemnel koor. Alles jääb väike raske tuum, mis lendab mitu korda kiiremini
+    // sirgjooneliselt edasi, kuni esimese tabamuseni (kiirus kukub või suund muutub) või dart.steps sammu.
+    function dartStep() {
+      var cur = g.current, dd = cur && cur.splitAt != null && cur.def.dart; if (!dd) return;
+      var list = [cur.body].concat(cur.extra).filter(function (b) { return b && b.sl && b.sl.type === 'split'; }), n = g.steps - cur.splitAt;
+      list.forEach(function (b) {
+        var v = b.velocity, sp = Math.sqrt(v.x * v.x + v.y * v.y), s = b.sl.dart;
+        if (n === dd.at && !s && sp > 1) {
+          M.Body.scale(b, dd.k, dd.k); b.sl.r = b.circleRadius || b.sl.r * dd.k; M.Body.setDensity(b, cur.def.density * dd.dens);
+          var ns = Math.min(sp * dd.speed, dd.max); s = b.sl.dart = { vx: v.x / sp * ns, vy: v.y / sp * ns, end: g.steps + dd.steps }; M.Body.setVelocity(b, { x: s.vx, y: s.vy });
+        } else if (s && s.end) {
+          var ns2 = Math.sqrt(s.vx * s.vx + s.vy * s.vy), dot = (v.x * s.vx + v.y * s.vy) / (sp * ns2 || 1);
+          if (g.steps > s.end || sp < ns2 * 0.75 || dot < 0.95) s.end = 0; else M.Body.setVelocity(b, { x: s.vx, y: s.vy });
+        }
+      });
+    }
     function eggStep() {
       while (eggs.length) {
         var e = eggs.shift(), cur = g.current, ed = e.sl.eggDef, pos = { x: e.position.x, y: e.position.y };
@@ -612,6 +628,7 @@
           M.Composite.add(world, nb);
           cur.extra.push(nb);
         }
+        cur.splitAt = g.steps;
       } else if (def.ability === 'bomb') {
         explode();
       } else if (def.ability === 'bonk') {
@@ -668,7 +685,7 @@
       }
       g.steps++;
       var i, all;
-      eggStep(); bounceStep(); bossStep(); propaganda();
+      eggStep(); dartStep(); bounceStep(); bossStep(); propaganda();
       var cb = g.current;
       if (cb && cb.body && cb.def.bonk && cb.hitAt && !cb.bonked && !cb.exploded) {
         cb.bonked = true; var bk = cb.used && cb.def.bonkBig ? cb.def.bonkBig : cb.def.bonk;
