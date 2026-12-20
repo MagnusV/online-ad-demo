@@ -358,3 +358,12 @@ Igal vastasel on oma propagandafraasid olukorra järgi (`LINES` failis `js/sling
 ## Püstine ekraan
 
 Kui laius on alla 0,8 kõrgusest, raamib kaamera mängu ajal lähemalt: sihtimisel ragulka ja lähima vastase ümbrus, lennul kuuli ümbrus (520 px). Kogu maailm tuleb ette intros ja lõpus. Kindel piir „kõik vastased pildis“ kehtib ainult laiuti, `cam-test` kontrollib püsti lendavat kuuli. Punktinumbrid ei kata jutumulli ja samas kohas tekkinud numbrid lähevad üksteise kohale.
+
+## CVI
+
+Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (claude.ai artefakt): logo, värvid, kirjad, komponendid, jutumullid, liikumine ja hääletoon. Mängus:
+
+- `css/sling-shell.css` algab samade tokenitega CSS muutujatena (`--kremlin-red`, `--state-tv`, `--snow` jne). Uus ekraan kasutab neid, mitte uusi värve.
+- Kirjad `fonts/`: Russo One (pealkirjad, lendavad punktid) ja Rubik 500/700/900 (kõik muu, mullid). Mõlemas on eesti, vene ja ukraina tähed. Kest laadib need kohe, sest lõuend kasutab neid.
+- `img/logo.svg` avaekraanil (kui pealkiri on vaikimisi), `img/icon.svg` vahelehe ikoon.
+- Lõuendi mullid ja punktid kasutavad samu värve (`snow`, `state-tv`, `news-red`, `propaganda-yellow`, `ua-yellow`).

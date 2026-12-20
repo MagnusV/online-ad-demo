@@ -1,46 +1,58 @@
-/* Angry Kremlinsi kest: avaekraan, tasemed, HUD, paus, lõpuaken. */
+/* Angry Kremlinsi kest: avaekraan, tasemed, HUD, paus, lõpuaken. Värvid, kirjad ja mõõdud tulevad CVI-st (design system "Angry Kremlins"). */
+@font-face { font-family: "Russo One"; src: url(../fonts/RussoOne-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(../fonts/Rubik-500.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(../fonts/Rubik-700.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(../fonts/Rubik-900.woff2) format("woff2"); font-weight: 800 900; font-display: swap; }
+:root { --kremlin-red:#b3261e; --kremlin-red-deep:#7f1813; --state-tv:#1d3557; --news-red:#ff8a80; --propaganda-yellow:#ffd54a; --snow:#f7fbfe; --frost:#e3eef7; --ice-line:#d7e5f0; --ink:#1d1d1f; --ink-muted:#4a5560; --star-gold:#f5b301; --gold-text:#8a5a00; --ua-blue:#0057b7; --ua-yellow:#ffd500; --overlay:rgba(20,24,28,.72);
+  --radius-sm:10px; --radius-md:14px; --radius-lg:18px; --radius-pill:999px; --shadow-card:0 10px 30px rgba(40,60,90,.25);
+  --font-display:"Russo One","Rubik",system-ui,sans-serif; --font-sans:"Rubik",system-ui,sans-serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #1e2124; font-family: system-ui, sans-serif; overflow: hidden; color: #111; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #1e2124; font-family: var(--font-sans); font-weight: 500; overflow: hidden; color: var(--ink); -webkit-tap-highlight-color: transparent; }
   #game { position: fixed; inset: 0; }
-  button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 44px; min-width: 44px; padding: 0 16px; cursor: pointer; background: #fff; color: #111; }
-  button.main { background: #d9483b; color: #fff; font-size: 18px; min-height: 52px; padding: 0 28px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: var(--radius-md); min-height: 44px; min-width: 44px; padding: 0 16px; cursor: pointer; background: #fff; color: var(--ink); }
+  button.main { background: var(--kremlin-red); color: #fff; font-size: 18px; min-height: 52px; padding: 0 28px; }
   button:disabled { opacity: .4; cursor: default; }
-  .card button:not(.main) { background: #eceef1; }
+  .card button:not(.main) { background: var(--frost); }
+  button.main:active { background: var(--kremlin-red-deep); }
+  button:focus-visible { outline: 3px solid var(--state-tv); outline-offset: 2px; }
 
   #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: none; gap: 8px; align-items: center; pointer-events: none; font-weight: 700; }
   #hud .sp { flex: 1; }
-  #hud .box { background: rgba(255,255,255,.85); border-radius: 12px; padding: 0 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; }
-  #hud button { pointer-events: auto; background: rgba(255,255,255,.85); }
+  #hud .box { background: rgba(247,251,254,.88); border-radius: var(--radius-md); padding: 0 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; }
+  #hud button { pointer-events: auto; background: rgba(247,251,254,.88); }
   #hint { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; pointer-events: none; display: none; white-space: nowrap; }
 
-  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(20,24,28,.72); }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: var(--overlay); }
   .screen.on { display: flex; }
   /* talvine kaart: lumemüts ülaservas, külm toon */
-  .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12C380 20 362 9 344 15S306 22 286 13 246 8 228 16 188 21 170 12 130 9 112 17 72 21 54 13 18 10 0 16Z' fill='%23cfe2f0'/%3E%3Cpath d='M0 0H400V9C380 17 362 6 344 12S306 19 286 10 246 5 228 13 188 18 170 9 130 6 112 14 72 18 54 10 18 7 0 13Z' fill='%23ffffff'/%3E%3C/svg%3E") top / 100% 22px no-repeat, linear-gradient(#f7fbfe, #edf4fa); border-radius: 18px; padding: 30px 22px 22px; width: min(440px, 100%); text-align: center; max-height: 100%; overflow: auto; box-shadow: 0 10px 30px rgba(40,60,90,.25), inset 0 0 0 1px #d7e5f0; }
-  .card h1 { color: #9b1c1c; letter-spacing: .5px; }
+  .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12C380 20 362 9 344 15S306 22 286 13 246 8 228 16 188 21 170 12 130 9 112 17 72 21 54 13 18 10 0 16Z' fill='%23cfe2f0'/%3E%3Cpath d='M0 0H400V9C380 17 362 6 344 12S306 19 286 10 246 5 228 13 188 18 170 9 130 6 112 14 72 18 54 10 18 7 0 13Z' fill='%23ffffff'/%3E%3C/svg%3E") top / 100% 22px no-repeat, linear-gradient(var(--snow), #edf4fa); border-radius: var(--radius-lg); padding: 30px 22px 22px; width: min(440px, 100%); text-align: center; max-height: 100%; overflow: auto; box-shadow: var(--shadow-card), inset 0 0 0 1px var(--ice-line); }
+  .card h1 { color: var(--kremlin-red); font-family: var(--font-display); font-weight: 400; }
+  .card h1 img { display: block; width: min(320px, 100%); height: auto; margin: 0 auto; }
+  .card h2 { font-family: var(--font-display); font-weight: 400; }
   .card h1 { margin: 0 0 6px; font-size: 34px; }
   .card h2 { margin: 0 0 8px; font-size: 24px; }
-  .card p { margin: 0 0 14px; color: #444; }
+  .card p { margin: 0 0 14px; color: var(--ink-muted); }
   .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
   .stars { font-size: 40px; letter-spacing: 6px; margin: 6px 0; }
-  .stars span { color: #ddd; display: inline-block; transition: transform .25s, color .25s; }
-  .stars span.got { color: #f5b301; transform: scale(1.15); }
+  .stars span { color: var(--ice-line); display: inline-block; transition: transform .25s, color .25s; }
+  .stars span.got { color: var(--star-gold); -webkit-text-stroke: 1px var(--kremlin-red-deep); transform: scale(1.15); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-  #levels button { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f1f2f4; padding: 6px; }
-  #levels button small { font-weight: 500; font-size: 11px; color: #555; }
-  #levels button .st { color: #f5b301; letter-spacing: 2px; }
-  #levels .chap { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 10px 2px 0; border-bottom: 2px solid #e3e6ea; padding-bottom: 4px; }
+  #levels button { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--frost); padding: 6px; }
+  #levels button small { font-weight: 500; font-size: 11px; color: var(--ink-muted); }
+  #levels button .st { color: var(--gold-text); letter-spacing: 2px; }
+  #levels .chap { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 10px 2px 0; border-bottom: 2px solid var(--ice-line); padding-bottom: 4px; }
   #levels .chap:first-child { margin-top: 0; }
-  #levels .chap span { color: #b38300; font-size: 13px; }
+  #levels .chap b { font-family: var(--font-display); font-weight: 400; }
+  #levels .chap span { color: var(--gold-text); font-size: 13px; }
   #title { background: radial-gradient(circle at 50% 30%, rgba(60,30,30,.5), rgba(10,10,14,.85)); }
   @media (prefers-reduced-motion: reduce) { .stars span { transition: none; } }
-  .card p.rot { display: none; font-weight: 700; color: #b5402f; }
+  .card p.rot { display: none; font-weight: 700; color: var(--kremlin-red); }
   @media (orientation: portrait) and (max-width: 600px) { .card p.rot { display: block; } }
   /* lõpuakna punktid ja statistika */
   .tally { margin: 6px 0 0; text-align: left; font-size: 14px; }
-  .tally div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee; }
-  .tally dt { color: #555; } .tally dd { margin: 0; font-weight: 700; text-align: right; }
-  .note { font-size: 13px; color: #666 !important; }
+  .tally div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--ice-line); }
+  .tally dt { color: var(--ink-muted); } .tally dd { margin: 0; font-weight: 700; text-align: right; }
+  .note { font-size: 13px; color: var(--ink-muted) !important; }
   .lvtab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
   .lvtab th, .lvtab td { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: right; }
   .lvtab th:first-child, .lvtab td:first-child { text-align: left; }
@@ -53,30 +65,30 @@
 
 /* uue asja tutvustus: kaart all keskel, mäng ootab */
 #tip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: none; width: min(420px, calc(100% - 24px)); box-sizing: border-box;
-  background: #fff; color: #1d1d1f; border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
+  background: #fff; color: var(--ink); border-radius: var(--radius-md); padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
 #tip.on { display: block; }
 #tip b { display: block; font-size: 17px; margin-bottom: 4px; }
 #tip i { display: none; float: left; width: 72px; height: 72px; margin: -4px 12px 4px -4px; background: no-repeat 0 0 / 72px auto; }
 #tip p { margin: 0 0 10px; font-size: 14px; line-height: 1.35; }
 /* riigitelevisiooni pealkiri lõpuaknas */
-.card p.news, .news { margin: 0 0 8px; padding: 6px 10px; background: #1d3557; color: #fff; font-weight: 700; font-size: 13px; border-radius: 8px; text-align: left; }
+.card p.news, .news { margin: 0 0 8px; padding: 6px 10px; background: var(--state-tv); color: #fff; font-weight: 700; font-size: 13px; border-radius: var(--radius-sm); text-align: left; }
 .news:empty { display: none; }
-.news::before { content: 'UUDISED  '; color: #ff6b6b; }
+.news::before { content: attr(data-pre) '  '; color: var(--news-red); }
 #end .endH { font-size: 14px; line-height: 1.35; margin: 6px 0 0; color: #3d4a56; }
 #end .endH:empty { display: none; }
 #shots { display: flex; align-items: center; gap: 3px; }
 #shots i { width: 22px; height: 22px; border-radius: 50%; background: #dfe6ec no-repeat 0 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
-#shots i.now { width: 30px; height: 30px; box-shadow: 0 0 0 2px #c62828; margin-right: 2px; }
+#shots i.now { width: 30px; height: 30px; box-shadow: 0 0 0 2px var(--kremlin-red); margin-right: 2px; }
 #score { flex-direction: column; justify-content: center; align-items: flex-end; gap: 3px; min-width: 64px; }
 #score b { line-height: 1; }
 #sbar { position: relative; display: block; width: 64px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.12); text-decoration: none; }
-#sbar u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: #e8a91c; transition: width .3s; }
+#sbar u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--star-gold); transition: width .3s; }
 #sbar em { position: absolute; top: -2px; width: 2px; height: 8px; margin-left: -1px; background: #6b5a2a; }
 #lvlName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
 @media (max-width: 420px) { #hud .box { padding: 0 8px; gap: 6px; } #shots i:not(.now) { width: 18px; height: 18px; } }
 #langs { margin-top: 6px; gap: 4px; }
 #langs button { min-height: 32px; padding: 0 10px; font-size: 12px; opacity: .6; }
-#langs button.on { opacity: 1; box-shadow: inset 0 0 0 2px #9b1c1c; }
+#langs button.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--kremlin-red); }
 #hud > .box:first-of-type { min-width: 0; overflow: hidden; }
 #hud #score { flex-shrink: 0; }
 #shots { flex-shrink: 1; min-width: 0; overflow: hidden; }

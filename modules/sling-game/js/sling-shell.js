@@ -159,6 +159,9 @@
   if (!i18nReady) { i18nJs.onload = i18nJs.onerror = function () { i18nReady = true; if (domReady) boot(); }; }
   document.addEventListener('DOMContentLoaded', function () { domReady = true; if (i18nReady) boot(); });
   function boot() {
+    // CVI kirjad (fonts/): laaditakse kohe, sest lõuend kasutab neid enne, kui DOM neid küsiks
+    if (!document.querySelector('link[rel="icon"]')) { var ic = document.createElement('link'); ic.rel = 'icon'; ic.type = 'image/svg+xml'; ic.href = BASE + 'img/icon.svg'; document.head.appendChild(ic); }
+    try { if (document.fonts) ['400 16px "Russo One"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f); }); } catch (e) {}
     document.body.insertAdjacentHTML('afterbegin',
       '<div id="game"></div>' +
       '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
@@ -170,7 +173,7 @@
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><i id="tipI"></i><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
-      '<div class="screen" id="end"><div class="card"><p class="news" id="endN"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
+      '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
@@ -224,7 +227,7 @@
     }
 
     function applyTexts() {
-      $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+      if (set.title === SETTINGS[0].def) { $('ttl').innerHTML = '<img src="' + BASE + 'img/logo.svg" alt="Angry Kremlins" width="320" height="115">'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 
