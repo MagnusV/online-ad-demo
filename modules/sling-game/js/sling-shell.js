@@ -68,11 +68,11 @@
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
   // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)
   var CHAR_TIPS = {
-    basic: ['NAFO', 'Puuduta lennu ajal: kogub löögijõu ja järgmine tabamus teeb suure BONK lööklaine. Ilma puudutuseta teeb väikese.', 'basic'],
+    basic: ['NAFO', 'Puuduta lennu ajal: kogub löögijõu ja järgmine tabamus teeb suure BONK lööklaine. Ilma puudutuseta teeb väikese. Kivi taha lööklaine hästi ei ulatu.', 'basic'],
     split: ['Päevalilleseeme', 'Puuduta lennu ajal: jaguneb kolmeks. Parim klaasi vastu, okastraadist läheb läbi.', 'split'],
     boost: ['Flamingo', 'Puuduta lennu ajal: muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
-    bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi.', 'bomb']
+    bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi. Kivi ja betooni taga on vastane osaliselt varjus.', 'bomb']
   };
   // peatükid: algus (0-põhine), nimi ja avakaardi tekst (riigiuudiste toonis satiir)
   var CHAPTERS = [

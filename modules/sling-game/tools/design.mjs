@@ -9,7 +9,7 @@ require('../js/sling-engine.js');
 const R = require('../js/sling-robot.js');
 const L = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 // võtmetegelane tasemel (1-põhine): see tegelane peab olema vajalik
-export const KEY = { 3: 'split', 4: 'boost', 6: 'bomb', 12: 'basic', 22: 'heavy', 24: 'heavy' };
+export const KEY = { 3: 'split', 4: 'boost', 5: 'heavy', 6: 'bomb', 12: 'basic', 20: 'heavy', 22: 'heavy', 24: 'heavy' };
 // eesmärk peatüki kaupa: vähim visete arv
 const GOAL = i => i === 16 ? 1 : i < 7 ? 1 : i < 13 ? (i === 9 ? 2 : 1) : 2;
 for (const i of process.argv[3].split(',').map(Number)) {

@@ -99,22 +99,22 @@
     },
     {
       name: 'Kivimüür',
-      shots: ['heavy', 'heavy', 'basic'],
-      stars: [1, 20000, 25000],
+      shots: ['heavy', 'heavy', 'basic', 'heavy'],
+      stars: [1, 27000, 33000],
       terrain: [
         { pts: [[1018, 0], [1080, 60], [1250, 60], [1312, 0]] },
         { pts: [[1193, 0], [1290, 110], [1510, 110], [1607, 0]] }
       ],
       blocks: [
         { x: 1120, y: 140, w: 40, h: 160, mat: 'stone' },
-        { x: 1330, y: 170, w: 30, h: 120, mat: 'stone' },
-        { x: 1470, y: 170, w: 30, h: 120, mat: 'stone' },
-        { x: 1400, y: 242, w: 180, h: 24, mat: 'wood' }
+        { x: 1330, y: 170, w: 40, h: 120, mat: 'stone' },
+        { x: 1470, y: 170, w: 40, h: 120, mat: 'stone' },
+        { x: 1400, y: 245, w: 180, h: 30, mat: 'stone' }
       ],
       targets: [
         { x: 1200, y: 80, type: 'soldier', who: 'foe-9' },
-        { x: 1400, y: 130, type: 'soldier', who: 'foe-9' },
-        { x: 1400, y: 280, who: 'foe-6' }
+        { x: 1400, y: 136, who: 'foe-6' },
+        { x: 1400, y: 280, type: 'soldier', who: 'foe-9' }
       ]
     },
     {
@@ -293,7 +293,7 @@
     {
       name: 'Rahn',
       shots: ['basic', 'heavy', 'basic'],
-      stars: [1, 20000, 24000],
+      stars: [1, 19000, 24000],
       terrain: [
         { pts: [[800, 0], [800, 150], [960, 150], [1150, 0]] }
       ],
@@ -405,7 +405,7 @@
         { x: 1020, y: 86, who: 'foe-4' },
         { x: 1250, y: 80, type: 'soldier', who: 'foe-9' },
         { x: 1430, y: 80, type: 'soldier', who: 'foe-9' },
-        { x: 1285, y: 230, who: 'foe-7' }
+        { x: 1480, y: 186, who: 'foe-7' }
       ]
     },
     {
@@ -457,8 +457,8 @@
     },
     {
       name: 'Suur linnus',
-      shots: ['bomb', 'split', 'heavy', 'boost'],
-      stars: [1, 42000, 52000],
+      shots: ['heavy', 'bomb', 'heavy', 'split', 'boost'],
+      stars: [1, 46000, 56000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -645,7 +645,7 @@
       targets: [
         { x: 1200, y: 202, type: 'soldier', who: 'foe-9' },
         { x: 1200, y: 322, who: 'foe-5' },
-        { x: 1000, y: 192, type: 'tough', who: 'foe-3' },
+        { x: 985, y: 192, type: 'tough', who: 'foe-3' },
         { x: 1300, y: 202, type: 'soldier', who: 'foe-9' }
       ]
     }

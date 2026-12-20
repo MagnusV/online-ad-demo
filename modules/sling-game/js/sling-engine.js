@@ -62,7 +62,7 @@
     rollResist: 0.1,               // ringide veeremistakistus pinnaga kokku puutudes (pöörlemise pidurdus sammus)
     debrisLife: 150, debrisMax: 40,  // killud: eluiga sammudes ja korraga maksimaalselt
     debrisDensity: 0.05,
-    bounceMin: 4,          // põrge alles üle 4 px/samm kukkudes (virnad ei vibreeri); materjali bounce on osa kukkumiskiirusest (puit 0.28 ehk umbes 8% kõrgusest)           // killu tihedus materjali omast (kerged killud ei too mängu kaost)
+    bounceMin: 4, bombCover: { stone: 0.55, concrete: 0.45, brick: 0.65 },          // põrge alles üle 4 px/samm kukkudes (virnad ei vibreeri); materjali bounce on osa kukkumiskiirusest (puit 0.28 ehk umbes 8% kõrgusest)           // killu tihedus materjali omast (kerged killud ei too mängu kaost)
     debrisSolid: true,            // true: killud lükkavad plokke (rohkem kaost, andestavus langes 46..67% -> 8..46%). false: ainult maa, liikumatud ja teised killud
     texScale: 0.5, frameSrc: 12, frameW: 5,   // plokkide kunst: tekstuuri suurus, raami serv pildil ja maailmas
     minScale: 0.27,                // väikseim suum (sihtmärk vähemalt ~14 px), muidu mahub kogu tase ekraanile
@@ -501,7 +501,16 @@
     }
 
     // Plahvatus punktis: tõuge ja kahju raadiuses (pomm ja lõhkekast)
-    function blastAt(pos, R, dmg, pushK, skip, ev, vs) {
+    // varje: kõva ploki taga olev sihtmärk saab lööklainest vähem kahju (cover = materjal -> tegur)
+    function coverK(pos, o, cover) {
+      var hard = [], i, b, k = 1, hits;
+      for (i = 0; i < g.blocks.length; i++) { b = g.blocks[i]; if (!b.sl.dead && cover[b.sl.mat] != null) hard.push(b); }
+      if (!hard.length) return 1;
+      hits = M.Query.ray(hard, pos, o.position, 4);
+      for (i = 0; i < hits.length; i++) { b = hits[i].bodyA.parent || hits[i].bodyA; if (cover[b.sl.mat] != null) k = Math.min(k, cover[b.sl.mat]); }
+      return k;
+    }
+    function blastAt(pos, R, dmg, pushK, skip, ev, vs, cover) {
       var all = g.blocks.concat(g.targets), i, o, dx, dy, d, f;
       for (i = 0; i < all.length; i++) {
         o = all[i];
@@ -510,9 +519,11 @@
         if (d > R) continue;
         f = 1 - d / R;
         var mk = Math.max(0.25, Math.min(1.8, Math.pow(3.5 / o.mass, cfg.blastMassExp))), ov = M.Body.getVelocity(o), push = pushK * f * mk;
+        var ck = (cover || vs) && o.sl.kind === 'target' ? coverK(pos, o, cover || vs) : 1;
+        push *= ck;
         M.Body.setVelocity(o, { x: ov.x + dx / d * push, y: ov.y + dy / d * push - 2 * f * mk });
         M.Body.setAngularVelocity(o, o.angularVelocity + (dx > 0 ? 0.08 : -0.08) * f * mk);
-        damage(o, dmg * f * (vs && o.sl.mat && vs[o.sl.mat] != null ? vs[o.sl.mat] : 1));
+        damage(o, dmg * f * ck * (vs && o.sl.mat && vs[o.sl.mat] != null ? vs[o.sl.mat] : 1));
       }
       emit(ev || 'blast', { x: pos.x, y: pos.y, r: R });
     }
@@ -537,7 +548,7 @@
       var cur = g.current, b = cur.body, def = cur.def, pos = { x: b.position.x, y: b.position.y };
       M.Composite.remove(world, b);
       cur.exploded = true; cur.used = true; cur.fuse = 0;
-      blastAt(pos, def.blastR, def.blastDmg, def.blastPush, null);
+      blastAt(pos, def.blastR, def.blastDmg, def.blastPush, null, null, null, cfg.bombCover);
     }
 
     // Lennu ajal puudutus. Tagastab true, kui oskus käivitus.
