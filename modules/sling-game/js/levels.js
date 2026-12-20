@@ -624,9 +624,9 @@
     {
       name: 'Sild',
       shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 32000, 40000],
+      stars: [1, 34000, 42000],
       water: [[1030, 1370]],
-      news: { won: ['Riigitelevisioon: sild suleti plaanipäraseks remondiks', 'Riigitelevisioon: sillal toimub hea tahte žest'], lost: ['Riigitelevisioon: sild on täiesti terve, nagu alati'] },
+      news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni edasise teatamiseni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
         { pts: [[960, 0], [1030, 0], [1030, 160], [960, 160]] },
         { pts: [[1370, 0], [1440, 0], [1440, 160], [1370, 160]] }
@@ -644,7 +644,7 @@
       ],
       targets: [
         { x: 1200, y: 202, type: 'soldier', who: 'foe-9' },
-        { x: 1200, y: 322, who: 'foe-5' },
+        { x: 1200, y: 328, type: 'boss', who: 'foe-5' },
         { x: 985, y: 192, type: 'tough', who: 'foe-3' },
         { x: 1300, y: 202, type: 'soldier', who: 'foe-9' }
       ]

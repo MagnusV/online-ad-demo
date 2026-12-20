@@ -68,7 +68,7 @@
     'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel.'] },
     'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv!'] },
     'foe-4': { start: ['Meie pole kunagi kedagi rünnanud.'], near: ['Oleme läbirääkimisteks valmis.'], hit: ['See on lääne provokatsioon!'], fall: ['Oleme läbirääkimisteks valmis.'], last: ['Kõik on NATO süü!'] },
-    'foe-5': { start: ['Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'] },
+    'foe-5': { start: ['Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'] },
     'foe-6': { start: ['Õnnistan tanke!'], near: ['Taeva tahe.'], hit: ['See on patt!'], fall: ['Taeva tahe.'], last: ['Palvetage minu eest!'] },
     'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Mu nõukogu tasu!'], fall: ['Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'] },
     'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'] },
@@ -128,7 +128,8 @@
     wire: ['Okastraat', 'Pidurdab kuuli ja kallutab selle alla. Seeme ja bavovna lähevad takistamata läbi.'],
     speaker: ['Valjuhääldi', 'Propagandalaine lükkab kuuli eemale. Võta see esimesena maha.'],
     tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.'],
-    soldier: ['Sõdur', 'Väike ja nõrk, kukub ühest tabamusest. Ülemused peidavad end tema taha.']
+    soldier: ['Sõdur', 'Väike ja nõrk, kukub ühest tabamusest. Ülemused peidavad end tema taha.'],
+    boss: ['Boss', 'Tal on kolm elu. Iga kord, kui elu kaob, ehitab propaganda tema ümber midagi juurde ja sina saad ühe kuuli lisaks.']
   };
   if (window.GAME_SETTINGS) window.GAME_SETTINGS.sling = SETTINGS;
 
@@ -254,7 +255,7 @@
       (L.terrain || []).filter(function (t) { return Math.min.apply(null, t.pts.map(function (p) { return p[1]; })) > 0; }).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
         (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
       L.blocks.forEach(function (b) { var k = b.shape === 'circle' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
-      L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); if (t.type === 'soldier') (found.soldier = found.soldier || []).push({ x: t.x, y: t.y, r: 24 }); });
+      L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); if (t.type === 'soldier') (found.soldier = found.soldier || []).push({ x: t.x, y: t.y, r: 24 }); if (t.type === 'boss') (found.boss = found.boss || []).push({ x: t.x, y: t.y, r: 44 }); });
       var A = api.game.anchor, sling = [{ x: A.x, y: 820 - A.y, r: 70 }], chars = [];
       L.shots.forEach(function (t) { if (CHAR_TIPS[t] && chars.indexOf(t) < 0 && seen.indexOf('shot:' + t) < 0) chars.push(t); });
       var chq = [], ci = chapterOf(curLevel);
