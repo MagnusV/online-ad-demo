@@ -1,6 +1,6 @@
-# Roosa flamingo (projectile:boost) ja tema muna (projectile:egg). Lehed: idle (seisab), fly (lend, tiib koos), hit (sasitud), parts (tiivad, sall, suled), egg.
+# Roosa flamingo (projectile:boost) ja tema muna (projectile:egg). Lehed: idle (seisab), fly (lend, tiib koos), hit (sasitud), parts (tiivad, sall, suled), egg_spin (muna pöörleb, 8 kaadrit), egg_boom (muna läheb kuumaks ja plahvatab, 12 kaadrit).
 # Iga kaader on terve joonistus Magnus Vulpi lehelt, joondatud saba ja põhja järgi. Lennul katab "nowing" kokkupandud tiiva kinni ja lahtised tiivad lehvivad eraldi.
-# Käivita: python3 cut.py  -> img/char-boost-rig.webp, img/char-egg-rig.webp ja andmeplokid failis js/sling-rig.js
+# Käivita: python3 cut.py  -> img/char-boost-rig.webp, img/char-egg-rig.webp, img/fx-eggboom.webp ja andmeplokid failis js/sling-rig.js
 import cv2, os, json, re
 import numpy as np
 from scipy import ndimage as nd
@@ -16,7 +16,7 @@ def sil(c, th=20, big=12):      # kõik tükid (ka lahtine kulm ja karv), taust 
     h, n = nd.label(d < th); so &= ~np.isin(h, [i for i in range(1, n + 1) if (h == i).sum() > 12 and np.median(d[h == i]) < 6])      # taust jalgade ja lehtede vahel
     co = ero(so, 2); bc = bleed(c, co if co.any() else so); ink = bc.astype(float) - bg; p = np.clip(((c.astype(float) - bg) * ink).sum(-1) / np.maximum((ink ** 2).sum(-1), 1), 0, 1)
     return np.dstack([bc, np.clip(np.where(co, 1, blur(np.where(co, 1, np.clip((p - .12) / .76, 0, 1) * dil(so)), .5)) * 255, 0, 255).astype(np.uint8)])
-S = {n: cv2.imread(os.path.join(HERE, n + '.jpg')) for n in ('idle', 'fly', 'hit', 'parts', 'egg')}; BG = {n: np.median(s[:20].reshape(-1, 3), 0) for n, s in S.items()}
+S = {n: cv2.imread(os.path.join(HERE, n + '.jpg')) for n in ('idle', 'fly', 'hit', 'parts', 'egg_spin', 'egg_boom')}; BG = {n: np.median(s[:20].reshape(-1, 3), 0) for n, s in S.items()}
 def boxes(n, mn=9000):
     l, _ = nd.label(nd.binary_closing(np.abs(S[n].astype(float) - BG[n]).max(-1) > 40, iterations=2)); return sorted((s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(l) if (s[1].stop - s[1].start) * (s[0].stop - s[0].start) > mn)
 LAB = {n: nd.label(nd.binary_closing(np.abs(S[n].astype(float) - BG[n]).max(-1) > 24, iterations=2))[0] for n in S}
@@ -69,7 +69,13 @@ def save(ID, key, AW, extra):
     js = json.dumps(data, separators=(',', ':'), default=float); T, c = re.subn(r'(/\*<%s>\*/).*?(/\*</%s>\*/)' % (key, key), lambda m: m[1] + js + m[2], T, flags=re.S); assert c == 1; print(ID, at.shape, os.path.getsize(OUT) // 1024, 'kB')
 save('char-boost', 'boost', 1400, dict(bird=1, tall=1.1))
 
-# muna
-imgs, anch = {}, {}; B = boxes('egg', 20000); print(len(B), B)
-for nm, b in zip(['bored', 'scared', 'crack'], B[:3]): one('egg_' + nm, 'egg', b, .34)
-save('char-egg', 'egg', 512, dict(egg=1)); open(J, 'w', encoding='utf8').write(T)
+# muna: pöörlemine, higi, praod, hõõguv; ankur on muna keskel
+imgs, anch = {}, {}
+def cell(n, cx, cy, w, h, k): return crop(n, cx - w // 2, cy - h // 2, w, h, k)
+for i, x in enumerate([187, 503, 817, 1130, 1446, 1762, 2075, 2389]): imgs['r%d' % i] = cell('egg_spin', x, 726, 304, 384, .36); anch['r%d' % i] = [152 * .36, 192 * .36]
+for n, x in (('sweat', 664), ('crack', 1080), ('hot', 1495)): imgs[n] = cell('egg_boom', x, 441, 372, 416, .336); anch[n] = [186 * .336, 208 * .336]
+save('char-egg', 'egg', 640, dict(egg=1)); open(J, 'w', encoding='utf8').write(T)
+# plahvatus: 8 kaadrit, 4 x 2 lahtrit à 208 px (mootori efekt 'eggboom')
+o = np.zeros((416, 832, 4), np.uint8)
+for i, (x, y) in enumerate([(1912, 424), (2328, 430), (244, 1017), (658, 1027), (1082, 1022), (1488, 1022), (1910, 1024), (2322, 1004)]): o[i // 4 * 208:i // 4 * 208 + 208, i % 4 * 208:i % 4 * 208 + 208] = sil(cv2.resize(S['egg_boom'][y - 208:y + 208, x - 208:x + 208], (208, 208), interpolation=cv2.INTER_AREA), 13, 5)
+Image.fromarray(cv2.cvtColor(o, cv2.COLOR_BGRA2RGBA)).save(os.path.join(MOD, 'img/fx-eggboom.webp'), quality=86, method=6)

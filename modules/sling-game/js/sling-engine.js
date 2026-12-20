@@ -856,7 +856,7 @@
     });
 
     // efektipildid (opts.effects: { blast, split, bonk }): lühike animatsioon sündmuse kohas
-    var fxImg = {}, fxs = [], fallen = [];
+    var fxImg = {}, fxs = [], fallen = [], EGGT = [1, 2, 4, 13, 20, 27, 35];   // EGGT: muna plahvatuse kaadrite lõpud sammudes
     // Kõnemullid (opts.quips: { target, tv, speaker }: tekstide loendid) ja esiletõst (api.highlight)
     var quips = opts.quips || null, bubbles = [], quipN = {}, lastQuip = -999, hl = null, said = {};
     var TR = opts.t || function (x) { return x; };
@@ -1162,9 +1162,9 @@
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
       if (type === 'splat') {   // muna plahvatab: välgatus, kohe täissuur tulepall, lööklaine ja väikesed koorekillud; tolm ei kata tuld
         parts = parts.filter(function (q) { return !(q.k === 'puff' && !q.t && Math.abs(q.x - d.x) < 60 && Math.abs(q.y - d.y) < 60); });
-        for (var bi = fxs.length - 1; bi >= 0; bi--) if (fxs[bi].k === 'blast' && !fxs[bi].t) { fxs[bi].s = 250; fxs[bi].hot = 1; break; }
+        for (var bi = fxs.length - 1; bi >= 0; bi--) if (fxs[bi].k === 'blast' && !fxs[bi].t) { fxs[bi].s = 250; fxs[bi].hot = 1; if (fxImg.eggboom) { fxs[bi].k = 'eggboom'; fxs[bi].life = 42; } break; }
         rings.push({ x: d.x, y: d.y, r: 130, t: 0 });
-        burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#fff1d6' }); burst('chip', 8, d.x, d.y, { sp: 10, up: 4, r: 4, life: 40, col: '#ffb81c' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
+        burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#1763c6' }); burst('chip', 12, d.x, d.y, { sp: 10, up: 4, r: 5, life: 42, col: '#ffd60a' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
       }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
       if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
@@ -2352,8 +2352,11 @@
         var fe = fxs[i], fk = fe.t / fe.life, fs = fe.s * (0.55 + 0.45 * Math.min(1, fk * 3));
         ctx.globalAlpha = fk < 0.6 ? 1 : Math.max(0, (1 - fk) / 0.4);
         if (fe.hot) fs = fe.s * (0.85 + 0.15 * Math.min(1, fk * 6));
-        ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
-        if (fe.hot && fe.t < 7 && !reduced) { var fg = ctx.createRadialGradient(fe.x, fe.y, 0, fe.x, fe.y, fs * 0.55); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.45, 'rgba(255,240,170,.95)'); fg.addColorStop(1, 'rgba(255,150,40,0)'); ctx.globalAlpha = 1 - fe.t / 7; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fe.x, fe.y, fs * 0.55, 0, Math.PI * 2); ctx.fill(); }
+        if (fe.k === 'eggboom') {   // muna plahvatuse riba: kaks kiiret kaadrit koort, siis tulepall ja suits
+          var en = 0; while (en < 7 && fe.t >= EGGT[en]) en++; fs = fe.s * (en < 1 ? 0.35 : en < 2 ? 0.5 : en < 3 ? 0.68 : 1.1 + 0.2 * fk); ctx.globalAlpha = en < 7 ? 1 : Math.max(0, (1 - fk) * 5);
+          ctx.drawImage(fxImg.eggboom, en % 4 * 208, (en >> 2) * 208, 208, 208, fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        } else ctx.drawImage(fxImg[fe.k], fe.x - fs / 2, fe.y - fs / 2, fs, fs);
+        if (fe.hot && fe.t < 6 && !reduced) { var fg = ctx.createRadialGradient(fe.x, fe.y, 0, fe.x, fe.y, fs * 0.55); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.45, 'rgba(255,240,170,.95)'); fg.addColorStop(1, 'rgba(255,150,40,0)'); ctx.globalAlpha = 1 - fe.t / 7; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fe.x, fe.y, fs * 0.55, 0, Math.PI * 2); ctx.fill(); }
         if (++fe.t > fe.life) fxs.splice(i, 1);
       }
       ctx.globalAlpha = 1;
