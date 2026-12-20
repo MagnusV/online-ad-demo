@@ -62,3 +62,5 @@
 .card p.news, .news { margin: 0 0 8px; padding: 6px 10px; background: #1d3557; color: #fff; font-weight: 700; font-size: 13px; border-radius: 8px; text-align: left; }
 .news:empty { display: none; }
 .news::before { content: 'UUDISED  '; color: #ff6b6b; }
+#end .endH { font-size: 14px; line-height: 1.35; margin: 6px 0 0; color: #3d4a56; }
+#end .endH:empty { display: none; }

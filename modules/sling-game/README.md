@@ -339,3 +339,10 @@ Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Kil
 Võtmetegelased: 3 Klaasmaja (split), 4 Puukuur (flamingo), 5 Kivimüür (raske, vastane kivipunkris), 6 Pommiauk (pomm), 20 Suur linnus, 22 Puurid ja 24 Punker (raske). Eesmärk: 1. peatükis võib piisata ühest viskest, alates 3. peatükist on vaja vähemalt kaks (erand 17 Ahel, mis on ahelreaktsiooni tase).
 
 Varje: kui lööklaine ja sihtmärgi vahel on kivi, telliskivi või betoon, saab sihtmärk vähem kahju ja tõuget (NAFO `bonkVs`, pommil `bombCover`: kivi 0,55, betoon 0,45, telliskivi 0,65). NAFO lööklaine on ka plokkide endi vastu nõrk (`bonkVs`: kivi 0,35, telliskivi 0,45, betoon 0,2, traat 0,3), et kivi ja betoon vajaksid spetsialisti.
+
+## Mängija tagasiside
+
+- HUD: punktide kõrval tähed, kui teise või kolmanda tähe piir on ületatud (esimene täht tuleb võiduga).
+- Lõpukaart: kaotusel vihje. Tasemetel, kus võtmetegelane on vajalik (`KEY_HINTS` failis `js/sling-shell.js`), öeldakse, kes aitab. Mujal öeldakse, mitu vastast jäi alles. Võidul alla kolme tähe öeldakse, mitu punkti järgmisest tähest puudu jäi.
+- Eelmise viske kaar jääb nõrgemalt näha (oli juba olemas).
+- Test: `node tools/endhint-test.mjs`.

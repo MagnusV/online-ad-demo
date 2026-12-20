@@ -74,6 +74,16 @@
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
     bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi. Kivi ja betooni taga on vastane osaliselt varjus.', 'bomb']
   };
+  // lõpukaardi vihje tasemetel, kus võtmetegelane on vajalik (0-põhine indeks, robot kontrollib tools/design.mjs)
+  var KEY_HINTS = {
+    2: 'Päevalilleseeme jaguneb kolmeks ja lõhub klaasi kõige paremini.',
+    3: 'Flamingo muna kukub otse puitkatusele. Puuduta flamingot maja kohal.',
+    4: 'Kivipunkri lõhub Traktorist. NAFO lööklaine kivi taha ei ulatu.',
+    5: 'Bavovna plahvatab augus ja tabab kivikatuse all peitujat.',
+    19: 'Lase Traktorist kõigepealt kivilinnuse pihta, siis on pommil vaba tee.',
+    21: 'Puurid ja kivi lõhub Traktorist. Hoia teda kõige tugevama koha jaoks.',
+    23: 'Punkri betooni lõhub ainult Traktorist. Teised tegelased puhastavad ümbruse.'
+  };
   // peatükid: algus (0-põhine), nimi ja avakaardi tekst (riigiuudiste toonis satiir)
   var CHAPTERS = [
     { at: 0, name: 'Kremli müür', text: 'Pressisekretär teatab: müür on terve, kõik on kontrolli all. Meie tegelased on teist arvamust.' },
@@ -131,7 +141,7 @@
       '<div class="screen" id="pause"><div class="card"><h2>Paus</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">Jätka</button><button id="restartB">Alusta tase uuesti</button><button id="toSelect1">Tasemed</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><i id="tipI"></i><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">Selge</button></div>' +
-      '<div class="screen" id="end"><div class="card"><p class="news" id="endN"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
+      '<div class="screen" id="end"><div class="card"><p class="news" id="endN"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">Tasemed</button><button id="againB">Uuesti</button><button class="main" id="nextB">Järgmine</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
@@ -295,6 +305,10 @@
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
       if (won && st.starTh) tl.appendChild(row('Tähed', '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));
+      var h = '', alive = api.game.targets.filter(function (x) { return !x.sl.dead; }).length;
+      if (!won) h = KEY_HINTS[curLevel] || ('Vastaseid jäi alles ' + alive + '. Sihi toestavaid poste, siis kukub kogu ehitis.');
+      else if ((d.stars || 0) < 3 && st.starTh) h = ((d.stars || 0) < 2 ? 'Teiseks' : 'Kolmandaks') + ' täheks on puudu ' + fmt(Math.max(0, st.starTh[(d.stars || 0) < 2 ? 1 : 2] - d.score)) + ' punkti. Iga alles jäänud kuul annab ' + fmt(c.scoreShotLeft) + '.';
+      $('endH').textContent = h;
       var spans = $('endStars').children;
       for (var i = 0; i < 3; i++) spans[i].classList.remove('got');
       $('endStars').style.display = won ? 'block' : 'none';
@@ -396,7 +410,8 @@
       if ($('hud').style.display !== 'flex' || document.hidden) return;
       var s = api.getState();
       $('shots').textContent = '● '.repeat(s.shotsLeft).trim();
-      $('score').textContent = fmt(s.score);
+      var n = s.starTh ? (s.score >= s.starTh[1]) + (s.score >= s.starTh[2]) : 0;   // läbitud tähepiirid (esimene täht tuleb võiduga)
+      $('score').textContent = fmt(s.score) + (n ? ' ' + '★'.repeat(n) : '');
     }, 120);
     setInterval(function () { if ($('hud').style.display === 'flex' && !document.hidden) { stats.timeMs += 1000; saveStats(); } }, 1000);
 
