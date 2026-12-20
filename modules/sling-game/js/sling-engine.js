@@ -2240,7 +2240,7 @@
         // NAFO laetud: kuldne pulseeriv rõngas kuni tabamuseni
         var gc = game.current;
         if (gc.used && gc.def.ability === 'bonk' && !gc.bonked && gc.body && !reduced) { var pu = 0.5 + 0.5 * Math.sin(game.steps * 0.5); ctx.strokeStyle = 'rgba(255,214,60,' + (0.5 + pu * 0.4) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(gc.body.rx, gc.body.ry, gc.body.sl.r + 6 + pu * 5, 0, Math.PI * 2); ctx.stroke(); }
-        if (game.current.fuse && (game.current.fuse >> 2) % 2) { b = game.current.body; ctx.fillStyle = 'rgba(255,60,30,.6)'; ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 4, 0, Math.PI * 2); ctx.fill(); }
+        if (game.current.fuse && (game.current.fuse >> 2) % 2 && !hasRig('projectile:' + game.current.body.sl.type)) { b = game.current.body; ctx.fillStyle = 'rgba(255,60,30,.6)'; ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r + 4, 0, Math.PI * 2); ctx.fill(); }
         else if (loaded && !loadAnim) {
           // tõmmates litsub tasku kuuli tõmbe suunas kokku
           var cdf = game.current.d || newDef(), pd = cdf;
