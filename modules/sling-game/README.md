@@ -365,5 +365,6 @@ Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (clau
 
 - `css/sling-shell.css` algab tokenitega CSS muutujatena ja lõpeb plokiga „CVI 2: multikastiil“. Uus ekraan kasutab neid muutujaid.
 - Kirjad `fonts/`: Lilita One pealkirjadele, esmastele nuppudele ja punktidele (perekond „AK Display“, kirillitsa tuleb Rubik 900-st `unicode-range` järgi), Rubik 500/700/900 kõigele muule.
-- `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon, võtmepilt avaekraani taustaks.
+- `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon.
+- Nahad: praegu **talv** (talvine maailm ka avaekraanil). Suvine nahk tuleb hiljem: `?skin=summer` või `SLING_SHELL.skin = 'summer'` paneb `body.skin-summer` ja avaekraanile võtmepildi; suvine maailm on veel tegemata.
 - Lõuendil: sihtimisjoon sinikollaste täppidega, mullid kreemjad tumepruuni kontuuriga, lendavad punktid Lilita Ones.

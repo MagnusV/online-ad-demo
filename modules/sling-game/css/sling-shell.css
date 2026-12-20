@@ -107,7 +107,9 @@ button.main:active { background: linear-gradient(var(--kremlin-red), var(--kreml
 .card h2 { color: var(--kremlin-red); font-size: 30px; text-shadow: 0 2px 0 rgba(52,25,25,.25); }
 .card h1 { margin: -6px 0 4px; }
 .card h1 img { width: min(340px, 100%); filter: drop-shadow(0 4px 0 rgba(52,25,25,.35)); }
-#title { background: linear-gradient(rgba(36,26,20,.15), rgba(36,26,20,.45)), url(../img/keyart.webp) 62% 50% / cover no-repeat; }
+/* nahad: talv (praegune) näitab avaekraanil talvist maailma, suvi (tulevikus, body.skin-summer) võtmepilti */
+#title { background: radial-gradient(circle at 50% 35%, rgba(36,26,20,.15), rgba(36,26,20,.6)); }
+body.skin-summer #title { background: linear-gradient(rgba(36,26,20,.15), rgba(36,26,20,.45)), url(../img/keyart.webp) 62% 50% / cover no-repeat; }
 #title .card { background: rgba(255,248,231,.94); }
 #hud .box, #hud button { background: var(--cream); border: var(--line) solid var(--outline); box-shadow: 0 3px 0 var(--outline); }
 #hud .box { min-height: 40px; }

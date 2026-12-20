@@ -183,6 +183,9 @@
         '<div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
 
     var CFG = window.SLING_SHELL || {};
+    // nahk: praegu talv; ?skin=summer või SLING_SHELL.skin = 'summer' lülitab suvise avaekraani (maailm on veel talvine)
+    var SKIN = new URLSearchParams(location.search).get('skin') || CFG.skin || 'winter';
+    document.body.classList.add('skin-' + SKIN);
     var $ = function (id) { return document.getElementById(id); };
     var BASE_LEVELS = window.SLING_LEVELS;
     var q = new URLSearchParams(location.search);
