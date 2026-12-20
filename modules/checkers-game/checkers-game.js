@@ -174,7 +174,7 @@ const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']
       if (!w || !h) return;
       const next = w < h * 0.98 ? 'm' : 'd', t = CAM[next].th * Math.PI / 180, e = 0.5 + RIM, s = Math.sin(t), c = Math.cos(t);
       const half = FL * e / (K - e * s), low = FL * (e * c + THICK * 1.1) / (K - e * s), top = FL * e * c / (K + e * s) + 0.045;
-      W = Math.min(w / (2 * half + 0.01), h / (low + top + 0.02), 1180);
+      W = Math.min(w / (2 * half + 0.01) * (next === 'm' ? 1.1 : 1), h / (low + top + 0.02), 1180); // telefonis ulatub puidust raam veidi üle serva, ruudud on 10% suuremad
       kind = next;
       base = camera(CAM[kind].th, 0, 0);
       world.style.transform = 'translate(' + (w / 2).toFixed(1) + 'px,' + (h / 2 + (top - low) * W / 2).toFixed(1) + 'px)';
@@ -354,7 +354,7 @@ const LEVELS = [['kerge', 'Kerge'], ['tavaline', 'Keskmine'], ['raske', 'Raske']
       q('[data-kb-undo]').disabled = !past.length || busy || Boolean(winner);
       q('[data-kb-hint]').disabled = busy || Boolean(winner) || !human() || hints <= 0;
       q('[data-kb-hints]').textContent = hints; q('[data-kb-hint]').title = hints ? 'Näita käiku (' + hints + ' jäänud, -' + HINT_COST + ' pt)' : 'Vihjed said otsa';
-      if (puz) { const d = PUZZLES.map(function (_, k) { return '<i class="' + (pzStars[k] ? 'is-done' : k === pzIdx ? 'is-now' : '') + '"></i>'; }).join(''); if (d !== dotsHtml) { dotsHtml = d; q('[data-kb-dots]').innerHTML = d; } }
+      if (puz) { const d = '<em>Pusle ' + (pzIdx + 1) + '/' + PUZZLES.length + '</em>' + PUZZLES.map(function (_, k) { return '<i class="' + (pzStars[k] ? 'is-done' : k === pzIdx ? 'is-now' : '') + '"></i>'; }).join(''); if (d !== dotsHtml) { dotsHtml = d; q('[data-kb-dots]').innerHTML = d; } }
       q('[data-kb-dots]').hidden = !puz;
       root.classList.toggle('is-first', !count && !winner && human() && !busy && sel == null);
       const on = human() && !busy && !winner ? movable() : [];

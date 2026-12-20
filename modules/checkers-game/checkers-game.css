@@ -149,3 +149,7 @@
 .kb-wm__a { font: 800 10.5px Gabarito, system-ui, sans-serif; fill: var(--kb-ink); opacity: .85; }
 .kb-wm__b { font: 800 39px Gabarito, system-ui, sans-serif; fill: var(--kb-pri); }
 @media (max-width: 420px) { .kb-wm { width: 100px; height: 37px; } }
+
+/* Pusle silt */
+.kb-dots em { margin-right: 4px; font: 800 12px/1 Gabarito, sans-serif; font-style: normal; letter-spacing: .02em; color: var(--kb-ink); white-space: nowrap; }
+@media (max-width: 420px) { .kb-dots em { font-size: 11px; margin-right: 2px; } }
