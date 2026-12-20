@@ -354,3 +354,7 @@ Eesti (lähtekeel), inglise, vene ja ukraina. Kõik tõlked on failis `js/sling-
 ## Jutumullid
 
 Igal vastasel on oma propagandafraasid olukorra järgi (`LINES` failis `js/sling-shell.js`): `start` taseme alguses, `near` kui kuul lendab lähedalt mööda, `hit` tabamusel, `fall` kui vastane kukub ilma tabamuseta, `last` kui ta jääb viimasena. Teleri purunemisel ütleb lähim vastane `TV_DOWN` lause, meie tegelased hüüavad oskuse kasutamisel (`OURS`). Mull hüppab elastselt sisse, hõljub, tekst ilmub täht-tähelt (rig liigutab samal ajal suud), hüüded on sakilise servaga. Fraasid on satiir propagandaklišeedest, mitte päris tsitaadid.
+
+## Püstine ekraan
+
+Kui laius on alla 0,8 kõrgusest, raamib kaamera mängu ajal lähemalt: sihtimisel ragulka ja lähima vastase ümbrus, lennul kuuli ümbrus (520 px). Kogu maailm tuleb ette intros ja lõpus. Kindel piir „kõik vastased pildis“ kehtib ainult laiuti, `cam-test` kontrollib püsti lendavat kuuli. Punktinumbrid ei kata jutumulli ja samas kohas tekkinud numbrid lähevad üksteise kohale.
