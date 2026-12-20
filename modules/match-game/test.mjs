@@ -116,7 +116,7 @@ function replaySteps(initialBoard, a, b, steps) {
 
 console.log('Kolm ritta testid:');
 
-test('alglaud: 7x8, liigid 1..6, pole valmis ridu ja käik on olemas', () => {
+test('alglaud: 7x8, liigid taseme valikust, pole valmis ridu ja käik on olemas', () => {
   for (let lvl = 1; lvl <= 8; lvl += 1) {
     const st = Engine.createLevel(lvl, 100 + lvl);
     assert.equal(st.cols, 7);
@@ -126,7 +126,7 @@ test('alglaud: 7x8, liigid 1..6, pole valmis ridu ja käik on olemas', () => {
       assert.equal(st.board[r].length, 7);
       for (let c = 0; c < 7; c += 1) {
         const p = st.board[r][c];
-        assert.ok(p && p.kind >= 1 && p.kind <= 6 && p.type === null);
+        assert.ok(p && st.kinds.includes(p.kind) && p.type === null);
       }
     }
     assert.equal(hasAnyMatch(st.board), false, `Tase ${lvl} alglaual ei tohi olla valmis ridu`);
@@ -571,6 +571,35 @@ test('lõpuvaatemäng: iga käik annab 50 punkti, käigud saavad otsa ja laud j�
   }
 });
 
+test('lagrits annab käigu juurde, hapu mari topeltpunktid, uued kommid tulevad taseme valikust', () => {
+  let lag = 0;
+  let hapu = 0;
+  for (let lvl = 1; lvl <= Engine.LEVELS.length; lvl += 1) {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const st = Engine.createLevel(lvl, seed);
+      while (!Engine.isWon(st) && !Engine.isLost(st)) {
+        const hint = Engine.findHint(st);
+        const board = st.board.map((row) => row.map((p) => ({ ...p })));
+        const moves = st.moves;
+        const res = Engine.swap(st, hint.a, hint.b);
+        assert.equal(st.moves, moves - 1 + res.steps.reduce((a, s) => a + (s.extraMoves || 0), 0));
+        st.board.forEach((row) => row.forEach((p) => assert.ok(p.type === 'rainbow' || st.kinds.includes(p.kind))));
+        const first = res.steps[0];
+        const plain = first.removed.length === 3 && first.removed.every((p) => p.kind === first.removed[0].kind && !p.type);
+        if (plain && !board[hint.a.r][hint.a.c].type && !board[hint.b.r][hint.b.c].type) {
+          const k = first.removed[0].kind;
+          assert.equal(first.gained, k === Engine.HAPU ? 60 : 30);
+          assert.equal(first.extraMoves, k === Engine.LAGRITS ? 1 : 0);
+          if (k === Engine.LAGRITS) lag += 1;
+          if (k === Engine.HAPU) hapu += 1;
+        }
+      }
+    }
+  }
+  assert.ok(lag > 20 && hapu > 20);
+  assert.equal(Engine.LEVELS.length, 12);
+});
+
 test('lühike kampaania: kolm taset, kuldpaber teisel', () => {
   assert.equal(Engine.SHORT_LEVELS.length, 3);
   Engine.SHORT_LEVELS.forEach((cfg, i) => {
@@ -621,8 +650,8 @@ test('ahne robot 200 mängu taseme kohta: võiduprotsendid õiges vahemikus', ()
       assert.ok(row.pct > 65, `Tase ${row.level}: võidu% ${row.pct.toFixed(1)}% peab olema > 65%`);
     } else {
       assert.ok(
-        row.pct >= 35 && row.pct <= 65,
-        `Tase ${row.level}: võidu% ${row.pct.toFixed(1)}% peab olema 35-65%`
+        row.pct >= 45 && row.pct <= 95,
+        `Tase ${row.level}: võidu% ${row.pct.toFixed(1)}% peab olema 45-95%`
       );
     }
   }

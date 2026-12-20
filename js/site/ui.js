@@ -63,7 +63,10 @@
     $('[data-vi]').innerHTML = phone ? '<rect x="3.5" y="5" width="17" height="11.500" rx="1.800"/><path d="M9 19.500h6"/>' : '<rect x="7" y="3.500" width="10" height="17" rx="2.200"/><path d="M11 17.500h2"/>';
     const vs = x.o ? x.o.map(function (o) { return '<button data-o="' + o[0] + '" aria-pressed="' + (o[0] === opt) + '">' + o[1] + '</button>'; }).join('') : '';
     $$('[data-vars]').forEach(function (e) { e.innerHTML = vs; e.hidden = !vs; });
-    $('[data-info]').innerHTML = '<div><dt>Mis see on</dt><dd>' + x.t + '</dd></div><div><dt>Sobib</dt><dd>' + x.fit + '</dd></div><div><dt>Sinu jaoks muudame</dt><dd>' + x.sees + '</dd></div><div><dt>Kestus</dt><dd>' + x.time + '</dd></div>' + (x.k === 'mang' && !x.b ? '<div><dt>Kujundus</dt><dd>näidis, sinu oma joonistame eraldi</dd></div>' : '') + (x.k === 'mang' ? '<div><dt>Vorm</dt><dd>demo, andmeid ei saadeta kuhugi</dd></div>' : '');
+    // own: oma mäng, mitte müügiks: ainult kirjeldus, ilma pakkumise nuputa
+    document.querySelectorAll('[data-ask]').forEach(function (e) { e.hidden = !!x.own; });
+    if (x.own) { $('[data-open="brand"]').hidden = true; $('[data-info]').innerHTML = '<div><dt>Mis see on</dt><dd>' + x.t + '</dd></div><div><dt>Kestus</dt><dd>' + x.time + '</dd></div>'; }
+    else $('[data-info]').innerHTML = '<div><dt>Mis see on</dt><dd>' + x.t + '</dd></div><div><dt>Sobib</dt><dd>' + x.fit + '</dd></div><div><dt>Sinu jaoks muudame</dt><dd>' + x.sees + '</dd></div><div><dt>Kestus</dt><dd>' + x.time + '</dd></div>' + (x.k === 'mang' && !x.b ? '<div><dt>Kujundus</dt><dd>näidis, sinu oma joonistame eraldi</dd></div>' : '') + (x.k === 'mang' ? '<div><dt>Vorm</dt><dd>demo, andmeid ei saadeta kuhugi</dd></div>' : '');
     $('[data-list]').innerHTML = g.map(function (y) { return '<button data-i="' + ITEMS.indexOf(y) + '"' + (y === x ? ' aria-current="true"' : '') + '>' + (y.k === 'mang' ? '<img loading="lazy" alt="" src="assets/mangud/' + y.s + '.webp">' : '') + y.n + '</button>'; }).join('');
     const b = Brand.get(); $('[data-lt]').textContent = b.logo ? 'Vaheta logo' : 'Lisa logo'; $('[data-bn]').textContent = Brand.isCustom() ? b.name : 'Pane oma bränd'; $('[data-c1]').value = b.c1; $('[data-c2]').value = b.c2;
     if (document.activeElement !== $('[data-name]')) $('[data-name]').value = Brand.isCustom() ? b.name : '';

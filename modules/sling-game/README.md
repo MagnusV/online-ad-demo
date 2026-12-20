@@ -52,6 +52,39 @@ Kolm võimalust (`window.SLING_SHELL.characters` või `Sling.mount(el, { charact
 
 Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõlemat liidest.
 
+### Vastased (vaikimisi kestas)
+
+Kuus karikatuuri (`img/foe-1..6.webp`, Magnus Vulpi kunst, lähtepilt ja lõikaja `art/foes/`), igaühel neli olekut: ootel, hirmul, pekstud (`hit` ja `hurt`), KO.
+Tasemel saab sihtmärgile anda `who: 'foe-5'`. Kui pole antud, jagab kest (`foeOrder`) need kõrguse järgi: kõrgeim sihtmärk saab `foe-5`, järgmine `foe-6`, siis `foe-3`, `foe-1`, `foe-2`, `foe-4`.
+
+### Kuulide tegelased (vaikimisi kestas)
+
+| Kuul | Tegelane | Roll | Lehe read |
+|---|---|---|---|
+| heavy | Traktorist | puhas mass, oskust pole | ootel, sihib, lendab, vajub kivisse, võiduirve |
+| basic | NAFO | esimesel tabamusel lühike lööklaine (`bonk`: raadius 85, kahju 10, tõuge 4) | ootel, kuri, lendab, lööklaine, rõõmus |
+| split | Päevalilleseeme | jaguneb lennul kolmeks | ootel, lendab, praguneb |
+| bomb | Bavovna | plahvatab | suitseb, süütab, punane paanika (viitsüüde), plahvatus on efekt `img/fx-blast.webp` |
+
+Lehed `img/char-<kuul>.webp`: üks veerg, iga olek oma rida, kaader 256x256, tegelase ring on 1/1.6 kaadrist (`scale: 1.6`), et efektid mahuksid.
+Lähtepilt ja lõikamise skript: `art/characters/` (`cut.py` eemaldab tausta ja lõikab kaadrid).
+Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi tegelasi ei kasutata.
+
+## Propaganda ja puurid
+
+- `concrete` (betoon, punker): elu 260, ainult raske kuul (x1,6) ja plahvatus teevad sellele tõsiselt kahju; NAFO x0,5, seeme x0,3, kiirendaja x0,4.
+- `brick` (tellis): elu 80, kivi ja puidu vahel, muster tehakse koodis.
+- `wire` (okastraat): kuul lendab läbi, kaotab 40% kiirusest ja pöördub 20 kraadi allapoole. Pomm ja seeme lähevad takistamata.
+- `speaker` (valjuhääldi): propagandalaine lükkab lendavat kuuli eemale (210 px, tugevam kui teler), kilpi ei anna. Tuleb esimesena maha võtta.
+- Sitke sihtmärk (`type: 'tough'`) on kindral: kest annab talle mütsiga karikatuuri ja iga tabamus pudistab medaleid.
+
+- `sign` (papist silt, `text: '...'`): kuul lendab läbi ja kaotab veidi kiirust, esimene puudutus lõhestab, teine viskab pikali. Tekst mahutatakse kahele reale.
+- `facade` (maalitud kremlimüür): näeb välja nagu tellis, aga on vineer jalgadel: kaks tabamust ja pikali.
+- Mõlemal on kolm pilti `img/sign-0|1|fallen.webp`, `img/facade-0|1|fallen.webp` (lähtepilt ja lõikaja `art/props/`). Pikali pilt jääb 3 sekundiks maha.
+
+- `tv` (teler): ekraan puruneb kergesti (elu 16). Töötav teler saadab kaitselaine: vaenlased 230 px raadiuses saavad 0,55 korda kahju ja lendav kuul saab väikese tõuke telerist eemale. Sihtimisjoon seda ei näita.
+- `cage` (puur): kuul lendab läbi, kaotab poole kiirusest (raske kuul vähem) ja teeb puurile kahju. Vaenlased ja plokid puurist läbi ei lähe.
+
 ## Pildid (`sprites` index.html-is)
 
 PNG, läbipaistev taust. Kui pilt puudub, joonistab mootor kohatäitja.
@@ -82,9 +115,16 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 ## Tase
 
     { name, shots: ['basic', 'bomb'], stars: [p1, p2, p3] (valikuline),
-      blocks: [{ x, y, w, h, mat, angle }], targets: [{ x, y, type }] }
+      terrain: [{ pts: [[x, kõrgus], ...] }] (valikuline),
+      blocks: [{ x, y, w, h, mat, angle, shape, flip, t }], targets: [{ x, y, type }] }
 
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
+
+Elemendid:
+- `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), sign (papist silt, `text`), facade (maalitud müür), concrete (betoon), brick (tellis), wire (okastraat), speaker (valjuhääldi), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
+- `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
+- `terrain`: liikumatud kumerad hulknurgad: künkad, platood, nõlvad, õhus saared. Kõrgus on maast. Nõgusa kuju saab teha mitmest kumerast tükist.
+- Killud järgivad kuju: kolmnurgast, rattast ja raamist tulevad ainult kuju sees olevad tükid.
 Kontroll: `npm test` peab näitama, et uus tase on võidetav.
 
 ## Tasemeredaktor
@@ -137,7 +177,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 - Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
-## Tasemed (10)
+## Tasemed (25)
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
@@ -151,6 +191,23 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 42% |
 | 9 Sild | segu | split, basic, heavy, boost | 2 viset | 50% |
 | 10 Suur kindlus | kõik koos | 6 kuuli | 3 viset | 31% (kõige raskem) |
+| 11 Mägi | maastik, küngas | basic x3 | 2 viset | 38% |
+| 12 Lõhkekast | lõhkekast | basic x2 | 1 vise | 50% |
+| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
+| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
+| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
+| 16 Saar | õhus saar | boost, basic, bomb | 2 viset | 31% |
+| 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
+| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
+| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, basic | 2 viset | 25% |
+| 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
+| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
+| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
+| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb | 3 viset | 25% |
+
+NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 
 Andestavus on mõõdetud 16 kuni 24 katsega, nii et see kõigub umbes 10 protsendipunkti.
 
@@ -189,3 +246,12 @@ Pildid on tehtud Blenderis protseduuriliselt: `art/make-textures.py` (käivitub 
 
 Oma pildid: asenda failid kaustas `img/` samade nimede ja mõõtudega. Tekstuurid välja: `SLING_SHELL.materialArt = false`.
 Mõõdetud: tekstuurid ei aeglusta (nõrga telefoni simulatsioonis 53 kuni 55 fps nii tekstuuridega kui ilma).
+
+### Killud
+
+Purunenud plokk laguneb modelleeritud kildudeks. Mallid on `art/shards/`:
+- `gen.py` teeb Voronoi murru: igale materjalile ruut (100x100) ja pikk (240x60) plokk. Klaas murdub löögipunktist kiirjalt, puit pindudeks piki süüd, kivi nurgelisteks tükkideks. Füüsika kasutab kumerat hulknurka, pildil on sakiline murdeserv.
+- `render-shards.py` (Blender taustal) annab igale tükile paksuse, kaldserva, ploki tekstuuri, kalde ja valguse ülevalt vasakult.
+- `pack.py` paneb tükid atlasesse `img/<materjal>-shards.webp` (2 px ühiku kohta) ja annab andmed, mis on mootoris muutujas `SHARDS`.
+
+Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda. Ilma atlaseta joonistatakse hulknurk materjali värviga.

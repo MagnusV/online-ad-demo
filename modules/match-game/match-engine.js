@@ -1,6 +1,7 @@
 /**
  * AdModules.MatchEngine: mängu "Kolm ritta" (match-3) puhas loogika (ei puutu DOM-i).
- * Laud: 7 veergu x 8 rida, 6 liiki (kind 1..6), erikommid (h, v, bomb, rainbow), 8 taset.
+ * Laud: 7 veergu x 8 rida, 8 liiki (kind 1..8), laual korraga 6. Erikommid (h, v, bomb, rainbow), 12 taset.
+ * Kaks liiki teevad rohkem: LAGRITS (7) annab reaga ühe käigu juurde, HAPU (8) annab topeltpunktid.
  * Liides: createLevel(level, seed, levels), swap, finale, findHint, hasMoves, isWon, isLost, calcLevelScore, shuffle.
  */
 (function (root) {
@@ -10,78 +11,96 @@
 
   const COLS = 7;
   const ROWS = 8;
-  const KINDS = 6;
+  const KINDS = 8;
+  const BASE_KINDS = Object.freeze([1, 2, 3, 4, 5, 6]);
+  const LAGRITS = 7;
+  const HAPU = 8;
   const MOVE_BONUS = 50;
 
-  // 8 taset: eesmärgid (1..3 liiki) ja alates 5. tasemest tarretise ruudud (jelly).
+  // 12 taset: eesmärgid (1..3 liiki), alates 5. tasemest kuldpaberi ruudud (jelly).
+  // kinds = millised kommid sellel tasemel laual on (vaikimisi 1..6). Lagrits tuleb 3. ja hapu mari 4. tasemel.
   const LEVELS = Object.freeze([
     Object.freeze({
       level: 1,
       moves: 18,
-      targets: Object.freeze([{ kind: 1, count: 14 }]),
+      targets: Object.freeze([{ kind: 1, count: 12 }]),
       jelly: Object.freeze([])
     }),
     Object.freeze({
       level: 2,
-      moves: 20,
+      moves: 23,
       targets: Object.freeze([{ kind: 2, count: 14 }, { kind: 3, count: 14 }]),
       jelly: Object.freeze([])
     }),
     Object.freeze({
       level: 3,
-      moves: 20,
-      targets: Object.freeze([{ kind: 4, count: 18 }, { kind: 5, count: 18 }]),
+      moves: 19,
+      kinds: Object.freeze([1, 2, 3, 5, 6, 7]),
+      targets: Object.freeze([{ kind: 7, count: 12 }, { kind: 5, count: 16 }]),
       jelly: Object.freeze([])
     }),
     Object.freeze({
       level: 4,
-      moves: 22,
-      targets: Object.freeze([{ kind: 1, count: 16 }, { kind: 3, count: 16 }, { kind: 6, count: 16 }]),
+      moves: 20,
+      kinds: Object.freeze([1, 2, 4, 6, 7, 8]),
+      targets: Object.freeze([{ kind: 8, count: 18 }, { kind: 4, count: 18 }]),
       jelly: Object.freeze([])
     }),
     Object.freeze({
       level: 5,
-      moves: 21,
+      moves: 20,
+      kinds: Object.freeze([1, 2, 3, 5, 7, 8]),
       targets: Object.freeze([{ kind: 2, count: 18 }, { kind: 5, count: 18 }]),
-      jelly: Object.freeze([
-        [3, 2], [3, 3], [3, 4],
-        [4, 2], [4, 3], [4, 4]
-      ])
+      jelly: Object.freeze([[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4]])
     }),
     Object.freeze({
       level: 6,
       moves: 18,
-      targets: Object.freeze([{ kind: 1, count: 20 }, { kind: 4, count: 20 }]),
-      jelly: Object.freeze([
-        [2, 2], [2, 3], [2, 4],
-        [3, 2], [3, 4],
-        [4, 2], [4, 4],
-        [5, 2], [5, 3], [5, 4]
-      ])
+      kinds: Object.freeze([1, 3, 4, 6, 7, 8]),
+      targets: Object.freeze([{ kind: 1, count: 18 }, { kind: 4, count: 18 }]),
+      jelly: Object.freeze([[2, 2], [2, 3], [2, 4], [3, 2], [3, 4], [4, 2], [4, 4], [5, 2], [5, 3], [5, 4]])
     }),
     Object.freeze({
       level: 7,
-      moves: 19,
-      targets: Object.freeze([{ kind: 2, count: 18 }, { kind: 3, count: 18 }, { kind: 6, count: 18 }]),
-      jelly: Object.freeze([
-        [2, 1], [2, 2], [2, 4], [2, 5],
-        [3, 2], [3, 3], [3, 4],
-        [4, 2], [4, 3], [4, 4],
-        [5, 1], [5, 2], [5, 4], [5, 5]
-      ])
+      moves: 18,
+      kinds: Object.freeze([2, 3, 5, 6, 7, 8]),
+      targets: Object.freeze([{ kind: 3, count: 18 }, { kind: 6, count: 18 }, { kind: 8, count: 14 }]),
+      jelly: Object.freeze([[2, 1], [2, 2], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4], [5, 1], [5, 2], [5, 4], [5, 5]])
     }),
     Object.freeze({
       level: 8,
+      moves: 19,
+      kinds: Object.freeze([1, 2, 4, 5, 7, 8]),
+      targets: Object.freeze([{ kind: 7, count: 18 }, { kind: 8, count: 20 }, { kind: 1, count: 20 }]),
+      jelly: Object.freeze([[3, 1], [4, 1], [3, 3], [4, 3], [3, 5], [4, 5]])
+    }),
+    Object.freeze({
+      level: 9,
+      moves: 19,
+      kinds: Object.freeze([1, 3, 4, 5, 6, 7]),
+      targets: Object.freeze([{ kind: 4, count: 20 }, { kind: 5, count: 20 }]),
+      jelly: Object.freeze([[2, 3], [3, 2], [3, 3], [3, 4], [4, 1], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [6, 3]])
+    }),
+    Object.freeze({
+      level: 10,
       moves: 20,
-      targets: Object.freeze([{ kind: 1, count: 20 }, { kind: 4, count: 20 }, { kind: 5, count: 20 }]),
-      jelly: Object.freeze([
-        [1, 2], [1, 3], [1, 4],
-        [2, 1], [2, 2], [2, 3], [2, 4], [2, 5],
-        [3, 1], [3, 5],
-        [4, 1], [4, 5],
-        [5, 1], [5, 2], [5, 3], [5, 4], [5, 5],
-        [6, 2], [6, 3], [6, 4]
-      ])
+      kinds: Object.freeze([2, 3, 4, 6, 7, 8]),
+      targets: Object.freeze([{ kind: 2, count: 20 }, { kind: 8, count: 20 }]),
+      jelly: Object.freeze([[1, 1], [1, 2], [1, 4], [1, 5], [2, 1], [2, 5], [4, 3], [5, 1], [5, 5], [6, 1], [6, 2], [6, 4], [6, 5]])
+    }),
+    Object.freeze({
+      level: 11,
+      moves: 22,
+      kinds: Object.freeze([1, 2, 5, 6, 7, 8]),
+      targets: Object.freeze([{ kind: 1, count: 20 }, { kind: 6, count: 20 }, { kind: 7, count: 14 }]),
+      jelly: Object.freeze([[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [5, 6]])
+    }),
+    Object.freeze({
+      level: 12,
+      moves: 21,
+      kinds: Object.freeze([1, 2, 3, 4, 7, 8]),
+      targets: Object.freeze([{ kind: 2, count: 22 }, { kind: 3, count: 20 }, { kind: 8, count: 18 }]),
+      jelly: Object.freeze([[1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [3, 1], [3, 5], [4, 1], [4, 5], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4]])
     })
   ]);
 
@@ -89,12 +108,14 @@
   const SHORT_LEVELS = Object.freeze([
     Object.freeze({
       level: 1,
+      kinds: Object.freeze([1, 2, 3, 5, 6, 7]),
       moves: 14,
       targets: Object.freeze([{ kind: 2, count: 8 }]),
       jelly: Object.freeze([])
     }),
     Object.freeze({
       level: 2,
+      kinds: Object.freeze([1, 2, 4, 5, 6, 7]),
       moves: 17,
       targets: Object.freeze([{ kind: 2, count: 10 }]),
       jelly: Object.freeze([
@@ -104,6 +125,7 @@
     }),
     Object.freeze({
       level: 3,
+      kinds: Object.freeze([1, 2, 3, 6, 7, 8]),
       moves: 18,
       targets: Object.freeze([{ kind: 2, count: 12 }, { kind: 3, count: 12 }]),
       jelly: Object.freeze([
@@ -138,6 +160,11 @@
 
   function randInt(state, max) {
     return Math.floor(stepRng(state) * max);
+  }
+
+  function randomKind(state) {
+    const kinds = state.kinds || BASE_KINDS;
+    return kinds[randInt(state, kinds.length)];
   }
 
   function inBounds(r, c) {
@@ -436,8 +463,8 @@
             forbidden.push(board[r - 1][c].kind);
           }
           const choices = [];
-          for (let k = 1; k <= KINDS; k += 1) {
-            if (forbidden.indexOf(k) === -1) choices.push(k);
+          for (let i = 0; i < state.kinds.length; i += 1) {
+            if (forbidden.indexOf(state.kinds[i]) === -1) choices.push(state.kinds[i]);
           }
           const kind = choices[randInt(state, choices.length)];
           board[r][c] = makePiece(kind, null);
@@ -452,7 +479,7 @@
     // Tagavaravariant: loo kindel üks käik ilma valmis reata
     const b = state.board;
     const k = b[0][0].kind;
-    const other = (k % KINDS) + 1;
+    const other = state.kinds[(state.kinds.indexOf(k) + 1) % state.kinds.length];
     b[0][1] = makePiece(k, null);
     b[0][2] = makePiece(other, null);
     b[1][2] = makePiece(k, null);
@@ -527,6 +554,7 @@
 
     const state = {
       level: cfg.level,
+      kinds: cfg.kinds || BASE_KINDS,
       seed: seedNum,
       rng: seedNum,
       cols: COLS,
@@ -562,7 +590,7 @@
         bestKind = k;
       }
     }
-    return bestCount > 0 ? bestKind : randInt(state, KINDS) + 1;
+    return bestCount > 0 ? bestKind : randomKind(state);
   }
 
   /**
@@ -704,7 +732,7 @@
       // Täida tühjad ülemised ruudud uute kommidega
       const emptyCount = writeRow + 1;
       for (let r = writeRow; r >= 0; r -= 1) {
-        const kind = randInt(state, KINDS) + 1;
+        const kind = randomKind(state);
         b[r][c] = makePiece(kind, null);
         spawns.push({
           r: r,
@@ -922,10 +950,12 @@
     const createdList = [];
     const effects = [];
     let baseScore = 0;
+    let extraMoves = 0;
 
     for (let i = 0; i < clusters.length; i += 1) {
       const cl = clusters[i];
-      baseScore += cl.baseScore;
+      baseScore += cl.baseScore * (cl.kind === HAPU ? 2 : 1);
+      if (cl.kind === LAGRITS) extraMoves += 1;
       for (let j = 0; j < cl.cells.length; j += 1) {
         removeSet[cellKey(cl.cells[j][0], cl.cells[j][1])] = true;
       }
@@ -939,7 +969,10 @@
     const extraCleared = Math.max(0, Object.keys(removeSet).length - matchCellCount);
     baseScore += specialsFired * 40 + extraCleared * 10;
 
-    return applyStep(state, removeSet, createdList, baseScore, chain, effects);
+    const step = applyStep(state, removeSet, createdList, baseScore, chain, effects);
+    state.moves += extraMoves;
+    step.extraMoves = extraMoves;
+    return step;
   }
 
   /**
@@ -1004,6 +1037,8 @@
     COLS: COLS,
     ROWS: ROWS,
     KINDS: KINDS,
+    LAGRITS: LAGRITS,
+    HAPU: HAPU,
     MOVE_BONUS: MOVE_BONUS,
     LEVELS: LEVELS,
     SHORT_LEVELS: SHORT_LEVELS,

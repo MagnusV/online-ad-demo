@@ -11,9 +11,29 @@
 (function () {
   // mooduli juurkaust selle skripti aadressi järgi (töötab nii eraldi lehel kui ka demo mangud/ lehel)
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
+  // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
+  function charsFor() {
+    var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
+    var f = function (n) { return { sheet: BASE + 'img/foe-' + n + '.webp', size: 256, scale: 1.6, anims: A({ idle: 0, scared: 1, hit: 2, hurt: 2, ko: 3 }) }; };
+    var c = function (k, rows) { return { sheet: BASE + 'img/char-' + k + '.webp', size: 256, scale: 1.6, anims: A(rows) }; };
+    return {
+      'projectile:heavy': c('heavy', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // traktorist
+      'projectile:basic': c('basic', { idle: 0, aim: 1, fly: 2, hit: 3, dizzy: 4 }),   // NAFO
+      'projectile:split': c('split', { idle: 0, aim: 0, fly: 1, hit: 2, dizzy: 2 }),   // päevalilleseeme
+      'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 }),     // bavovna
+      // vastased (img/foe-1..6.webp, Magnus Vulpi karikatuurid): ootel, hirmul, pekstud, KO
+      'target:foe-1': f(1), 'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6)
+    };
+  }
+  // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
+  function propsArt(o) {
+    if (o.stone) o.concrete = { tex: o.stone.tex, frame: o.stone.frame, shards: o.stone.shards, cracks: o.stone.cracks };
+    ['sign', 'facade'].forEach(function (m) { o[m] = { states: [BASE + 'img/' + m + '-0.webp', BASE + 'img/' + m + '-1.webp'], fallen: BASE + 'img/' + m + '-fallen.webp' }; });
+    return o;
+  }
   function artFor(mats) {
     var o = {};
-    mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
+    mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', shards: BASE + 'img/' + m + '-shards.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
     return o;
   }
   var SETTINGS = [
@@ -62,10 +82,10 @@
         '<button class="main" id="resumeB">Jätka</button><button id="restartB">Alusta tase uuesti</button><button id="toSelect1">Tasemed</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div class="screen" id="end"><div class="card"><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">Tasemed</button><button id="againB">Uuesti</button><button class="main" id="nextB">Järgmine</button></div></div></div>' +
-      '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma kampaania järgi. Seaded lähevad lingi sisse, nii et sama mängu saab saata edasi.</p>' +
+      '<div class="screen" id="settings"><div class="card"><h2>Seaded</h2><p class="note">Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setReset">Taasta algne</button><button id="setCopy">Kopeeri link</button><button class="main" id="setDone">Valmis</button></div></div></div>' +
-      '<div class="screen" id="stats"><div class="card"><h2>Statistika</h2><p class="note">Selle brauseri andmed. Kampaanias saadab mäng samad sündmused teie analüütikasse.</p>' +
+      '<div class="screen" id="stats"><div class="card"><h2>Statistika</h2><p class="note">Selle brauseri andmed, kuhugi ei saadeta.</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
         '<div class="acts"><button id="statReset">Nulli</button><button class="main" id="statDone">Tagasi</button></div></div></div>');
 
@@ -98,15 +118,15 @@
     function config() {
       // gravitatsiooni muutes muudame ka jõudu nii, et kaugus jääb samaks (tasemed jäävad läbitavaks)
       var D = Sling.DEFAULTS, k = Math.sqrt(set.gravity / D.gravity);
-      return { gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
+      return { foeTough: CFG.characters && Object.keys(CFG.characters).length ? null : 'foe-3', foeOrder: CFG.characters && Object.keys(CFG.characters).length ? null : ['foe-5', 'foe-6', 'foe-3', 'foe-1', 'foe-2', 'foe-4'], gravity: set.gravity, power: D.power * k, damageK: D.damageK * set.damage, aimDots: { pikk: 12, luhike: 5, puudub: 0 }[set.aim] };
     }
     function mountGame(level) {
       if (api) api.destroy();
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0',
-        sprites: CFG.sprites || {}, characters: CFG.characters || {}, onEvent: onEvent,
-        materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || artFor(['glass', 'wood', 'stone']))
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp' }, onEvent: onEvent,
+        materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
       window.__api = api;
     }
@@ -174,7 +194,7 @@
       $('endS').textContent = fmt(d.score) + ' punkti' + (won && st.best[st.level] > d.stars ? ' (parim ' + st.best[st.level] + ' ★)' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row('Vaenlased', t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return m[1] + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row('Plokid', mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row('Kombo', '+' + fmt(t.comboPts) + ' (pikim ahel ' + t.bestCombo + ')'));
       if (won && t.shotsLeft) tl.appendChild(row('Kuulid alles', t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
