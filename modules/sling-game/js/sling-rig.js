@@ -44,9 +44,13 @@
   var clamp = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }, mix = function (p, q, t) { return p + (q - p) * t; };
   var ease = function (t) { return t * t * (3 - 2 * t); };
 
-  // leht ja selle poolitused (väike tegelane ekraanil jääb terav, ei virvenda)
+  // leht ja selle poolitused (väike tegelane ekraanil jääb terav, ei virvenda).
+  // Leht laetakse alles siis, kui tegelast esimest korda vaja läheb (R.lv lugemine); seni joonistab mootor vana spraidi.
   Object.keys(RIGS).forEach(function (k) {
-    var R = RIGS[k]; if (!R.sheet) return;
+    var R = RIGS[k], lvs = null, asked = false;
+    Object.defineProperty(R, 'lv', { get: function () { if (!asked && R.sheet) { asked = true; load(R, function (v) { lvs = v; }); } return lvs; } });
+  });
+  function load(R, done) {
     var im = new Image();
     im.onload = function () {
       var lv = [im], w = im.width, h = im.height, src = im;
@@ -56,10 +60,10 @@
         // järgmine tase tehakse eelmisest; täpne mõõt on alati algse jagatis
         src = im;
       }
-      R.lv = lv;
+      done(lv);
     };
     im.src = BASE + 'img/' + R.sheet;
-  });
+  }
 
   function spring(o, k, target, stiff, damp) { var v = k + 'v'; o[v] = (o[v] || 0) + (target - o[k]) * stiff - (o[v] || 0) * damp; o[k] += o[v]; }
   // kõne: tähest suukuju; täht kestab ~4 sammu, pikk tekst räägitakse kiiremini, et mahuks mulli aega
