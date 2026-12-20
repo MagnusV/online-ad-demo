@@ -70,6 +70,6 @@ atlas = np.zeros((y + sh, AW, 4), np.uint8)
 for n, im in imgs.items(): X, Y = sprites[n][:2]; atlas[Y:Y + im.shape[0], X:X + im.shape[1]] = im
 OUT = os.path.join(MOD, 'img', ID + '-rig.webp'); Image.fromarray(cv2.cvtColor(atlas, cv2.COLOR_BGRA2RGBA)).save(OUT, quality=84, alpha_quality=88, method=6)
 Z = [[0, 0, 0], [0, 0, 0]]
-data = dict(sheet=ID + '-rig.webp', w=W, h=H, s=sprites, open={}, iris={}, brow={n: Z for n in ('idle',)}, head=[30, 65, 314, 400], body=326, mz=[250, 396], half=2.5, sit=.2, foot=.85, proj=1, hopUp=74, pivot=[180, 190], strawAt=[266, 303])
+data = dict(sheet=ID + '-rig.webp', w=W, h=H, s=sprites, open={}, iris={}, brow={n: Z for n in ('idle',)}, head=[30, 65, 314, 400], body=326, mz=[250, 396], half=2.5, sit=.2, foot=.85, proj=1, noShadow=1, hopUp=74, pivot=[180, 190], strawAt=[266, 303])
 js = json.dumps(data, separators=(',', ':'), default=float); T = re.sub(r'(/\*<heavy>\*/).*?(/\*</heavy>\*/)', lambda m: m[1] + js + m[2], T, flags=re.S); open(J, 'w', encoding='utf8').write(T)
 print(atlas.shape, os.path.getsize(OUT) // 1024, 'kB')
