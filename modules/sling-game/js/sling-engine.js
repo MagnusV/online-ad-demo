@@ -935,12 +935,12 @@
         var bx = Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2)), by = Math.max(70, p.y - bh - 22) + bob;
         bb.box = [bx, by, bw, bh];
         var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tipX = p.x + (tx - p.x) * 0.2, tipY = Math.min(p.y - 4, by + bh + 16);
-        var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#f7fbfe', fg = bb.kind === 'tv' ? '#ffffff' : '#1d1d1f';
+        var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#fff8e7', fg = bb.kind === 'tv' ? '#ffffff' : '#2a1a12';
         ctx.save(); ctx.globalAlpha = Math.max(0, tout);
         ctx.translate(tipX, tipY); ctx.rotate(rot); ctx.scale(sc, sc); ctx.translate(-tipX, -tipY);
         // vari
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, bb.t * 0.2); ctx.fill(); ctx.restore();
-        ctx.fillStyle = bg; ctx.strokeStyle = '#1d1d1f'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+        ctx.fillStyle = bg; ctx.strokeStyle = '#341919'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, bb.t * 0.2); ctx.fill(); ctx.stroke();
         // tekst ilmub täht-tähelt (suu liigub sama ajaga), mull on algusest täissuuruses
         var shown = Math.floor((bb.t - 4) * 1.6), used = 0;
@@ -2259,8 +2259,9 @@
       if (loaded && !pull && !drag && !paused && !introT && (tutor || idleT > 480)) drawTutor();
       if (pull && loaded) {
         var pts = game.trajectory(pull.x, pull.y, c.aimDots, 4);
-        ctx.fillStyle = 'rgba(40,40,40,.55)';
-        for (i = 0; i < pts.length; i++) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, Math.max(2.5, 7 - i * 0.4), 0, Math.PI * 2); ctx.fill(); }
+        // sihtimisjoon: sinised ja kollased täpid tumeda servaga (võtmepildi kaar)
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(52,25,25,.6)';
+        for (i = 0; i < pts.length; i++) { ctx.fillStyle = i % 2 ? '#ffd500' : '#0057b7'; ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, Math.max(3, 7.5 - i * 0.4), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       }
 
       for (i = rings.length - 1; i >= 0; i--) {
@@ -2289,7 +2290,7 @@
       for (i = floats.length - 1; i >= 0; i--) {
         var t = floats[i]; t.t++;
         ctx.globalAlpha = Math.max(0, 1 - t.t / 50); ctx.fillStyle = t.big ? '#c2410c' : '#222';
-        ctx.font = (t.big ? '36px' : '30px') + ' "Russo One", system-ui, sans-serif';
+        ctx.font = (t.big ? '36px' : '30px') + ' "AK Display", Rubik, system-ui, sans-serif';
         // punktid ei kata jutumulli: kui number satub mulli alla, nihutatakse see mulli kõrvale (üks kord, siis jääb paika)
         if (t.dx == null) {
           t.dx = 0;

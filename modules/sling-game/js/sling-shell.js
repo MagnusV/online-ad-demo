@@ -160,8 +160,8 @@
   document.addEventListener('DOMContentLoaded', function () { domReady = true; if (i18nReady) boot(); });
   function boot() {
     // CVI kirjad (fonts/): laaditakse kohe, sest lõuend kasutab neid enne, kui DOM neid küsiks
-    if (!document.querySelector('link[rel="icon"]')) { var ic = document.createElement('link'); ic.rel = 'icon'; ic.type = 'image/svg+xml'; ic.href = BASE + 'img/icon.svg'; document.head.appendChild(ic); }
-    try { if (document.fonts) ['400 16px "Russo One"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f); }); } catch (e) {}
+    if (!document.querySelector('link[rel="icon"]')) { var ic = document.createElement('link'); ic.rel = 'icon'; ic.type = 'image/png'; ic.href = BASE + 'img/icon.png'; document.head.appendChild(ic); }
+    try { if (document.fonts) ['400 16px "AK Display"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f); }); } catch (e) {}
     document.body.insertAdjacentHTML('afterbegin',
       '<div id="game"></div>' +
       '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
@@ -227,7 +227,7 @@
     }
 
     function applyTexts() {
-      if (set.title === SETTINGS[0].def) { $('ttl').innerHTML = '<img src="' + BASE + 'img/logo.svg" alt="Angry Kremlins" width="320" height="115">'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+      if (set.title === SETTINGS[0].def) { $('ttl').innerHTML = '<img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins" width="438" height="268">'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 

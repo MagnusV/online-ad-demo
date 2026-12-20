@@ -361,9 +361,9 @@ Kui laius on alla 0,8 kõrgusest, raamib kaamera mängu ajal lähemalt: sihtimis
 
 ## CVI
 
-Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (claude.ai artefakt): logo, värvid, kirjad, komponendid, jutumullid, liikumine ja hääletoon. Mängus:
+Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (claude.ai artefakt). Alus on Magnuse võtmepilt (`img/keyart.webp`, logo ja aastaarv pildilt eemaldatud): multikastiil, paks tumepruun kontuur (`--outline`), kõva vari all, kreemjas paber, punane kuni oranž, kuld, suvine põld.
 
-- `css/sling-shell.css` algab samade tokenitega CSS muutujatena (`--kremlin-red`, `--state-tv`, `--snow` jne). Uus ekraan kasutab neid, mitte uusi värve.
-- Kirjad `fonts/`: Russo One (pealkirjad, lendavad punktid) ja Rubik 500/700/900 (kõik muu, mullid). Mõlemas on eesti, vene ja ukraina tähed. Kest laadib need kohe, sest lõuend kasutab neid.
-- `img/logo.svg` avaekraanil (kui pealkiri on vaikimisi), `img/icon.svg` vahelehe ikoon.
-- Lõuendi mullid ja punktid kasutavad samu värve (`snow`, `state-tv`, `news-red`, `propaganda-yellow`, `ua-yellow`).
+- `css/sling-shell.css` algab tokenitega CSS muutujatena ja lõpeb plokiga „CVI 2: multikastiil“. Uus ekraan kasutab neid muutujaid.
+- Kirjad `fonts/`: Lilita One pealkirjadele, esmastele nuppudele ja punktidele (perekond „AK Display“, kirillitsa tuleb Rubik 900-st `unicode-range` järgi), Rubik 500/700/900 kõigele muule.
+- `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon, võtmepilt avaekraani taustaks.
+- Lõuendil: sihtimisjoon sinikollaste täppidega, mullid kreemjad tumepruuni kontuuriga, lendavad punktid Lilita Ones.
