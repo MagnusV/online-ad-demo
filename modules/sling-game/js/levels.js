@@ -32,7 +32,7 @@
     {
       name: 'Kõrge torn',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 27000, 33000],
+      stars: [1, 28000, 34000],
       terrain: [
         { pts: [[963, 0], [1060, 110], [1240, 110], [1337, 0]] }
       ],
@@ -78,7 +78,7 @@
     {
       name: 'Puukuur',
       shots: ['boost', 'boost', 'basic', 'basic'],
-      stars: [1, 28000, 35000],
+      stars: [1, 35000, 43000],
       terrain: [
         { pts: [[907, 0], [1025, 140], [1175, 140], [1293, 0]] },
         { pts: [[1238, 0], [1300, 60], [1520, 60], [1582, 0]] }
@@ -87,14 +87,14 @@
         { x: 1060, y: 180, w: 24, h: 80, mat: 'wood' },
         { x: 1140, y: 180, w: 24, h: 80, mat: 'wood' },
         { x: 1100, y: 232, w: 110, h: 24, mat: 'wood' },
-        { x: 1340, y: 130, w: 30, h: 140, mat: 'wood' },
-        { x: 1480, y: 130, w: 30, h: 140, mat: 'wood' },
-        { x: 1410, y: 212, w: 180, h: 24, mat: 'wood' }
+        { x: 1340, y: 130, w: 40, h: 140, mat: 'wood' },
+        { x: 1480, y: 130, w: 40, h: 140, mat: 'wood' },
+        { x: 1410, y: 217, w: 180, h: 34, mat: 'wood' }
       ],
       targets: [
         { x: 1100, y: 160, type: 'soldier', who: 'foe-9' },
         { x: 1410, y: 80, type: 'soldier', who: 'foe-9' },
-        { x: 1410, y: 250, who: 'foe-6' }
+        { x: 1410, y: 255, who: 'foe-6' }
       ]
     },
     {
@@ -120,7 +120,7 @@
     {
       name: 'Pommiauk',
       shots: ['basic', 'bomb', 'bomb'],
-      stars: [1, 26000, 32000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[1033, 0], [1130, 110], [1370, 110], [1467, 0]] },
         { pts: [[1374, 0], [1450, 80], [1550, 80], [1626, 0]] }
@@ -132,9 +132,9 @@
         { x: 1500, y: 160, w: 50, h: 160, mat: 'stone' }
       ],
       targets: [
-        { x: 1250, y: 130, type: 'soldier', who: 'foe-9' },
-        { x: 1250, y: 210, type: 'soldier', who: 'foe-9' },
-        { x: 1500, y: 266, who: 'foe-1' }
+        { x: 1250, y: 134, who: 'foe-1' },
+        { x: 1250, y: 214, type: 'soldier', who: 'foe-9' },
+        { x: 1500, y: 262, type: 'soldier', who: 'foe-9' }
       ]
     },
     {
@@ -248,7 +248,7 @@
     {
       name: 'Mägi',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 26000, 32000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[880, 0], [990, 110], [1290, 110], [1400, 0]] }
       ],
@@ -293,7 +293,7 @@
     {
       name: 'Rahn',
       shots: ['basic', 'heavy', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 20000, 24000],
       terrain: [
         { pts: [[800, 0], [800, 150], [960, 150], [1150, 0]] }
       ],
@@ -384,7 +384,7 @@
     {
       name: 'Ahel',
       shots: ['basic', 'bomb', 'basic', 'basic'],
-      stars: [1, 40000, 50000],
+      stars: [1, 40000, 49000],
       terrain: [
         { pts: [[883, 0], [945, 60], [1512, 60], [1574, 0]] }
       ],
@@ -433,7 +433,7 @@
     {
       name: 'Kuplid',
       shots: ['split', 'bomb', 'heavy'],
-      stars: [1, 33000, 41000],
+      stars: [1, 25000, 31000],
       terrain: [
         { pts: [[1000, 0], [1000, 60], [1400, 60], [1400, 0]] }
       ],
@@ -441,7 +441,7 @@
         { x: 1060, y: 102, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
         { x: 1060, y: 189, w: 70, h: 90, mat: 'wood', shape: 'onion' },
         { x: 1200, y: 82, w: 24, h: 44, mat: 'wood' },
-        { x: 1200, y: 126, w: 44, h: 44, mat: 'tnt' },
+        { x: 1200, y: 126, w: 44, h: 44, mat: 'stone' },
         { x: 1270, y: 110, w: 24, h: 100, mat: 'stone' },
         { x: 1370, y: 110, w: 24, h: 100, mat: 'stone' },
         { x: 1320, y: 172, w: 140, h: 24, mat: 'stone' },
@@ -458,19 +458,19 @@
     {
       name: 'Suur linnus',
       shots: ['bomb', 'split', 'heavy', 'boost'],
-      stars: [1, 44000, 54000],
+      stars: [1, 42000, 52000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
       blocks: [
         { x: 990, y: 100, w: 24, h: 60, mat: 'glass' },
-        { x: 1000, y: 152, w: 40, h: 44, mat: 'tnt' },
+        { x: 1000, y: 152, w: 40, h: 44, mat: 'wood' },
         { x: 1060, y: 110, w: 24, h: 80, mat: 'wood' },
         { x: 1180, y: 110, w: 24, h: 80, mat: 'wood' },
         { x: 1120, y: 162, w: 150, h: 24, mat: 'wood' },
         { x: 1120, y: 216, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
         { x: 1120, y: 292, w: 120, h: 68, mat: 'wood', shape: 'tri' },
-        { x: 1260, y: 92, w: 44, h: 44, mat: 'tnt' },
+        { x: 1260, y: 92, w: 44, h: 44, mat: 'stone' },
         { x: 1320, y: 122, w: 88, h: 104, mat: 'stone', shape: 'frame', t: 14 },
         { x: 1320, y: 188, w: 130, h: 24, mat: 'stone' },
         { x: 1290, y: 236, w: 24, h: 72, mat: 'wood' },
@@ -541,7 +541,7 @@
     {
       name: 'Plaanipärane',
       shots: ['basic', 'split', 'bomb', 'heavy'],
-      stars: [1, 31000, 39000],
+      stars: [1, 32000, 40000],
       terrain: [
         { pts: [[709, 0], [785, 80], [1605, 80], [1681, 0]] }
       ],
@@ -599,7 +599,7 @@
     {
       name: 'Kõnepult',
       shots: ['heavy', 'basic', 'split', 'bomb', 'basic'],
-      stars: [1, 32000, 40000],
+      stars: [1, 33000, 41000],
       terrain: [
         { pts: [[893, 0], [955, 60], [1610, 60], [1672, 0]] }
       ],
@@ -624,7 +624,7 @@
     {
       name: 'Sild',
       shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 39000, 48000],
+      stars: [1, 32000, 40000],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: sild suleti plaanipäraseks remondiks', 'Riigitelevisioon: sillal toimub hea tahte žest'], lost: ['Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
@@ -637,15 +637,15 @@
         { x: 1290, y: 171, w: 180, h: 22, mat: 'brick' },
         { x: 1060, y: 202, w: 52, h: 40, mat: 'tv' },
         { x: 1340, y: 202, w: 52, h: 40, mat: 'tv' },
-        { x: 1150, y: 227, w: 24, h: 90, mat: 'wood' },
-        { x: 1250, y: 227, w: 24, h: 90, mat: 'wood' },
-        { x: 1200, y: 284, w: 140, h: 24, mat: 'wood' },
+        { x: 1150, y: 227, w: 24, h: 90, mat: 'brick' },
+        { x: 1250, y: 227, w: 24, h: 90, mat: 'brick' },
+        { x: 1200, y: 284, w: 140, h: 24, mat: 'brick' },
         { x: 1420, y: 195, w: 80, h: 70, mat: 'sign', text: 'Sild on terve!' }
       ],
       targets: [
         { x: 1200, y: 202, type: 'soldier', who: 'foe-9' },
         { x: 1200, y: 322, who: 'foe-5' },
-        { x: 985, y: 192, type: 'tough', who: 'foe-3' },
+        { x: 1000, y: 192, type: 'tough', who: 'foe-3' },
         { x: 1300, y: 202, type: 'soldier', who: 'foe-9' }
       ]
     }

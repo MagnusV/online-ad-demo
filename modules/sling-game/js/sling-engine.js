@@ -105,7 +105,8 @@
     projectiles: {
       // bonk: esimesel tabamusel lühike lööklaine (raadius, kahju, tõuge), raputab lähedasi plokke
       // NAFO: puudutus laeb löögijõu, järgmine tabamus teeb suure lööklaine (bonkBig); laadimata teeb väikese. robotSteps: robot puudutab kohe
-      basic: { r: 26, density: 0.004, power: 1,   vs: { concrete: 0.5 }, color: '#d9483b', ability: 'bonk', robotSteps: [5], bonk: { r: 85, dmg: 10, push: 4 }, bonkBig: { r: 140, dmg: 32, push: 9 } },
+      basic: { r: 26, density: 0.004, power: 1,   vs: { concrete: 0.5 }, color: '#d9483b', ability: 'bonk', robotSteps: [5], bonk: { r: 85, dmg: 10, push: 4 }, bonkBig: { r: 120, dmg: 26, push: 7 },
+        bonkVs: { stone: 0.35, brick: 0.45, concrete: 0.2, wire: 0.3 } },   // lööklaine on kõva materjali vastu nõrk: kivi ja betoon vajavad spetsialisti
       // vs: kahju kordaja materjali järgi (kuul on tugev ühe ja nõrk teise vastu)
       heavy: { r: 34, density: 0.006, power: 1.3, vs: { stone: 2, wood: 1.1, glass: 0.9, concrete: 1.6, brick: 1.5 }, color: '#3b4a5a' },
       // Oskus käivitub lennu ajal puudutusega (useAbility).
@@ -500,7 +501,7 @@
     }
 
     // Plahvatus punktis: tõuge ja kahju raadiuses (pomm ja lõhkekast)
-    function blastAt(pos, R, dmg, pushK, skip, ev) {
+    function blastAt(pos, R, dmg, pushK, skip, ev, vs) {
       var all = g.blocks.concat(g.targets), i, o, dx, dy, d, f;
       for (i = 0; i < all.length; i++) {
         o = all[i];
@@ -511,7 +512,7 @@
         var mk = Math.max(0.25, Math.min(1.8, Math.pow(3.5 / o.mass, cfg.blastMassExp))), ov = M.Body.getVelocity(o), push = pushK * f * mk;
         M.Body.setVelocity(o, { x: ov.x + dx / d * push, y: ov.y + dy / d * push - 2 * f * mk });
         M.Body.setAngularVelocity(o, o.angularVelocity + (dx > 0 ? 0.08 : -0.08) * f * mk);
-        damage(o, dmg * f);
+        damage(o, dmg * f * (vs && o.sl.mat && vs[o.sl.mat] != null ? vs[o.sl.mat] : 1));
       }
       emit(ev || 'blast', { x: pos.x, y: pos.y, r: R });
     }
@@ -561,7 +562,7 @@
         explode();
       } else if (def.ability === 'bonk') {
         // juba tabanud: suur lööklaine kohe; muidu laetakse järgmiseks tabamuseks (vt samm)
-        if (cur.bonked) blastAt({ x: b.position.x, y: b.position.y }, def.bonkBig.r, def.bonkBig.dmg, def.bonkBig.push, b, 'bonk');
+        if (cur.bonked) blastAt({ x: b.position.x, y: b.position.y }, def.bonkBig.r, def.bonkBig.dmg, def.bonkBig.push, b, 'bonk', def.bonkVs);
       } else if (def.ability === 'egg') {
         var ed = def.egg, eb = M.Bodies.circle(b.position.x, b.position.y + def.r + ed.r + 2, ed.r, { density: ed.density, friction: 0.5, restitution: 0.1, frictionAir: 0, collisionFilter: PROJ });
         eb.sl = { kind: 'projectile', type: 'egg', egg: true, eggDef: ed, r: ed.r, power: 1, vs: null };
@@ -617,7 +618,7 @@
       var cb = g.current;
       if (cb && cb.body && cb.def.bonk && cb.hitAt && !cb.bonked && !cb.exploded) {
         cb.bonked = true; var bk = cb.used && cb.def.bonkBig ? cb.def.bonkBig : cb.def.bonk;
-        blastAt({ x: cb.body.position.x, y: cb.body.position.y }, bk.r, bk.dmg, bk.push, cb.body, 'bonk');
+        blastAt({ x: cb.body.position.x, y: cb.body.position.y }, bk.r, bk.dmg, bk.push, cb.body, 'bonk', cb.def.bonkVs);
       }
       if (dead.length) {
         // läbimurre: kui kuul purustas selle sammu jooksul ploki, taastame kiiruse (osaliselt)

@@ -331,3 +331,11 @@ Purunenud plokk laguneb modelleeritud kildudeks. Mallid on `art/shards/`:
 - `pack.py` paneb tükid atlasesse `img/<materjal>-shards.webp` (2 px ühiku kohta) ja annab andmed, mis on mootoris muutujas `SHARDS`.
 
 Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda. Ilma atlaseta joonistatakse hulknurk materjali värviga.
+
+## Raskuskõver ja tegelaste mõistatused
+
+`node tools/design.mjs <json> <indeksid>` mõõdab robotiga iga taseme vähima visete arvu ja andestavuse ning kontrollib mõistatust: võtmetegelane asendatakse NAFO-ga ja robot proovib uuesti. Mõistatus kehtib, kui ilma võtmetegelaseta robot ei võida, vajab rohkem viskeid või andestavus langeb vähemalt poole võrra.
+
+Võtmetegelased: 3 Klaasmaja (split), 4 Puukuur (flamingo), 6 Pommiauk (pomm), 22 Puurid ja 24 Punker (raske). Eesmärk: 1. peatükis võib piisata ühest viskest, alates 3. peatükist on vaja vähemalt kaks (erand 17 Ahel, mis on ahelreaktsiooni tase).
+
+NAFO lööklaine on kõva materjali vastu nõrk (`bonkVs`: kivi 0,35, telliskivi 0,45, betoon 0,2, traat 0,3), et kivi ja betoon vajaksid spetsialisti.
