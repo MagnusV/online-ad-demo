@@ -15,7 +15,9 @@
 
   .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(20,24,28,.72); }
   .screen.on { display: flex; }
-  .card { background: #fff; border-radius: 18px; padding: 22px; width: min(440px, 100%); text-align: center; max-height: 100%; overflow: auto; }
+  /* talvine kaart: lumemüts ülaservas, külm toon */
+  .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12C380 20 362 9 344 15S306 22 286 13 246 8 228 16 188 21 170 12 130 9 112 17 72 21 54 13 18 10 0 16Z' fill='%23cfe2f0'/%3E%3Cpath d='M0 0H400V9C380 17 362 6 344 12S306 19 286 10 246 5 228 13 188 18 170 9 130 6 112 14 72 18 54 10 18 7 0 13Z' fill='%23ffffff'/%3E%3C/svg%3E") top / 100% 22px no-repeat, linear-gradient(#f7fbfe, #edf4fa); border-radius: 18px; padding: 30px 22px 22px; width: min(440px, 100%); text-align: center; max-height: 100%; overflow: auto; box-shadow: 0 10px 30px rgba(40,60,90,.25), inset 0 0 0 1px #d7e5f0; }
+  .card h1 { color: #9b1c1c; letter-spacing: .5px; }
   .card h1 { margin: 0 0 6px; font-size: 34px; }
   .card h2 { margin: 0 0 8px; font-size: 24px; }
   .card p { margin: 0 0 14px; color: #444; }
@@ -27,6 +29,9 @@
   #levels button { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f1f2f4; padding: 6px; }
   #levels button small { font-weight: 500; font-size: 11px; color: #555; }
   #levels button .st { color: #f5b301; letter-spacing: 2px; }
+  #levels .chap { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 10px 2px 0; border-bottom: 2px solid #e3e6ea; padding-bottom: 4px; }
+  #levels .chap:first-child { margin-top: 0; }
+  #levels .chap span { color: #b38300; font-size: 13px; }
   #title { background: radial-gradient(circle at 50% 30%, rgba(60,30,30,.5), rgba(10,10,14,.85)); }
   @media (prefers-reduced-motion: reduce) { .stars span { transition: none; } }
   .card p.rot { display: none; font-weight: 700; color: #b5402f; }

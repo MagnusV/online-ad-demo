@@ -192,7 +192,7 @@
       ]
     },
     {
-      name: 'Sild',
+      name: 'Rippsild',
       shots: ['split', 'basic', 'heavy', 'boost'],
       stars: [1, 34000, 42000],
       terrain: [

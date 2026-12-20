@@ -2,8 +2,9 @@
  * Seni sünteesitud kohatäitjad (WebAudio), failid asendavad need võtme kaupa.
  * SlingAudio.create({ sounds: { 'break:glass': 'snd/glass.ogg', ... }, volume: 0.7 })
  *   -> { onEvent(type, d), unlock(), setMuted(bool), isMuted(), play(key, gain) }
- * Võtmed: pull, launch, ability, blast, hit:wood|glass|stone|fixed, break:wood|glass|stone,
- *         target:hit, target:down, won, lost
+ * Võtmed: pull, launch, ability, ability:bonk|split|egg|boost, bonk, blast,
+ *         hit:<materjal>, break:<materjal> (wood, glass, stone, fixed, brick, concrete, tv, speaker, wire, cage, sign, facade),
+ *         target:hit, target:medal, target:down, target:down:soldier, target:down:boss, won, lost
  */
 (function (root) {
   'use strict';
@@ -65,6 +66,33 @@
       'break:wood': function (k) { burst(500, 1.5, 0.25, 0.7 * k); tone('triangle', 180, 90, 0.2, 0.2 * k); },
       'break:glass': function (k) { burst(4500, 1, 0.35, 0.5 * k, 'highpass'); for (var i = 0; i < 4; i++) tone('sine', 2500 + i * 700, 0, 0.15, 0.06 * k, i * 0.03); },
       'break:stone': function (k) { burst(180, 1, 0.45, 0.9 * k, 'lowpass'); },
+      // uued materjalid: tellis ja betoon raskemad kui kivi, teler klaas + elektrisäde, metall kõliseb, papp summutatud
+      'hit:brick': function (k) { burst(320, 2.5, 0.1, 0.6 * k); tone('triangle', 150, 110, 0.08, 0.12 * k); },
+      'hit:concrete': function (k) { burst(160, 2, 0.12, 0.7 * k, 'lowpass'); },
+      'hit:tv': function (k) { tone('sine', 1900, 1700, 0.1, 0.12 * k); burst(3000, 2, 0.06, 0.2 * k); },
+      'hit:speaker': function (k) { tone('square', 110, 90, 0.12, 0.08 * k); burst(400, 3, 0.08, 0.3 * k); },
+      'hit:wire': function (k) { tone('triangle', 880, 820, 0.25, 0.08 * k); tone('triangle', 1320, 1250, 0.2, 0.05 * k); },
+      'hit:cage': function (k) { tone('triangle', 620, 600, 0.3, 0.12 * k); tone('sine', 1480, 1450, 0.25, 0.06 * k); burst(2000, 6, 0.05, 0.2 * k); },
+      'hit:sign': function (k) { burst(300, 1.2, 0.07, 0.45 * k, 'lowpass'); },
+      'hit:facade': function (k) { burst(260, 1.2, 0.08, 0.5 * k, 'lowpass'); },
+      'break:brick': function (k) { burst(220, 1, 0.5, 0.9 * k, 'lowpass'); burst(700, 2, 0.2, 0.3 * k); },
+      'break:concrete': function (k) { burst(120, 0.8, 0.6, 1 * k, 'lowpass'); tone('sine', 70, 40, 0.4, 0.3 * k); },
+      'break:tv': function (k) { SYNTH['break:glass'](k); tone('sawtooth', 120, 60, 0.35, 0.12 * k); burst(5000, 3, 0.3, 0.25 * k, 'highpass'); },
+      'break:speaker': function (k) { tone('square', 220, 40, 0.4, 0.15 * k); burst(300, 1, 0.3, 0.5 * k); },
+      'break:wire': function (k) { tone('triangle', 1200, 300, 0.3, 0.12 * k); },
+      'break:cage': function (k) { for (var i = 0; i < 3; i++) tone('triangle', 700 - i * 90, 0, 0.3, 0.1 * k, i * 0.05); burst(1800, 4, 0.2, 0.3 * k); },
+      'break:sign': function (k) { burst(350, 0.8, 0.25, 0.6 * k, 'lowpass'); },
+      'break:facade': function (k) { burst(250, 0.8, 0.35, 0.7 * k, 'lowpass'); },
+      // oskused
+      'bonk': function (k) { tone('sine', 520, 140, 0.32, 0.45 * k); tone('triangle', 260, 90, 0.2, 0.25 * k); burst(900, 3, 0.05, 0.4 * k); },
+      'ability:bonk': function (k) { [660, 880, 1175].forEach(function (f, i) { tone('triangle', f, 0, 0.12, 0.12 * k, i * 0.05); }); },
+      'ability:split': function (k) { tone('square', 900, 1800, 0.08, 0.08 * k); tone('square', 1100, 2200, 0.08, 0.06 * k, 0.04); },
+      'ability:egg': function (k) { tone('sine', 900, 300, 0.09, 0.25 * k); tone('triangle', 500, 700, 0.12, 0.1 * k, 0.08); },
+      'ability:boost': function (k) { burst(700, 0.6, 0.6, 0.6 * k, 'bandpass'); tone('sawtooth', 120, 260, 0.5, 0.08 * k); },
+      // vastased
+      'target:medal': function (k) { tone('sine', 2100, 2050, 0.18, 0.12 * k); tone('sine', 2800, 2750, 0.15, 0.08 * k, 0.04); },
+      'target:down:soldier': function (k) { tone('square', 700, 300, 0.18, 0.08 * k); burst(900, 1, 0.12, 0.2 * k); },
+      'target:down:boss': function (k) { tone('sawtooth', 220, 50, 0.9, 0.25 * k); burst(200, 0.8, 0.6, 0.6 * k, 'lowpass'); [392, 370, 349].forEach(function (f, i) { tone('triangle', f, 0, 0.3, 0.12 * k, 0.4 + i * 0.2); }); },
       'target:hit': function (k) { tone('sawtooth', 320, 220, 0.15, 0.12 * k); },
       'target:down': function (k) { tone('sawtooth', 380, 90, 0.45, 0.2 * k); burst(800, 1, 0.2, 0.3 * k); },
       'won': function (k) { [523, 659, 784, 1047].forEach(function (f, i) { tone('triangle', f, 0, 0.25, 0.25 * k, i * 0.12); }); },
@@ -79,6 +107,7 @@
         s.buffer = buffers[key]; g.gain.value = k; s.connect(g); g.connect(master); s.start();
       } else if (SYNTH[key]) SYNTH[key](k);
     }
+    function known(key, alt) { return SYNTH[key] || buffers[key] ? key : alt; }
     // sama heli kõige rohkem kord 60 ms jooksul (virn kukub korraga)
     function throttled(key, gain) {
       var now = ctx ? ctx.currentTime : 0;
@@ -91,11 +120,12 @@
       switch (type) {
         case 'pull': play('pull'); break;
         case 'launch': play('launch'); break;
-        case 'ability': if (d.ability !== 'bomb') play('ability'); break;
+        case 'ability': if (d.ability !== 'bomb') play(SYNTH['ability:' + d.ability] || buffers['ability:' + d.ability] ? 'ability:' + d.ability : 'ability'); break;
         case 'blast': play('blast'); break;
-        case 'hit': throttled(d.kind === 'target' ? 'target:hit' : 'hit:' + d.mat, d.strength / 60); break;
-        case 'break': throttled('break:' + d.mat, 1); break;
-        case 'targetDown': throttled('target:down', 1); break;
+        case 'bonk': play('bonk', d.r > 100 ? 1 : 0.6); break;
+        case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), d.strength / 60); break;
+        case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); break;
+        case 'targetDown': throttled(d.type === 'soldier' || d.who === 'foe-9' ? 'target:down:soldier' : d.who === 'foe-5' ? 'target:down:boss' : 'target:down', 1); break;
         case 'won': play('won'); break;
         case 'lost': play('lost'); break;
       }

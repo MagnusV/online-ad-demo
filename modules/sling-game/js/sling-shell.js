@@ -82,6 +82,14 @@
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
     bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi.', 'bomb']
   };
+  // peatükid: algus (0-põhine), nimi ja avakaardi tekst (riigiuudiste toonis satiir)
+  var CHAPTERS = [
+    { at: 0, name: 'Kremli müür', text: 'Pressisekretär teatab: müür on terve, kõik on kontrolli all. Meie tegelased on teist arvamust.' },
+    { at: 7, name: 'Punane väljak', text: 'Kivilinnused, lõhkekastid ja suur kindlus. Väljakul ootab keegi, kes ei pea kunagi minema.' },
+    { at: 13, name: 'Kuplite linn', text: 'Katused, kuplid ja hõljuvad saared. Siin elavad sõbrad välismaalt.' },
+    { at: 20, name: 'Propagandamasin', text: 'Telerid, valjuhääldid ja punker. Iga uudis on hea uudis, kuni ekraan puruneb.' }
+  ];
+  function chapterOf(i) { var c = 0; CHAPTERS.forEach(function (ch, k) { if (i >= ch.at) c = k; }); return c; }
   var TIPS = {
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
     circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
@@ -212,7 +220,9 @@
       L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); if (t.type === 'soldier') (found.soldier = found.soldier || []).push({ x: t.x, y: t.y, r: 24 }); });
       var A = api.game.anchor, sling = [{ x: A.x, y: 820 - A.y, r: 70 }], chars = [];
       L.shots.forEach(function (t) { if (CHAR_TIPS[t] && chars.indexOf(t) < 0 && seen.indexOf('shot:' + t) < 0) chars.push(t); });
-      tipQ = chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; })
+      var chq = [], ci = chapterOf(curLevel);
+      if (CHAPTERS[ci].at === curLevel && seen.indexOf('chapter:' + ci) < 0) chq.push({ k: 'chapter:' + ci, ch: ci, at: [] });
+      tipQ = chq.concat(chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; }))
         .concat(Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; }));
       if (!document.querySelector('.screen.on')) nextTip();   // paus lahti: kaardid tulevad pärast jätkamist
     }
@@ -220,7 +230,7 @@
       var t = tipQ.shift(); curTip = t || null;
       if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
       var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
-      var tx = t.c ? CHAR_TIPS[t.c] : TIPS[t.k], im = $('tipI'), cs = t.c && charsFor()['projectile:' + t.c];
+      var tx = t.ch != null ? ['Peatükk ' + (t.ch + 1) + ': ' + CHAPTERS[t.ch].name, CHAPTERS[t.ch].text] : t.c ? CHAR_TIPS[t.c] : TIPS[t.k], im = $('tipI'), cs = t.c && charsFor()['projectile:' + t.c];
       $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
       im.style.display = cs ? 'block' : 'none';
       if (cs) { var bw = 72 * cs.scale / 1.2, o = -(bw - 72) / 2; im.style.backgroundImage = 'url(' + cs.sheet + ')'; im.style.backgroundSize = bw + 'px auto'; im.style.backgroundPosition = o + 'px ' + (o - (tx[3] || 0) * bw) + 'px'; }
@@ -236,7 +246,14 @@
     function buildSelect() {
       var best = api.getState().best, box = $('levels'), tot = 0;
       box.innerHTML = '';
+      var chSt = CHAPTERS.map(function () { return 0; }), chMax = CHAPTERS.map(function () { return 0; }), heads = [];
       BASE_LEVELS.forEach(function (l, i) {
+        var ci = chapterOf(i);
+        if (CHAPTERS[ci].at === i) {   // peatüki päis üle kogu rea
+          var h = document.createElement('div'); h.className = 'chap'; h.innerHTML = '<b></b><span></span>';
+          h.querySelector('b').textContent = (ci + 1) + '. ' + CHAPTERS[ci].name; heads[ci] = h; box.appendChild(h);
+        }
+        chSt[ci] += best[i] || 0; chMax[ci] += 3;
         var b = document.createElement('button'), st = best[i] || 0, open = unlocked(i, best);
         tot += st; b.disabled = !open;
         b.innerHTML = '<span>' + (open ? i + 1 : '🔒') + '</span><small></small><span class="st">' + '★★★'.slice(0, st) + '</span>';
@@ -244,6 +261,7 @@
         b.onclick = function () { play(i); };
         box.appendChild(b);
       });
+      heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
       $('totalStars').textContent = 'Tähti kokku ' + tot + ' / ' + BASE_LEVELS.length * 3;
     }
     function play(i) { api.loadLevel(i); show(null); }
