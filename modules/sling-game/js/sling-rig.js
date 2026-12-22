@@ -210,7 +210,7 @@
       part(R, g, 'rope', img, ls, al); g.restore();
     }
     if (m.lit > 0.05) {   // säde vilgub kahe kuju vahel ja kasvab lõpu poole, väikesed sädemed lendavad
-      var big = (m.t >> 2) & 1, q = R.s[big ? 'spark1' : 'spark0'], z = m.lit * (0.62 + 0.45 * b) * (1 + 0.12 * Math.sin(m.t * 1.9)) * (big ? 0.62 : 0.8);
+      var big = Math.floor(m.t / 7) & 1, q = R.s[big ? 'spark1' : 'spark0'], z = m.lit * (0.62 + 0.45 * b) * (1 + 0.12 * Math.sin(m.t * 0.8)) * (big ? 0.68 : 0.8);   // säde vahetub rahulikult, ei vilgu
       g.translate(p[0], p[1]); g.globalAlpha = al; g.save(); g.rotate((m.t >> 2) * 1.1); g.scale(z, z); g.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[2] / 2, -q[3] / 2, q[2], q[3]); g.restore();
       if (!reduced) for (var i = 0; i < 4; i++) { var u = ((m.t + i * 4) % 16) / 16, an = i * 1.9 + Math.floor((m.t + i * 4) / 16) * 2.4; g.globalAlpha = al * m.lit * (1 - u); g.fillStyle = i & 1 ? '#ffd24a' : '#ff8a1e'; g.beginPath(); g.arc(Math.cos(an) * (18 + 44 * u), Math.sin(an) * (18 + 44 * u) + 26 * u * u, 4.5 * (1 - u * 0.6), 0, 6.3); g.fill(); }
     }
@@ -264,7 +264,7 @@
     for (var s = 0; s < 2; s++) {
       var px = 0, py = 0, pa = 0, k;
       for (k in m.brow) { var P = R.brow[k][s]; px += P[0] * m.brow[k]; py += P[1] * m.brow[k]; pa += P[2] * m.brow[k]; }
-      py += m.hy * 14 + m.lid * 2.5 - Math.max(0, -m.gy) * 2 + (m.state === 'scared' && !reduced ? Math.sin(m.t * 1.9 + s) * 0.9 : 0);
+      py += m.hy * 14 + m.lid * 2.5 - Math.max(0, -m.gy) * 2 + (m.state === 'scared' && !reduced ? Math.sin(m.t * 0.7 + s) * 0.9 : 0);
       stack(m.brow, function (k, al) {
         var P = R.brow[k][s]; g.save(); g.translate(px, py); g.rotate(pa - P[2]); g.translate(-P[0], -P[1]); part(R, g, 'brow_' + k + '_' + s, img, ls, al); g.restore();
       });
@@ -397,10 +397,10 @@
       var g = step + m.seed;
       br = 0.022 * Math.sin(g * 0.06); rot = 0.035 * Math.sin(g * 0.027) + m.gx * 0.025;
       if (S === 'smug') { rot += 0.05 * Math.sin(t * 0.06); br += 0.02 * Math.abs(Math.sin(t * 0.37)) * (t > 26 && t < 70 ? 1 : 0.2); }
-      else if (S === 'scared') { dx = Math.sin(t * 1.9) * r * 0.028; br -= 0.03; }
+      else if (S === 'scared') { dx = Math.sin(t * 0.6) * r * 0.024; br -= 0.03; }
       else if (S === 'hit') { br += 0.15 * Math.exp(-t / 12) * Math.sin(t * 0.8); rot += 0.10 * Math.exp(-t / 16) * Math.sin(t * 0.5); }
-      else if (S === 'aim' && st.tension > 0.5) dx = Math.sin(g * 1.7) * r * 0.02 * st.tension;
-      else if (S === 'angry') { dx = Math.sin(g * 1.3) * r * 0.012; br += 0.025 * Math.sin(g * 0.15); }
+      else if (S === 'aim' && st.tension > 0.5) dx = Math.sin(g * 0.7) * r * 0.018 * st.tension;
+      else if (S === 'angry') { dx = Math.sin(g * 0.5) * r * 0.01; br += 0.025 * Math.sin(g * 0.15); }
       else if (S === 'hurt') rot += 0.07 * Math.sin(g * 0.045);
       else if (S === 'cheer') { br += 0.05 * Math.sin(t * 0.42); rot += 0.06 * Math.sin(t * 0.21); }
     }
@@ -511,6 +511,7 @@
   PLAYP.dizzy.once = 1;
   var PLAYB = [[0, 60], [1, 8], [0, 42], [2, 70], [0, 30], [1, 8], [0, 12], [3, 70], [0, 80], [4, 5], [5, 5], [4, 5], [5, 5], [4, 5], [5, 5], [4, 5], [5, 5]];
   // Terviknägu ühe pildina (rõõm võidul, Putin viimasena, Kirill KO ajal ilma peakatteta). Sisse ja välja hajub 7 sammu.
+  var CHEERB = [[0, 22], [2, 20], [3, 24], [1, 16], [4, 22]];   // flamingo: terved poosid, kauem paigal, vasakule vaatav kaader välja
   var CHEER = [[0, 12], [1, 10], [2, 12], [5, 10], [3, 12], [4, 10]], LASTI = [[0, 80], [4, 46], [1, 64], [4, 30]], LASTH = [[2, 70], [3, 90]], LASTS = [[5, 999]];
   function wholeName(R, st, m) {
     var S = st.state, t = Math.floor(m.t + (m.seed | 0));
@@ -711,7 +712,7 @@
       var ga = reduced ? 999 : m.gw - 25, gi = Math.min(5, Math.floor(ga / 15)), gt = ga - gi * 15, gp = gi === 5 ? Math.min(1, gt / 22) : gt / 15, gs = r * 4.3 / 219 * (1 + 0.16 * Math.sin(Math.min(1, gp * 1.4) * Math.PI) * (1 - gp)); q = R.s['lill' + gi];
       ctx.save(); ctx.translate(0, r * 0.55); ctx.rotate(0.045 * Math.sin(m.t * 0.045 + m.seed) * (gi + 1) / 6); ctx.scale(gs * (2 - Math.min(1, 0.75 + gp)), gs * Math.min(1, 0.75 + gp)); ctx.globalAlpha = al; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore();
     }
-    var nm = seedFace(m, st); if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === nm.slice(0, 3) && !m.ot ? m.fn : null; m.fn = nm; m.f0 = step; }
+    var nm = seedFace(m, st), ch = nm.slice(0, 8) === 'up_cheer'; if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === nm.slice(0, 3) && !m.ot ? m.fn : null; m.fn = nm; m.f0 = step; }
     u = clamp((step - m.f0) / 6, 0, 1);
     var up = nm.slice(0, 3) === 'up_', kern = nm.slice(0, 5) === 'kern_', w = r * (up ? 1.95 : kern ? 2.2 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
     if (up) {   // püsti: hingab ja õõtsub alumise otsa ümber
@@ -747,7 +748,7 @@
     if (S === 'boost') return t < 13 ? 'fl_push' : t < 60 ? 'fl_happy' : 'fl_bored';
     if (S === 'fly') return t < 12 ? 'fl_shock' : t % 120 < 70 ? 'fl_bored' : 'fl_wind';
     if (S === 'aim') return st.tension > 0.35 ? 'fl_push' : 'st_angry';
-    if (S === 'cheer' && RIGS['projectile:boost'].s.st_cheer0) return 'st_cheer' + (reduced ? 0 : seqAt(CHEER, Math.floor(t + m.seed)));
+    if (S === 'cheer' && RIGS['projectile:boost'].s.st_cheer0) return 'st_cheer' + (reduced ? 0 : seqAt(CHEERB, Math.floor(t + m.seed)));
     if (reduced) return 'st_bored';
     for (n = 0, i = 0; i < BIRDF.length; i++) n += BIRDF[i][0];
     for (q = Math.floor(t + m.seed) % n, i = 0; i < BIRDF.length; i++) { if (q < BIRDF[i][0]) return 'st_' + BIRDF[i][1]; q -= BIRDF[i][0]; }
@@ -777,14 +778,14 @@
     function wing(p, ox, oy) {   // kolm joonistust ühe löögi kohta, vahepeal pöörab ümber õla
       var v = Math.sin(m.fp), nm = v > 0.38 ? 'up' : v > -0.38 ? 'back' : 'down'; ctx.save(); ctx.translate(ox, oy); ctx.rotate(nm === 'up' ? (v - 0.75) * 0.7 : nm === 'back' ? v * 1.1 : (v + 0.75) * 0.7); put(p + nm, 1); ctx.restore();
     }
-    var nm = birdFace(m, st), kind = nm.slice(0, 3); if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === kind ? m.fn : null; m.fn = nm; m.f0 = step; }
-    var u = m.pn ? clamp((step - m.f0) / 6, 0, 1) : 1, L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
+    var nm = birdFace(m, st), kind = nm.slice(0, 3), ch = nm.slice(0, 8) === 'st_cheer'; if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === kind && !ch ? m.fn : null; m.fn = nm; m.f0 = step; }   // rõõmukaadrid on eri poosid: vahetus on lõige hüppega, mitte hajumine (muidu topeltpilt)
+    var u = m.pn ? clamp((step - m.f0) / 6, 0, 1) : 1, L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16) + (ch && !reduced ? 0.07 * Math.max(0, 1 - (step - m.f0) / 6) : 0);
     ctx.save(); ctx.rotate(-ang);
     for (i = 0; i < m.sh.length; i++) { f = m.sh[i]; ctx.save(); ctx.translate(f.x - x, f.y - y); ctx.rotate(f.a + (f.k !== 'scarf' ? 0.5 * Math.sin(f.t * 0.16) : 0)); ctx.scale(kf * 0.95, kf * 0.95); put(f.k, Math.min(1, (f.T - f.t) / 14)); ctx.restore(); }
     if (kind === 'st_') {   // seisab: pöördepunkt on jala all
       ctx.translate(L.dx, r * 1.02); var z1; ctx.rotate(ang + L.rot * 0.8 - m.hx * 0.6); z1 = r * 3.6 / 258; ctx.scale(z1 / (1 + L.br * 0.5 + jl), z1 * (1 + L.br * 0.5 + jl)); if (u < 1) put(m.pn, 1); put(nm, u);
     } else if (kind === 'fl_') {
-      var fv = air && !reduced, push = nm === 'fl_push' && S === 'boost' ? Math.sin(m.t * 2.6) * r * 0.06 : 0;
+      var fv = air && !reduced, push = nm === 'fl_push' && S === 'boost' ? Math.sin(m.t * 1.1) * r * 0.06 : 0;
       ctx.scale(m.flip || 1, 1); ctx.translate(L.dx + push, fv ? Math.sin(m.fp - 0.5) * r * 0.13 : 0); ctx.rotate(air ? m.dir : (m.flip || 1) * (ang + L.rot)); var sq = S === 'boost' && m.t < 13 ? 0.12 * Math.sin(m.t / 13 * Math.PI) : L.br * 0.6; ctx.scale(kf * (1 - sq), kf * (1 + sq));
       if (fv) wing('v_', 34, -40); if (u < 1) put(m.pn, 1); put(nm, u); if (fv) { put('nowing', 1); wing('w_', 12, -26); }
     } else {
@@ -797,11 +798,11 @@
   function eggDraw(ctx, key, R, st, r, x, y, ang, step) {   // kukub: tüdinud, teeb ühe pöörde, siis hakkab higistama, praguneb ja hõõgub
     var m = find(key, st, x, y, r, step), n = clamp(Math.round(step - m.step), 0, 6), first = m.state === null; if (first || n > 0) { update(m, R, st, x, y, r, ang, Math.max(1, n), true); m.age = (m.age || 0) + Math.max(1, n); } m.step = m.seen = m.last = step;
     var g = m.age, nm = g < 4 ? 'r0' : g < 12 ? 'r' + (g - 4) % 8 : g < 16 ? 'sweat' : g < 20 ? 'crack' : 'hot', q = R.s[nm], T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, k = r * 2.9 / 131, px = k * (Math.sqrt(T.a * T.a + T.b * T.b) || 1), li = lod(m, px, 0.55), ls = 1 / Math.pow(2, li), pop = g < 8 ? 0.35 * (1 - g / 8) : 0, sh = reduced || g < 12 ? 0 : Math.min(1, (g - 11) / 10);
-    ctx.save(); ctx.rotate(-ang + (reduced ? 0 : 0.10 * Math.sin(g * 0.4))); ctx.translate(Math.sin(g * 2.3) * r * 0.10 * sh, 0); k *= 1 + 0.14 * sh; ctx.scale(k * (1 - pop * 0.6), k * (1 + pop)); ctx.drawImage(R.lv[li], q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore(); return true;
+    ctx.save(); ctx.rotate(-ang + (reduced ? 0 : 0.10 * Math.sin(g * 0.4))); ctx.translate(Math.sin(g * 0.9) * r * 0.10 * sh, 0); k *= 1 + 0.14 * sh; ctx.scale(k * (1 - pop * 0.6), k * (1 + pop)); ctx.drawImage(R.lv[li], q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore(); return true;
   }
 
   function draw(ctx, key, st, x, y, ang, step) {
-    WO = null; var ok = drawStd(ctx, key, st, x, y, ang, step), w = WO; WO = null;
+    WO = null; var a0 = ctx.globalAlpha, ok = drawStd(ctx, key, st, x, y, ang, step), w = WO; WO = null; ctx.globalAlpha = a0;
     if (ok && w) { var on = !!w.m.wn; wholeDraw(ctx, RIGS[key], w.m, st, st.r, ang, step, w.dev, on ? w.m.wn : w.m.wp, null, on ? w.u : 1 - w.u); }
     return ok;
   }
@@ -821,10 +822,10 @@
     m.step = step; m.seen = step; m.last = step;
     var wn = wholeName(R, st, m); if (wn !== m.wn) { m.wp = m.wn; m.wt = step; m.wn = wn; } var wu = clamp((step - m.wt) / 7, 0, 1);
     if (m.wn && (wu >= 1 || m.wp)) { m.lite = true; return wholeDraw(ctx, R, m, st, r, ang, step, dev, m.wn, wu < 1 ? m.wp : null, wu); }
-    if (m.wn || (m.wp && wu < 1)) WO = { m: m, u: wu, dev: dev };
+    if (m.wn || (m.wp && wu < 1)) { WO = { m: m, u: wu, dev: dev }; ctx.globalAlpha *= m.wn ? 1 - wu * 0.85 : 0.15 + 0.85 * wu; }
     if (R.bomb) {   // tossujutt taga; enne plahvatust paisub, tuksub ja väriseb
       if (m.sm.length) { ctx.save(); ctx.rotate(-ang); if (B1 && B1.atlas) smokeDraw(B1.fxR, ctx, m, B1.atlas, B1.fxLs, r, x, y); else smokeDraw(R, ctx, m, R.lv[2], 0.25, r, x, y); ctx.restore(); }
-      var go = reduced ? 0 : m.red * m.red, sz = 1 + 0.2 * go + 0.05 * go * Math.sin(m.t * 0.9); if (go > 0.001) { ctx.translate(Math.sin(m.t * 2.1) * r * 0.035 * go, Math.cos(m.t * 2.7) * r * 0.025 * go); ctx.scale(sz, sz); }
+      var go = reduced ? 0 : m.red * m.red, sz = 1 + 0.2 * go + 0.05 * go * Math.sin(m.t * 0.9); if (go > 0.001) { ctx.translate(Math.sin(m.t * 0.9) * r * 0.035 * go, Math.cos(m.t * 1.15) * r * 0.025 * go); ctx.scale(sz, sz); }
     }
     if (B1 && (pk = pick(m, st, R)) && has(B1, pk[0])) { if (!m.lite && m.out) m.xf = { live: 1, t: step }; m.lite = true; return play(ctx, B1, m, st, r, ang, step, pk); }
     if (B1 && pk) bump(key, pk[0]);   // seda olekut on kohe vaja: küpseta see enne teisi
@@ -844,7 +845,7 @@
       var al0 = ctx.globalAlpha; ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(dx, r * 1.045, r * (0.5 + m.sink * 1.6) * (R.foot || 1), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     ctx.save(); ctx.rotate(ang); fxDraw(R, ctx, m, img, ls, false, r); ctx.restore();
     ctx.drawImage(m.out, 0, 0, n2, n2, -o2 / P, -o2 / P, n2 / P, n2 / P);
-    if (m.xf && m.xf.B) { var xv = 1 - (step - m.xf.t) / XF; if (xv > 0 && xv <= 1 && has(m.xf.B, m.xf.p[0])) { var a1 = ctx.globalAlpha, q1 = m.lt || [0, 0, 0, 0]; ctx.save(); ctx.globalAlpha = a1 * xv; ctx.translate(q1[0], r); ctx.rotate(q1[1]); ctx.scale(1 / (1 + q1[2]), 1 + q1[2]); ctx.translate(0, -r); ctx.rotate(ang); if (Math.abs(q1[3]) > 0.002) ctx.transform(1, 0, q1[3], 1, -q1[3] * r, 0); blit(ctx, m.xf.B, m.xf.p[0], m.xf.p[1], r); ctx.restore(); } else m.xf = null; }   // küpsetatult elavale: kaader hajub
+    if (m.xf && m.xf.B) { var xv = 1 - (step - m.xf.t) / XF; if (xv > 0 && xv <= 1 && has(m.xf.B, m.xf.p[0])) { var a1 = ctx.globalAlpha, q1 = m.lt || [0, 0, 0, 0]; ctx.save(); ctx.globalAlpha = a1 * xv; ctx.translate(q1[0], r); ctx.rotate(q1[1]); ctx.scale(1 / (1 + q1[2]), 1 + q1[2]); ctx.translate(0, -r); ctx.rotate(ang); if (Math.abs(q1[3]) > 0.002) ctx.transform(1, 0, q1[3], 1, -q1[3] * r, 0); blit(ctx, m.xf.B, m.xf.p[0], m.xf.p[1], r); if (R.bomb) fuseDraw(m.xf.B.fxR || R, ctx, m, m.xf.B.atlas || R.lv[2], m.xf.B.atlas ? m.xf.B.fxLs : 0.25, r); ctx.restore(); } else m.xf = null; }   // pommil ka nöör, muidu vilksatab   // küpsetatult elavale: kaader hajub
     fxDraw(R, ctx, m, img, ls, true, r, ang);
     ctx.restore(); return true;
   }

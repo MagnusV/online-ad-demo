@@ -1042,19 +1042,21 @@
       // 2. joonistus vanemast uuemani (uus on peal)
       for (var n = L.length - 1; n >= 0; n--) {
         var o = L[n], bb = o.bb, p = o.p, bw = o.bw, bh = o.bh, pad = o.pad, fs = o.fs, lines = o.lines, pre = o.pre, T = bb.t;
-        var bx = Math.round(bb.lx), by = Math.round(bb.ly);   // täispikslitel: tekst ei virvenda (ei hõlju, alamkoordinaadid puuduvad)
+        // täispikslitel ja hüstereesiga: rääkija pooleteise piksli värin ei pane mulli edasi-tagasi hüppama
+        if (bb.qx == null || Math.abs(bb.lx - bb.qx) > 1.2) bb.qx = Math.round(bb.lx); if (bb.qy == null || Math.abs(bb.ly - bb.qy) > 1.2) bb.qy = Math.round(bb.ly);
+        var bx = bb.qx, by = bb.qy;
         // sisse: hüppab välja vedruna (lai ja madal, siis kõrge ja kitsas, siis paigal); välja: tõmbub kokku ja tõuseb
         var pop = reduced || T > 26 ? Math.min(1, T / 6) : 1 - Math.exp(-T / 4) * Math.cos(T * 0.55), j = reduced || T > 26 ? 0 : 0.2 * Math.exp(-T / 7) * Math.sin(T * 0.8);
-        var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j) * (0.7 + 0.3 * oe), sy = pop * (1 - j) * (0.7 + 0.3 * oe);
-        var shake = bb.shout && !reduced ? Math.sin(T * 1.7) * 2.6 * Math.exp(-T / 26) : 0, rot = bb.shout && !reduced ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 30) : 0;
+        var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j), sy = pop * (1 - j);   // välja: ainult hajub ja tõuseb täispikslite kaupa, ei kahane (kahanev tekst virvendab)
+        var shake = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.9) * 2.6 * Math.exp(-T / 10) : 0, rot = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 12) : 0;   // värin ainult alguses, siis tekst seisab
         bb.box = [bx, by, bw, bh];
         var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tg = Math.min(1, T / 7), tip0 = Math.min(p.y - 4, by + bh + 16), tipX = tx + (p.x + (tx - p.x) * 0.2 - tx) * tg, tipY = by + bh + (tip0 - by - bh) * tg;   // saba kasvab rääkija poole
         var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#fff8e7', fg = bb.kind === 'tv' ? '#ffffff' : '#2a1a12';
-        ctx.save(); ctx.globalAlpha = Math.max(0, oe);
-        if (Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002 || Math.abs(shake) > 0.05 || Math.abs(rot) > 0.0005 || oe < 1) { ctx.translate(tipX + shake, tipY - (1 - oe) * 12); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY); }
-        ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = Math.max(0, oe); if (oe < 1) ctx.translate(0, -Math.round((1 - oe) * 10));
+        if (Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002 || Math.abs(shake) > 0.05 || Math.abs(rot) > 0.0005) { ctx.translate(tipX + shake, tipY); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY); }
+        ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, Math.min(T, 20) * 0.2); ctx.fill(); ctx.restore();
         ctx.fillStyle = bg; ctx.strokeStyle = '#341919'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-        bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.stroke();
+        bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, Math.min(T, 20) * 0.2); ctx.fill(); ctx.stroke();
         // tekst ilmub täht-tähelt (suu liigub sama ajaga); iga uus täht hüppab suurelt ja vajub paika
         ctx.font = o.font; var shown = (T - 4) * 1.6, used = 0;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -1067,8 +1069,8 @@
           if (li === 0 && pre && settle > 0) { var pp = ln.slice(0, Math.min(settle, pre.length)); ctx.fillStyle = '#ff8a80'; ctx.fillText(pp, lx, ly); if (settle > pre.length) { ctx.fillStyle = fg; ctx.fillText(ln.slice(pre.length, settle), lx + ctx.measureText(pre).width, ly); } }
           else if (settle > 0) { ctx.fillStyle = fg; ctx.fillText(ln.slice(0, settle), lx, ly); }
           for (var ci = settle; ci < vis; ci++) {
-            var age = Math.max(0, Math.min(1, (shown - st0 - ci) / 3)), cxw = lx + ctx.measureText(ln.slice(0, ci)).width, chw = ctx.measureText(ln.charAt(ci)).width, z = 1 + 0.6 * (1 - age);
-            ctx.save(); ctx.globalAlpha = Math.max(0, oe) * (0.35 + 0.65 * age); ctx.fillStyle = col(ci); ctx.translate(cxw + chw / 2, ly + fs * 0.55 - 4 * (1 - age)); ctx.scale(z, z); ctx.fillText(ln.charAt(ci), -chw / 2, -fs * 0.55); ctx.restore();
+            var age = Math.max(0, Math.min(1, (shown - st0 - ci) / 3)), cxw = lx + ctx.measureText(ln.slice(0, ci)).width, chw = ctx.measureText(ln.charAt(ci)).width, z = 1 + 0.12 * (1 - age);
+            ctx.save(); ctx.globalAlpha = Math.max(0, oe) * (0.35 + 0.65 * age); ctx.fillStyle = col(ci); ctx.translate(cxw + chw / 2, ly + fs * 0.55 - 2 * (1 - age)); ctx.scale(z, z); ctx.fillText(ln.charAt(ci), -chw / 2, -fs * 0.55); ctx.restore();
           }
         }
         ctx.restore();
@@ -1774,9 +1776,9 @@
       var t = st.t || 0, sd = (x * 0.037) % 6.28, k = 0, rot = 0, jx = 0;
       if (st.state === 'idle' || st.state === 'aim') { k = 0.032 * Math.sin(game.steps * 0.08 + sd); rot = 0.05 * Math.sin(game.steps * 0.033 + sd) + 0.02 * Math.sin(game.steps * 0.11 + sd * 2); }
       else if (st.state === 'smug') { k = 0.05 * Math.abs(Math.sin(t * 0.35)); rot = 0.07 * Math.sin(t * 0.12); }
-      else if (st.state === 'scared') { jx = Math.sin(t * 1.7) * r * 0.035; k = 0.02 * Math.sin(t * 0.9); }
+      else if (st.state === 'scared') { jx = Math.sin(t * 0.7) * r * 0.03; k = 0.02 * Math.sin(t * 0.9); }
       else if (st.state === 'hit') { k = 0.16 * Math.exp(-t / 14) * Math.sin(t * 0.85); rot = 0.06 * Math.exp(-t / 18) * Math.sin(t * 0.5); }
-      else if (st.state === 'angry') { k = 0.045 * Math.sin(game.steps * 0.16 + sd); rot = 0.03 * Math.sin(game.steps * 0.07 + sd); jx = Math.sin(game.steps * 1.3) * r * 0.015; }
+      else if (st.state === 'angry') { k = 0.045 * Math.sin(game.steps * 0.16 + sd); rot = 0.03 * Math.sin(game.steps * 0.07 + sd); jx = Math.sin(game.steps * 0.5) * r * 0.012; }
       else if (st.state === 'hurt') { rot = 0.09 * Math.sin(game.steps * 0.045 + sd); k = 0.02 * Math.sin(game.steps * 0.06 + sd); }
       if (!k && !rot && !jx) return;
       ctx.translate(jx, r); ctx.rotate(rot); ctx.scale(1 / (1 + k), 1 + k); ctx.translate(0, -r);
