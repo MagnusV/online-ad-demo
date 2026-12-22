@@ -589,10 +589,10 @@
       var cur = g.current, dd = cur && cur.splitAt != null && cur.def.dart; if (!dd) return;
       [cur.body].concat(cur.extra).forEach(function (b) {
         var v = b && b.velocity, s = b && b.sl && b.sl.dart; if (!s || !s.end) return;
-        var sp = Math.sqrt(v.x * v.x + v.y * v.y);
+        var sp = Math.sqrt(v.x * v.x + v.y * v.y);   // tabas: tuum puruneb ja kukub läbi maailma välja
         {
           var ns2 = Math.sqrt(s.vx * s.vx + s.vy * s.vy), dot = (v.x * s.vx + v.y * s.vy) / (sp * ns2 || 1);
-          if (g.steps > s.end || sp < ns2 * 0.75 || dot < 0.95 || outOfWorld(b)) s.end = 0; else { M.Body.setVelocity(b, { x: s.vx, y: s.vy }); M.Body.setAngularVelocity(b, 0); }   // sirgjoon nagu oda: raskusjõud ja pöörlemine ei mõju kuni tabamuseni
+          if (g.steps > s.end || sp < ns2 * 0.75 || dot < 0.95 || outOfWorld(b)) { if (g.steps <= s.end && !outOfWorld(b)) { s.shat = true; b.collisionFilter.mask = 0; } s.end = 0; } else { M.Body.setVelocity(b, { x: s.vx, y: s.vy }); M.Body.setAngularVelocity(b, 0); }   // sirgjoon nagu oda: raskusjõud ja pöörlemine ei mõju kuni tabamuseni
         }
       });
     }
@@ -1690,7 +1690,7 @@
       var st = { state: 'fly', t: game.steps, hp: 1, look: unit(b.velocity.x || 1, b.velocity.y) };
       if (hitStep) { st.t = game.steps - hitStep; st.state = st.t < 40 ? 'hit' : 'dizzy'; }
       else if (game.current && game.current.used && (game.current.def.ability === 'boost' || game.current.def.ability === 'egg')) st.state = 'boost';
-      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; st.lead = b === game.current.body; }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
+      if (game.current && game.current.used && game.current.def.ability === 'split') { st.open = true; st.id = 'p' + b.id; st.lead = b === game.current.body; st.shat = !!(b.sl.dart && b.sl.dart.shat); }   // seeme on jagunenud: rig avab koore, iga seeme oma mäluga
       return st;
     }
 

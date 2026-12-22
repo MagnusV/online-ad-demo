@@ -687,7 +687,10 @@
       m.lie = mix(m.lie || 0, m.still > 3 ? 1 : 0, 0.12);
     } else { m.dir = -Math.PI / 2; m.da = m.dir - ang; m.lie = 0; }
     if (S === 'hit' && m.t === 1) m.zv = (m.zv || 0) + 0.5;
-    if (S === 'dizzy' && m.ot > BURST && m.still > 8 || m.gw) m.gw = Math.min(m.gw ? m.gw + 1 : 1, 999);   // maha jäänud tuumast kasvab lill
+    if (st.shat && m.ot > BURST && !m.gone && !reduced) {   // tuum purunes tabamusel teravateks mustadeks kildudeks
+      m.gone = 1; var d0 = m.dir;
+      for (i = 0; i < 8; i++) { var a0 = d0 + Math.PI + (i - 3.5) * 0.5 + (Math.random() - 0.5) * 0.3, v0 = r * (0.18 + Math.random() * 0.14); m.sh.push({ k: 'shard', x: x + Math.cos(d0) * r * 0.8, y: y + Math.sin(d0) * r * 0.8, vx: Math.cos(a0) * v0, vy: Math.sin(a0) * v0 - r * 0.12, a: Math.random() * 6, w: (Math.random() - 0.5) * 0.6, s: r * (i < 3 ? 1.1 : 0.6 + Math.random() * 0.4), t: 0, T: 36 + i * 4 }); }
+    } else if (st.shat) m.gone = 1;
     spring(m, 'zz', 0, 0.55, 0.13);   // terav ots väriseb tabamusel
     for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * 0.009; f.vx *= 0.985; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
   }
@@ -700,7 +703,10 @@
     var T = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 }, dev = Math.sqrt(T.a * T.a + T.b * T.b) || 1, px = r * 2.7 * dev / 206, li = lod(m, px, 0.55), img = R.lv[li], ls = 1 / Math.pow(2, li);
     function put(nm, w, a) { q = R.s[nm]; if (!q || a <= 0.01) return; z = w / R.s[nm.slice(0, 3) === 'up_' ? 'up_idle' : 'side_joy'][2]; ctx.globalAlpha = al * a; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[2] * z / 2, -q[3] * z / 2, q[2] * z, q[3] * z); }
     ctx.save(); ctx.rotate(-ang);
-    for (i = 0; i < m.sh.length; i++) { f = m.sh[i]; ctx.save(); ctx.translate(f.x - x, f.y - y); ctx.rotate(f.a); put(f.k, f.s || r * 2.7, Math.min(1, (f.T - f.t) / 12)); ctx.restore(); }
+    for (i = 0; i < m.sh.length; i++) { f = m.sh[i]; ctx.save(); ctx.translate(f.x - x, f.y - y); ctx.rotate(f.a);
+      if (f.k === 'shard') { ctx.globalAlpha = al * Math.min(1, (f.T - f.t) / 10); ctx.fillStyle = '#1b1712'; ctx.beginPath(); ctx.moveTo(f.s, 0); ctx.lineTo(-f.s * 0.5, f.s * 0.32); ctx.lineTo(-f.s * 0.35, -f.s * 0.3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#6b6152'; ctx.beginPath(); ctx.moveTo(f.s * 0.8, -f.s * 0.02); ctx.lineTo(-f.s * 0.3, -f.s * 0.22); ctx.lineTo(-f.s * 0.2, -f.s * 0.08); ctx.closePath(); ctx.fill(); }
+      else put(f.k, f.s || r * 2.7, Math.min(1, (f.T - f.t) / 12)); ctx.restore(); }
+    if (m.gone) { ctx.restore(); ctx.globalAlpha = al; return true; }
     if (m.gw > 24) {   // kuus kasvujärku, iga uus hüppab korraks suuremaks; täis lill õõtsub
       var ga = reduced ? 999 : m.gw - 25, gi = Math.min(5, Math.floor(ga / 15)), gt = ga - gi * 15, gp = gi === 5 ? Math.min(1, gt / 22) : gt / 15, gs = r * 4.3 / 219 * (1 + 0.16 * Math.sin(Math.min(1, gp * 1.4) * Math.PI) * (1 - gp)); q = R.s['lill' + gi];
       ctx.save(); ctx.translate(0, r * 0.55); ctx.rotate(0.045 * Math.sin(m.t * 0.045 + m.seed) * (gi + 1) / 6); ctx.scale(gs * (2 - Math.min(1, 0.75 + gp)), gs * Math.min(1, 0.75 + gp)); ctx.globalAlpha = al; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, -q[4], -q[5], q[2], q[3]); ctx.restore();
