@@ -59,3 +59,13 @@
 .pt-book__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .pt-book__grid button { padding: 4px; border: 0; border-radius: 8px; background: #eef1f2; } .pt-book__grid button.is-found { background: #fff5d6; } .pt-book__grid canvas { display: block; width: 100%; height: auto; }
 .pt-book__card > button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--acc); color: #fff; font-weight: 700; }
 .pt-card__actions button[data-pt-retry] { min-height: 62px; font-size: 20px; } .pt-card .pt-card__near { margin-top: 8px; font-weight: 700; }
+
+/* Kitsas vaade (alla 700 px või portree). Klassi paneb mäng, laiekraan seda ei saa. */
+.pt-root.pt-narrow { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 6px; padding: 4px 8px 6px; }
+.pt-narrow .pt-label { height: 64px; padding: 2px 8px; gap: 1px; overflow: hidden; } .pt-narrow .pt-title { display: none; }
+.pt-narrow .pt-stats { flex-wrap: nowrap; gap: 0 6px; font-size: 12px; white-space: nowrap; } .pt-narrow .pt-now { width: auto; } .pt-narrow .pt-now strong { font-size: 26px; line-height: 1; }
+.pt-narrow .pt-stop { display: flex !important; flex-wrap: wrap; align-items: center; gap: 1px 6px !important; line-height: 14px !important; margin-top: 0 !important; white-space: nowrap; } .pt-narrow .pt-stop > span:first-child { flex: none; gap: 4px !important; } .pt-narrow .pt-stop > span:nth-child(3) { flex: 1 1 0; min-width: 24px; margin-top: 0 !important; } .pt-narrow [data-pt-order] { flex: 0 0 100%; height: 14px; } .pt-narrow [data-pt-order] canvas { width: 14px !important; height: 14px !important; } .pt-narrow [data-pt-stop-text] { display: none; }
+.pt-narrow .pt-slots { gap: 6px; } .pt-narrow .pt-slot { grid-template-rows: auto minmax(0, 1fr); gap: 1px; height: 64px; padding: 3px; font-size: 12px; } .pt-narrow .pt-slot canvas { width: 100%; max-width: 100%; height: 44px; object-fit: contain; }
+.pt-narrow .pt-controls { gap: 6px; } .pt-narrow .pt-controls button { height: 48px; } .pt-narrow .pt-controls svg { width: 22px; height: 22px; }
+.pt-narrow .pt-controls .pt-fast { position: absolute; bottom: calc(100% + 4px); left: 0; grid-column: auto; height: 44px; padding: 0 14px; }
+.pt-root.pt-narrow > .pt-sound { right: 6px; bottom: 86px; transform: none; background: rgba(255, 255, 255, .82); }
