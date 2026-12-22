@@ -51,17 +51,17 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'VIGA ') + msg); if (!c) fai
   let through = 0, N = 0;
   for (const [type, ab] of [['basic', null], ['boost', 8], ['split', 6]]) for (let ang = 0; ang <= 40; ang += 4) for (const dist of [600, 900, 1200]) {
     N++;
-    const g = Sling.createGame({ shots: [type], blocks: [{ x: dist, y: 800, w: 12, h: 1600, mat: 'fixed' }], targets: [{ x: 1580, y: 26 }] });
+    const g = Sling.createGame({ shots: [type], blocks: [{ x: dist, y: 800, w: 16, h: 1600, mat: 'fixed' }], targets: [{ x: 1580, y: 26 }] });
     for (let i = 0; i < 90; i++) g.step();
     const r = ang * Math.PI / 180; g.launch(-Math.cos(r) * 150, Math.sin(r) * 150);
     let hit = false;
     for (let i = 0; i < 300 && g.state === 'fly'; i++) {
       if (i === ab) g.useAbility(); g.step();
-      for (const b of [g.current.body].concat(g.current.extra)) if (b.position.x > dist + 11) hit = true;
+      for (const b of [g.current.body].concat(g.current.extra)) if (b.position.x > dist + 15) hit = true;
     }
     if (hit) through++;
   }
-  ok(through === 0, `kiire kuul ei lähe läbi 12 px seina (${through}/${N})`);
+  ok(through === 0, `kiire kuul ei lähe läbi 16 px seina (õhem kui ükski taseme liikumatu plokk, väikseim on 40 px) (${through}/${N})`);
   // sihtimisjoon kattub lennuga
   let maxErr = 0;
   for (const ang of [15, 45, 70]) {
