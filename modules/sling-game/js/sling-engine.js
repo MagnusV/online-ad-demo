@@ -1499,7 +1499,17 @@
     }
 
     // Tünn: ümar keha, rõngad, hoiatusmärk; kütusetünn kollane
-    function drawBarrel(sl, hp, m) {
+    var barrelSpr = {};
+    function drawBarrel(sl, hp, m) {   // eelrenderdatud pilt (gradient, lõige ja tekst iga kaadri kohta on tarkvaralisel joonistusel kallis)
+      var dmg = hp != null && hp < 0.55 ? 1 : 0, key = sl.mat + sl.w + 'x' + sl.h + dmg, e = barrelSpr[key], K = 2, pad = 6;
+      if (!e) {
+        var oc = document.createElement('canvas'); oc.width = Math.ceil((sl.w + pad * 2) * K); oc.height = Math.ceil((sl.h + pad * 2) * K);
+        var ox = oc.getContext('2d'), keep = ctx; ctx = ox; ox.scale(K, K); ox.translate(sl.w / 2 + pad, sl.h / 2 + pad);
+        drawBarrelRaw(sl, dmg ? 0.3 : 1, m); ctx = keep; e = barrelSpr[key] = oc;
+      }
+      ctx.drawImage(e, -sl.w / 2 - pad, -sl.h / 2 - pad, sl.w + pad * 2, sl.h + pad * 2);
+    }
+    function drawBarrelRaw(sl, hp, m) {
       var w = sl.w, h = sl.h, fuel = sl.mat === 'fuel', r = Math.min(w, h) * 0.22, k;
       ctx.beginPath();
       ctx.moveTo(-w / 2 + r, -h / 2); ctx.lineTo(w / 2 - r, -h / 2); ctx.quadraticCurveTo(w / 2 + w * 0.06, -h / 2, w / 2 + w * 0.06, 0);
