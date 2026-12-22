@@ -379,3 +379,14 @@ Tase 26 lõpeb Putiniga (`type: 'boss'`, `who: 'foe-5'`): raadius 32, elu 26, ü
 - mängija saab kohe ühe kuuli lisaks (1. kord raske, 2. kord pomm).
 
 Tase lõpeb alles siis, kui ümberehitus on tehtud. Robot võidab baaskuulidega (4/4, andestavus ~31%), lisakuulid on inimesele varuks. Test: `node tools/boss-test.mjs`. Uudised lõpus: „president on täiesti terve ja puhkab plaanipäraselt“.
+
+## Sujuvus
+
+Mõõtmine: `art/foes/rigperf.mjs` (390x780, dsf 2, CPU 4x, tase 6, 10, 20) ja `tools/frames.mjs` (aeglased kaadrid ja DPR vahetused).
+Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab pikslite arvuga.
+
+- Taustakihid (linn x3, muld, rohi) küpsetatakse taustalõuendi mõõdus (`bakeBg`) ja joonistatakse täisarvulise nihkega 1:1. Murdnihe ja skaleerimine on tarkvaralõuendil umbes 20 korda kallim. Suumi liikudes joonistatakse sama koopia lähima naabriga, suum paigas (4 kaadrit) küpsetatakse uuesti.
+- Taevas on taustalõuendi mõõdus. Lumehelbed on üks teekond ja üks täitmine. Pildid (`bmp`) joonistatakse ImageBitmapina.
+- DPR langetus (`DPR_STEPS` 2, 1.6, 1.25, 1): 20 kaadri aken, 11 aeglast (> 26 ms) või 5 väga aeglast (> 45 ms) järjest = üks aste alla, ilma kaamerat nihutamata. Aste 1.0 nõuab selgemat aeglust. Kiirel seadmel DPR ei lange.
+- Osakesed: ülempiir 160, ekraanist väljas ei joonistata, tihe tolm harvendatakse, kontuurid ära kui osakesi on palju.
+- Sammu tsükkel teeb kaadris kuni 3 sammu (varem 5): aeglasel seadmel mäng aeglustub, kaadriaeg ei kasva spiraalina. Füüsika enda (alamsammud) ei muudeta, robot ja tähed jäävad samaks.
