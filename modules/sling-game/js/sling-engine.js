@@ -887,7 +887,7 @@
     // kõnemull: kind = target | tv | speaker | ours; ctx = olukord (start, near, hit, fall, last, tvdown)
     function bubble(kind, id, txt, ctx) {
       for (var i = 0; i < bubbles.length; i++) if (bubbles[i].id === id) { if (ctx === 'last') { bubbles.splice(i, 1); break; } return; }
-      if (bubbles.length >= 2) bubbles.shift();
+      if (bubbles.length >= 3) bubbles.shift();
       var shout = kind === 'speaker' || ctx === 'last' || kind === 'ours';
       bubbles.push({ kind: kind, id: id, txt: txt, t: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 140, 50 + txt.length * 2.6), seed: Math.random() * 6.28 });
       lastQuip = game.steps;
@@ -898,6 +898,7 @@
     function say(t, ctx) {
       if (!quips || !t || t.sl.dead) return false;
       var w = t.sl.who, l = quips.who && w && quips.who[w] && quips.who[w][ctx];
+      if (ctx === 'hit' && t.sl.hp / t.sl.maxHp < 0.6 && quips.who && w && quips.who[w] && quips.who[w].hurt && (quipN[w + ':hit'] || 0) % 2) { l = quips.who[w].hurt; ctx = 'hurt'; }   // haavatult kaebab
       var x = l ? pick(l, w + ':' + ctx) : ctx === 'hit' ? pick(quips.target, 'target') : null;
       if (!x) return false;
       bubble('target', t.id, x, ctx); return true;
@@ -929,6 +930,20 @@
           if (sp > 4 && !said[kf] && !(hitAt[u.id] > st - 30)) { said[kf] = 1; if (say(u, 'fall')) break; }
         }
       }
+      var al2 = liveList(), named2 = al2.filter(function (t) { return t.sl.who; });
+      // sihtimine: kui kumm on pingul, keegi hirmuga või kiusab (üks kord lasu kohta)
+      if (game.state === 'aim' && pull && free && !said['aim:' + game.shotsUsed] && Math.sqrt(pull.x * pull.x + pull.y * pull.y) > game.cfg.maxPull * 0.55 && named2.length) {
+        said['aim:' + game.shotsUsed] = 1; say(named2[(game.shotsUsed * 3 + levelIndex) % named2.length], 'aim');
+      }
+      // ootamine: kui keegi pole ammu rääkinud, lobisevad omavahel
+      if (game.state === 'aim' && st - lastQuip > 330 && bubbles.length === 0 && named2.length && st > 200) {
+        var iw = named2[((st / 330 | 0) + levelIndex) % named2.length]; if (!say(iw, 'idle')) lastQuip = st;
+      }
+      // lask lõppes: kuul lendas lähedalt mööda ja ei tabanud, see vastane irvitab
+      if (game.state === 'aim' && !said['miss:' + game.shotsUsed] && game.shotsUsed > 0) {
+        said['miss:' + game.shotsUsed] = 1;
+        for (var mi = 0; mi < al2.length; mi++) { var mt = al2[mi]; if (passed[mt.id] != null && st - passed[mt.id] < 240 && !(hitAt[mt.id] >= shotStartAt)) { if (say(mt, 'miss')) break; } }
+      }
       // propaganda: teler ja valjuhääldi räägivad aeg-ajalt ise
       if (st > 100 && st % 260 === 0) {
         var srcs = game.blocks.filter(function (b) { return (b.sl.mat === 'tv' || b.sl.mat === 'speaker') && !b.sl.dead; });
@@ -936,17 +951,23 @@
       }
     }
     function quipEvent(type, d) {
+      if (quips && type === 'lost') { var gl = liveList().filter(function (t) { return t.sl.who; }); if (gl.length) { bubbles = []; say(gl[0], 'gloat'); } return; }   // kaotus: ellujäänu irvitab
       if (!quips || game.state === 'won' || game.state === 'lost') return;
       if (type === 'hit' && d.kind === 'target' && game.steps - lastQuip > 50) { var t = bodyById(d.id); if (t) say(t, 'hit'); }
       if (type === 'bossPhase') { var bt = bodyById(d.id); if (bt) { for (var bi = bubbles.length - 1; bi >= 0; bi--) if (bubbles[bi].id === bt.id) bubbles.splice(bi, 1); say(bt, 'phase' + (d.phase + 1)); } }
       if (type === 'targetDown') {
         var al = liveList();
         if (al.length === 1 && !said.last) { said.last = 1; say(al[0], 'last'); }
+        else if (al.length > 1) {   // lähim naaber ehmub
+          var nb = null, nd = 460 * 460; al.forEach(function (t) { var q = Math.pow(t.position.x - d.x, 2) + Math.pow(t.position.y - d.y, 2); if (q < nd) { nd = q; nb = t; } });
+          if (nb && game.steps - lastQuip > 30) say(nb, 'down');
+        }
       }
       if (type === 'break' && d.mat === 'tv' && quips.tvdown) {
         var best = null, bd = 1e9; liveList().forEach(function (t) { var dd = Math.abs(t.position.x - d.x) + Math.abs(t.position.y - d.y); if (dd < bd) { bd = dd; best = t; } });
         var x = pick(quips.tvdown, 'tvdown'); if (best && x && bd < 400) bubble('target', best.id, x, 'tvdown');
       }
+      if (type === 'launch' && quips.launch && quips.launch[d.type] && game.shotsUsed % 2 === 1 && game.current && game.current.body) { var lq = pick(quips.launch[d.type], 'launch:' + d.type); if (lq) bubble('ours', game.current.body.id, lq, 'launch'); }
       if (type === 'ability' && quips.ours && quips.ours[d.type] && game.current && game.current.body) bubble('ours', game.current.body.id, quips.ours[d.type], 'ours');
     }
     function bodyById(id) {
@@ -979,7 +1000,6 @@
       ctx.fillStyle = '#cd3627'; ctx.fillRect(b.rx - bw / 2, y + 12, bw * hp, 4);
       ctx.restore();
     }
-    function easeBack(x) { var c = 1.9; x = Math.min(1, Math.max(0, x)); return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
     // mulli kuju: ümar (tavaline) või sakiline (hüüe); w,h mulli mõõdud, tail = saba tipp
     function bubblePath(x, y, w, h, tx, tipX, tipY, shout, wob) {
       ctx.beginPath();
@@ -1003,41 +1023,53 @@
     }
     function drawBubbles() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 1. paigutus uuemast vanemani: uus jääb rääkija kohale, vanem nihkub tema kohale üles, et ei kattuks
+      var placed = [], L = [];
       for (var i = bubbles.length - 1; i >= 0; i--) {
         var bb = bubbles[i], body = bodyById(bb.id);
         if (body) { bb.x = body.rx != null ? body.rx : body.position.x; bb.y = (body.ry != null ? body.ry : body.position.y) - (body.sl.r || body.sl.h / 2 || 20); }
         if (bb.x == null || ++bb.t > bb.life) { bubbles.splice(i, 1); continue; }
-        var p = toScreen(bb.x, bb.y), fs = Math.round(Math.max(12, Math.min(16, cw / 60))) + (bb.shout ? 1 : 0);
-        ctx.font = (bb.shout ? '900 ' : '700 ') + fs + 'px Rubik, system-ui, sans-serif';
-        var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', full = pre + bb.txt, lines = wrapText(full, Math.min(190, cw * 0.42));
-        var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })), pad = bb.shout ? 12 : 9;
-        var bw = tw + pad * 2, bh = lines.length * fs * 1.22 + pad * 2;
-        // sisse: elastne hüpe; kohal: kerge hõljumine; välja: kahaneb ja tuhmub
-        var tin = easeBack(bb.t / 14), tout = bb.t > bb.life - 12 ? (bb.life - bb.t) / 12 : 1, sc = tin * (0.85 + 0.15 * tout);
-        var bob = Math.sin(bb.t * 0.11 + bb.seed) * 2.2, rot = bb.shout ? Math.sin(bb.t * 0.5) * 0.02 * Math.max(0, 1 - bb.t / 40) : 0;
-        var bx = Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2)), by = Math.max(70, p.y - bh - 22) + bob;
+        var p = toScreen(bb.x, bb.y), fs = Math.round(Math.max(12, Math.min(16, cw / 60))) + (bb.shout ? 1 : 0), font = (bb.shout ? '900 ' : '700 ') + fs + 'px Rubik, system-ui, sans-serif';
+        ctx.font = font;
+        var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', lines = wrapText(pre + bb.txt, Math.min(190, cw * 0.42));
+        var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })), pad = bb.shout ? 12 : 9, bw = tw + pad * 2, bh = lines.length * fs * 1.22 + pad * 2;
+        var bx = Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2)), by = Math.max(70, p.y - bh - 22), sp = bb.shout ? 10 : 4;
+        for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (bx < q[0] + q[2] + sp && bx + bw + sp > q[0] && by < q[1] + q[3] + sp && by + bh + sp > q[1]) by = q[1] - bh - sp - 6; }
+        by = Math.max(8, by); placed.push([bx, by, bw, bh]);
+        if (bb.lx == null || bb.t < 2) { bb.lx = bx; bb.ly = by; } else { bb.lx += (bx - bb.lx) * 0.3; bb.ly += (by - bb.ly) * 0.3; }   // liigub rääkijaga pehmelt kaasa
+        L.push({ bb: bb, p: p, fs: fs, font: font, pre: pre, lines: lines, pad: pad, bw: bw, bh: bh });
+      }
+      // 2. joonistus vanemast uuemani (uus on peal)
+      for (var n = L.length - 1; n >= 0; n--) {
+        var o = L[n], bb = o.bb, p = o.p, bw = o.bw, bh = o.bh, pad = o.pad, fs = o.fs, lines = o.lines, pre = o.pre, T = bb.t;
+        var bx = bb.lx, by = bb.ly + (reduced ? 0 : Math.sin(T * 0.09 + bb.seed) * 1.8);
+        // sisse: hüppab välja vedruna (lai ja madal, siis kõrge ja kitsas, siis paigal); välja: tõmbub kokku ja tõuseb
+        var pop = reduced ? Math.min(1, T / 6) : 1 - Math.exp(-T / 4) * Math.cos(T * 0.55), j = reduced ? 0 : 0.2 * Math.exp(-T / 7) * Math.sin(T * 0.8);
+        var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j) * (0.7 + 0.3 * oe), sy = pop * (1 - j) * (0.7 + 0.3 * oe);
+        var shake = bb.shout && !reduced ? Math.sin(T * 1.7) * 2.6 * Math.exp(-T / 26) : 0, rot = bb.shout && !reduced ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 30) : 0;
         bb.box = [bx, by, bw, bh];
-        var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tipX = p.x + (tx - p.x) * 0.2, tipY = Math.min(p.y - 4, by + bh + 16);
+        var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tg = Math.min(1, T / 7), tip0 = Math.min(p.y - 4, by + bh + 16), tipX = tx + (p.x + (tx - p.x) * 0.2 - tx) * tg, tipY = by + bh + (tip0 - by - bh) * tg;   // saba kasvab rääkija poole
         var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#fff8e7', fg = bb.kind === 'tv' ? '#ffffff' : '#2a1a12';
-        ctx.save(); ctx.globalAlpha = Math.max(0, tout);
-        ctx.translate(tipX, tipY); ctx.rotate(rot); ctx.scale(sc, sc); ctx.translate(-tipX, -tipY);
-        // vari
-        ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, bb.t * 0.2); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = Math.max(0, oe);
+        ctx.translate(tipX + shake, tipY - (1 - oe) * 12); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY);
+        ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.restore();
         ctx.fillStyle = bg; ctx.strokeStyle = '#341919'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-        bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, bb.t * 0.2); ctx.fill(); ctx.stroke();
-        // tekst ilmub täht-tähelt (suu liigub sama ajaga), mull on algusest täissuuruses
-        var shown = Math.floor((bb.t - 4) * 1.6), used = 0;
+        bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.stroke();
+        // tekst ilmub täht-tähelt (suu liigub sama ajaga); iga uus täht hüppab suurelt ja vajub paika
+        ctx.font = o.font; var shown = (T - 4) * 1.6, used = 0;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        for (var j = 0; j < lines.length; j++) {
-          var ln = lines[j], ly = by + pad + j * fs * 1.22, lx = bx + bw / 2 - ctx.measureText(ln).width / 2;
-          var vis = Math.max(0, Math.min(ln.length, shown - used)); used += ln.length + 1;
+        for (var li = 0; li < lines.length; li++) {
+          var ln = lines[li], ly = by + pad + li * fs * 1.22, lx = bx + bw / 2 - ctx.measureText(ln).width / 2;
+          var vis = Math.max(0, Math.min(ln.length, Math.floor(shown - used))), st0 = used; used += ln.length + 1;
           if (!vis) continue;
-          var part = ln.slice(0, vis);
-          if (j === 0 && pre) {
-            var pp = part.slice(0, Math.min(part.length, pre.length));
-            ctx.fillStyle = '#ff8a80'; ctx.fillText(pp, lx, ly);
-            ctx.fillStyle = fg; if (part.length > pre.length) ctx.fillText(part.slice(pre.length), lx + ctx.measureText(pre).width, ly);
-          } else { ctx.fillStyle = fg; ctx.fillText(part, lx, ly); }
+          var settle = reduced ? vis : Math.max(0, Math.min(vis, Math.floor(shown - st0 - 3)));   // need tähed on juba paigas
+          var col = function (ci) { return li === 0 && pre && ci < pre.length ? '#ff8a80' : fg; };
+          if (li === 0 && pre && settle > 0) { var pp = ln.slice(0, Math.min(settle, pre.length)); ctx.fillStyle = '#ff8a80'; ctx.fillText(pp, lx, ly); if (settle > pre.length) { ctx.fillStyle = fg; ctx.fillText(ln.slice(pre.length, settle), lx + ctx.measureText(pre).width, ly); } }
+          else if (settle > 0) { ctx.fillStyle = fg; ctx.fillText(ln.slice(0, settle), lx, ly); }
+          for (var ci = settle; ci < vis; ci++) {
+            var age = Math.max(0, Math.min(1, (shown - st0 - ci) / 3)), cxw = lx + ctx.measureText(ln.slice(0, ci)).width, chw = ctx.measureText(ln.charAt(ci)).width, z = 1 + 0.6 * (1 - age);
+            ctx.save(); ctx.globalAlpha = Math.max(0, oe) * (0.35 + 0.65 * age); ctx.fillStyle = col(ci); ctx.translate(cxw + chw / 2, ly + fs * 0.55 - 4 * (1 - age)); ctx.scale(z, z); ctx.fillText(ln.charAt(ci), -chw / 2, -fs * 0.55); ctx.restore();
+          }
         }
         ctx.restore();
       }
