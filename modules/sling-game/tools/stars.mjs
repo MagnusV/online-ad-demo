@@ -23,6 +23,7 @@ const f = (o) => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${val(v)}`).joi
 let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
  * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas) | barrel (tünn, väike plahvatus) | fuel (kütusetünn, suur plahvatus).
+ * fence (elektriaed, tasemed 22, 24, 25: kuul kaotab kiirust, raske kuul ja pomm lähevad läbi).
  * hang: { x, y } rippuv plokk, köis kinnitub punkti (x, y) ja plokk kiigub (tase 15 kivi, tase 20 ja 25 tünn).
  * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).

@@ -22,6 +22,7 @@
     { id: 'tnt', label: 'Lõhkekast', kind: 'block', w: 44, h: 44, mat: 'tnt' },
     { id: 'barrel', label: 'Tünn', kind: 'block', w: 36, h: 52, mat: 'barrel' },
     { id: 'fuel', label: 'Kütusetünn', kind: 'block', w: 60, h: 84, mat: 'fuel' },
+    { id: 'fence', label: 'Elektriaed', kind: 'block', w: 120, h: 64, mat: 'fence' },
     { id: 'tv', label: 'Teler', kind: 'block', w: 52, h: 40, mat: 'tv' },
     { id: 'wire', label: 'Okastraat', kind: 'block', w: 120, h: 30, mat: 'wire' },
     { id: 'speaker', label: 'Valjuhääldi', kind: 'block', w: 60, h: 70, mat: 'speaker' },
