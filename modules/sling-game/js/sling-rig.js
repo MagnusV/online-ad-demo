@@ -655,7 +655,8 @@
     if (st.open && !m.ot) { m.ot = st.lead ? BURST : BURST + 1;   // koor plahvatab kohe, kestad lendavad ainult esimesest
        m.kn = kernN++; if (first) { m.dir = Math.atan2(st.look.y, st.look.x); m.vx = m.vy = 0; } }
     if (m.ot && m.ot < 999) { if (!fly && m.ot < BURST) m.ot = BURST; if (m.ot === BURST) burst(m, r * 2.2, x, y); m.ot++; }
-    if (fly) { var lx = st.wx, ly = st.wy; m.dir += wrap(Math.atan2(ly, lx) - m.dir) * 0.3; m.da = m.dir - ang; }
+    if (fly) { var lx = st.wx, ly = st.wy; m.dir += wrap(Math.atan2(ly, lx) - m.dir) * (m.ot > BURST ? 1 : 0.3);   // tuum on alati täpselt lennusuunas
+      m.da = m.dir - ang; }
     else if (S === 'hit' || S === 'dizzy') {   // veereb koos kehaga, paigal olles vajub pikali, nägu ülespoole
       if (m.still > 14 && S === 'dizzy') m.da += clamp(wrap(-(ang + m.da)) * 0.06, -0.12, 0.12); m.dir = ang + m.da;
       m.lie = mix(m.lie || 0, m.still > 3 ? 1 : 0, 0.12);
