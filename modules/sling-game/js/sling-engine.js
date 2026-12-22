@@ -1424,13 +1424,13 @@
       (src.cracks || []).forEach(function (u, i) { load(u, function (im) { a.cracks[i] = im; }); });
     });
     // 9-slice: nurgad paigal, servad venivad, keskosa ei joonistata (seal on tekstuur)
-    function nine(im, x, y, w, h, sp, d) {
-      var S = im.width, M = S - 2 * sp, ix = w - 2 * d, iy = h - 2 * d;
+    function nine(im, x, y, w, h, sp, d, g) {
+      g = g || ctx; var S = im.width, M = S - 2 * sp, ix = w - 2 * d, iy = h - 2 * d;
       if (ix < 0 || iy < 0) return;
-      ctx.drawImage(im, 0, 0, sp, sp, x, y, d, d); ctx.drawImage(im, S - sp, 0, sp, sp, x + w - d, y, d, d);
-      ctx.drawImage(im, 0, S - sp, sp, sp, x, y + h - d, d, d); ctx.drawImage(im, S - sp, S - sp, sp, sp, x + w - d, y + h - d, d, d);
-      ctx.drawImage(im, sp, 0, M, sp, x + d, y, ix, d); ctx.drawImage(im, sp, S - sp, M, sp, x + d, y + h - d, ix, d);
-      ctx.drawImage(im, 0, sp, sp, M, x, y + d, d, iy); ctx.drawImage(im, S - sp, sp, sp, M, x + w - d, y + d, d, iy);
+      g.drawImage(im, 0, 0, sp, sp, x, y, d, d); g.drawImage(im, S - sp, 0, sp, sp, x + w - d, y, d, d);
+      g.drawImage(im, 0, S - sp, sp, sp, x, y + h - d, d, d); g.drawImage(im, S - sp, S - sp, sp, sp, x + w - d, y + h - d, d, d);
+      g.drawImage(im, sp, 0, M, sp, x + d, y, ix, d); g.drawImage(im, sp, S - sp, M, sp, x + d, y + h - d, ix, d);
+      g.drawImage(im, 0, sp, sp, M, x, y + d, d, iy); g.drawImage(im, S - sp, sp, sp, M, x + w - d, y + d, d, iy);
     }
     // Plokk kunstiga: tekstuur (süü piki pikka külge), praod elu järgi, raam. false = kunsti pole, joonista vanaviisi.
     // Telliskivi muster tehakse koodis (kahes reas nihkes tellised), praod kivi omad
@@ -1447,26 +1447,83 @@
       }
       matArt.brick = { tex: cv, cracks: matArt.stone ? matArt.stone.cracks : [] };
     })();
-    function drawMatBlock(mk, x, y, w, h, angle, hpRatio, seed, plain) {
-      var a = matArt[mk], m = game.cfg.materials[mk], c = game.cfg;
-      if (!a || !a.tex) return false;
-      var rot = m.grain && w > h, ts = c.texScale;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-      ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
-      if (rot) ctx.rotate(Math.PI / 2);
-      // täidame täpselt ploki ala (pööratud ja skaleeritud ruumis), tekstuuri nihe ploki järgi
+    /* Plokk on küpsetatud pilt: tekstuur, praod, raam, valgus ja vari servas, materjali eripära (puidu lauad ja naelad, klaasi läige,
+     * kivi tahutud serv), tume kontuur nagu tegelastel ja killustunud nurgad. Iga suurus ja kahjuaste küpsetatakse üks kord,
+     * edasi on plokk igas kaadris üks drawImage. Kaks teravust: lähedal 2, kaugel 1 pikslit maailma piksli kohta. */
+    var blockCache = {}, blockCount = 0, blockRes = 2;
+    function blkRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    function paintBlock(g, mk, w, h, st, seed, plain) {
+      var a = matArt[mk], m = game.cfg.materials[mk], c = game.cfg, rot = m.grain && w > h, ts = c.texScale, glass = mk === 'glass', wood = mk === 'wood', rad = Math.min(3, w / 4, h / 4);
+      var rnd = function (i) { var s = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); };
+      g.save(); blkRR(g, -w / 2, -h / 2, w, h, rad); g.clip();
+      if (glass) g.globalAlpha = 0.86;   // klaasist paistab taust läbi
+      g.save(); if (rot) g.rotate(Math.PI / 2);
       var ox = (seed * 37) % 256, oy = (seed * 53) % 256, hw = (rot ? h : w) / 2 / ts, hh = (rot ? w : h) / 2 / ts;
-      ctx.save(); ctx.scale(ts, ts); ctx.translate(ox, oy);
-      ctx.fillStyle = a.pat || (a.pat = ctx.createPattern(a.tex, 'repeat'));
-      ctx.fillRect(-hw - ox, -hh - oy, hw * 2, hh * 2);
-      ctx.restore();
-      if (m.tint) { ctx.fillStyle = m.tint; ctx.fillRect(-w, -h, w * 2, h * 2); }
-      var st = plain || hpRatio == null ? 0 : hpRatio < 0.25 ? 3 : hpRatio < 0.5 ? 2 : hpRatio < 0.75 ? 1 : 0;
-      if (st && a.cracks[st - 1]) { var cs = Math.max(w, h); ctx.drawImage(a.cracks[st - 1], -cs / 2, -cs / 2, cs, cs); }
-      ctx.restore();
-      if (a.frame && !plain) { var d = Math.min(c.frameW, w / 2 - 1, h / 2 - 1); nine(a.frame, -w / 2, -h / 2, w, h, c.frameSrc, d); }
-      ctx.restore();
+      g.save(); g.scale(ts, ts); g.translate(ox, oy); g.fillStyle = g.createPattern(a.tex, 'repeat'); g.fillRect(-hw - ox, -hh - oy, hw * 2, hh * 2); g.restore();
+      if (m.tint) { g.fillStyle = m.tint; g.fillRect(-w, -h, w * 2, h * 2); }
+      g.restore(); g.globalAlpha = 1;
+      var L = Math.max(w, h), S = Math.min(w, h);
+      if (wood) {   // lauad piki pikka külge ja naelad otstes
+        var n = Math.max(1, Math.round(S / 13)); g.lineWidth = 1;
+        for (var i = 1; i < n; i++) { var q = -S / 2 + S * i / n; g.strokeStyle = 'rgba(70,35,12,.45)'; g.beginPath(); if (w >= h) { g.moveTo(-w / 2, q); g.lineTo(w / 2, q); } else { g.moveTo(q, -h / 2); g.lineTo(q, h / 2); } g.stroke(); g.strokeStyle = 'rgba(255,230,190,.25)'; g.beginPath(); if (w >= h) { g.moveTo(-w / 2, q + 1); g.lineTo(w / 2, q + 1); } else { g.moveTo(q + 1, -h / 2); g.lineTo(q + 1, h / 2); } g.stroke(); }
+        if (L > 34) for (var e = -1; e <= 1; e += 2) for (var k = 0; k < n; k++) { var u = e * (L / 2 - 5), v = -S / 2 + S * (k + 0.5) / n, nx = w >= h ? u : v, ny = w >= h ? v : u; g.fillStyle = '#3b2a1e'; g.beginPath(); g.arc(nx, ny, 1.3, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,240,210,.5)'; g.beginPath(); g.arc(nx - 0.4, ny - 0.4, 0.5, 0, Math.PI * 2); g.fill(); }
+      } else if (!glass) {   // kivi, betoon, tellis: täpid ja tahutud serv
+        var bv = Math.min(4, S / 6);   // tahutud serv: hele üleval ja vasakul, tume all ja paremal
+        g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2 - bv, -h / 2 + bv); g.lineTo(-w / 2 + bv, -h / 2 + bv); g.lineTo(-w / 2 + bv, h / 2 - bv); g.lineTo(-w / 2, h / 2); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(30,20,15,.18)'; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.lineTo(-w / 2 + bv, h / 2 - bv); g.lineTo(w / 2 - bv, h / 2 - bv); g.lineTo(w / 2 - bv, -h / 2 + bv); g.lineTo(w / 2, -h / 2); g.closePath(); g.fill();
+        for (var d = 0; d < Math.min(40, w * h / 90); d++) { g.fillStyle = rnd(d) < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.14)'; g.fillRect(-w / 2 + rnd(d + 50) * w, -h / 2 + rnd(d + 90) * h, 1.2, 1.2); }
+      }
+      if (st && a.cracks[st - 1]) { var cs = L; g.drawImage(a.cracks[st - 1], -cs / 2, -cs / 2, cs, cs); }
+      if (a.frame && !plain) { var fd = Math.min(c.frameW, w / 2 - 1, h / 2 - 1); nine(a.frame, -w / 2, -h / 2, w, h, c.frameSrc, fd, g); }
+      // valgus ülevalt, vari all; servas kitsas tahk
+      var lg = g.createLinearGradient(0, -h / 2, 0, h / 2); lg.addColorStop(0, 'rgba(255,255,255,.28)'); lg.addColorStop(Math.min(0.45, 5 / h), 'rgba(255,255,255,0)'); lg.addColorStop(Math.max(0.55, 1 - 5 / h), 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(40,20,10,.28)');
+      g.fillStyle = lg; g.fillRect(-w / 2, -h / 2, w, h);
+      if (!glass) { g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-w / 2 + 2.5, h / 2 - 3); g.lineTo(-w / 2 + 2.5, -h / 2 + 2.5); g.lineTo(w / 2 - 3, -h / 2 + 2.5); g.stroke(); }
+      if (glass) {   // kaks diagonaalset läiget ja jäine sisemine serv
+        g.fillStyle = 'rgba(255,255,255,.42)'; var sh = Math.max(w, h);
+        for (var s2 = 0; s2 < 2; s2++) { var o = (s2 ? 0.15 : -0.2) * sh, bw = (s2 ? 0.05 : 0.11) * sh; g.beginPath(); g.moveTo(o - sh, sh); g.lineTo(o - sh + bw, sh); g.lineTo(o + sh + bw, -sh); g.lineTo(o + sh, -sh); g.closePath(); g.fill(); }
+        g.strokeStyle = 'rgba(235,250,255,.75)'; g.lineWidth = 1.4; blkRR(g, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, Math.max(0.5, rad - 1)); g.stroke();
+      }
+      g.restore();
+      // killustunud nurgad (kahjustatud): nurk on ära, serv tume
+      if (st >= 2 && !plain) {
+        var chips = st === 3 ? 2 : 1; g.save();
+        for (var ci = 0; ci < chips; ci++) { var cx = (rnd(ci + 7) < 0.5 ? -1 : 1) * w / 2, cy = (rnd(ci + 11) < 0.5 ? -1 : 1) * h / 2, z = Math.min(S * 0.45, 4 + st * 2.5), sx = -Math.sign(cx), sy = -Math.sign(cy);
+          g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sx * z, cy); g.lineTo(cx + sx * z * 0.35, cy + sy * z * 0.45); g.lineTo(cx, cy + sy * z * 0.9); g.closePath(); g.fill();
+          g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#3a2a1e'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx + sx * z, cy); g.lineTo(cx + sx * z * 0.35, cy + sy * z * 0.45); g.lineTo(cx, cy + sy * z * 0.9); g.stroke(); }
+        g.restore();
+      }
+      // kontuur nagu tegelastel
+      g.save(); if (st >= 2 && !plain) g.globalCompositeOperation = 'source-atop';
+      g.strokeStyle = glass ? '#2c4656' : '#3a2a1e'; g.lineWidth = plain ? 1.6 : 2.2; blkRR(g, -w / 2 + 1, -h / 2 + 1, w - 2, h - 2, Math.max(0.5, rad - 0.5)); g.stroke(); g.restore();
+    }
+    function blockImg(mk, w, h, st, seed, plain) {
+      var R = blockRes, key = mk + '|' + Math.round(w * 2) + 'x' + Math.round(h * 2) + '|' + st + '|' + (seed & 3) + (plain ? 'p' : '') + '|' + R, e = blockCache[key];
+      if (e) { e.u = game.steps; return e; }
+      var P = 2, cv = document.createElement('canvas'); cv.width = Math.ceil((w + P * 2) * R); cv.height = Math.ceil((h + P * 2) * R);
+      var g = cv.getContext('2d'); g.scale(R, R); g.translate(w / 2 + P, h / 2 + P); paintBlock(g, mk, w, h, st, seed & 3, plain);
+      e = blockCache[key] = { c: cv, P: P, u: game.steps };
+      if (++blockCount > 360) {   // vanemad välja
+        var ks = Object.keys(blockCache).sort(function (p, q) { return blockCache[p].u - blockCache[q].u; });
+        for (var i = 0; i < 120; i++) { blockCache[ks[i]].c.width = 0; delete blockCache[ks[i]]; } blockCount -= 120;
+      }
+      return e;
+    }
+    function drawMatBlock(mk, x, y, w, h, angle, hpRatio, seed, plain) {
+      var a = matArt[mk]; if (!a || !a.tex) return false;
+      var T = ctx.getTransform(), sc = Math.sqrt(T.a * T.a + T.b * T.b); blockRes = sc > 1.15 ? 2 : sc < 0.95 ? 1 : blockRes;
+      var st = plain || hpRatio == null ? 0 : hpRatio < 0.25 ? 3 : hpRatio < 0.5 ? 2 : hpRatio < 0.75 ? 1 : 0, e = blockImg(mk, w, h, st, seed, plain);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.drawImage(e.c, -w / 2 - e.P, -h / 2 - e.P, w + e.P * 2, h + e.P * 2); ctx.restore();
       return true;
+    }
+    // kontaktvari: ploki alumise külje all pehme tume riba (langeb alumisele plokile või maale)
+    function contactShadow(b) {
+      var sl = b.sl, ang = b.ra + (sl.a0 || 0), dy = Math.cos(ang), dx = Math.sin(ang), side, len, e;
+      if (Math.abs(dy) >= Math.abs(dx)) { side = dy > 0 ? 2 : 0; len = sl.w; e = sl.h / 2; } else { side = dx > 0 ? 1 : 3; len = sl.h; e = sl.w / 2; }
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.92) return;   // viltu: vari puudub
+      ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2);
+      var gr = ctx.createLinearGradient(0, -e, 0, -e - 7); gr.addColorStop(0, 'rgba(30,18,10,.26)'); gr.addColorStop(1, 'rgba(30,18,10,0)');
+      ctx.fillStyle = gr; ctx.fillRect(-len / 2 + 2, -e - 7, len - 4, 7); ctx.restore();
     }
 
     // Modelleeritud kild: atlase sprite (valgus ja kaldserv Blenderist), ilma pildita hulknurk materjali värviga.
@@ -2399,6 +2456,11 @@
           ctx.moveTo(-b.sl.w * 0.3, -b.sl.h * 0.4); ctx.lineTo(b.sl.w * 0.1, 0); ctx.lineTo(-b.sl.w * 0.1, b.sl.h * 0.4); ctx.stroke();
         }
         ctx.restore();
+      }
+      for (i = 0; i < game.blocks.length; i++) {   // kontaktvarjud plokkide alla
+        b = game.blocks[i]; var bm3 = c.materials[b.sl.mat];
+        if (!b.sl.w || bm3.sprite || bm3.frame || (b.sl.shape && b.sl.shape !== 'rect') || !matArt[b.sl.mat] || b.sl.rope) continue;
+        contactShadow(b);
       }
       // lumi: iga ploki ülespoole jääval küljel lumemüts (pööratud plokil see külg, mis on üleval)
       for (i = 0; i < game.blocks.length; i++) {
