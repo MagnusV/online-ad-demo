@@ -1134,6 +1134,20 @@
       var gr = x.createRadialGradient(32, 32, 3, 32, 32, 32); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (puffCache[col] = cv);
     }
+    // killud, pinnud ja kildud valmis piltidena (kuju + kontuur kord väikesele lõuendile), kaadris üks drawImage
+    var fragCache = {};
+    function fragImg(kind, col) {
+      var key = kind + col; if (fragCache[key]) return fragCache[key];
+      var S = 24, cv = document.createElement('canvas'); cv.width = cv.height = S * 4; var x = cv.getContext('2d'); x.translate(S * 2, S * 2); x.fillStyle = col; x.lineJoin = 'round';
+      if (kind === 'chip' || kind === 'chunk') {
+        var cr = kind === 'chunk' ? S * 0.9 : S; x.beginPath(); x.moveTo(-cr, -cr * 0.3); x.lineTo(cr * 0.7, -cr * 0.6); x.lineTo(cr, cr * 0.35); x.lineTo(-cr * 0.4, cr * 0.6); x.closePath(); x.fill(); x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 3; x.stroke();
+      } else if (kind === 'splinter') {
+        x.strokeStyle = 'rgba(60,35,15,.45)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-S * 1.6, 0); x.lineTo(S * 1.4, -S * 0.22); x.lineTo(S * 1.7, S * 0.05); x.lineTo(-S * 1.2, S * 0.25); x.closePath(); x.fill(); x.stroke();
+      } else {
+        x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -S * 0.8); x.lineTo(S * 0.45, S * 0.6); x.lineTo(-S * 0.35, S * 0.3); x.closePath(); x.fill(); x.stroke();
+      }
+      return (fragCache[key] = cv);
+    }
     // materjali kaupa lagunemine: puit pinnudeks, klaas õhukesteks kildudeks, kivi ja betoon tükkideks
     var MAT_FX = { wood: 'splinter', glass: 'shard', stone: 'chunk', concrete: 'chunk', brick: 'chunk', facade: 'splinter', sign: 'splinter' };
     function matBurst(mat, n, x, y, o) {
@@ -1144,8 +1158,9 @@
     // osakesed: kind 'chip' (kild, pöörleb), 'puff' (tolm/suits, kasvab ja haihtub), 'feather' (sulg, langeb loperdades), 'spark' (täht/säde)
     function burst(kind, n, x, y, o) {
       if (reduced) return;
-      if (parts.length > 100 * pk()) n = Math.ceil(n / 3);   // suure purustuse ajal vähem osakesi (kaadriaeg)
-      if (parts.length > 160 * pk()) return;
+      if (parts.length > 70 * pk()) n = Math.ceil(n / 3);   // suure purustuse ajal vähem osakesi (kaadriaeg)
+      if (s < 0.75 && kind === 'puff') n = Math.ceil(n / 2);   // väljasuumitud kaameraga väiksem tolmu ja suitsu tihedus
+      if (parts.length > 120 * pk()) parts.splice(0, Math.min(n, parts.length));   // ülempiir: uued asendavad vanimaid
       o = o || {};
       for (var i = 0; i < n; i++) {
         var a = (o.a0 != null ? o.a0 : 0) + (o.spread != null ? o.spread : Math.PI * 2) * (i + Math.random() * 0.8) / n, sp = (o.sp || 4) * (0.5 + Math.random() * 0.8);
@@ -1154,29 +1169,20 @@
       }
     }
     function stepParts() {
-      var pvx0 = camX - 60, pvx1 = camX + cw / s + 60, pvy1 = camB + 60, pvy0 = camB - ch / s - 60, many = parts.length > 90 * pk();   // ekraanist väljas osakest ei joonistata
+      var pvx0 = camX - 60, pvx1 = camX + cw / s + 60, pvy1 = camB + 60, pvy0 = camB - ch / s - 60, many = parts.length > 90 * pk(), crowd = parts.length > 80 * pk();   // ekraanist väljas osakest ei joonistata
       for (var i = parts.length - 1; i >= 0; i--) {
-        var q = parts[i], k = q.t / q.life; q.t++;
+        var q = parts[i], k = q.t / q.life; q.t += crowd ? 2 : 1;   // palju osakesi: vanad hajuvad kiiremini
         if (q.k === 'chip' || q.k === 'splinter' || q.k === 'shard' || q.k === 'chunk') { q.vy += q.k === 'chunk' ? 0.5 : q.k === 'shard' ? 0.3 : 0.38; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
         else if (q.k === 'puff') { q.vx *= 0.92; q.vy = q.vy * 0.92 - 0.04; }
         else if (q.k === 'feather') { q.vx = q.vx * 0.95 + Math.sin(q.t * 0.15 + q.rot) * 0.35; q.vy = Math.min(q.vy * 0.95 + 0.06, 1.2); }
         else if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
         q.x += q.vx; q.y += q.vy; q.rot += q.vr;
         if (q.t >= q.life) { parts.splice(i, 1); continue; }
-        if (q.x < pvx0 || q.x > pvx1 || q.y < pvy0 || q.y > pvy1 || (many && q.k === 'puff' && (i & 1))) continue;   // väljas või tihe tolm: üle teise
+        if (q.x < pvx0 || q.x > pvx1 || q.y < pvy0 || q.y > pvy1 || ((many || s < 0.75) && q.k === 'puff' && (i & 1))) continue;   // väljas või tihe tolm: üle teise
         ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
-        if (q.k === 'chip' || q.k === 'chunk') {
-          ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col;
-          var cr = q.k === 'chunk' ? q.r * 0.9 : q.r;
-          ctx.beginPath(); ctx.moveTo(-cr, -cr * 0.3); ctx.lineTo(cr * 0.7, -cr * 0.6); ctx.lineTo(cr, cr * 0.35); ctx.lineTo(-cr * 0.4, cr * 0.6); ctx.closePath(); ctx.fill();
-          if (parts.length < 90 * pk()) { ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke(); }   // kontuur ainult siis, kui osakesi on vähe
-        } else if (q.k === 'splinter') {
-          ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col; ctx.strokeStyle = 'rgba(60,35,15,.45)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(-q.r * 1.6, 0); ctx.lineTo(q.r * 1.4, -q.r * 0.22); ctx.lineTo(q.r * 1.7, q.r * 0.05); ctx.lineTo(-q.r * 1.2, q.r * 0.25); ctx.closePath(); ctx.fill(); if (!many) ctx.stroke();
-        } else if (q.k === 'shard') {
-          ctx.globalAlpha = (k < 0.7 ? 0.9 : (1 - k) / 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(q.rot * 3)));   // klaas vilgub pöörledes
-          ctx.fillStyle = q.col; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(0, -q.r * 0.8); ctx.lineTo(q.r * 0.45, q.r * 0.6); ctx.lineTo(-q.r * 0.35, q.r * 0.3); ctx.closePath(); ctx.fill(); if (!many) ctx.stroke();
+        if (q.k === 'chip' || q.k === 'chunk' || q.k === 'splinter' || q.k === 'shard') {
+          ctx.globalAlpha = q.k === 'shard' ? (k < 0.7 ? 0.9 : (1 - k) / 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(q.rot * 3))) : (k < 0.75 ? 1 : (1 - k) / 0.25);   // klaas vilgub pöörledes
+          var fs0 = q.r / 24; ctx.scale(fs0, fs0); ctx.drawImage(fragImg(q.k, q.col), -48, -48);
         } else if (q.k === 'puff') {
           var pr = q.r * (1 + k * 1.6); ctx.globalAlpha = 0.55 * (1 - k);
           ctx.drawImage(puffImg(q.col), -pr, -pr, pr * 2, pr * 2);
