@@ -126,6 +126,7 @@
       'lost': function (k) { [392, 330, 262].forEach(function (f, i) { tone('triangle', f, f * 0.97, 0.3, 0.22 * k, i * 0.18); }); }
     };
 
+    SYNTH['hit:crate'] = SYNTH['hit:wood']; SYNTH['break:crate'] = SYNTH['break:wood'];   // kast kõlab nagu puit
     function play(key, gain) {
       if (!ctx || muted) return;
       var k = gain == null ? 1 : Math.max(0.05, Math.min(1, gain));

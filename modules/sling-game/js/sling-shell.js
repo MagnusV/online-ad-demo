@@ -33,7 +33,9 @@
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
   function propsArt(o) {
     if (o.stone) o.concrete = { tex: o.stone.tex, frame: o.stone.frame, shards: o.stone.shards, cracks: o.stone.cracks };
-    ['sign', 'facade'].forEach(function (m) { o[m] = { states: [BASE + 'img/' + m + '-0.webp', BASE + 'img/' + m + '-1.webp'], fallen: BASE + 'img/' + m + '-fallen.webp' }; });
+    o.facade = { states: [BASE + 'img/facade-0.webp', BASE + 'img/facade-1.webp'], fallen: BASE + 'img/facade-fallen.webp' };
+    o.sign = { states: [0, 1, 2].map(function (i) { return BASE + 'img/sign-' + i + '.webp'; }), fallen: BASE + 'img/sign-fallen.webp' };   // terve, pragunenud, pooleks; pikali
+    ['tv', 'crate'].forEach(function (m) { o[m] = { states: [0, 1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-' + i + '.webp'; }) }; });   // terve, pragunenud, katki, puru
     return o;
   }
   function artFor(mats) {

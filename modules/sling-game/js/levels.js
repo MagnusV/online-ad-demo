@@ -161,8 +161,8 @@
         { x: 950, y: 368, w: 60, h: 80, mat: 'wood', shape: 'onion' },
         { x: 1300, y: 252, w: 40, h: 56, mat: 'wood', shape: 'onion' },
         { x: 1420, y: 252, w: 40, h: 56, mat: 'wood', shape: 'onion' },
-        { x: 1320, y: 239, w: 30, h: 30, mat: 'wood' },
-        { x: 1400, y: 239, w: 30, h: 30, mat: 'wood' }
+        { x: 1320, y: 239, w: 30, h: 30, mat: 'crate' },
+        { x: 1400, y: 239, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 950, y: 100, type: 'soldier', who: 'foe-9' },
@@ -187,8 +187,8 @@
         { x: 1230, y: 342, w: 24, h: 100, mat: 'wood' },
         { x: 1170, y: 404, w: 170, h: 24, mat: 'glass' },
         { x: 1490, y: 140, w: 60, h: 160, mat: 'stone' },
-        { x: 1100, y: 307, w: 30, h: 30, mat: 'wood' },
-        { x: 1240, y: 307, w: 30, h: 30, mat: 'wood' }
+        { x: 1100, y: 307, w: 30, h: 30, mat: 'crate' },
+        { x: 1240, y: 307, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 1170, y: 172, type: 'tough', who: 'foe-3' },
@@ -210,8 +210,8 @@
         { x: 1210, y: 100, w: 20, h: 80, mat: 'glass' },
         { x: 1290, y: 100, w: 20, h: 80, mat: 'glass' },
         { x: 1250, y: 150, w: 100, h: 20, mat: 'glass' },
-        { x: 1100, y: 279, w: 30, h: 30, mat: 'wood' },
-        { x: 1400, y: 279, w: 30, h: 30, mat: 'wood' }
+        { x: 1100, y: 279, w: 30, h: 30, mat: 'crate' },
+        { x: 1400, y: 279, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 1180, y: 290, who: 'foe-1' },
@@ -270,8 +270,8 @@
         { x: 1195, y: 264, w: 24, h: 60, mat: 'glass' },
         { x: 1140, y: 306, w: 150, h: 24, mat: 'glass' },
         { x: 1440, y: 45, w: 24, h: 90, mat: 'wood' },
-        { x: 1090, y: 333, w: 30, h: 30, mat: 'wood' },
-        { x: 1190, y: 333, w: 30, h: 30, mat: 'wood' }
+        { x: 1090, y: 333, w: 30, h: 30, mat: 'crate' },
+        { x: 1190, y: 333, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 1140, y: 130, type: 'soldier', who: 'foe-9' },
@@ -341,7 +341,7 @@
         { x: 1415, y: 165, w: 50, h: 110, mat: 'wood', shape: 'wedge' },
         { x: 1340, y: 232, w: 200, h: 24, mat: 'wood' },
         { x: 1390, y: 279, w: 70, h: 70, mat: 'glass', shape: 'tri' },
-        { x: 1255, y: 259, w: 30, h: 30, mat: 'wood' }
+        { x: 1255, y: 259, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 1100, y: 130, type: 'soldier', who: 'foe-9' },
@@ -445,7 +445,7 @@
         { x: 1385, y: 172, w: 84, h: 84, mat: 'stone', shape: 'frame', t: 12 },
         { x: 1385, y: 244, w: 120, h: 60, mat: 'glass', shape: 'tri' },
         { x: 1140, y: 130, w: 36, h: 52, mat: 'barrel' },
-        { x: 1220, y: 119, w: 30, h: 30, mat: 'wood' }
+        { x: 1220, y: 119, w: 30, h: 30, mat: 'crate' }
       ],
       targets: [
         { x: 960, y: 110, type: 'soldier', who: 'foe-9' },
