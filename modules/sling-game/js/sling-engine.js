@@ -1032,26 +1032,26 @@
         var p = toScreen(bb.x, bb.y), fs = Math.round(Math.max(12, Math.min(16, cw / 60))) + (bb.shout ? 1 : 0), font = (bb.shout ? '900 ' : '700 ') + fs + 'px Rubik, system-ui, sans-serif';
         ctx.font = font;
         var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', lines = wrapText(pre + bb.txt, Math.min(190, cw * 0.42));
-        var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })), pad = bb.shout ? 12 : 9, bw = tw + pad * 2, bh = lines.length * fs * 1.22 + pad * 2;
-        var bx = Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2)), by = Math.max(70, p.y - bh - 22), sp = bb.shout ? 10 : 4;
+        var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })), pad = bb.shout ? 12 : 9, bw = Math.ceil(tw) + pad * 2, bh = Math.round(lines.length * fs * 1.22) + pad * 2;
+        var bx = Math.round(Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2))), by = Math.round(Math.max(70, p.y - bh - 22)), sp = bb.shout ? 10 : 4;
         for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (bx < q[0] + q[2] + sp && bx + bw + sp > q[0] && by < q[1] + q[3] + sp && by + bh + sp > q[1]) by = q[1] - bh - sp - 6; }
         by = Math.max(8, by); placed.push([bx, by, bw, bh]);
-        if (bb.lx == null || bb.t < 2) { bb.lx = bx; bb.ly = by; } else { bb.lx += (bx - bb.lx) * 0.3; bb.ly += (by - bb.ly) * 0.3; }   // liigub rääkijaga pehmelt kaasa
+        if (bb.lx == null || bb.t < 2) { bb.lx = bx; bb.ly = by; } else { bb.lx += (bx - bb.lx) * 0.3; bb.ly += (by - bb.ly) * 0.3; if (Math.abs(bx - bb.lx) < 0.6) bb.lx = bx; if (Math.abs(by - bb.ly) < 0.6) bb.ly = by; }   // liigub rääkijaga pehmelt kaasa
         L.push({ bb: bb, p: p, fs: fs, font: font, pre: pre, lines: lines, pad: pad, bw: bw, bh: bh });
       }
       // 2. joonistus vanemast uuemani (uus on peal)
       for (var n = L.length - 1; n >= 0; n--) {
         var o = L[n], bb = o.bb, p = o.p, bw = o.bw, bh = o.bh, pad = o.pad, fs = o.fs, lines = o.lines, pre = o.pre, T = bb.t;
-        var bx = bb.lx, by = bb.ly + (reduced ? 0 : Math.sin(T * 0.09 + bb.seed) * 1.8);
+        var bx = Math.round(bb.lx), by = Math.round(bb.ly);   // täispikslitel: tekst ei virvenda (ei hõlju, alamkoordinaadid puuduvad)
         // sisse: hüppab välja vedruna (lai ja madal, siis kõrge ja kitsas, siis paigal); välja: tõmbub kokku ja tõuseb
-        var pop = reduced ? Math.min(1, T / 6) : 1 - Math.exp(-T / 4) * Math.cos(T * 0.55), j = reduced ? 0 : 0.2 * Math.exp(-T / 7) * Math.sin(T * 0.8);
+        var pop = reduced || T > 26 ? Math.min(1, T / 6) : 1 - Math.exp(-T / 4) * Math.cos(T * 0.55), j = reduced || T > 26 ? 0 : 0.2 * Math.exp(-T / 7) * Math.sin(T * 0.8);
         var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j) * (0.7 + 0.3 * oe), sy = pop * (1 - j) * (0.7 + 0.3 * oe);
         var shake = bb.shout && !reduced ? Math.sin(T * 1.7) * 2.6 * Math.exp(-T / 26) : 0, rot = bb.shout && !reduced ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 30) : 0;
         bb.box = [bx, by, bw, bh];
         var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tg = Math.min(1, T / 7), tip0 = Math.min(p.y - 4, by + bh + 16), tipX = tx + (p.x + (tx - p.x) * 0.2 - tx) * tg, tipY = by + bh + (tip0 - by - bh) * tg;   // saba kasvab rääkija poole
         var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#fff8e7', fg = bb.kind === 'tv' ? '#ffffff' : '#2a1a12';
         ctx.save(); ctx.globalAlpha = Math.max(0, oe);
-        ctx.translate(tipX + shake, tipY - (1 - oe) * 12); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY);
+        if (Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002 || Math.abs(shake) > 0.05 || Math.abs(rot) > 0.0005 || oe < 1) { ctx.translate(tipX + shake, tipY - (1 - oe) * 12); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY); }
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.restore();
         ctx.fillStyle = bg; ctx.strokeStyle = '#341919'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, T * 0.2); ctx.fill(); ctx.stroke();
@@ -1059,7 +1059,7 @@
         ctx.font = o.font; var shown = (T - 4) * 1.6, used = 0;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         for (var li = 0; li < lines.length; li++) {
-          var ln = lines[li], ly = by + pad + li * fs * 1.22, lx = bx + bw / 2 - ctx.measureText(ln).width / 2;
+          var ln = lines[li], ly = Math.round(by + pad + li * fs * 1.22), lx = Math.round(bx + bw / 2 - ctx.measureText(ln).width / 2);
           var vis = Math.max(0, Math.min(ln.length, Math.floor(shown - used))), st0 = used; used += ln.length + 1;
           if (!vis) continue;
           var settle = reduced ? vis : Math.max(0, Math.min(vis, Math.floor(shown - st0 - 3)));   // need tähed on juba paigas
