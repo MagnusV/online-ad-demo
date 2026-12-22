@@ -2408,7 +2408,7 @@
       };
       for (var i = 0; i < 9; i++) BG.clouds.push({ x: R() * 3200 - 800, y: 120 + R() * 260, k: 0.6 + R() * 0.8, v: 0.08 + R() * 0.12, n: 3 + Math.floor(R() * 3) });
       BG.soilPat = ctx.createPattern(BG.soil, 'repeat');
-      for (var f = 0; f < 60; f++) BG.flakes.push({ x: R(), y: R(), r: 1 + R() * 2.2, v: 0.15 + R() * 0.35, ph: R() * 6.3 });
+      for (var f = 0; f < 190; f++) { var fz = R(); BG.flakes.push({ x: R(), y: R(), z: fz * fz, ph: R() * 6.3 }); }   // z: 0 kaugel (väike, aeglane), 1 lähedal
     }
     // akvarelltaevas: virsiku, lilla ja türkiisi laigud, pehmed valgusringid (ekraani mõõdus, tehakse uuesti ainult suuruse muutudes)
     var skyCv = null;
@@ -2513,14 +2513,25 @@
       var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
       bgFrame++;
       if (key !== bgKey || bgFrame - bgAt >= 4) { paintBg(now); bgKey = key; bgAt = bgFrame; }
-      // lumehelbed ekraani mõõdus mängu lõuendil (täisresolutsioon), ainult maapinnast kõrgemal
-      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = 'rgba(255,255,255,.8)';
-      var gyS = ch - (camB - GROUND_Y) * s;
-      ctx.beginPath();   // kõik helbed ühes teekonnas ja ühe täitmisega
-      for (i = 0; i < BG.flakes.length; i++) { var fl = BG.flakes[i], fx = ((fl.x * cw + Math.sin(now * 0.8 + fl.ph) * 14 - camX * s * 0.08) % cw + cw) % cw, fy = ((fl.y * ch + now * 40 * fl.v) % ch + ch) % ch;
-        if (fy < gyS) { ctx.moveTo(fx + fl.r, fy); ctx.arc(fx, fy, fl.r, 0, Math.PI * 2); } }
-      ctx.fill();
+      drawSnow(now, false);
+    }
+    // lumesadu ekraani mõõdus: valmis helbepildid, arv ekraani pinna järgi (telefonis vähem). front: mõni suur pehme helves mängu ees
+    var snowImg = null;
+    function drawSnow(now, front) {
+      if (!snowImg) snowImg = [0.75, 0.05].map(function (core) {   // terav ja pehme helves
+        var c = document.createElement('canvas'), x, g; c.width = c.height = 32; x = c.getContext('2d');
+        g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(core, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c;
+      });
+      var F = BG.flakes, area = cw * ch / 873000, n = front ? Math.max(6, Math.min(16, Math.round(area * 14))) : Math.max(80, Math.min(F.length, Math.round(area * 170)));
+      var gyS = ch - (camB - GROUND_Y) * s, span = cw + 60, hs = ch + 60, wind = now * 9 + Math.sin(now * 0.23) * 45 + Math.sin(now * 0.61) * 14;   // ühtlane tuul ja puhangud
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = front ? 0.65 : 0.9;
+      for (var i = 0; i < n; i++) {
+        var fl = F[i], z = front ? 1.8 + fl.z : fl.z, r = front ? 5 + fl.z * 4 : 1.5 + z * 2.8;
+        var fx = ((fl.x * span + wind * (0.5 + z) + Math.sin(now * 0.9 + fl.ph) * (8 + z * 10) - camX * s * 0.08 * (1 + z)) % span + span) % span - 30;
+        var fy = (fl.y * hs + now * (22 + z * 48)) % hs - 30;
+        if (fy < gyS - (front ? r : 0)) ctx.drawImage(snowImg[front ? 1 : 0], fx - r, fy - r, r * 2, r * 2);
+      }
       ctx.restore();
     }
 
@@ -2767,6 +2778,7 @@
         for (i = 0; i < hl.length; i++) { ctx.globalAlpha = 0.6 + 0.4 * pul; ctx.beginPath(); ctx.arc(hl[i].x, GROUND_Y - hl[i].y, hl[i].r + 6 + pul * 6, 0, Math.PI * 2); ctx.stroke(); }
         ctx.setLineDash([]); ctx.globalAlpha = 1;
       }
+      if (BG && !reduced && !images.background) drawSnow(performance.now() / 1000, true);
       drawBubbles();
     }
 
