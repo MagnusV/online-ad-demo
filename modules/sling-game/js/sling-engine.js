@@ -1127,8 +1127,11 @@
     // tõmme, mis viib kuuli esimese vastaseni (näidislask päriselt tabab)
     function demoAim() {
       var t = null, best = null, bd = 1e9; game.targets.forEach(function (q) { if (!q.sl.dead && (!t || q.position.x < t.position.x)) t = q; });
-      for (var an = 14; an <= 50; an += 4) for (var f = 0.7; f <= 1; f += 0.1) {
-        var ar = an * Math.PI / 180, px = -Math.cos(ar) * game.cfg.maxPull * f, py = Math.sin(ar) * game.cfg.maxPull * f, P = game.trajectory(px, py, 50, 2);
+      var tight = cw < ch * 0.8;   // püstises vaates on ragulkast vasakul ruumi umbes 130 ühikut: kuul ja käsi peavad pilti jääma
+      for (var an = 14; an <= (tight ? 70 : 50); an += 4) for (var f = tight ? 0.5 : 0.7; f <= 1.001; f += 0.1) {
+        var ar = an * Math.PI / 180, px = -Math.cos(ar) * game.cfg.maxPull * f, py = Math.sin(ar) * game.cfg.maxPull * f, P;
+        if (tight && px < -100) continue;
+        P = game.trajectory(px, py, 50, 2);
         for (var i = 0; t && i < P.length; i++) { var d = Math.hypot(P[i].x - t.position.x, P[i].y - t.position.y); if (d < bd) { bd = d; best = { p: { x: px, y: py }, pts: P.slice(0, i + 1) }; } }
       }
       demoPull = best ? best.p : TUT_PULL; demoPts = best ? best.pts : game.trajectory(TUT_PULL.x, TUT_PULL.y, 50, 2);
@@ -2341,7 +2344,7 @@
       });
     }
     function geomNow() {
-      var a = game.anchor, ld = game.state === 'aim' && game.current && !loadAnim, px = a.x, py = a.y, al = alpha;
+      var a = game.anchor, ld = game.state === 'aim' && game.current && !loadAnim && !demoHide, px = a.x, py = a.y, al = alpha;
       if (pull || demo) { px += (pull || demo).x; py += (pull || demo).y; }
       alpha = 1; var g = slingGeom(ld, px, py); alpha = al; return g;
     }
@@ -2377,7 +2380,7 @@
         // et venitus jaguneks ühtlaselt ja rihm ei vajuks oma raskuse all pikemaks.
         var total = Math.hypot(e.x - t.x, e.y - t.y);
         // puhkepikkus: laetud ragulka puhkeasend (kuul taskus, keegi ei tõmba) peab jääma lõdvaks
-        if (!pull && !demo && !band.carry && game.state === 'aim') R.seg = Math.max(R.seg, total * 1.1 / ROPE_N);
+        if (!pull && !demo && !demoHide && !band.carry && game.state === 'aim') R.seg = Math.max(R.seg, total * 1.1 / ROPE_N);
         var sg = Math.max(R.seg, total / ROPE_N);
         for (it = 0; it < 24; it++) {
           P[0].x = t.x; P[0].y = t.y; P[ROPE_N].x = e.x; P[ROPE_N].y = e.y;
@@ -2689,14 +2692,14 @@
 
       // ragulka tagumine haru, tagumine kumm ja tasku (kuuli taga)
       var px = a.x, py = a.y;
-      if (pull) { px += pull.x; py += pull.y; }
+      if (pull || demo) { px += (pull || demo).x; py += (pull || demo).y; }   // demo: õpetuse käsi tõmbab kuuli ja rihma koos
       ctx.lineCap = 'round';
       if (!slingPic('back')) {
         ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
         ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
       }
       var loaded = game.state === 'aim' && game.current && !loadAnim;
-      var sl = slingGeom(loaded, px, py);
+      var sl = slingGeom(loaded && !demoHide, px, py);
       if (!rope) ropeInit();
       drawStrap(ropePts('B', alpha), STRAP_W); drawStrapEnd(sl.tipB);
       drawStrapPouch(sl);
