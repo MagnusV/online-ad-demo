@@ -979,6 +979,10 @@
         var best = null, bd = 1e9; liveList().forEach(function (t) { var dd = Math.abs(t.position.x - d.x) + Math.abs(t.position.y - d.y); if (dd < bd) { bd = dd; best = t; } });
         var x = pick(quips.tvdown, 'tvdown'); if (best && x && bd < 400) bubble('target', best.id, x, 'tvdown');
       }
+      if (type === 'break' && (d.mat === 'barrel' || d.mat === 'fuel') && quips.boom) {
+        var bb2 = null, bd2 = 1e9; liveList().forEach(function (t) { var dd = Math.abs(t.position.x - d.x) + Math.abs(t.position.y - d.y); if (dd < bd2) { bd2 = dd; bb2 = t; } });
+        var x2 = pick(quips.boom, 'boom'); if (bb2 && x2 && bd2 < 500 && game.steps - lastQuip > 20) bubble('target', bb2.id, x2, 'boom');
+      }
       if (type === 'launch' && quips.launch && quips.launch[d.type] && game.shotsUsed % 2 === 1 && game.current && game.current.body) { var lq = pick(quips.launch[d.type], 'launch:' + d.type); if (lq) bubble('ours', game.current.body.id, lq, 'launch'); }
       if (type === 'ability' && quips.ours && quips.ours[d.type] && game.current && game.current.body) bubble('ours', game.current.body.id, quips.ours[d.type], 'ours');
     }
