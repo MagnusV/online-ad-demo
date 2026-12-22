@@ -7,6 +7,7 @@
 (function (window) {
   'use strict';
   const AdModules = (window.AdModules = window.AdModules || {});
+  const SLIP = 0.4;
   const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 
   function initial(size) {
@@ -105,6 +106,7 @@
   function think(b, n, side, level) {
     const list = moves(b, n, side);
     if (list.length < 2) return list[0] || null;
+    if (level === 'kerge' && Math.random() < SLIP) return list[Math.floor(Math.random() * list.length)]; // Kerge eksib: iga kolmas kuni teine käik on juhuslik (kohustuslik võtmine jääb)
     const now = function () { return window.performance ? performance.now() : Date.now(); };
     const until = now() + (level === 'raske' ? 260 : 120);
     let nodes = 0, out = false;
