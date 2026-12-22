@@ -1043,8 +1043,9 @@
         if (bb.x == null || ++bb.t > bb.life) { bubbles.splice(i, 1); continue; }
         var p = toScreen(bb.x, bb.y), fs = Math.round(Math.max(12, Math.min(16, cw / 60))) + (bb.shout ? 1 : 0), font = (bb.shout ? '900 ' : '700 ') + fs + 'px Rubik, system-ui, sans-serif';
         ctx.font = font;
-        var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', lines = wrapText(pre + bb.txt, Math.min(190, cw * 0.42));
-        var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })), pad = bb.shout ? 12 : 9, bw = Math.ceil(tw) + pad * 2, bh = Math.round(lines.length * fs * 1.22) + pad * 2;
+        var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', mw = Math.min(190, cw * 0.42);
+        if (!bb.lay || bb.lay.font !== font || bb.lay.mw !== mw) { var ls0 = wrapText(pre + bb.txt, mw); bb.lay = { font: font, mw: mw, lines: ls0, tw: Math.max.apply(null, ls0.map(function (l) { return ctx.measureText(l).width; })) }; }   // paigutus arvutatakse üks kord
+        var lines = bb.lay.lines, tw = bb.lay.tw, pad = bb.shout ? 12 : 9, bw = Math.ceil(tw) + pad * 2, bh = Math.round(lines.length * fs * 1.22) + pad * 2;
         var bx = Math.round(Math.max(8, Math.min(cw - bw - 8, p.x - bw / 2))), by = Math.round(Math.max(70, p.y - bh - 22)), sp = bb.shout ? 10 : 4;
         for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (bx < q[0] + q[2] + sp && bx + bw + sp > q[0] && by < q[1] + q[3] + sp && by + bh + sp > q[1]) by = q[1] - bh - sp - 6; }
         by = Math.max(8, by); placed.push([bx, by, bw, bh]);

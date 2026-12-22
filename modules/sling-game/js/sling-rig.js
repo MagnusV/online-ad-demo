@@ -64,6 +64,7 @@
   Object.keys(RIGS).forEach(function (k) {
     var R = RIGS[k], lvs = null, asked = false;
     Object.defineProperty(R, 'lv', { get: function () { if (!asked && R.sheet) { asked = true; load(R, function (v) { lvs = v; }); } return lvs; } });
+    Object.defineProperty(R, 'has', { get: function () { return !!lvs; } });   // leht on laetud (ei käivita laadimist)
   });
   function load(R, done) {
     var im = new Image();
@@ -472,7 +473,30 @@
    * Pank on üks tegelane (sõduril ka peakate) ühes suuruses. Kaadrid tehakse jupikaupa vabal ajal, olek korraga omale ribale; seni joonistab elav rig.
    * Kui kõik olekud on valmis, pannakse ribad ühele atlasele. Elav rig jääb lähivaateks (üle 90 px) ja sihtimiseks. */
   var LIVE_PX = 70, banks = {}, jobs = [], baking = false, density = 1, denAt = -999;
-  var ORDER = ['idle', 'fly', 'scared', 'hit', 'ko', 'smug', 'dizzy', 'hurt', 'hit+', 'scared+', 'angry', 'talk'];
+  /* Eelküpsetatud kaadrid (tools/bake-rigs.mjs kirjutab): iga tegelase kõik olekud on valmis atlasena img/bake/, mängu ajal ei küpsetata midagi.
+   * Suur leht (R.lv) laetakse alles siis, kui tegelane on ekraanil suur või vaja on terviknägu. ?rig=nobake: vana viis (küpsetab brauseris). */
+  var BAKED = /*<BAKED>*/{"target:foe-1":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"star":[4.292,4793.792,42,42,0,0],"drop":[72.958,4793.792,56,41,0,0],"puff":[158.792,4793.792,46,45,0,0]},"fxLs":0.233,"img":"bake/foe-1.webp"},"target:foe-2":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"star":[4.278,4778.278,42,42,0,0],"drop":[72.722,4778.278,56,41,0,0],"puff":[158.278,4778.278,46,45,0,0]},"fxLs":0.234,"img":"bake/foe-2.webp"},"target:foe-3":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468],[372,468],[496,468],[620,468],[744,468],[868,468]],"smug":[[0,624],[124,624],[248,624],[372,624],[496,624],[620,624]],"hurt":[[744,624],[868,624],[0,780],[124,780],[248,780],[372,780],[496,780],[620,780]],"hit+":[[744,780],[868,780],[0,936],[124,936],[248,936],[372,936],[496,936],[620,936]],"scared+":[[744,936],[868,936],[0,1092],[124,1092],[248,1092],[372,1092]],"angry":[[496,1092],[620,1092],[744,1092],[868,1092],[0,1248],[124,1248],[248,1248],[372,1248]],"talk":[[496,1248],[620,1248],[744,1248],[868,1248],[0,1404],[124,1404]]},"fx":{"star":[4.236,6612.569,42,42,0,0],"drop":[72.014,6612.569,56,41,0,0],"puff":[156.736,6612.569,46,45,0,0],"cap_hurt":[228.75,6612.569,394,262,35,12]},"fxLs":0.236,"img":"bake/foe-3.webp"},"target:foe-4":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"star":[4.264,4762.764,42,42,0,0],"drop":[72.486,4762.764,56,41,0,0],"puff":[157.764,4762.764,46,45,0,0]},"fxLs":0.235,"img":"bake/foe-4.webp"},"target:foe-5":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"last_5":[229.5,4747.25,318,376,43,91],"last_2":[573.75,4747.25,317,355,44,90],"last_1":[918,4747.25,316,354,44,91],"last_3":[1262.25,4747.25,316,354,45,90],"last_4":[1606.5,4747.25,316,352,45,91],"last_0":[1950.75,4747.25,316,351,46,91],"star":[4.25,4747.25,42,42,0,0],"drop":[72.25,4747.25,56,41,0,0],"puff":[157.25,4747.25,46,45,0,0]},"fxLs":0.235,"img":"bake/foe-5.webp"},"target:foe-6":{"rr":36,"cw":117,"ch":144,"ex":1.62,"ey":2.765,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,148],[124,148],[248,148],[372,148]],"scared":[[496,148],[620,148],[744,148],[868,148],[0,296],[124,296]],"hit":[[248,296],[372,296],[496,296],[620,296],[744,296],[868,296],[0,444],[124,444]],"ko":[[248,444]],"smug":[[372,444],[496,444],[620,444],[744,444],[868,444],[0,592]],"hurt":[[124,592],[248,592],[372,592],[496,592],[620,592],[744,592],[868,592],[0,740]],"hit+":[[124,740],[248,740],[372,740],[496,740],[620,740],[744,740],[868,740],[0,888]],"scared+":[[124,888],[248,888],[372,888],[496,888],[620,888],[744,888]],"angry":[[868,888],[0,1036],[124,1036],[248,1036],[372,1036],[496,1036],[620,1036],[744,1036]],"talk":[[868,1036],[0,1184],[124,1184],[248,1184],[372,1184],[496,1184]]},"fx":{"mitre_hurt":[231.75,5720.792,350,462,47,14],"bald_ko":[609.417,5720.792,294,417,71,124],"star":[4.292,5720.792,42,42,0,0],"drop":[72.958,5720.792,56,41,0,0],"puff":[158.792,5720.792,46,45,0,0]},"fxLs":0.233,"img":"bake/foe-6.webp"},"target:foe-7":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"star":[4.264,4762.764,42,42,0,0],"drop":[72.486,4762.764,56,41,0,0],"puff":[157.764,4762.764,46,45,0,0]},"fxLs":0.235,"img":"bake/foe-7.webp"},"target:foe-8":{"rr":36,"cw":117,"ch":119,"ex":1.62,"ey":2.085,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,124],[124,124],[248,124],[372,124]],"scared":[[496,124],[620,124],[744,124],[868,124],[0,248],[124,248]],"hit":[[248,248],[372,248],[496,248],[620,248],[744,248],[868,248],[0,372],[124,372]],"ko":[[248,372]],"smug":[[372,372],[496,372],[620,372],[744,372],[868,372],[0,496]],"hurt":[[124,496],[248,496],[372,496],[496,496],[620,496],[744,496],[868,496],[0,620]],"hit+":[[124,620],[248,620],[372,620],[496,620],[620,620],[744,620],[868,620],[0,744]],"scared+":[[124,744],[248,744],[372,744],[496,744],[620,744],[744,744]],"angry":[[868,744],[0,868],[124,868],[248,868],[372,868],[496,868],[620,868],[744,868]],"talk":[[868,868],[0,992],[124,992],[248,992],[372,992],[496,992]]},"fx":{"star":[4.278,4778.278,42,42,0,0],"drop":[72.722,4778.278,56,41,0,0],"puff":[158.278,4778.278,46,45,0,0]},"fxLs":0.234,"img":"bake/foe-8.webp"},"target:foe-9#0":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468]],"smug":[[372,468],[496,468],[620,468],[744,468],[868,468],[0,624]],"hurt":[[124,624],[248,624],[372,624],[496,624],[620,624],[744,624],[868,624],[0,780]],"angry":[[124,780],[248,780],[372,780],[496,780],[620,780],[744,780],[868,780],[0,936]]},"fx":{"star":[4.167,4554.167,42,42,0,0],"drop":[75,4554.167,56,41,0,0],"puff":[158.333,4554.167,46,45,0,0],"hb0_hurt":[233.333,4554.167,247,145,18,140],"hf0_hurt":[508.333,4554.167,251,248,16,37]},"fxLs":0.24,"img":"bake/foe-9-h0.webp"},"target:foe-9#1":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468]],"smug":[[372,468],[496,468],[620,468],[744,468],[868,468],[0,624]],"hurt":[[124,624],[248,624],[372,624],[496,624],[620,624],[744,624],[868,624],[0,780]],"angry":[[124,780],[248,780],[372,780],[496,780],[620,780],[744,780],[868,780],[0,936]]},"fx":{"star":[4.167,4554.167,42,42,0,0],"drop":[75,4554.167,56,41,0,0],"puff":[158.333,4554.167,46,45,0,0],"hb1_hurt":[233.333,4554.167,237,197,27,144],"hf1_hurt":[495.833,4554.167,269,306,17,39]},"fxLs":0.24,"img":"bake/foe-9-h1.webp"},"target:foe-9#2":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468]],"smug":[[372,468],[496,468],[620,468],[744,468],[868,468],[0,624]],"hurt":[[124,624],[248,624],[372,624],[496,624],[620,624],[744,624],[868,624],[0,780]],"angry":[[124,780],[248,780],[372,780],[496,780],[620,780],[744,780],[868,780],[0,936]]},"fx":{"star":[4.167,4554.167,42,42,0,0],"drop":[75,4554.167,56,41,0,0],"puff":[158.333,4554.167,46,45,0,0],"hb2_hurt":[233.333,4554.167,177,155,22,151],"hf2_hurt":[437.5,4554.167,240,282,37,39]},"fxLs":0.24,"img":"bake/foe-9-h2.webp"},"target:foe-9#3":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468]],"smug":[[372,468],[496,468],[620,468],[744,468],[868,468],[0,624]],"hurt":[[124,624],[248,624],[372,624],[496,624],[620,624],[744,624],[868,624],[0,780]],"angry":[[124,780],[248,780],[372,780],[496,780],[620,780],[744,780],[868,780],[0,936]]},"fx":{"star":[4.167,4554.167,42,42,0,0],"drop":[75,4554.167,56,41,0,0],"puff":[158.333,4554.167,46,45,0,0],"hb3_hurt":[233.333,4554.167,227,78,27,151],"hf3_hurt":[487.5,4554.167,264,204,18,49]},"fxLs":0.24,"img":"bake/foe-9-h3.webp"},"target:foe-9#4":{"rr":36,"cw":117,"ch":151,"ex":1.62,"ey":2.959,"ed":1.22,"cells":{"idle":[[0,0],[124,0],[248,0],[372,0],[496,0],[620,0],[744,0],[868,0],[0,156],[124,156],[248,156],[372,156]],"scared":[[496,156],[620,156],[744,156],[868,156],[0,312],[124,312]],"hit":[[248,312],[372,312],[496,312],[620,312],[744,312],[868,312],[0,468],[124,468]],"ko":[[248,468]],"smug":[[372,468],[496,468],[620,468],[744,468],[868,468],[0,624]],"hurt":[[124,624],[248,624],[372,624],[496,624],[620,624],[744,624],[868,624],[0,780]],"angry":[[124,780],[248,780],[372,780],[496,780],[620,780],[744,780],[868,780],[0,936]]},"fx":{"star":[4.167,4554.167,42,42,0,0],"drop":[75,4554.167,56,41,0,0],"puff":[158.333,4554.167,46,45,0,0],"hb4_hurt":[233.333,4554.167,247,165,19,143],"hf4_hurt":[508.333,4554.167,244,243,20,51]},"fxLs":0.24,"img":"bake/foe-9-h4.webp"},"projectile:basic":{"rr":40,"cw":130,"ch":139,"ex":1.62,"ey":2.231,"ed":1.22,"cells":{"idle":[[0,0],[136,0],[272,0],[408,0],[544,0],[680,0],[816,0],[0,144],[136,144],[272,144],[408,144],[544,144]],"fly":[[680,144],[816,144],[0,288],[136,288],[272,288],[408,288],[544,288],[680,288]],"hit":[[816,288],[0,432],[136,432],[272,432],[408,432],[544,432],[680,432],[816,432]],"dizzy":[[0,576],[136,576],[272,576],[408,576],[544,576],[680,576],[816,576],[0,720]],"aim":[[136,720],[272,720]]},"fx":{"cheer_2":[229.5,3676.25,329,358,35,58],"cheer_0":[586.5,3676.25,329,357,35,57],"cheer_1":[943.5,3676.25,328,357,36,57],"cheer_3":[1300.5,3676.25,329,357,36,58],"cheer_4":[1657.5,3676.25,330,357,35,57],"cheer_5":[2014.5,3676.25,328,357,36,58],"star":[4.25,3676.25,42,42,0,0],"drop":[72.25,3676.25,56,41,0,0],"puff":[157.25,3676.25,46,45,0,0]},"fxLs":0.235,"img":"bake/char-basic.webp"},"projectile:heavy":{"rr":40,"cw":130,"ch":146,"ex":1.62,"ey":2.425,"ed":1.22,"cells":{"idle":[[0,0],[136,0],[272,0],[408,0],[544,0],[680,0],[816,0],[0,152],[136,152],[272,152],[408,152],[544,152]],"fly":[[680,152],[816,152],[0,304],[136,304],[272,304],[408,304],[544,304],[680,304]],"hit":[[816,304],[0,456],[136,456],[272,456],[408,456],[544,456],[680,456],[816,456]],"dizzy":[[0,608],[136,608],[272,608],[408,608],[544,608],[680,608],[816,608],[0,760]],"aim":[[136,760],[272,760]]},"fx":{"cheer_5":[228.2,3720.475,355,363,26,66],"cheer_3":[611.25,3720.475,359,358,26,62],"cheer_2":[998.375,3720.475,363,355,26,65],"cheer_4":[1389.575,3720.475,362,352,26,62],"cheer_0":[1776.7,3720.475,362,348,26,63],"cheer_1":[2163.825,3720.475,360,348,26,64],"star":[4.075,3720.475,42,42,0,0],"drop":[73.35,3720.475,56,41,0,0],"puff":[154.85,3720.475,46,45,0,0]},"fxLs":0.245,"img":"bake/char-heavy.webp"},"projectile:bomb":{"rr":40,"cw":130,"ch":146,"ex":1.62,"ey":2.425,"ed":1.22,"cells":{"idle":[[0,0],[136,0],[272,0],[408,0],[544,0],[680,0]],"fly":[[816,0],[0,152],[136,152],[272,152],[408,152],[544,152],[680,152]],"hit":[[816,152],[0,304],[136,304],[272,304],[408,304],[544,304],[680,304],[816,304]],"dizzy":[[0,456]],"aim":[[136,456],[272,456]]},"fx":{"cheer_3":[1341.6,2375.1,342,375,25,29],"cheer_4":[1708.2,2375.1,341,373,25,30],"cheer_2":[2074.8,2375.1,341,372,26,30],"cheer_1":[2441.4,2375.1,342,370,25,30],"cheer_5":[2808,2375.1,340,370,26,31],"cheer_0":[3174.6,2375.1,337,367,25,37],"star":[3.9,2375.1,42,42,0,0],"rope":[70.2,2375.1,97,48,65,57],"spark0":[191.1,2375.1,96,96,0,0],"spark1":[312,2375.1,128,128,0,0],"smk0":[464.1,2375.1,64,64,0,0],"smk1":[553.8,2375.1,70,70,0,0],"smk2":[647.4,2375.1,96,96,0,0],"smk3":[768.3,2375.1,122,122,0,0],"smk4":[916.5,2375.1,110,110,0,0],"smk5":[1053,2375.1,93,93,0,0],"smk6":[1170,2375.1,70,70,0,0],"smk7":[1263.6,2375.1,54,54,0,0]},"fxLs":0.256,"img":"bake/char-bomb.webp"}}/*</BAKED>*/, BK = {};
+  if (/[?&]rig=(nobake|live)/.test(root.location && root.location.search)) BAKED = {};
+  Object.keys(BAKED).forEach(function (id) { BK[id.split('#')[0]] = 1; });
+  function preBank(key, hat) {
+    var R = RIGS[key], id = key + (R.hats ? '#' + hat : ''), D = BAKED[id], B0 = banks[id];
+    if (!D) return null; if (B0) return B0;
+    B0 = banks[id] = { id: id, key: key, hat: hat, R: R, rr: D.rr, cw: D.cw, ch: D.ch, ex: D.ex, ey: D.ey, ed: D.ed, cells: null, full: false, pre: true, used: 0, strips: {}, lvl: 0 };
+    var im = new Image();
+    im.onload = function () {   // poolitused: väikesel tegelasel kasutame väiksemat, muidu vähendamine sädeleb
+      var L = [im], src = im; for (var i = 1; i < 3; i++) { var c = document.createElement('canvas'); c.width = Math.ceil(src.width / 2); c.height = Math.ceil(src.height / 2); var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); L.push(c); src = c; }
+      B0.mip = L; B0.atlas = im; B0.cells = D.cells; B0.fxR = Object.create(R, { s: { value: D.fx } }); B0.fxLs = D.fxLs; B0.full = true;
+    };
+    im.src = BASE + 'img/' + D.img; return B0;
+  }
+  // küpsetab panga kohe ja kindla suurusega (ainult tools/bake-rigs.mjs jaoks)
+  function bakeNow(key, hat, rr, done) {
+    var R = RIGS[key], F = R.bomb ? FRB : R.proj ? FRP : FR, id = key + (R.hats ? '#' + hat : ''), n = { id: id, key: key, hat: hat, R: R, rr: rr, F: F, strips: {}, full: false, used: 0, old: null, ex: 1.62, ey: (R.half || 2.15) * 0.97, ed: 1.22 }, L = [];
+    n.cw = Math.ceil(n.ex * 2 * rr); n.ch = Math.ceil((n.ey + n.ed) * rr); n.left = 0;
+    ORDER.forEach(function (st, p) { if (!F[st] || (st === 'talk' && !R.s.mouth_A) || (R.hats && /\+/.test(st))) return; var c = st === 'ko' && !R.s.swirl ? 1 : F[st].length; n.left += c; for (var i = 0; i < c; i++) L.push({ b: n, st: st, i: i, n: c, p: p }); });
+    L.forEach(bakeFrame); (function wait() { if (n.full) done(n); else setTimeout(wait, 10); })();
+  }
+  var ORDER = ['idle', 'fly', 'scared', 'hit', 'ko', 'smug', 'dizzy', 'hurt', 'hit+', 'scared+', 'angry', 'talk', 'aim'];
   var T0 = { eye: 'idle', brow: 'idle', mouth: 'idle', gx: -0.75, gy: 0.05, lid: 0, dmg: 0, t: 0 };
   var HT = [2, 6, 10, 15, 20, 26, 32, 40];   // tabamuse kaadrite sammud (müts hüppab 36 sammu)
   function hits(d) { return HT.map(function (q) { return { eye: 'hit', brow: 'hit', mouth: q < 10 ? 'shout' : 'hit', dmg: d, t: q, hop: q < 36 ? q + 1 : 0, jy: 0.09 * Math.exp(-q / 10) * Math.cos(q * 0.5), hy: 0.10 * Math.exp(-q / 14) * Math.sin(q * 0.4), mo: q < 4 ? 0.08 : 0 }; }); }
@@ -487,12 +511,14 @@
     talk: ['M', 'S', 'A', 'O', 'E', 'U'].map(function (q) { return { mouth: q }; })
   };
   var FRP = {   // kuulid: NAFO, traktorist
+    aim: [{ eye: 'aim', mouth: 'aim' }, { eye: 'aim', mouth: 'clench' }],   // ragulkas: pinges või väga pinges
     idle: [{}, { lid: 1 }, { mouth: 'open' }, { mouth: 'open', lid: 1 }, { eye: 'wide' }, { mouth: 'tongue' }, { eye: 'smug' }, { eye: 'wink' }, { eye: 'wide', mouth: 'open' }, { er: 0.35 }, { eye: 'smug', lid: 1 }, { mouth: 'tongue', er: 0.3 }],
     fly: [{ eye: 'cry', mouth: 'cry', er: -0.3 }, { eye: 'cry', mouth: 'cry', er: -0.1 }, { eye: 'fly', mouth: 'joy', er: -0.32 }, { eye: 'fly', mouth: 'joy', er: -0.2, t: 2.86 }, { eye: 'fly', mouth: 'joy', er: -0.1, t: 5.71 }, { eye: 'fly', mouth: 'joy', er: -0.22, t: 8.57 }, { eye: 'wind', mouth: 'wind', er: -0.4 }, { eye: 'wind', mouth: 'wind', er: -0.28 }].map(function (q) { q.air = 1; return q; }),
     hit: HT.map(function (q) { return { eye: q < 13 ? 'squash' : 'hit', mouth: q < 13 ? 'squash' : 'hit', t: q, hop: q < 36 ? q + 1 : 0, jy: 0.09 * Math.exp(-q / 10) * Math.cos(q * 0.5), er: 0.35 * Math.exp(-q / 14) * Math.cos(q * 0.45) }; }),
     dizzy: [{ eye: 'dizzy', mouth: 'dizzy' }, { eye: 'dizzy', mouth: 'dizzy', er: 0.25 }, { eye: 'daze', mouth: 'daze' }, { eye: 'daze', mouth: 'daze', er: 0.25 }, { eye: 'proud', mouth: 'proud' }, { eye: 'proud', mouth: 'proud', er: 0.3 }, { eye: 'joy', mouth: 'laugh', jy: 0.05 }, { eye: 'joy', mouth: 'laugh', jy: -0.05 }]
   };
   var FRB = {   // Bavovna: nöör, säde ja toss joonistatakse eraldi, kaadris on ainult keha ja nägu
+    aim: [{ eye: 'grin' }, { eye: 'aim' }],
     idle: [{}, { lid: 1 }, { eye: 'up' }, { eye: 'grin' }, { eye: 'laugh', jy: 0.05 }, { eye: 'laugh', jy: -0.05 }],
     fly: [{ eye: 'cry' }, { eye: 'cry', jy: 0.05 }, { eye: 'laugh', jy: 0.05 }, { eye: 'laugh', jy: -0.05 }, { eye: 'wind' }, { eye: 'wind', jy: 0.04 }, { eye: 'grin' }].map(function (q) { q.air = 1; return q; }),
     hit: HT.map(function (q) { return { eye: q < 8 ? 'hit' : q < 17 ? 'dizzy' : q < 30 ? 'panic' : 'puff', t: q, red: clamp((q - 5) / 32, 0, 1), jy: 0.09 * Math.exp(-q / 10) * Math.cos(q * 0.5) }; }),
@@ -515,20 +541,30 @@
   var CHEER = [[0, 12], [1, 10], [2, 12], [5, 10], [3, 12], [4, 10]], LASTI = [[0, 80], [4, 46], [1, 64], [4, 30]], LASTH = [[2, 70], [3, 90]], LASTS = [[5, 999]];
   function wholeName(R, st, m) {
     var S = st.state, t = Math.floor(m.t + (m.seed | 0));
+    if ((S === 'cheer' && R.s.cheer_0 || st.last && R.s.last_0 || S === 'ko' && R.s.bald_ko) && !wholeSrc(R, m, S === 'cheer' ? 'cheer_0' : st.last ? 'last_0' : 'bald_ko')) return null;
     if (S === 'cheer' && R.s.cheer_0) return 'cheer_' + (reduced ? 0 : seqAt(CHEER, t));
     if (st.last && R.s.last_0 && S !== 'hit' && S !== 'ko') return 'last_' + (S === 'scared' ? 5 : reduced ? 0 : seqAt(S === 'hurt' ? LASTH : LASTI, Math.floor(m.t)));
     if (S === 'ko' && R.s.bald_ko) return 'bald_ko';
     return null;
   }
+  // terviknäo pilt: eelküpsetatud atlasest (väike, valmis) või suurelt lehelt, kui see on laetud ja tegelane on suur
+  function wholeSrc(R, m, nm, px) {
+    var B = banks[m.key + (R.hats ? '#' + m.hat : '')], pre = B && B.pre && B.full && Object.prototype.hasOwnProperty.call(B.fxR.s, nm);
+    if (pre && px > 0) { var big = m.wbig ? px > B.fxLs * 0.95 : px > B.fxLs * 1.25; if (big && !R.has) R.lv; m.wbig = big; if (big && R.has) pre = false; }   // suur tegelane: terav leht, kui see on juba käes (laadimine taustal); vahe, et piiril ei vahelduks
+    if (pre) return [B.atlas, B.fxLs, B.fxR];
+    var lv = R.lv; if (!lv) return null; var li = lod(m.wl || (m.wl = {}), px || 1, 0.6); return [lv[li], 1 / Math.pow(2, li), R];
+  }
   function wholeDraw(ctx, R, m, st, r, ang, step, dev, nm, pn, u) {
-    var k = 2 * r / R.body, li = lod(m.wl || (m.wl = {}), k * dev, 0.6), img = R.lv[li], ls = 1 / Math.pow(2, li), al = ctx.globalAlpha, L = life(m, st, r, step, 0), br = L.br + (reduced ? 0 : clamp(-(m.jy || 0) * 0.55, -0.09, 0.09));
-    function one(n, a) { var q = R.s[n]; if (!q || a <= 0.004) return; ctx.globalAlpha = al * a; ctx.drawImage(img, q[0] * ls, q[1] * ls, q[2] * ls, q[3] * ls, q[4], q[5], q[2], q[3]); }
+    var k = 2 * r / R.body, W0 = wholeSrc(R, m, nm, k * dev); if (!W0) return true; var img = W0[0], ls = W0[1], RS = W0[2], O = null, al = ctx.globalAlpha, L = life(m, st, r, step, 0), br = L.br + (reduced ? 0 : clamp(-(m.jy || 0) * 0.55, -0.09, 0.09));
+    if (m.wsi !== img) { if (m.wsi) { m.wso = m.wsl; m.wst = step; } m.wsi = img; }   // allikas vahetus (atlas <-> suur leht): vana hajub
+    m.wsl = W0; if (m.wso && step - m.wst < 6 && m.wso[0] !== img) O = m.wso;
+    function one(n, a, S) { S = S || W0; var q = S[2].s[n]; if (!q || a <= 0.004) return; ctx.globalAlpha = al * a; ctx.drawImage(S[0], q[0] * S[1], q[1] * S[1], q[2] * S[1], q[3] * S[1], q[4], q[5], q[2], q[3]); }
     ctx.save(); ctx.rotate(-ang); if (R.proj) flight(ctx, m, st, r, ang);
     ctx.save(); ctx.translate(L.dx, r); ctx.rotate(L.rot); ctx.scale(1 / (1 + br), 1 + br); ctx.translate(0, -r); ctx.rotate(ang);
     ctx.translate(-(R.head[0] + R.head[2]) / 2 * k, r * 1.05 - R.head[3] * k); ctx.scale(k, k);
-    if (pn) one(pn, 1); one(nm, u); ctx.restore();
-    if (nm === 'bald_ko' && R.s.mitre_hurt) {   // peakate lendab kaarega peast ja pöörleb
-      var c = R.s.mitre_hurt, T = m.t, hx0 = (c[4] + c[2] / 2 - (R.head[0] + R.head[2]) / 2) * k, hy0 = r * 1.05 - (R.head[3] - c[5] - c[3] / 2) * k;
+    if (O) one(nm, 1, O); if (pn) one(pn, 1); one(nm, O ? Math.min(u, (step - m.wst) / 6) : u); ctx.restore();
+    if (nm === 'bald_ko' && RS.s.mitre_hurt) {   // peakate lendab kaarega peast ja pöörleb
+      var c = RS.s.mitre_hurt, T = m.t, hx0 = (c[4] + c[2] / 2 - (R.head[0] + R.head[2]) / 2) * k, hy0 = r * 1.05 - (R.head[3] - c[5] - c[3] / 2) * k;
       ctx.save(); ctx.globalAlpha = al; ctx.translate(hx0 + r * 0.05 * T, hy0 - r * 0.16 * T + r * 0.0052 * T * T); ctx.rotate(0.07 * T); ctx.scale(k, k); ctx.drawImage(img, c[0] * ls, c[1] * ls, c[2] * ls, c[3] * ls, -c[2] / 2, -c[3] / 2, c[2], c[3]); ctx.restore();
     }
     ctx.restore(); ctx.globalAlpha = al; return true;
@@ -537,6 +573,7 @@
   function seqAt(S, t) { var tot = 0, i; for (i = 0; i < S.length; i++) tot += S[i][1]; t = S.once ? Math.min(t, tot - 1) : t % tot; for (i = 0; i < S.length; i++) { if (t < S[i][1]) return S[i][0]; t -= S[i][1]; } return 0; }
 
   function bank(key, hat, px) {
+    var P0 = preBank(key, hat); if (P0) return P0;
     var R = RIGS[key], id = key + (R.hats ? '#' + hat : ''), B0 = banks[id];
     if (!B0 || (px > B0.rr * 1.35 && B0.rr < 40 && B0.full)) {     // ekraanil on ta kasvanud: küpsetame uuesti, seni kehtib vana
       var rr = R.proj ? 40 : clamp(Math.ceil(px * 1.5), 24, 40),   // kuul suumib lennul: kohe suurim, et pank lennu ajal ei vahetuks
@@ -609,13 +646,15 @@
     if (R.bomb) {
       if (S === 'fly') return ['fly', t < 22 ? (t >> 2) & 1 : t < 66 ? 2 + ((t >> 2) & 1) : t < 96 ? 4 + ((t >> 2) & 1) : 6, 0];
       if (S === 'hit') { for (f = 0; f < 7 && t > HT[f] + 2; f++); return ['hit', f, 0]; }
-      return S === 'dizzy' ? ['dizzy', 0, 0] : S === 'idle' ? ['idle', reduced ? 0 : seqAt(PLAYB, Math.floor(t + m.seed)), 1] : null;
+      if (S === 'aim') return ['aim', st.tension > 0.4 ? 1 : 0, 1];
+      return S === 'dizzy' ? ['dizzy', 0, 0] : S === 'idle' || S === 'cheer' ? ['idle', reduced ? 0 : seqAt(PLAYB, Math.floor(t + m.seed)), 1] : null;
     }
     if (R.proj) {
       if (S === 'fly') { if (t < 22) f = (t >> 2) & 1; else if (t >= 68 && t < 98) f = 6 + ((t >> 2) & 1); else f = 2 + Math.floor(t * 0.55 / (Math.PI / 2)) % 4; return ['fly', reduced ? 2 : f, 0]; }
       if (S === 'hit') { for (f = 0; f < 7 && t > HT[f] + 2; f++); return ['hit', f, 0]; }
       if (S === 'dizzy') return t > 265 ? ['dizzy', t < 330 ? 6 + ((t >> 2) & 1) : 4, 0] : ['dizzy', seqAt(PLAYP.dizzy, t), 0];
-      return S === 'idle' ? ['idle', reduced ? 0 : seqAt(PLAYP.idle, Math.floor(t + m.seed)), 1] : null;
+      if (S === 'aim') return ['aim', st.tension > 0.4 ? 1 : 0, 1];
+      return S === 'idle' || S === 'cheer' ? ['idle', reduced ? 0 : seqAt(PLAYP.idle, Math.floor(t + m.seed)), 1] : null;
     }
     if (S === 'hit') { for (f = 0; f < 7 && t > HT[f] + 2; f++); return [hurt ? 'hit+' : 'hit', f, 0]; }
     if (S === 'scared') { g = st.look || { x: -1, y: 0 }; return [hurt ? 'scared+' : 'scared', (g.x > 0.25 ? 4 : g.y < -0.3 ? 0 : 2) + (t % 50 < 34 ? 0 : 1), 1]; }
@@ -627,7 +666,8 @@
   function blit(ctx, B0, name, i, r) {
     var im, sx, sy;
     if (B0.atlas) { var c = B0.cells[name]; if (!c) return; c = c[i % c.length]; im = B0.atlas; sx = c[0]; sy = c[1]; } else { var z = B0.strips[name]; im = z.c; sx = (i % z.n) * B0.cw; sy = 0; }
-    ctx.drawImage(im, sx, sy, B0.cw, B0.ch, -B0.ex * r, -B0.ey * r, B0.cw / B0.rr * r, B0.ch / B0.rr * r);
+    var q = 1; if (B0.mip && B0.lvl) { im = B0.mip[B0.lvl]; q = 1 / (1 << B0.lvl); }
+    ctx.drawImage(im, sx * q, sy * q, B0.cw * q, B0.ch * q, -B0.ex * r, -B0.ey * r, B0.cw / B0.rr * r, B0.ch / B0.rr * r);
   }
   function has(B0, name) { return B0.atlas ? B0.cells[name] : B0.strips[name] && B0.strips[name].ready; }
   function play(ctx, B0, m, st, r, ang, step, p) {
@@ -807,7 +847,7 @@
     return ok;
   }
   function drawStd(ctx, key, st, x, y, ang, step) {
-    var R = RIGS[key]; if (!R || !R.lv) return false;
+    var R = RIGS[key]; if (!R || (!BK[key] && !R.lv)) return false;
     if (R.bird) return birdDraw(ctx, key, R, st, st.r, x, y, ang, step);
     if (R.egg) return eggDraw(ctx, key, R, st, st.r, x, y, ang, step);
     if (R.seed) return seedDraw(ctx, key, R, st, st.r, x, y, ang, step);
@@ -817,6 +857,7 @@
     if (Math.abs(step - denAt) > 90 && ctx.canvas) { denAt = step; density = ctx.canvas.clientWidth ? clamp(ctx.canvas.width / ctx.canvas.clientWidth, 0.5, 4) : density; }
     // väike ekraanil: küpsetatud kaader; suur (lähivaade) või olek veel küpsemas: elav rig
     var size = 2 * r * dev / density, B1 = null, pk = null; m.near = size > (m.near ? LIVE_PX - 6 : LIVE_PX);
+    if (BK[key] && m.near && !R.has) { m.near = false; R.lv; }   // suur leht tuleb alles; seni eelküpsetatud kaader
     if (bakeOn && !m.near) { B1 = bank(key, m.hat, r * dev); if (B1.old) B1 = B1.old; }
     if (m.state === null || n > 0) update(m, R, st, x, y, r, ang, Math.max(1, n), !!(B1 && m.lite));
     m.step = step; m.seen = step; m.last = step;
@@ -827,8 +868,11 @@
       if (m.sm.length) { ctx.save(); ctx.rotate(-ang); if (B1 && B1.atlas) smokeDraw(B1.fxR, ctx, m, B1.atlas, B1.fxLs, r, x, y); else smokeDraw(R, ctx, m, R.lv[2], 0.25, r, x, y); ctx.restore(); }
       var go = reduced ? 0 : m.red * m.red, sz = 1 + 0.2 * go + 0.05 * go * Math.sin(m.t * 0.9); if (go > 0.001) { ctx.translate(Math.sin(m.t * 0.9) * r * 0.035 * go, Math.cos(m.t * 1.15) * r * 0.025 * go); ctx.scale(sz, sz); }
     }
+    if (B1 && B1.mip) B1.lvl = Math.min(2, lod(m.bl || (m.bl = {}), r * dev * 1.25, B1.rr / 2));   // allikas on vähemalt 1,25 korda ekraanist teravam
     if (B1 && (pk = pick(m, st, R)) && has(B1, pk[0])) { if (!m.lite && m.out) m.xf = { live: 1, t: step }; m.lite = true; return play(ctx, B1, m, st, r, ang, step, pk); }
     if (B1 && pk) bump(key, pk[0]);   // seda olekut on kohe vaja: küpseta see enne teisi
+    if (B1 && B1.pre && !B1.full && !R.has) return false;   // eelküpsetatud atlas alles tuleb, suurt lehte ei laeta
+    if (!R.lv) return false;
     if (m.lite) { m.lite = false; if (m.bb && m.bp) m.xf = { B: m.bb, p: m.bp, t: step }; var e0 = pose(m, st, R), o0; o0 = {}; o0[e0.eye] = 1; m.eye = o0; o0 = {}; o0[e0.mouth] = 1; m.mouth = o0; o0 = {}; o0[R.brow[e0.brow] ? e0.brow : 'idle'] = 1; m.brow = o0; m.lm = e0.mouth; }
     var li = lod(m, s, 0.6), img = R.lv[li], ls = 1 / Math.pow(2, li), w = Math.ceil(R.w * s), h = Math.ceil(R.h * s);
     // valmis pea on tegelase enda vahemälus: sama sammu (120 Hz ekraan) ei joonistata uuesti, rahulik tegelane uueneb igal teisel sammul
@@ -850,6 +894,6 @@
     ctx.restore(); return true;
   }
 
-  root.SlingRig = { draw: draw, rigs: RIGS, expr: EXPR, list: function () { return all; }, reset: function () { mem = {}; all = []; },
+  root.SlingRig = { draw: draw, bakeNow: bakeNow, bakedIds: function () { return Object.keys(BAKED); }, rigs: RIGS, expr: EXPR, list: function () { return all; }, reset: function () { mem = {}; all = []; },
     baked: function () { return { left: jobs.length, banks: Object.keys(banks).map(function (k) { var q = banks[k]; return { id: k, rr: q.rr, full: q.full, w: q.atlas ? q.atlas.width : 0, h: q.atlas ? q.atlas.height : 0, atlas: q.atlas }; }) }; }, setBake: function (on) { bakeOn = !!on; } };
 })(typeof window !== 'undefined' ? window : this);
