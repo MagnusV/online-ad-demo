@@ -82,6 +82,13 @@
     try { window.localStorage.setItem(LOG_KEY, JSON.stringify(loadLog().concat(entry).slice(-LOG_MAX))); } catch (_) {}
   }
   const VAN = { w: 1144, h: 1200, cell: 56.08, x: 291.6, y: 109.3 };  // kaubiku pilt: ühe ruudu suurus ja ava vasak ülanurk
+  // Kaubiku pildi koordinaadid: vasaku ukse kontuur ning heledaks jäävad kohad [x, y, laius, kõrgus, nurk]
+  const DOOR = [[28, 45], [40, 30], [60, 26], [216, 73], [236, 90], [237, 1022], [226, 1031], [60, 1073], [36, 1066], [28, 1045]];
+  const KEEP_LIT = [
+    [509, 39, 127, 13, 6],                                  // ülemine punane tuli
+    [239, 683, 33, 256, 12], [872, 683, 33, 256, 12],       // tagatuled
+    [469, 1078, 206, 45, 6]                                 // märk PAKK 24
+  ];
   const PX = 192;   // ühe paki ruut spritelehel (pakk-pakid-v2.webp, 1536 x 384)
   const PU = PX / 128;   // kliendivärvi kihi mõõdud on kirjutatud 128 px ruudu jaoks
   // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
@@ -819,6 +826,11 @@
     const vanImg = load(base + 'pakk-kaubik.webp');
     const maskImg = load(base + 'pakk-kaubik-kere.webp');
     const packImg = load(base + 'pakk-pakid-v2.webp');
+    // Valguskihid küpsetatakse kaubiku pildile (?kihid=0 lülitab välja). Laadimata kiht jäetakse lihtsalt vahele.
+    const layersOn = !/[?&]kihid=0(&|$)/.test(window.location.search || '');
+    const aoImg = layersOn ? load(base + 'pakiladu-kihid/ao.webp') : null;
+    const glowImg = layersOn ? load(base + 'pakiladu-kihid/lampglow.webp') : null;
+    const edgeImg = layersOn ? load(base + 'pakiladu-kihid/vignette.webp') : null;
     // Bränd: kliendi logo (andmelink) või tühi. Uksekleebisel kasutatakse logo puudumisel markUri märki.
     const logoImg = opts.logo ? load(opts.logo) : null;
     const markImg = (!opts.logo && opts.markUri) ? load(opts.markUri) : null;
@@ -1050,8 +1062,12 @@
         c.fillRect(0, 0, W, H);
         c.globalCompositeOperation = 'multiply';
         c.drawImage(vanImg.img, 0, 0, W, H);
-        c.globalCompositeOperation = 'destination-in';
+      } else {
+        c.drawImage(vanImg.img, 0, 0, W, H);
       }
+      if (layersOn) lightVan(c, W, H, k);
+      // Kihid värvisid ka läbipaistvat ala: kaubiku enda kuju lõikab selle ära
+      c.globalCompositeOperation = 'destination-in';
       c.drawImage(vanImg.img, 0, 0, W, H);
       c.globalCompositeOperation = 'source-over';
       c.scale(k, k);
@@ -1061,6 +1077,56 @@
       c.font = '700 32px "Instrument Sans", sans-serif';
       c.fillText('PAKK 24', 572, 1101);
       buildSticker(k);
+    }
+
+    // Valgus ja sügavus: varjud, soe toon, lambid, tume äär mängu ala ümber ja tumedamad uksed. Jookseb ainult küpsetamisel.
+    function lightVan(c, W, H, k) {
+      const layer = function (g, im, mode, alpha) {
+        if (!im || !im.img.naturalWidth) return;
+        g.globalCompositeOperation = mode;
+        g.globalAlpha = alpha;
+        g.drawImage(im.img, 0, 0, W, H);
+        g.globalAlpha = 1;
+      };
+      const plain = document.createElement('canvas');   // kihtideta pilt: siit taastatakse märk ja tuled
+      plain.width = W;
+      plain.height = H;
+      plain.getContext('2d').drawImage(c.canvas, 0, 0);
+      layer(c, aoImg, 'multiply', 0.62);
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = 'rgb(255, 252, 237)';
+      c.fillRect(0, 0, W, H);
+      layer(c, glowImg, 'screen', 0.55);
+      // Tume äär ainult mängu ala ja selle raami ümber: kiht surutakse avause ristkülikule
+      if (edgeImg && edgeImg.img.naturalWidth) {
+        c.globalCompositeOperation = 'multiply';
+        c.globalAlpha = 0.3;
+        c.drawImage(edgeImg.img, (VAN.x - 24) * k, (VAN.y - 24) * k, (COLS * VAN.cell + 48) * k, (ROWS * VAN.cell + 48) * k);
+        c.globalAlpha = 1;
+      }
+      // Uksepaneelid 55 % heledusele (parem uks on vasaku peegeldus)
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = 'rgb(140, 140, 140)';
+      [false, true].forEach(function (mirror) {
+        c.beginPath();
+        DOOR.forEach(function (p, i) {
+          const x = (mirror ? VAN.w - p[0] : p[0]) * k;
+          if (i) c.lineTo(x, p[1] * k); else c.moveTo(x, p[1] * k);
+        });
+        c.closePath();
+        c.fill();
+      });
+      // Märk ja tuled jäävad sama heledaks kui kihtideta
+      c.globalCompositeOperation = 'source-over';
+      KEEP_LIT.forEach(function (q) {
+        c.save();
+        c.beginPath();
+        roundRectPath(c, q[0] * k, q[1] * k, q[2] * k, q[3] * k, q[4] * k);
+        c.clip();
+        c.clearRect(0, 0, W, H);
+        c.drawImage(plain, 0, 0);
+        c.restore();
+      });
     }
 
     // Uksekleebis eraldi pildina, et seda saaks sissejuhatuses "lüüa" kohale
@@ -4848,7 +4914,7 @@
     }
 
     reset();
-    Promise.all([vanImg.done, maskImg.done, packImg.done, logoImg ? logoImg.done : 0, markImg ? markImg.done : 0, document.fonts ? document.fonts.load('800 38px Gabarito') : 0]).then(function () {
+    Promise.all([vanImg.done, maskImg.done, packImg.done, aoImg ? aoImg.done : 0, glowImg ? glowImg.done : 0, edgeImg ? edgeImg.done : 0, logoImg ? logoImg.done : 0, markImg ? markImg.done : 0, document.fonts ? document.fonts.load('800 38px Gabarito') : 0]).then(function () {
       if (destroyed) return;
       measureLogo();
       buildSheet();
