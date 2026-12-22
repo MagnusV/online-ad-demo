@@ -1,7 +1,9 @@
 /* SlingAudio: helid mootori sündmustele.
  * Seni sünteesitud kohatäitjad (WebAudio), failid asendavad need võtme kaupa.
  * SlingAudio.create({ sounds: { 'break:glass': 'snd/glass.ogg', ... }, volume: 0.7 })
- *   -> { onEvent(type, d), unlock(), setMuted(bool), isMuted(), play(key, gain) }
+ *   -> { onEvent(type, d), unlock(), setMuted(bool), isMuted(), play(key, gain), music(on), pauseMusic(bool) }
+ * Taustamuusika: opts.music = url. Laaditakse alles pärast esimest puudutust, kordub 2 s risthajumisega,
+ * vaikib korraks plahvatuse ja suure purunemise ajal ning pausi ajal on summutatud.
  * Võtmed: pull, launch, ability, ability:bonk|split|egg|boost, bonk, blast,
  *         hit:<materjal>, break:<materjal> (wood, glass, stone, fixed, brick, concrete, tv, speaker, wire, cage, sign, facade),
  *         target:hit, target:medal, target:down, target:down:soldier, target:down:boss, won, lost
@@ -12,7 +14,7 @@
     opts = opts || {};
     var AC = root.AudioContext || root.webkitAudioContext;
     var ctx = null, master = null, buffers = {}, noise = null, lastHit = {};
-    var muted = false;
+    var muted = false, mus = null;
     try { muted = root.localStorage.getItem('sling:muted') === '1'; } catch (e) {}
 
     function init() {
@@ -25,6 +27,7 @@
       var seed = 7;
       for (var i = 0; i < len; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }
       noise = buf;
+      musicInit();
       Object.keys(opts.sounds || {}).forEach(function (k) {
         fetch(opts.sounds[k]).then(function (r) { return r.arrayBuffer(); })
           .then(function (ab) { return ctx.decodeAudioData(ab); })
@@ -33,6 +36,30 @@
       });
     }
 
+    // taustamuusika: oma heliliin (vali fail -> umbes neljandik), madalpääs pausiks, risthajumisega kordus
+    var MUS_GAIN = 0.24, MUS_XF = 2.0;
+    function musicInit() {
+      if (!ctx || !opts.music || mus) return;
+      mus = { on: true, buf: null, out: ctx.createGain(), duck: ctx.createGain(), lp: ctx.createBiquadFilter(), next: 0, timer: null };
+      mus.lp.type = 'lowpass'; mus.lp.frequency.value = 18000; mus.out.gain.value = musicWanted ? MUS_GAIN : 0; mus.duck.gain.value = 1;
+      mus.duck.connect(mus.lp); mus.lp.connect(mus.out); mus.out.connect(master);
+      fetch(opts.music).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return ctx.decodeAudioData(ab); })
+        .then(function (b) { mus.buf = b; mus.next = ctx.currentTime + 0.1; musicLoop(); }).catch(function () {});
+    }
+    function musicLoop() {   // järgmine kordus algab enne eelmise lõppu; mõlemad hajuvad MUS_XF sekundiga
+      if (!mus || !mus.buf) return;
+      var d = mus.buf.duration, t0 = mus.next, s = ctx.createBufferSource(), g = ctx.createGain(), first = !mus.started; mus.started = true;
+      s.buffer = mus.buf; s.connect(g); g.connect(mus.duck);
+      g.gain.setValueAtTime(first ? 1 : 0.0001, t0); if (!first) g.gain.linearRampToValueAtTime(1, t0 + MUS_XF);
+      g.gain.setValueAtTime(1, t0 + d - MUS_XF); g.gain.linearRampToValueAtTime(0.0001, t0 + d);
+      s.start(t0); s.stop(t0 + d + 0.05); mus.next = t0 + d - MUS_XF;
+      mus.timer = setTimeout(musicLoop, Math.max(100, (mus.next - ctx.currentTime - 1) * 1000));
+    }
+    function duck(depth, len) {   // plahvatus ja suur purunemine jäävad peale, muusika tuleb pehmelt tagasi
+      if (!mus) return; var g = mus.duck.gain, t = ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(depth, t + 0.05); g.setValueAtTime(depth, t + len); g.linearRampToValueAtTime(1, t + len + 0.8);
+    }
+    var musicWanted = opts.musicOn !== false;
     function env(g, t, a, peak, dec) {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(peak, t + a);
@@ -121,14 +148,14 @@
         case 'pull': play('pull'); break;
         case 'launch': play('launch'); break;
         case 'ability': if (d.ability !== 'bomb') play(SYNTH['ability:' + d.ability] || buffers['ability:' + d.ability] ? 'ability:' + d.ability : 'ability'); break;
-        case 'blast': play('blast'); break;
+        case 'blast': play('blast'); duck(0.35, 0.5); break;
         case 'bonk': play('bonk', d.r > 100 ? 1 : 0.6); break;
         case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), d.strength / 60); break;
-        case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); break;
+        case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); if (d.mat === 'stone' || d.mat === 'concrete' || d.mat === 'brick') duck(0.6, 0.25); break;
         case 'targetDown': throttled(d.type === 'soldier' || d.who === 'foe-9' ? 'target:down:soldier' : d.who === 'foe-5' ? 'target:down:boss' : 'target:down', 1); break;
         case 'bossPhase': throttled('target:down:boss', 0.8); break;
-        case 'won': play('won'); break;
-        case 'lost': play('lost'); break;
+        case 'won': play('won'); duck(0.3, 1.6); break;
+        case 'lost': play('lost'); duck(0.3, 1.4); break;
       }
     }
 
@@ -140,7 +167,9 @@
         try { root.localStorage.setItem('sling:muted', muted ? '1' : '0'); } catch (e) {}
         if (master) master.gain.value = muted ? 0 : (opts.volume == null ? 0.7 : opts.volume);
       },
-      isMuted: function () { return muted; }
+      isMuted: function () { return muted; },
+      music: function (on) { musicWanted = !!on; if (mus) { var t = ctx.currentTime; mus.out.gain.cancelScheduledValues(t); mus.out.gain.setValueAtTime(mus.out.gain.value, t); mus.out.gain.linearRampToValueAtTime(on ? MUS_GAIN : 0, t + 0.6); } },
+      pauseMusic: function (p) { if (!mus) return; var t = ctx.currentTime; mus.lp.frequency.cancelScheduledValues(t); mus.lp.frequency.setValueAtTime(mus.lp.frequency.value, t); mus.lp.frequency.exponentialRampToValueAtTime(p ? 700 : 18000, t + 0.4); }
     };
   }
   root.SlingAudio = { create: create };

@@ -51,6 +51,7 @@
     'Kõik tasemed kohe lahti': ['All levels unlocked', 'Все уровни открыты', 'Усі рівні відкриті'],
     'Ei': ['No', 'Нет', 'Ні'],
     'Jah': ['Yes', 'Да', 'Так'],
+    'Taustamuusika': ['Background music', 'Фоновая музыка', 'Фонова музика'],
     'Kõnemullid ja uudised': ['Speech bubbles and news', 'Реплики и новости', 'Репліки та новини'],
     'Uute asjade tutvustus': ['Introduce new things', 'Подсказки о новом', 'Підказки про нове'],
     /* statistika */

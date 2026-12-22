@@ -50,6 +50,7 @@
     { key: 'extraShots', label: 'Lisakuule igal tasemel', type: 'range', min: 0, max: 3, step: 1, def: 0 },
     { key: 'aim', label: 'Sihtimisjoon', type: 'select', options: [['pikk', 'Pikk'], ['luhike', 'Lühike'], ['puudub', 'Puudub']], def: 'pikk' },
     { key: 'allLevels', label: 'Kõik tasemed kohe lahti', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' },
+    { key: 'music', label: 'Taustamuusika', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'quips', label: 'Kõnemullid ja uudised', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'tips', label: 'Uute asjade tutvustus', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' }
   ];
@@ -200,7 +201,7 @@
     var set = readSettings(q.get('s'));
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
-    var audio = SlingAudio.create({ sounds: CFG.sounds || {} });
+    var audio = SlingAudio.create({ sounds: CFG.sounds || {}, music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei' });
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
@@ -246,6 +247,7 @@
       ['title', 'select', 'pause', 'end', 'settings', 'stats'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex';
       if (api) api.pause(!!id);
+      audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
       if (id) $('hint').style.display = 'none';
@@ -393,7 +395,7 @@
       return u.toString();
     }
     function applySettings() {
-      applyTexts();
+      applyTexts(); audio.music(set.music !== 'ei');
       mountGame(curLevel);
       api.pause(true);
       try { history.replaceState(null, '', shareUrl()); } catch (e) {}
