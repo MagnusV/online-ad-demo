@@ -183,7 +183,7 @@
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button></div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
-      '<div id="tip" role="dialog" aria-live="polite"><i id="tipI"></i><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
+      '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
@@ -237,7 +237,7 @@
         slingArt: CFG.slingArt || { back: BASE + 'img/sling-back.webp', front: BASE + 'img/sling-front.webp', backBox: [-520, 259.5, 619.5, 269.5], frontBox: [-29.5, 158.5, 36, 57] }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
-      window.__api = api; api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
+      window.__api = api; api.tapHint(newAbilities()); api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
     }
 
     function applyTexts() {
@@ -279,12 +279,49 @@
       if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
       var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
       var tx0 = t.ch != null ? [T('Peatükk {n}: {m}', { n: t.ch + 1, m: T(CHAPTERS[t.ch].name) }), T(CHAPTERS[t.ch].text)] : t.c ? CHAR_TIPS[t.c] : TIPS[t.k],
-        tx = [T(tx0[0]), T(tx0[1]), tx0[2], tx0[3]], im = $('tipI'), cs = t.c && charsFor()['projectile:' + t.c];
+        tx = [T(tx0[0]), T(tx0[1]), tx0[2], tx0[3]];
       $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
-      im.style.display = cs ? 'block' : 'none';
-      if (cs) { var bw = 72 * cs.scale / 1.2, o = -(bw - 72) / 2; im.style.backgroundImage = 'url(' + cs.sheet + ')'; im.style.backgroundSize = bw + 'px auto'; im.style.backgroundPosition = o + 'px ' + (o - (tx[3] || 0) * bw) + 'px'; }
-      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at);
+      $('tipC').style.display = t.c ? 'block' : 'none';
+      $('tip').classList.remove('on'); void $('tip').offsetWidth;   // sisse hüppamine algab iga kaardiga uuesti
+      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at); if (t.c) tipScene(t.c);
     }
+    // kuuli tutvustus: väike elav stseen, kus tegelane lendab, sõrm puudutab ja oskus läheb käima
+    var sceneN = 0;
+    function tipScene(k) {
+      var my = ++sceneN, cv = $('tipC'), R = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, x = cv.getContext('2d'), t0 = performance.now(), base = api.game.steps, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cv.width = W * R; cv.height = H * R;
+      var gy = H - 16, TAP = k === 'heavy' ? 1e9 : 44, HIT = k === 'boost' ? 74 : k === 'split' ? 72 : 78, LEN = 170, bx = W * 0.74, ax = 26, r = 15;
+      var mat = { basic: ['#c08a4a', '#8a5a26'], split: ['#bfe6f5', '#5fa9c4'], boost: ['#c08a4a', '#8a5a26'], heavy: ['#9a9fa6', '#5a5f66'], bomb: ['#b5523a', '#6e2a1c'] }[k], P = [];
+      for (var i = 0; i < 9; i++) P.push({ x: bx + (i % 3) * 19, y: gy - 10 - Math.floor(i / 3) * 19, vx: 1.2 + (i * 7 % 5) * 0.7, vy: -2.4 - (i * 5 % 7) * 0.6, w: ((i % 5) - 2) * 0.09 });
+      function pos(t) { var u = t / 78; return { x: ax + (bx - 14 - ax) * u, y: gy - 34 - Math.sin(Math.min(1, u) * Math.PI) * (H - 74) + 12 * u }; }
+      function star(px, py, a, b, n, col) { x.beginPath(); for (var q = 0; q < n * 2; q++) { var e = q % 2 ? b : a, an = q / n * Math.PI; x.lineTo(px + Math.cos(an) * e, py + Math.sin(an) * e); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = '#341919'; x.stroke(); x.fillStyle = col; x.fill(); }
+      function who(key, st, px, py, rr, vx, vy, id, open, n) {
+        var l = Math.hypot(vx, vy) || 1; x.save(); x.translate(px, py);
+        if (window.SlingRig) window.SlingRig.draw(x, 'projectile:' + key, { state: st, t: n, hp: 1, r: rr, tension: 0, look: { x: vx / l, y: vy / l }, id: 'tip' + my + id, open: open, lead: id === 'a' }, px, py, 0, base + n);
+        x.restore();
+      }
+      function word(s, px, py, age) { var z = 1 - Math.exp(-age / 5) * Math.cos(age * 0.45); x.save(); x.translate(px, py); x.rotate(-0.07); x.scale(z, z); x.font = '22px "AK Display", Rubik, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = '#341919'; x.strokeText(s, 0, 1); x.fillStyle = '#fee259'; x.fillText(s, 0, 0); x.restore(); }
+      (function loop(now) {
+        if (my !== sceneN || !$('tip').classList.contains('on')) return;
+        var n = still ? TAP < 1e9 ? TAP + 12 : 60 : Math.floor((now - t0) / 1000 * 60), t = n % LEN, h = t - HIT, i, q, p = pos(t), p2 = pos(t + 1);
+        x.setTransform(R, 0, 0, R, 0, 0); var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#97d0e4'); g.addColorStop(1, '#e8e2ee'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = 'rgba(190,175,220,.7)'; for (i = 0; i < 7; i++) { q = i * W / 6 - 10; x.beginPath(); x.moveTo(q - 20, gy); x.lineTo(q, gy - 34 - (i * 13 % 22)); x.lineTo(q + 20, gy); x.fill(); }
+        x.fillStyle = '#3d2a20'; x.fillRect(0, gy, W, H); x.fillStyle = '#fff'; x.fillRect(0, gy - 2, W, 6);
+        x.lineWidth = 2.5; x.strokeStyle = mat[1]; x.fillStyle = mat[0];
+        P.forEach(function (b) { var d = Math.max(0, h), y = Math.min(gy - 7, b.y + b.vy * d + 0.09 * d * d); x.save(); x.globalAlpha = d > 60 ? Math.max(0, 1 - (d - 60) / 25) : 1; x.translate(b.x + b.vx * Math.min(d, 46), h > 0 ? y : b.y); x.rotate(b.w * Math.min(d, 46)); x.fillRect(-9, -9, 18, 18); x.strokeRect(-9, -9, 18, 18); x.restore(); });
+        var used = t >= TAP, a = t - TAP;
+        if (k === 'split' && used) { for (i = 0; i < 3; i++) { q = pos(TAP); var ex = bx - 4, ey = gy - 12 - i * 22, u = Math.min(1, a / (HIT - TAP)); if (h < 4) who(k, 'fly', q.x + (ex - q.x) * u, q.y + (ey - q.y) * u, r * 0.8, ex - q.x, ey - q.y, 'abc'.charAt(i), true, n); } }
+        else if (k === 'boost' && used) { q = pos(TAP); var yy = Math.min(gy - 40, q.y + 0.06 * a * a), xx = q.x + a * ((bx + 10 - q.x) / (HIT - TAP)); if (h < 0) who('egg', 'fly', xx, yy, 9, 0, 1, 'e', false, n); if (t < 130) who(k, 'boost', q.x + a * 4.2, q.y - a * 0.5, r, 1, -0.2, 'a', false, n); }
+        else if (k === 'bomb' ? h < 0 : t < HIT + 60) { var af = Math.max(0, h); who(k, h < 0 ? 'fly' : 'hit', h < 0 ? p.x : bx - 20 - Math.min(af, 20) * 0.7, h < 0 ? p.y : Math.min(gy - r, p.y + af * 0.6), k === 'heavy' ? 19 : r, p2.x - p.x, p2.y - p.y, 'a', false, n); if (k === 'basic' && used && h < 0) { x.strokeStyle = 'rgba(255,214,60,.9)'; x.lineWidth = 4; x.beginPath(); x.arc(p.x, p.y, r + 5 + 2 * Math.sin(t * 0.6), 0, 7); x.stroke(); } }
+        if (h >= 0 && h < 18) { q = 1 - Math.pow(1 - h / 18, 2); x.globalAlpha = 1 - Math.max(0, h - 10) / 8; var big = k === 'bomb' || k === 'boost' ? 46 : k === 'basic' ? 38 : 26; star(bx + 14, gy - 32, big * q + 6, big * q * 0.6 + 4, 9, '#ffb340'); star(bx + 14, gy - 32, big * q * 0.6 + 3, big * q * 0.35 + 2, 9, '#fff3b8'); x.globalAlpha = 1; }
+        if (h >= 0 && h < 46) word(T({ basic: 'BONK!', split: 'KRÕPS!', boost: 'MUNA!', heavy: 'MATS!', bomb: 'PAUK!' }[k]), bx + 4, gy - 66, h);
+        if (t > TAP - 24 && t < TAP + 14) { p = pos(TAP); q = t < TAP ? (TAP - t) / 24 : 0; x.save(); x.globalAlpha = t < TAP ? 1 - q * 0.6 : 1 - (t - TAP) / 14; x.translate(p.x + 6 + q * 22, p.y + 30 + q * 30); x.rotate(-0.35); x.beginPath(); x.moveTo(-4, 0); x.lineTo(-4, -20); x.quadraticCurveTo(0, -25, 4, -20); x.lineTo(4, 2); x.quadraticCurveTo(14, -2, 16, 6); x.quadraticCurveTo(24, 6, 24, 18); x.quadraticCurveTo(24, 32, 10, 34); x.lineTo(-2, 34); x.quadraticCurveTo(-12, 28, -14, 16); x.lineTo(-10, 6); x.quadraticCurveTo(-7, 2, -4, 6); x.closePath(); x.lineWidth = 4; x.strokeStyle = '#341919'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#fff8e7'; x.fill(); x.restore(); }
+        if (t >= TAP && t < TAP + 16) { q = (t - TAP) / 16; p = pos(TAP); x.globalAlpha = 1 - q; x.strokeStyle = '#fee259'; x.lineWidth = 5; x.beginPath(); x.arc(p.x, p.y, 12 + 26 * q, 0, 7); x.stroke(); x.globalAlpha = 1; }
+        if (!still || !window.SlingRig) requestAnimationFrame(loop); else setTimeout(function () { requestAnimationFrame(loop); }, 400);
+      })(t0);
+    }
+    // oskused, mida mängija pole veel ise käivitanud: mootor näitab lennul koputavat sõrme
+    function newAbilities() { var u = seenTips(); return Object.keys(CHAR_TIPS).filter(function (t) { return u.indexOf('used:' + t) < 0; }); }
     var hintTxt = '';
     function hint(txt, key) {
       if (key && hintShown[key]) return;
@@ -346,7 +383,8 @@
     }
     function ballIcon(i, t, sz) {
       var c = charsFor()['projectile:' + t]; i.title = T((CHAR_TIPS[t] || [t])[0]); if (!c) return;
-      var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; i.style.backgroundPosition = o + 'px ' + (o - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px';
+      var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; var hx = t === 'boost' ? 0.12 * bw : 0, hy = t === 'boost' ? 0.12 * bw : 0;   // flamingo pea on kaadris paremal üleval
+      i.style.backgroundPosition = (o - hx) + 'px ' + (o + hy - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px';
     }
     var DECK_H = 116, port = false, deckQ = '', tipAt = 0, adv = null, snapKey = '', snaps = [], lay = '';
     function layoutDeck() {   // püsti: foto üleval ja paneel all täidavad tühja ruumi; madal aken jääb fotota
@@ -393,6 +431,7 @@
       if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
       if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
       if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(T('Puuduta lennu ajal: {a}', { a: abilityName(api.game.cfg.projectiles[d.type].ability) }), 'ab:' + d.type);
+      if (type === 'ability') { var ut = 'used:' + (api.game.current ? api.game.current.type : ''), us = seenTips(); if (us.indexOf(ut) < 0) { us.push(ut); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(us)); } catch (e) {} } api.tapHint(newAbilities()); }
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
       if (type === 'won' || type === 'lost') {
         var won = type === 'won', L = lv(curLevel);
@@ -540,11 +579,9 @@
       // järjekord: tegelaste pildid (esimene on ragulkas), muudetakse ainult siis, kui järjekord muutub
       var g = api.game, q = (s.state === 'aim' && g.current ? [g.current.type] : []).concat(g.queue), qk = q.join();
       if (qk !== hudQ) {
-        hudQ = qk; var sh = $('shots'), cs = charsFor(); sh.innerHTML = '';
+        hudQ = qk; var sh = $('shots'); sh.innerHTML = '';
         q.forEach(function (t, k) {
-          var i = document.createElement('i'), c = cs['projectile:' + t], sz = k ? 22 : 30;
-          i.className = k ? '' : 'now'; i.title = T((CHAR_TIPS[t] || [t])[0]);
-          if (c) { var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; i.style.backgroundPosition = o + 'px ' + (o - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px'; }
+          var i = document.createElement('i'); i.className = k ? '' : 'now'; ballIcon(i, t, k ? 22 : 30);
           sh.appendChild(i);
         });
       }

@@ -205,3 +205,30 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 }
 #hud #score { gap: 1px; min-height: 44px; } #scoreN { font-size: 20px; line-height: 1.15 !important; }
 :lang(ru) #levels button small, :lang(uk) #levels button small { font-size: 10.5px; }
+
+/* ---------- UI mängu materjalidest: puulauad, lumi, mullane maa ---------- */
+:root { --plank:url(../img/wood-tex.webp); --snowcap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 0H120V6C112 12 104 5 95 8S78 13 68 8 50 5 42 9 22 13 13 8 4 6 0 6Z' fill='%23c3dbec'/%3E%3Cpath d='M0 0H120V4C112 10 104 3 95 6S78 11 68 6 50 3 42 7 22 11 13 6 4 4 0 4Z' fill='%23fff'/%3E%3C/svg%3E"); }
+#hud .box, #hud > .box:first-of-type, #hud #score { background: var(--snowcap) top left / 120px 14px repeat-x, linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; box-shadow: inset 0 0 0 2px rgba(255,235,200,.28), 0 3px 0 var(--outline); padding-top: 3px; }
+#hud #pauseB, #hud .watchB, button.main { background: var(--snowcap) top left / 120px 12px repeat-x, linear-gradient(var(--c1), var(--c2)); padding-top: 4px; }
+#hud #pauseB, button.main { --c1: var(--flame); --c2: var(--kremlin-red); } #hud .watchB { --c1: var(--blue1); --c2: var(--blue2); }
+#sbar { background: rgba(52,25,25,.6); } #sbar u { background: var(--star-gold); } #sbar em { background: #fff8e7; }
+/* kaart: paber puuraamis, lumi peal */
+.card, #tip, #photo { border: 9px solid transparent; background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; box-shadow: inset 0 0 0 3px var(--outline), 0 0 0 3px var(--outline), 0 8px 0 3px var(--outline), 0 18px 30px rgba(52,25,25,.4); }
+.card, #tip { background: var(--snowcap) top left / 160px 19px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+#title .card { background: var(--snowcap) top left / 160px 19px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+#photo { border-width: 6px; padding: 0; box-shadow: inset 0 0 0 3px var(--outline), 0 0 0 3px var(--outline), 0 5px 0 3px var(--outline); left: 13px; right: 13px; } #photo canvas { border-radius: 5px; border: 2px solid var(--outline); box-sizing: border-box; }
+#levels button { background: linear-gradient(rgba(255,226,170,.35), rgba(120,66,24,.35)), var(--plank) center / 128px; } #levels button small { color: #fff8e7; -webkit-text-stroke: 3px var(--outline); paint-order: stroke fill; }
+/* püstine paneel: tekst on otse mänguaegse mulla peal, mitte eraldi kastis */
+.port #deck { background: linear-gradient(rgba(40,22,16,0), rgba(40,22,16,.72) 26%); border: 0; padding-top: 14px; }
+#dName, .port #dTip { color: #fff8e7; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; } #dName { color: var(--star-gold); }
+.port #dTip { margin-top: 4px; line-height: 1.2; }
+.port #deck .dRow i { background-color: #e9d3a6; } #dNow { box-shadow: 0 0 0 3px var(--star-gold), 0 0 0 6px var(--outline); }
+.playing.watch:not(.port) #deck { background: var(--snowcap) top left / 120px 14px repeat-x, linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; text-align: center; padding-top: 12px; }
+.playing.watch:not(.port) #dTip { color: #fff8e7; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 0; }
+/* tutvustuskaart: stseen, pealkiri ja sisse hüppamine */
+#tipC { display: none; width: 100%; height: 132px; border: 3px solid var(--outline); border-radius: 10px; margin-bottom: 8px; box-sizing: border-box; }
+#tip { padding: 20px 12px 10px; } #tip b { font-size: 25px; color: var(--flame); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; margin-bottom: 2px; } #tip p { margin-bottom: 8px; line-height: 1.25; }
+#tip.on { animation: tipin .42s cubic-bezier(.2,1.5,.4,1); } .screen.on .card { animation: cardin .36s cubic-bezier(.2,1.4,.4,1); }
+@keyframes tipin { from { transform: translateX(-50%) translateY(60px) scale(.7) rotate(-3deg); opacity: 0; } } @keyframes cardin { from { transform: translateY(26px) scale(.86); opacity: 0; } }
+@media (max-height: 500px) and (orientation: landscape) { #tip { display: none; width: min(620px, calc(100% - 24px)); bottom: 10px; text-align: left; } #tip.on { display: grid; grid-template-columns: auto 1fr auto; column-gap: 14px; align-items: center; } #tipC { grid-row: 1 / 3; width: 250px; height: 104px; margin: 0; } #tip b { grid-column: 2; } #tip p { grid-column: 2; margin: 0; font-size: 14px; } #tip button { grid-column: 3; grid-row: 1 / 3; } .card { padding-top: 16px; } #end .card { padding-top: 16px; } }
+@media (prefers-reduced-motion: reduce) { #tip.on, .screen.on .card { animation: none; } }
