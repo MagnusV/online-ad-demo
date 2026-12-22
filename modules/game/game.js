@@ -536,11 +536,26 @@
         { name: 'Mihkel A.', score: 3120 },
         { name: 'Oskar T.', score: 2480 }
       ],
+      // Päeva laual on oma edetabel: igal päeval uus, kõigil sama laud.
+      lbBoard: function (res) {
+        if (!res || !/^\d{4}-\d\d-\d\d$/.test(res.day || '')) return null;
+        const d = res.day.split('-'), names = ['Kärt V.', 'Sandra L.', 'Romet K.', 'Mihkel A.', 'Oskar T.', 'Liisa P.', 'Hannes R.', 'Triin M.', 'Joonas S.', 'Eliise K.', 'Marten O.', 'Grete H.'];
+        let h = 7;
+        for (let i = 0; i < res.day.length; i += 1) h = (h * 31 + res.day.charCodeAt(i)) % 100003;
+        const pick = function () { h = (h * 16807) % 2147483647; return h; };
+        const pool = names.slice(), entries = [];
+        let score = 5200 + pick() % 1600;
+        for (let i = 0; i < 5; i += 1) {
+          entries.push({ name: pool.splice(pick() % pool.length, 1)[0], score: score });
+          score -= 380 + pick() % 520;
+        }
+        return { key: 'solitaire-paev-' + res.day, title: 'Päeva laud ' + Number(d[2]) + '.' + Number(d[1]), entries: entries };
+      },
       badge: 'KOHVIPASJANSS',
       rightStat: defaultRightStat,
       captureHeading: function (res) {
         return res
-          ? ('Kohvipasjanss: ' + res.score + ' pt (kood ' + Core.escapeHtml(res.rewardCode) + ') — jäta kontakt')
+          ? ('Kohvipasjanss: ' + res.score + ' pt' + (res.rewardCode ? ' (kood ' + Core.escapeHtml(res.rewardCode) + ')' : '') + '. Jäta kontakt')
           : 'Kohvipasjanss: jäta kontakt';
       },
       doneSummary: function (res, email) {
@@ -1476,9 +1491,19 @@
     let isSubmittingLead = false;
     let captureOpenedAt = 0;
 
+    // Mängu eraldi edetabel (näiteks päeva laud). lbType() annab tabeli võtme, mida praegu kasutada.
+    const lbBoards = {};
+    function lbType(type) {
+      const t = type || state.gameType, mod = getModuleGame(t);
+      const b = mod && mod.lbBoard ? mod.lbBoard(state[mod.resultKey]) : null;
+      if (!b) return t;
+      lbBoards[b.key] = b;
+      return b.key;
+    }
+
     function cloneSeedEntries(gameType) {
       const mod = getModuleGame(gameType);
-      const src = lbCustomSeed || (mod && mod.leaderboard) || DEFAULT_LEADERBOARD_SEEDS[gameType] || DEFAULT_LEADERBOARD_SEEDS.timing;
+      const src = (lbBoards[gameType] && lbBoards[gameType].entries) || lbCustomSeed || (mod && mod.leaderboard) || DEFAULT_LEADERBOARD_SEEDS[gameType] || DEFAULT_LEADERBOARD_SEEDS.timing;
       return src.map(function (item) {
         return {
           name: String(item.name || 'Osaleja'),
@@ -1581,7 +1606,8 @@
           window.localStorage.removeItem(LEADERBOARD_STORAGE_PREFIX + type);
         } catch (_) {}
       }
-      if (!destroyed && state.variant !== 'zero' && state.gameType === type) {
+      if (!destroyed && state.variant !== 'zero' && (state.gameType === type || lbType() === type)) {
+        if (lbBoards[type]) { render(false); return; }
         const mod = getModuleGame(type);
         if (state.step === 'play' && ((mod && mod.showSubLb) || type === 'catch')) {
           const slot = rootEl.querySelector('[data-gm-subgame-lb]');
@@ -1618,6 +1644,7 @@
         });
       }
       const sorted = sortLeaderboardDesc(entries);
+      const lbTitle = lbBoards[gameType] ? lbBoards[gameType].title : tx('lbTitle', 'Edetabel');
       const topRows = sorted.slice(0, lbMaxRows);
       const userRankIdx = sorted.findIndex(function (e) { return e.isUser; });
       const userOutsideTop = userRankIdx >= lbMaxRows;
@@ -1647,9 +1674,9 @@
       }
 
       return (
-        '<section class="ad-mod-lb" aria-label="' + Core.escapeHtml(tx('lbTitle', 'Edetabel')) + ' Top ' + lbMaxRows + '">' +
+        '<section class="ad-mod-lb" aria-label="' + Core.escapeHtml(lbTitle) + ' Top ' + lbMaxRows + '">' +
           '<div class="ad-mod-lb__head">' +
-            '<span class="ad-mod-lb__title">🏆 ' + Core.escapeHtml(tx('lbTitle', 'Edetabel')) + ' • Top ' + lbMaxRows + '</span>' +
+            '<span class="ad-mod-lb__title">🏆 ' + Core.escapeHtml(lbTitle) + ' • Top ' + lbMaxRows + '</span>' +
             '<button type="button" class="ad-mod-lb__reset" data-lb-reset>' + Core.escapeHtml(tx('lbReset', 'Nulli edetabel')) + '</button>' +
           '</div>' +
           '<ol class="ad-mod-lb__list">' + rowsHtml + '</ol>' +
@@ -2368,7 +2395,7 @@
       doneSummary = (gotCode ? tx('sentCode', 'Saadame koodi {c} aadressile {e}.', { c: '<strong>' + Core.escapeHtml(gotCode) + '</strong>', e: '<strong>' + displayEmail + '</strong>' }) : tx('sentOk', 'Saadame kinnituse aadressile {e}.', { e: '<strong>' + displayEmail + '</strong>' })) +
         (got.prize ? ' Sinu võit on <strong>' + Core.escapeHtml(got.prize) + '</strong>.' : (got.score ? ' ' + tx('yourScore', 'Sinu tulemus on {n}.', { n: '<strong>' + got.score + ' ' + Core.escapeHtml(tx('points', 'punkti')) + '</strong>' }) : ''));
       const noBoard = quickGame() && !(got.score > 0);
-      const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(state.gameType, state.name ? null : { name: tx('you', 'Sina'), score: getCurrentUserScore() });
+      const doneLbHtml = noBoard ? '' : buildLeaderboardHtml(lbType(), state.name ? null : { name: tx('you', 'Sina'), score: getCurrentUserScore() });
       const canChallengeDone = Boolean(mod && mod.challenge && AdModules.Challenge && got && got.seed != null);
 
       return (
@@ -3331,7 +3358,7 @@
           state.step = 'done';
 
           const lbRank = lbEnabled
-            ? commitLeaderboardEntry(state.gameType, name, getCurrentUserScore())
+            ? commitLeaderboardEntry(lbType(), name, getCurrentUserScore())
             : null;
 
           const resultObj = buildResultPayload();
@@ -3401,7 +3428,7 @@
 
       rootEl.querySelectorAll('[data-lb-reset]').forEach(function (lbResetBtn) {
         lbResetBtn.addEventListener('click', function () {
-          resetLeaderboard(state.gameType);
+          resetLeaderboard(lbType());
         });
       });
 
