@@ -173,8 +173,10 @@
     try { if (document.fonts) ['400 16px "AK Display"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f); }); } catch (e) {}
     document.body.insertAdjacentHTML('afterbegin',
       '<div id="game"></div>' +
-      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
+      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
       '<div id="hint"></div>' +
+      '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
+      '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängi') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
@@ -245,7 +247,7 @@
 
     function show(id) {
       ['title', 'select', 'pause', 'end', 'settings', 'stats'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
-      $('hud').style.display = id ? 'none' : 'flex';
+      $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
       if (api) api.pause(!!id);
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
@@ -283,10 +285,11 @@
       if (cs) { var bw = 72 * cs.scale / 1.2, o = -(bw - 72) / 2; im.style.backgroundImage = 'url(' + cs.sheet + ')'; im.style.backgroundSize = bw + 'px auto'; im.style.backgroundPosition = o + 'px ' + (o - (tx[3] || 0) * bw) + 'px'; }
       $('tip').classList.add('on'); api.pause(true); api.highlight(t.at);
     }
+    var hintTxt = '';
     function hint(txt, key) {
       if (key && hintShown[key]) return;
       if (key) hintShown[key] = 1;
-      $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
+      hintTxt = txt; $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
     }
     function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || q.get('koik') === '1' || set.allLevels === 'jah'; }
 
@@ -311,6 +314,70 @@
       heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
     }
+    /* ---------- paneel, luurefoto ja vaatlus ---------- */
+    var MAT_NAME = { glass: 'klaas', wood: 'puit', stone: 'kivi', concrete: 'betoon', brick: 'tellis', cage: 'puur', facade: 'maalitud müür', wire: 'okastraat', fence: 'elektriaed' };
+    function live(g) { return g.targets.filter(function (t) { return !t.sl.dead; }); }
+    function power(t, mat) {   // kui hästi kuul materjali lõhub (1 = tavaline)
+      if (t === 'bomb') return 1.7;
+      if (mat === 'wire' || mat === 'fence' || mat === 'cage') return t === 'heavy' ? 1.6 : t === 'split' && mat === 'wire' ? 1.6 : 0.6;
+      var v = api.game.cfg.projectiles[t].vs[mat]; return v == null ? 1 : v;
+    }
+    // üks soovitus praeguse seisu järgi: plahvatav ese, teleri kilp, siis lähima vastase kaitse materjal
+    function advice() {
+      var g = api.game, L = live(g), now = g.current && g.current.type, B = g.blocks.filter(function (b) { return !b.sl.dead; });
+      if (!L.length || !now) return null;
+      function dist(a, b) { return Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y); }
+      function at(b) { return [{ x: b.position.x, y: Sling.GROUND_Y - b.position.y, r: Math.max(b.sl.w || 0, b.sl.h || 0) / 2 || b.sl.r || 30 }]; }
+      function near(kinds, r) { var o = null, od = r; B.forEach(function (b) { if (kinds.indexOf(b.sl.mat) >= 0) L.forEach(function (t) { var d = dist(b, t); if (d < od) { od = d; o = b; } }); }); return o; }
+      var x = near(['tnt', 'fuel'], 200) || near(['barrel'], 120);
+      if (x) return { t: T('{x} on pahalase kõrval. Taba seda ja see plahvatab.', { x: T(TIPS[x.sl.mat][0]) }), at: at(x) };
+      x = near(['tv'], 230); if (x) return { t: T('Teler annab kilbi. Lõhu enne ekraan.'), at: at(x) };
+      var tg = L.slice().sort(function (a, b) { return a.position.x - b.position.x; })[0], sum = {}, m = null;
+      B.forEach(function (b) { if (MAT_NAME[b.sl.mat] && dist(b, tg) < 150 && b.position.x < tg.position.x + 40) sum[b.sl.mat] = (sum[b.sl.mat] || 0) + b.sl.w * b.sl.h; });
+      Object.keys(sum).forEach(function (k) { if (!m || sum[k] > sum[m]) m = k; });
+      // kui läheduses on midagi, mille vastu praegune kuul on tugev, siis soovita seda
+      Object.keys(sum).forEach(function (k) { if (sum[k] > sum[m] * 0.15 && power(now, k) >= 1.4 && power(now, k) > power(now, m)) m = k; });
+      if (!m) return { t: T('Esimene pahalane on lahtiselt. Sihi otse temasse.'), at: at(tg) };
+      var best = now; g.queue.forEach(function (q) { if (power(q, m) > power(best, m)) best = q; });
+      var v = { m: T(MAT_NAME[m]), b: T(CHAR_TIPS[best][0]) };
+      if (power(now, m) >= 1.4) return { t: T('Kaitse: {m}. {b} on selle vastu tugev, lase otse.', { m: v.m, b: T(CHAR_TIPS[now][0]) }), at: at(tg) };
+      if (best !== now && power(best, m) >= 1.4) return { t: T('Kaitse: {m}. Selle vastu on parim {b}, tema kord tuleb veel.', v), at: at(tg) };
+      return { t: power(now, m) < 0.8 ? T('Kaitse: {m}. See kuul jääb nõrgaks, sihi üle selle.', v) : T('Kaitse: {m}. Sihi ülemisse ossa, siis kukub kõik alla.', v), at: at(tg) };
+    }
+    function ballIcon(i, t, sz) {
+      var c = charsFor()['projectile:' + t]; i.title = T((CHAR_TIPS[t] || [t])[0]); if (!c) return;
+      var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; i.style.backgroundPosition = o + 'px ' + (o - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px';
+    }
+    var DECK_H = 116, port = false, deckQ = '', tipAt = 0, adv = null, snapKey = '', snaps = [], lay = '';
+    function layoutDeck() {   // püsti: foto üleval ja paneel all täidavad tühja ruumi; madal aken jääb fotota
+      var w = $('game').clientWidth, h = $('game').clientHeight, k = w + 'x' + h; if (k === lay || !w) return; lay = k;
+      port = w < h * 0.8 && h > 420; var ph = port ? Math.min(w * 0.6, h - 70 - DECK_H - 236) : 0; if (ph < 96) ph = 0;
+      document.body.classList.toggle('port', port); document.body.classList.toggle('hasPhoto', !!ph);
+      $('photo').style.height = Math.round(ph) + 'px'; $('deck').style.height = port ? DECK_H + 'px' : '';
+      api.insets(ph ? ph + 14 : 0, port ? DECK_H : 0); snapKey = '';
+    }
+    function deckTick(g, q, now) {
+      layoutDeck();
+      var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim';
+      document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
+      document.querySelectorAll('.watchB').forEach(function (e) { e.disabled = !aim; });
+      document.body.classList.toggle('aiming', aim && !api.watching);
+      var qk = q.join();
+      if (qk !== deckQ) {
+        deckQ = qk; var n = $('dNow'); n.removeAttribute('style'); $('dName').textContent = q.length ? T(CHAR_TIPS[q[0]][0]) : ''; if (q.length) ballIcon(n, q[0], 44);
+        $('dNext').innerHTML = ''; q.slice(1, 5).forEach(function (t) { var i = document.createElement('i'); ballIcon(i, t, 26); $('dNext').appendChild(i); });
+        tipAt = 0;
+      }
+      if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
+      var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
+        tx = ab ? T('Puuduta lennu ajal: {a}', { a: abilityName(ab) }) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+      if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
+      // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
+      if (document.body.classList.contains('hasPhoto') && aim) {
+        var sk = curLevel + ':' + g.shotsUsed + ':' + lay + ':' + L; if (sk !== snapKey) { snapKey = sk; snaps = [now, now + 900].concat(g.shotsUsed ? [] : [now + 2500]); }
+        if (snaps.length && now >= snaps[0] && !api.dragging && !api.watching) { snaps.shift(); if (!api.photo($('photoC'))) snapKey = ''; }
+      }
+    }
     function play(i) { api.loadLevel(i); show(null); }
 
     function onEvent(type, d) {
@@ -318,10 +385,12 @@
       if (type === 'load') {
         curLevel = d.level;
         $('lvlName').textContent = (d.level + 1) + '. ' + T(d.name);
-        hint(d.level === 0 ? T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
+        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Pikem tõmme lendab kaugemale.') : T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
         if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
+      if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
+      if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
       if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
       if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(T('Puuduta lennu ajal: {a}', { a: abilityName(api.game.cfg.projectiles[d.type].ability) }), 'ab:' + d.type);
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
@@ -455,9 +524,11 @@
       });
     })();
 
+    ['watchH', 'watchD', 'photo'].forEach(function (id) { $(id).onclick = function () { api.watch(!api.watching); }; });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === 'Escape' || e.key === 'p') { if ($('pause').classList.contains('on')) show(null); else if ($('hud').style.display === 'flex') show('pause'); }
+      if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
       if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); });
@@ -477,6 +548,7 @@
           sh.appendChild(i);
         });
       }
+      deckTick(g, q, performance.now());
       var n = s.starTh ? (s.score >= s.starTh[1]) + (s.score >= s.starTh[2]) : 0;   // läbitud tähepiirid (esimene täht tuleb võiduga)
       $('scoreN').textContent = fmt(s.score) + (n ? ' ' + '★'.repeat(n) : '');
       var bar = $('sbar'); bar.style.display = s.starTh ? '' : 'none';

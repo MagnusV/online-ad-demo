@@ -45,6 +45,8 @@ button, input { font: inherit; color: inherit; } button { border: 0; background:
   .is-present .dock { opacity: 1; transform: none; }
   .pop { left: 8px !important; right: 8px !important; width: auto !important; margin: 0 !important; bottom: calc(70px + env(safe-area-inset-bottom)); } [data-list] { grid-template-columns: 1fr 1fr; } .pop--list { max-height: 72vh; }
 }
+/* Telefon külili: mäng üle kogu lehe (klass tuleb js/site/ui.js-ist) */
+.is-full .top, .is-full .dock, .is-full .cap, .is-full .pop { display: none; } .is-full .stage { inset: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); } .is-full .frame { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Avaleht: üks lause, üks väli, üks nupp */

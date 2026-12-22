@@ -779,7 +779,7 @@
     el.appendChild(canvas); el.appendChild(bgc);   // mängu lõuend esimesena (querySelector('canvas')), kihid z-indexiga
     var ctx = canvas.getContext('2d');
     // Kaamera: s = suum, camX = vasak serv maailmas, ekraani alumine serv on alati maailma camB kõrgusel (maa all).
-    var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140, lookT = 0, lookShot = 0;
+    var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140, lookT = 0, lookShot = 0, insT = 0, insB = 0, watch = false, watchDx = 0, noTalk = false;   // insT/insB: kesta foto ja paneeli all olev ala (px), watch: vaatlusrežiim
     var HUD_TOP = 64, CAM_PAD = 60, camB = GROUND_Y + 50;
     var trail = [], lastTrail = [];
     // Kummi tasku: vedru, mis lastes lööb ette, lendab üle puhkeasendi ja võngub vaibudes tagasi.
@@ -1273,7 +1273,7 @@
       levelIndex = Math.max(0, Math.min(levels.length - 1, i));
       game = createGame(levels[levelIndex], opts.config, onEvent);
       introT = (opts.intro === false || reduced) ? 0 : 75;
-      fx = []; floats = []; rings = []; shake = 0; parts = []; hitStop = 0; slowMo = 0; jelly = {}; lookT = lookShot = 0; drag = null; pull = null; camSnap = true;
+      fx = []; floats = []; rings = []; shake = 0; parts = []; hitStop = 0; slowMo = 0; jelly = {}; lookT = lookShot = 0; watch = false; watchDx = 0; drag = null; pull = null; camSnap = true;
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
@@ -1335,6 +1335,7 @@
     /* Kaamera raam: kõik elus vaenlased on alati pildis. Sihtides ka ragulka ja ootajad, lennu ajal kuul.
      * Suum valitakse nii, et raam mahub ekraanile (üleval jääb ruumi HUD-ile), keskele joondatult. */
     function framing() {
+      if (watch) return overview(ch - HUD_TOP - (insB || 58), insB || 58);
       var a = game.anchor, i, b, minX = 1e9, maxX = -1e9, minY = 1e9;
       function add(x0, x1, y0) { if (x0 < minX) minX = x0; if (x1 > maxX) maxX = x1; if (y0 < minY) minY = y0; }
       var tminX = 1e9, tmaxX = -1e9;
@@ -1369,10 +1370,10 @@
       if (minX > maxX) { minX = 0; maxX = W; minY = GROUND_Y - 300; }
       var B0 = GROUND_Y + 50, w = maxX - minX + (narrow ? 24 : CAM_PAD * 2), h = B0 - (minY - CAM_PAD);
       var base = Math.min(ch / H, cw / 1100);
-      var ts = Math.max(0.12, Math.min(cw < ch * 0.8 ? cw / 560 : base * 1.15, cw / w, (ch - HUD_TOP) / h));
+      var ts = Math.max(0.12, Math.min(cw < ch * 0.8 ? cw / 560 : base * 1.15, cw / w, (ch - HUD_TOP - insB) / h));
       // vaba kõrgus jagatakse: osa läheb maa alla (muld), sisu tõuseb ekraani keskele, mitte ei kleepu alla
-      var extra = Math.max(0, (ch - HUD_TOP) / ts - h);
-      return { s: ts, x: (minX + maxX) / 2 - cw / ts / 2, b: B0 + extra * (narrow ? 0.5 : 0.3) };
+      var extra = Math.max(0, (ch - HUD_TOP - insB - (narrow ? insT : 0)) / ts - h);
+      return { s: ts, x: (minX + maxX) / 2 - cw / ts / 2, b: B0 + insB / ts + extra * (insB ? 0.08 : narrow ? 0.5 : 0.3) };
     }
 
     // püstise ekraani lähivaade: kuul (veidi ettepoole) või kindlus; kõrge kaare puhul suumib välja, et kuul jääks HUD-i alla
@@ -1381,8 +1382,31 @@
       for (i = 0; i < game.targets.length; i++) { t = game.targets[i]; if (t.sl.dead || t.position.x > nearX + 480) continue; x0 = Math.min(x0, t.position.x); x1 = Math.max(x1, t.position.x); top = Math.min(top, t.position.y - t.sl.r - 40); }
       var cx = (x0 + x1) / 2, B0 = GROUND_Y + 50;
       if (ball) { cx = Math.min(ball.position.x + ball.velocity.x * 8, Math.max(cx, Math.min(ball.position.x, x1 + 260))); top = Math.min(top, ball.position.y - 60); }
-      var ts = Math.max(0.12, Math.min(cw / 620, (ch - HUD_TOP) / (B0 - top)));
-      return { s: ts, x: cx - cw / ts / 2, b: B0 + Math.max(0, (ch - HUD_TOP) / ts - (B0 - top)) * 0.5 };
+      var ts = Math.max(0.12, Math.min(cw / 620, (ch - HUD_TOP - insB) / (B0 - top)));
+      return { s: ts, x: cx - cw / ts / 2, b: B0 + insB / ts + Math.max(0, (ch - HUD_TOP - insB) / ts - (B0 - top)) * (insB ? 0.2 : 0.5) };
+    }
+    // ülevaade: kõik elus vastased ja nende ehitised, hh = vaba kõrgus px, bot = alt kinni kaetud px
+    function overview(hh, bot) {
+      var x0 = 1e9, x1 = -1e9, top = GROUND_Y - 160, i, t, m, n = 0;
+      for (i = 0; i < game.targets.length; i++) { t = game.targets[i]; if (t.sl.dead || t.position.x > W + 200) continue; n++; x0 = Math.min(x0, t.position.x - 50); x1 = Math.max(x1, t.position.x + 50); top = Math.min(top, t.position.y - t.sl.r - 46); }
+      if (!n) { x0 = 900; x1 = 1500; }
+      for (i = 0; i < game.blocks.length; i++) { t = game.blocks[i]; m = Math.max(t.sl.w, t.sl.h) / 2; if (t.position.x > x0 - 90 && t.position.x < x1 + 90) top = Math.min(top, t.position.y - m - 10); }
+      var B0 = GROUND_Y + 30, w = Math.max(420, x1 - x0 + 60), ts = Math.max(0.12, Math.min(1, cw / w, hh / (B0 - top)));
+      return { s: ts, x: (x0 + x1) / 2 - cw / ts / 2 + watchDx, b: B0 + bot / ts + Math.max(0, hh / ts - (B0 - top)) * 0.25 };
+    }
+    // luurefoto: üks lisakaader ülevaate kaameraga, lõigatakse sihtlõuendile (kest näitab seda püstises vaates)
+    function photo(out) {
+      var pw = out.clientWidth, ph = out.clientHeight; if (!pw || !ph || game.state !== 'aim') return false;
+      var keep = [s, camX, camB, pull, watchDx, shake], cw0 = cw; watchDx = 0; shake = 0;
+      cw = pw; var f = overview(ph, 0); cw = cw0; if (f.s * (GROUND_Y + 30) < 1) return false;
+      s = f.s; camX = f.x; camB = f.b; noTalk = true; try { draw(); } finally { noTalk = false; }
+      var R = Math.min(2, root.devicePixelRatio || 1), X; out.width = Math.round(pw * R); out.height = Math.round(ph * R); X = out.getContext('2d');
+      [bgc, canvas].forEach(function (c) { if (!c.width || c.style.display === 'none') return; var q = c.width / cw; X.drawImage(c, 0, c.height - ph * q, pw * q, ph * q, 0, 0, out.width, out.height); });
+      s = keep[0]; camX = keep[1]; camB = keep[2]; watchDx = keep[4]; draw(); return true;
+    }
+    function setWatch(v) {
+      v = !!v && game.state === 'aim'; if (v === watch) return;
+      watch = v; watchDx = 0; lookT = 0; drag = null; pull = null; onEvent('watch', { on: v });
     }
 
     function down(e) {
@@ -1391,6 +1415,7 @@
       if (audio) audio.unlock();
       if (paused) return;
       if (introT) { introT = 0; e.preventDefault(); return; }
+      if (watch) { drag = { mode: 'watch', x: e.clientX, x0: watchDx, moved: false }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); e.preventDefault(); return; }
       if (game.useAbility()) { e.preventDefault(); return; }
       canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       var grab = Math.max(110, 70 / s);   // vähemalt 70 px sõrme ümber ragulka (kaamerat sõrmega ei liigutata, see raamib ise)
@@ -1404,13 +1429,18 @@
     }
     function move(e) {
       if (!drag) return;
+      if (drag.mode === 'watch') {   // vaatluses liigutab sõrm kaamerat, puudutus ilma liikumiseta lõpetab
+        var mx = e.clientX - drag.x; if (Math.abs(mx) > 8) drag.moved = true;
+        if (drag.moved) watchDx = Math.max(-1100, Math.min(400, drag.x0 - mx / s));
+      }
       if (drag.mode === 'aim') {
         // tõmme loetakse sõrme liikumisest ekraanil: täistõmme = finger px igas ekraanisuuruses
         var k = game.cfg.maxPull / (drag.f || finger);
         pull = game.clampPull((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
       }
     }
-    function up() {
+    function up(e) {
+      if (drag && drag.mode === 'watch') { var tap = !drag.moved && e.type !== 'pointercancel'; drag = null; if (tap) setWatch(false); return; }
       if (drag && drag.mode === 'aim' && pull) {
         if (Math.sqrt(pull.x * pull.x + pull.y * pull.y) > 22 && game.launch(pull.x, pull.y)) {
           lastTrail = trail; trail = [];
@@ -1428,6 +1458,7 @@
 
     function updateCam() {
       if (introT) introT--;
+      if (watch && game.state !== 'aim') setWatch(false);
       // pärast lasku jääb püstine kaamera hetkeks kindlusele, et tulemust oleks näha
       if (game.state === 'fly') lookShot = 1; else if (game.state === 'settle') lookT = 60; else if (lookShot) { lookShot = 0; lookT = game.state === 'aim' && !drag ? 60 : 0; } else if (lookT > 0) lookT--;
       var f = framing();
@@ -1436,7 +1467,7 @@
       // elus vastane läheb kaadri servale: kaamera liigub kiiremini järele
       var edge = false;
       for (var ti = 0; ti < game.targets.length && !edge && !(cw < ch * 0.8 && game.state !== 'won' && game.state !== 'lost'); ti++) { var tb = game.targets[ti]; if (tb.sl.dead) continue; var qx = (tb.position.x - camX) * s, rr = tb.sl.r * s + 6; if (qx - rr < 0 || qx + rr > cw) edge = true; }
-      var k0 = edge ? 0.2 : game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
+      var k0 = watch ? 0.16 : edge ? 0.2 : game.state === 'fly' ? 0.07 : game.state === 'won' || game.state === 'lost' || aliveTargets() === 0 ? 0.028 : 0.05;   // lõpus aeglane väljasuum
       var k = 1 - Math.pow(1 - k0, Math.max(0, Math.min(6, camDt / DT)));   // ajapõhine: sama liikumine 30, 60 ja 120 Hz juures
       s = Math.exp(Math.log(s) + (Math.log(f.s) - Math.log(s)) * k);
       camX += (f.x - camX) * k; camB += (f.b - camB) * k;
@@ -1447,7 +1478,7 @@
       for (var ci = 0; ci < game.targets.length; ci++) { var ct = game.targets[ci]; if (ct.sl.dead) continue; var cr = ct.sl.r + 4;
         if (ct.position.x < -300 || ct.position.x > W + 300 || ct.position.y > GROUND_Y + 200) continue;
         mnx = Math.min(mnx, ct.position.x - cr); mxx = Math.max(mxx, ct.position.x + cr); mny = Math.min(mny, ct.position.y - cr); }
-      if (mnx < mxx && !(cw < ch * 0.8 && game.state !== 'won' && game.state !== 'lost' && aliveTargets() > 0)) {
+      if (mnx < mxx && !watch && !(cw < ch * 0.8 && game.state !== 'won' && game.state !== 'lost' && aliveTargets() > 0)) {
         var sNeed = Math.min(cw / (mxx - mnx), ch / Math.max(1, camB - mny));
         if (s > sNeed) s = sNeed;
         if (mnx < camX) camX = mnx; else if (mxx > camX + cw / s) camX = mxx - cw / s;
@@ -2662,7 +2693,20 @@
         for (i = 0; i < hl.length; i++) { ctx.globalAlpha = 0.6 + 0.4 * pul; ctx.beginPath(); ctx.arc(hl[i].x, GROUND_Y - hl[i].y, hl[i].r + 6 + pul * 6, 0, Math.PI * 2); ctx.stroke(); }
         ctx.setLineDash([]); ctx.globalAlpha = 1;
       }
-      drawBubbles();
+      if (watch) drawMarks();
+      if (!noTalk && !watch) drawBubbles();   // vaatluses ei kata mullid pahalasi
+    }
+    // vaatlus: nool ja eluriba iga elus vastase kohal
+    function drawMarks() {
+      var bob = reduced ? 0 : Math.sin(performance.now() / 220) * 4;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = 'round';
+      for (var i = 0; i < game.targets.length; i++) {
+        var t = game.targets[i]; if (t.sl.dead) continue;
+        var p = toScreen(t.rx == null ? t.position.x : t.rx, (t.ry == null ? t.position.y : t.ry) - t.sl.r), y = p.y - 16 + bob, hp = Math.max(0, Math.min(1, t.sl.hp / t.sl.maxHp));
+        ctx.beginPath(); ctx.moveTo(p.x, y + 10); ctx.lineTo(p.x - 9, y - 3); ctx.lineTo(p.x + 9, y - 3); ctx.closePath();
+        ctx.fillStyle = '#cd3627'; ctx.strokeStyle = '#341919'; ctx.lineWidth = 3; ctx.stroke(); ctx.fill();
+        if (hp < 0.99) { ctx.fillStyle = '#341919'; ctx.fillRect(p.x - 17, y - 15, 34, 9); ctx.fillStyle = '#fee259'; ctx.fillRect(p.x - 15, y - 13, 30 * hp, 5); }
+      }
     }
 
     // Joonistamine kahe füüsikasammu vahel (120 Hz ja muud ekraanid ilma tõmblemiseta).
@@ -2747,6 +2791,11 @@
       isPaused: function () { return paused; },
       // esiletõst taseme koordinaatides [{ x, y (kõrgus maast), r }] või null
       highlight: function (l) { hl = l && l.length ? l : null; draw(); },
+      // vaatlusrežiim, luurefoto ja kesta kaetud alad (px): top = foto sihtimise ajal, bottom = paneel
+      watch: setWatch, photo: photo,
+      insets: function (t, b) { insT = t || 0; insB = b || 0; },
+      get watching() { return watch; },
+      get dragging() { return !!drag; },
       tutor: function (v) { tutor = !!v; idleT = 0; },
       tick: function (n) { for (var i = 0; i < (n || 1); i++) { snapshot(); game.step(); bandStep(); ropeStep(); } setRender(1); updateCam(); draw(); },
       getState: function () { var st = game.getState(); st.level = levelIndex; st.levels = levels.length; st.best = best.slice(); return st; },
