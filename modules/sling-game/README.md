@@ -404,3 +404,11 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 - Kvaliteet kohandub: viimase 30 kaadri keskmine üle 25 ms langetab DPR-i ja osakeste piire, alla 14 ms 90 kaadrit järjest tõstab ühe astme tagasi. Kui tõstetud aste kukub 150 kaadri jooksul uuesti alla, jääb see aste lehe sulgemiseni.
 - Mulla muster: täisarvuline nihe, suumi muutudes siluv skaleerimine (mõõdetud kulu 0).
 - Füüsika alamsammud jäävad 3 peale: 2 peale viimine säästab ~0,1 ms sammu kohta, aga muudab roboti ja tähepiire.
+
+## Läbimängu kontroll
+
+- `node tools/labimang.mjs 390 610 1 26` mängib kõik tasemed päris puudutustega läbi ja mõõdab kaamerat, ooteaegu, jutumulle ja lõpuakent.
+- `node tools/tavamangija.mjs - 12` näitab, kui tihti võidab tavaline mängija (mitte täiuslik robot). Siht: algus üle 60%, hiljem üle 30%.
+- `node tools/kaos.mjs 240` teeb suvalisi puudutusi, pööramist, pausi ja tasemevahetust ning otsib kinnijäämisi.
+- Kaamera on kriitilise summutusega vedru (`damp` funktsioonis `updateCam`), efektid ja mullid käivad kella, mitte kaadrite järgi (`fxd`).
+- Viimase kuuli järel ei kuulutata kaotust enne, kui elusate vastaste ümbrus on paigal (kuni 8 s).

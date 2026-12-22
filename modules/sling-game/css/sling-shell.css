@@ -207,7 +207,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 :lang(ru) #levels button small, :lang(uk) #levels button small { font-size: 10.5px; }
 
 /* ---------- UI mängu materjalidest: puulauad, lumi, mullane maa ---------- */
-:root { --plank:url(../img/wood-tex.webp); --snowcap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 0H120V6C112 12 104 5 95 8S78 13 68 8 50 5 42 9 22 13 13 8 4 6 0 6Z' fill='%23c3dbec'/%3E%3Cpath d='M0 0H120V4C112 10 104 3 95 6S78 11 68 6 50 3 42 7 22 11 13 6 4 4 0 4Z' fill='%23fff'/%3E%3C/svg%3E"); }
+:root { --plank:url(../img/wood-tex.webp); --snowcap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H120V6C112 12 104 5 95 8S78 13 68 8 50 5 42 9 22 13 13 8 4 6 0 6Z' fill='%23c3dbec'/%3E%3Cpath d='M0 0H120V4C112 10 104 3 95 6S78 11 68 6 50 3 42 7 22 11 13 6 4 4 0 4Z' fill='%23fff'/%3E%3C/svg%3E"); }
 #hud .box, #hud > .box:first-of-type, #hud #score { background: var(--snowcap) top left / 120px 14px repeat-x, linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; box-shadow: inset 0 0 0 2px rgba(255,235,200,.28), 0 3px 0 var(--outline); padding-top: 3px; }
 #hud #pauseB, #hud .watchB, button.main { background: var(--snowcap) top left / 120px 12px repeat-x, linear-gradient(var(--c1), var(--c2)); padding-top: 4px; }
 #hud #pauseB, button.main { --c1: var(--flame); --c2: var(--kremlin-red); } #hud .watchB { --c1: var(--blue1); --c2: var(--blue2); }
@@ -232,3 +232,17 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 @keyframes tipin { from { transform: translateX(-50%) translateY(60px) scale(.7) rotate(-3deg); opacity: 0; } } @keyframes cardin { from { transform: translateY(26px) scale(.86); opacity: 0; } }
 @media (max-height: 500px) and (orientation: landscape) { #tip { display: none; width: min(620px, calc(100% - 24px)); bottom: 10px; text-align: left; } #tip.on { display: grid; grid-template-columns: auto 1fr auto; column-gap: 14px; align-items: center; } #tipC { grid-row: 1 / 3; width: 250px; height: 104px; margin: 0; } #tip b { grid-column: 2; } #tip p { grid-column: 2; margin: 0; font-size: 14px; } #tip button { grid-column: 3; grid-row: 1 / 3; } .card { padding-top: 16px; } #end .card { padding-top: 16px; } }
 @media (prefers-reduced-motion: reduce) { #tip.on, .screen.on .card { animation: none; } }
+/* väike püstine telefon: lõpuaken mahub kerimata */
+@media (max-height: 700px) and (orientation: portrait) { #end .card { padding: 14px 16px 16px; } #end .stars { margin: 0; line-height: 1.1; } #end .stars span { font-size: 38px; } #end h2 { font-size: 28px; margin: 0; } #endS { margin: 0 0 4px; font-size: 22px; } #end .endH { font-size: 14px; line-height: 1.2; margin: 0; } #end .tally { font-size: 14px; margin-top: 4px; } #end .tally div { padding: 3px 0; } #end .acts { bottom: -16px; margin: 6px -16px -16px; padding: 6px 8px 10px; } #end .news { padding: 4px 8px; margin-bottom: 4px; } }
+/* seaded ja statistika samas stiilis */
+#setFields input[type=text], #setFields select { border: 3px solid var(--outline); background: #fffdf6; color: var(--txt); font-weight: 700; }
+#setFields input[type=range] { accent-color: var(--kremlin-red); } #setFields label b { color: var(--kremlin-red); }
+.lvtab { color: var(--txt); font-weight: 700; } .lvtab th { font-family: var(--font-display); font-weight: 400; color: var(--kremlin-red); } .lvtab th, .lvtab td { border-bottom: 2px dotted var(--ice-line); }
+/* paneel: järjekord jääb alati näha, nimi annab ruumi */
+#dNext { flex: 1 0 66px; } #dName { flex: 0 1 auto; } :lang(ru) #dName, :lang(uk) #dName { font-size: 16px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #levels { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } #levels button { min-height: 72px; min-width: 0; padding: 4px 2px; }
+  :lang(ru) #tip button, :lang(uk) #tip button { font-size: 18px; padding: 0 14px; } :lang(ru) #tip b, :lang(uk) #tip b { font-size: 20px; line-height: 1; } :lang(ru) #tip p, :lang(uk) #tip p { font-size: 12.5px; line-height: 1.2; }
+  #title .card h1 img { height: 92px; } #title .card { padding: 12px 14px 8px; width: min(500px, 100%); } #title .acts { margin-top: 6px; }
+}
+.port #dName { font-size: 19px; } :lang(ru) .port #dName, :lang(uk) .port #dName, :lang(ru).port #dName { font-size: 16px; }
