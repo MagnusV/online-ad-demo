@@ -1,5 +1,5 @@
 // node tools/cam-test.mjs : laiuti hoiab kaamera kõik elus vaenlased igas kaadris pildis; püsti (laius < 0,8 kõrgusest)
-// raamib kaamera lähemalt, siis peab pildis olema lendav kuul (kõik tasemed, 3 suurust)
+// raamib kaamera lähemalt, siis peab pildis olema lendav kuul, kuni see on maailmas (kõik tasemed, 3 suurust)
 import { chromium } from 'playwright';
 const b = await chromium.launch();
 let fail = 0;
@@ -16,7 +16,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
         const portrait = v.cw < v.ch * 0.8;
         if (portrait) {
           const c = g.current && g.current.body;
-          if (c && g.state === 'fly' && c.position.x > 0 && c.position.x < 2400 && c.position.y > -200) { const q = v.toScreen(c.position.x, c.position.y); if ((q.x < -20 || q.x > v.cw + 20) && frames > 50) { bad++; worst = 'kuul ' + Math.round(q.x) + ',' + Math.round(q.y); } }
+          if (c && g.state === 'fly' && c.position.x > 0 && c.position.x < 1780 && c.position.y > -200) { const q = v.toScreen(c.position.x, c.position.y); if ((q.x < -20 || q.x > v.cw + 20) && frames > 50) { bad++; worst = 'kuul ' + Math.round(q.x) + ',' + Math.round(q.y); } }
         }
         for (const t of portrait ? [] : g.targets) {
           const q = v.toScreen(t.position.x, t.position.y), r = t.sl.r * v.s;

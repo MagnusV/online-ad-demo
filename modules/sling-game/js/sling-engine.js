@@ -779,7 +779,7 @@
     el.appendChild(canvas); el.appendChild(bgc);   // mängu lõuend esimesena (querySelector('canvas')), kihid z-indexiga
     var ctx = canvas.getContext('2d');
     // Kaamera: s = suum, camX = vasak serv maailmas, ekraani alumine serv on alati maailma camB kõrgusel (maa all).
-    var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140;
+    var cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camSnap = true, finger = 140, lookT = 0, lookShot = 0;
     var HUD_TOP = 64, CAM_PAD = 60, camB = GROUND_Y + 50;
     var trail = [], lastTrail = [];
     // Kummi tasku: vedru, mis lastes lööb ette, lendab üle puhkeasendi ja võngub vaibudes tagasi.
@@ -1273,7 +1273,7 @@
       levelIndex = Math.max(0, Math.min(levels.length - 1, i));
       game = createGame(levels[levelIndex], opts.config, onEvent);
       introT = (opts.intro === false || reduced) ? 0 : 75;
-      fx = []; floats = []; rings = []; shake = 0; parts = []; hitStop = 0; slowMo = 0; jelly = {}; drag = null; pull = null; camSnap = true;
+      fx = []; floats = []; rings = []; shake = 0; parts = []; hitStop = 0; slowMo = 0; jelly = {}; lookT = lookShot = 0; drag = null; pull = null; camSnap = true;
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
@@ -1344,14 +1344,15 @@
       // lennul kuuli ümbrus). Kogu maailm tuleb ette intros ja lõpus.
       var narrow = cw < ch * 0.8 && !over && introT <= 40, nearX = 1e9;
       if (narrow) for (i = 0; i < game.targets.length; i++) if (!game.targets[i].sl.dead) nearX = Math.min(nearX, game.targets[i].position.x);
+      // püsti: lennu ajal ja hetk pärast lasku lähivaade (umbes 620 ühikut laiusesse), kogu laius ainult sihtimiseks
+      if (narrow && (fl || lookT > 0) && nearX < 1e9) return closeup(fl ? cur.body : null, nearX);
       function inView(x) {
         if (!narrow) return true;
-        if (fl) return Math.abs(x - cur.body.position.x) < 520;
         return x < nearX + 200;
       }
       for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; if (!inView(b.position.x)) continue; add(b.position.x - b.sl.r, b.position.x + b.sl.r, b.position.y - b.sl.r); tminX = Math.min(tminX, b.position.x); tmaxX = Math.max(tmaxX, b.position.x); }
       // ehitised vaenlaste ümber (kontekst), mitte kaugele lennanud tükid
-      for (i = 0; i < game.blocks.length; i++) { b = game.blocks[i]; if (b.position.x > tminX - 260 && b.position.x < tmaxX + 260) add(b.position.x - 20, b.position.x + 20, b.position.y - Math.max(b.sl.w, b.sl.h) / 2); }
+      for (i = 0; i < game.blocks.length; i++) { b = game.blocks[i]; if (b.position.x > tminX - 260 && b.position.x < tmaxX + (narrow ? 60 : 260)) add(b.position.x - 20, b.position.x + 20, b.position.y - Math.max(b.sl.w, b.sl.h) / 2); }
       if (over) {
         // lõpp: kogu maailm, ragulka koos ootajatega ja kõik, mis maailma sisse jäi (ka kaugele lennanud tükid)
         for (i = 0; i < game.blocks.length; i++) { b = game.blocks[i]; if (b.position.x > -100 && b.position.x < W + 100 && b.position.y < GROUND_Y + 50) add(b.position.x - 30, b.position.x + 30, b.position.y - Math.max(b.sl.w, b.sl.h) / 2); }
@@ -1361,16 +1362,27 @@
       else if (introT > 40) { /* intro: ainult kindlus */ }
       else if (fl) {
         [cur.body].concat(cur.extra).forEach(function (p) { if (p.position.x > -200 && p.position.x < W + 300) add(p.position.x - 40, p.position.x + 40, p.position.y - 40); });
-      } else {
+      } else if (narrow) add(a.x - 130, a.x + 60, a.y - 80);   // püsti loeb iga piksel: ragulka ja tõmbe ruum, järjekord võib serva taha jääda
+      else {
         add(a.x - 70 - 58 * Math.max(0, queue.length - 1) - 40, a.x + 60, a.y - 80);
       }
       if (minX > maxX) { minX = 0; maxX = W; minY = GROUND_Y - 300; }
-      var B0 = GROUND_Y + 50, w = maxX - minX + CAM_PAD * 2, h = B0 - (minY - CAM_PAD);
+      var B0 = GROUND_Y + 50, w = maxX - minX + (narrow ? 24 : CAM_PAD * 2), h = B0 - (minY - CAM_PAD);
       var base = Math.min(ch / H, cw / 1100);
-      var ts = Math.max(0.12, Math.min(base * 1.15, cw / w, (ch - HUD_TOP) / h));
+      var ts = Math.max(0.12, Math.min(cw < ch * 0.8 ? cw / 560 : base * 1.15, cw / w, (ch - HUD_TOP) / h));
       // vaba kõrgus jagatakse: osa läheb maa alla (muld), sisu tõuseb ekraani keskele, mitte ei kleepu alla
       var extra = Math.max(0, (ch - HUD_TOP) / ts - h);
       return { s: ts, x: (minX + maxX) / 2 - cw / ts / 2, b: B0 + extra * (narrow ? 0.5 : 0.3) };
+    }
+
+    // püstise ekraani lähivaade: kuul (veidi ettepoole) või kindlus; kõrge kaare puhul suumib välja, et kuul jääks HUD-i alla
+    function closeup(ball, nearX) {
+      var x0 = 1e9, x1 = -1e9, top = GROUND_Y - 300, i, t;
+      for (i = 0; i < game.targets.length; i++) { t = game.targets[i]; if (t.sl.dead || t.position.x > nearX + 480) continue; x0 = Math.min(x0, t.position.x); x1 = Math.max(x1, t.position.x); top = Math.min(top, t.position.y - t.sl.r - 40); }
+      var cx = (x0 + x1) / 2, B0 = GROUND_Y + 50;
+      if (ball) { cx = Math.min(ball.position.x + ball.velocity.x * 8, Math.max(cx, Math.min(ball.position.x, x1 + 260))); top = Math.min(top, ball.position.y - 60); }
+      var ts = Math.max(0.12, Math.min(cw / 620, (ch - HUD_TOP) / (B0 - top)));
+      return { s: ts, x: cx - cw / ts / 2, b: B0 + Math.max(0, (ch - HUD_TOP) / ts - (B0 - top)) * 0.5 };
     }
 
     function down(e) {
@@ -1382,8 +1394,10 @@
       if (game.useAbility()) { e.preventDefault(); return; }
       canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       var grab = Math.max(110, 70 / s);   // vähemalt 70 px sõrme ümber ragulka (kaamerat sõrmega ei liigutata, see raamib ise)
-      if (game.state === 'aim' && !loadAnim && Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab) {
-        drag = { mode: 'aim', x: e.clientX, y: e.clientY }; pull = { x: 0, y: 0 };
+      if (game.state === 'aim' && !loadAnim && (e.pointerType === 'touch' || cw < ch * 0.8 || (Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab))) {
+        // puuteekraanil algab tõmme ükskõik kust; vasaku serva lähedal piisab täistõmbeks lühemast liigutusest
+        var room = e.clientX - canvas.getBoundingClientRect().left - 14;
+        drag = { mode: 'aim', x: e.clientX, y: e.clientY, f: Math.max(50, Math.min(finger, room)) }; lookT = 0; pull = { x: 0, y: 0 };
         onEvent('pull', {});
       }
       e.preventDefault();
@@ -1392,7 +1406,7 @@
       if (!drag) return;
       if (drag.mode === 'aim') {
         // tõmme loetakse sõrme liikumisest ekraanil: täistõmme = finger px igas ekraanisuuruses
-        var k = game.cfg.maxPull / finger;
+        var k = game.cfg.maxPull / (drag.f || finger);
         pull = game.clampPull((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
       }
     }
@@ -1414,6 +1428,8 @@
 
     function updateCam() {
       if (introT) introT--;
+      // pärast lasku jääb püstine kaamera hetkeks kindlusele, et tulemust oleks näha
+      if (game.state === 'fly') lookShot = 1; else if (game.state === 'settle') lookT = 60; else if (lookShot) { lookShot = 0; lookT = game.state === 'aim' && !drag ? 60 : 0; } else if (lookT > 0) lookT--;
       var f = framing();
       if (camSnap || reduced) { s = f.s; camX = f.x; camB = f.b; camSnap = false; return; }
       // suum muutub logaritmiliselt sujuvalt, sihtimise ajal ei liigu kaamera üldse (raam on sama)
@@ -1424,6 +1440,8 @@
       var k = 1 - Math.pow(1 - k0, Math.max(0, Math.min(6, camDt / DT)));   // ajapõhine: sama liikumine 30, 60 ja 120 Hz juures
       s = Math.exp(Math.log(s) + (Math.log(f.s) - Math.log(s)) * k);
       camX += (f.x - camX) * k; camB += (f.b - camB) * k;
+      var fb = game.state === 'fly' && cw < ch * 0.8 && game.current && game.current.body;   // püsti: kuul ei jää kunagi kaadrist välja
+      if (fb && !game.current.exploded && fb.position.x < W + 200) { var mg = 50 / s; if (fb.position.x < camX + mg) camX = fb.position.x - mg; else if (fb.position.x > camX + cw / s - mg) camX = fb.position.x - cw / s + mg; }
       // kindel piir: ükski elus vastane ei jää kaadrist välja (sujuv liikumine võib jääda mõne kaadri hiljaks)
       var mnx = 1e9, mxx = -1e9, mny = 1e9;
       for (var ci = 0; ci < game.targets.length; ci++) { var ct = game.targets[ci]; if (ct.sl.dead) continue; var cr = ct.sl.r + 4;
