@@ -210,7 +210,7 @@
     var set = readSettings(q.get('s'));
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
-    var audio = SlingAudio.create({ sounds: CFG.sounds || {}, music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei' });
+    var audio = SlingAudio.create({ sounds: CFG.sounds || {}, sprite: CFG.sprite === false ? null : (CFG.sprite || BASE + 'snd/helid.mp3'), music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei' });
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
@@ -483,7 +483,7 @@
       var spans = $('endStars').children;
       for (var i = 0; i < 3; i++) spans[i].classList.remove('got');
       $('endStars').style.display = won ? 'block' : 'none';
-      if (won) for (var k = 0; k < (d.stars || 0); k++) (function (k) { setTimeout(function () { spans[k].classList.add('got'); audio.play('target:hit', 0.6); }, 250 + k * 300); })(k);
+      if (won) for (var k = 0; k < (d.stars || 0); k++) (function (k) { setTimeout(function () { spans[k].classList.add('got'); audio.play('star', 0.8); }, 250 + k * 300); })(k);
       $('nextB').style.display = won && !last ? '' : 'none';
       $('againB').className = won && !last ? '' : 'main';
       show('end');

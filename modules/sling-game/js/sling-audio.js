@@ -1,5 +1,6 @@
 /* SlingAudio: helid mootori sündmustele.
- * Seni sünteesitud kohatäitjad (WebAudio), failid asendavad need võtme kaupa.
+ * Salvestatud helid on ühes failis (opts.sprite = 'snd/helid.mp3', kaart SPRITE, lõikab art/sound/cut.py), igal võtmel mitu varianti.
+ * Enne faili laadimist ja puuduva võtme korral mängib sünteesitud kohatäitja. opts.sounds asendab üksikuid võtmeid.
  * SlingAudio.create({ sounds: { 'break:glass': 'snd/glass.ogg', ... }, volume: 0.7 })
  *   -> { onEvent(type, d), unlock(), setMuted(bool), isMuted(), play(key, gain), music(on), pauseMusic(bool) }
  * Taustamuusika: opts.music = url. Laaditakse alles pärast esimest puudutust, kordub 2 s risthajumisega,
@@ -10,6 +11,16 @@
  */
 (function (root) {
   'use strict';
+  // võti: [[algus s, pikkus s], ...] failis snd/helid.mp3
+  var SPRITE = /*<SPRITE>*/{"pull":[[0.3,0.906],[1.326,0.906],[2.352,0.906]],"launch":[[3.378,0.456],[3.954,0.366],[4.44,0.306]],"hit:wood":[[4.866,0.356],[5.342,0.356],[5.818,0.356],[6.294,0.456],[6.87,0.406]],"break:wood":[[7.396,1.056],[8.572,0.926],[9.618,0.866],[10.604,1.106]],"hit:glass":[[11.83,0.316],[12.266,0.386],[12.772,0.176],[13.068,0.176]],"break:glass":[[13.364,1.206],[14.69,0.856],[15.666,0.796],[16.582,1.106]],"hit:stone":[[17.808,0.506],[18.434,0.506]],"break:stone":[[19.06,0.956],[20.136,1.176],[21.432,0.806],[22.358,0.816]],"hit:cage":[[23.294,0.45],[23.864,0.456],[24.44,0.456]],"break:cage":[[25.016,1.106],[26.242,1.056],[27.418,0.586]],"break:tv":[[28.124,1.406],[29.65,1.306],[31.076,1.306]],"blast":[[32.501,1.806],[34.427,1.906],[36.453,1.906],[38.479,1.906]],"ability:split":[[40.505,0.456],[41.081,0.436],[41.637,0.366]],"ability:egg":[[42.123,0.806],[43.049,0.746],[43.915,0.806]],"bonk":[[44.841,0.706],[45.667,0.706],[46.493,0.706],[47.319,0.806]],"target:down:soldier":[[48.245,0.726],[49.091,0.876],[50.087,0.626],[50.833,0.956]],"target:down":[[51.909,0.85],[52.879,0.85],[53.849,0.85]],"target:down:boss":[[54.819,2.106]],"won":[[57.045,2.406],[59.571,2.106]],"lost":[[61.797,2.726],[64.643,2.706]]}/*</SPRITE>*/;
+  // laenatud helid: [võti, kõrgus, valjus]
+  var ALIAS = {
+    'hit:crate': ['hit:wood', 1.1, 0.9], 'break:crate': ['break:wood', 1.08, 1], 'hit:sign': ['hit:wood', 1.25, 0.7], 'break:sign': ['break:wood', 1.25, 0.7], 'hit:facade': ['hit:wood', 0.8, 0.7], 'break:facade': ['break:wood', 0.85, 0.8],
+    'hit:brick': ['hit:stone', 1.12, 0.9], 'break:brick': ['break:stone', 1.12, 1], 'hit:concrete': ['hit:stone', 0.82, 1], 'break:concrete': ['break:stone', 0.8, 1], 'hit:fixed': ['hit:stone', 0.95, 0.8],
+    'hit:tv': ['hit:glass', 0.8, 0.9], 'hit:speaker': ['hit:wood', 0.9, 0.8], 'break:speaker': ['break:tv', 0.85, 0.9], 'hit:wire': ['hit:cage', 1.2, 0.6], 'break:wire': ['break:cage', 1.2, 0.7],
+    'target:hit': ['hit:wood', 0.72, 0.7], 'target:medal': ['hit:cage', 1.35, 0.6]
+  };
+  var STEADY = { won: 1, lost: 1, 'target:down:boss': 1 };   // meloodiad: kõrgust ei muudeta
   function create(opts) {
     opts = opts || {};
     var AC = root.AudioContext || root.webkitAudioContext;
@@ -22,12 +33,18 @@
       ctx = new AC();
       master = ctx.createGain();
       master.gain.value = muted ? 0 : (opts.volume == null ? 0.7 : opts.volume);
-      master.connect(ctx.destination);
+      var lim = ctx.createDynamicsCompressor();   // suur purustus korraga: ei moonuta
+      lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 5; lim.attack.value = 0.003; lim.release.value = 0.18;
+      master.connect(lim); lim.connect(ctx.destination);
       var len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
       var seed = 7;
       for (var i = 0; i < len; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }
       noise = buf;
       musicInit();
+      if (opts.sprite) fetch(opts.sprite).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return ctx.decodeAudioData(ab); }).then(function (b) {
+        var ch = b.getChannelData(0), n = Math.min(ch.length, b.sampleRate * 0.25), i = 0; while (i < n && Math.abs(ch[i]) < 0.12) i++;   // märgisklõps kohal 0,05 s: mp3 algusvaikus on brauseriti erinev
+        spr = { b: b, off: i < n ? i / b.sampleRate - 0.05 : 0 };
+      }).catch(function () {});
       Object.keys(opts.sounds || {}).forEach(function (k) {
         fetch(opts.sounds[k]).then(function (r) { return r.arrayBuffer(); })
           .then(function (ab) { return ctx.decodeAudioData(ab); })
@@ -126,14 +143,27 @@
       'lost': function (k) { [392, 330, 262].forEach(function (f, i) { tone('triangle', f, f * 0.97, 0.3, 0.22 * k, i * 0.18); }); }
     };
 
+    SYNTH.star = SYNTH['target:medal'];   // tähe kõlks tulemuse aknas
     SYNTH['hit:crate'] = SYNTH['hit:wood']; SYNTH['break:crate'] = SYNTH['break:wood'];   // kast kõlab nagu puit
+    var spr = null, lastVar = {}, live = 0, pullN = null;
+    function sprite(key, k) {
+      var al = ALIAS[key], src = al ? al[0] : key, V = SPRITE[src]; if (!spr || !V || !V.length) return false;
+      if (live > 18 && k < 0.5) return true;   // väga palju korraga: vaiksed löögid jäävad ära
+      var i = Math.floor(Math.random() * V.length); if (V.length > 1 && i === lastVar[src]) i = (i + 1) % V.length; lastVar[src] = i;
+      var s = ctx.createBufferSource(), g = ctx.createGain(), rate = (al ? al[1] : 1) * (STEADY[key] ? 1 : 0.94 + Math.random() * 0.12);
+      s.buffer = spr.b; s.playbackRate.value = rate; g.gain.value = k * (al ? al[2] : 1); s.connect(g); g.connect(master);
+      live++; s.onended = function () { live--; if (pullN && pullN.s === s) pullN = null; };
+      s.start(ctx.currentTime, Math.max(0, V[i][0] + spr.off), V[i][1]); if (key === 'pull') pullN = { s: s, g: g };
+      return true;
+    }
+    function endPull() { if (!pullN) return; var t = ctx.currentTime, p = pullN; pullN = null; p.g.gain.setValueAtTime(p.g.gain.value, t); p.g.gain.linearRampToValueAtTime(0, t + 0.04); p.s.stop(t + 0.05); }
     function play(key, gain) {
       if (!ctx || muted) return;
       var k = gain == null ? 1 : Math.max(0.05, Math.min(1, gain));
       if (buffers[key]) {
         var s = ctx.createBufferSource(), g = ctx.createGain();
         s.buffer = buffers[key]; g.gain.value = k; s.connect(g); g.connect(master); s.start();
-      } else if (SYNTH[key]) SYNTH[key](k);
+      } else if (!sprite(key, k) && SYNTH[key]) SYNTH[key](k);
     }
     function known(key, alt) { return SYNTH[key] || buffers[key] ? key : alt; }
     // sama heli kõige rohkem kord 60 ms jooksul (virn kukub korraga)
@@ -147,7 +177,7 @@
       if (!ctx) return;
       switch (type) {
         case 'pull': play('pull'); break;
-        case 'launch': play('launch'); break;
+        case 'launch': endPull(); play('launch'); break;
         case 'ability': if (d.ability !== 'bomb') play(SYNTH['ability:' + d.ability] || buffers['ability:' + d.ability] ? 'ability:' + d.ability : 'ability'); break;
         case 'blast': play('blast'); duck(0.35, 0.5); break;
         case 'bonk': play('bonk', d.r > 100 ? 1 : 0.6); break;
