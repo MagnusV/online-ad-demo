@@ -89,6 +89,8 @@
     [239, 683, 33, 256, 12], [872, 683, 33, 256, 12],       // tagatuled
     [469, 1078, 206, 45, 6]                                 // märk PAKK 24
   ];
+  const DOOR_W = 236;        // ukse riba laius kaubiku pildil (kummalgi küljel)
+  const DOOR_MIN = 0.35;     // kitsaim lubatud ukse kokkusurumine
   const PX = 192;   // ühe paki ruut spritelehel (pakk-pakid-v2.webp, 1536 x 384)
   const PU = PX / 128;   // kliendivärvi kihi mõõdud on kirjutatud 128 px ruudu jaoks
   // Pseudo 3D: tagasein = kadumispunkt + (eesssein - kadumispunkt) * depth. Väiksem arv = sügavam kast.
@@ -864,6 +866,9 @@
     const inks = opts.ink || { a: '#ffffff', b: '#16181a' };
     let sheet = null;
     let vanCache = null;
+    // Kitsas vaade (alla 700 px või portree): uksed joonistatakse kokkusurutult, et need ei lõikuks ära
+    let narrow = false;
+    let doorF = 1;
     let vignette = null;
     // Iga spritelehe ruudu külgede värvid (k * 2 + v), arvutatakse ühe korra
     const sideTone = [];
@@ -1077,6 +1082,24 @@
       c.font = '700 32px "Instrument Sans", sans-serif';
       c.fillText('PAKK 24', 572, 1101);
       buildSticker(k);
+      if (doorF < 1) squeezeDoors(k);
+    }
+
+    // Kaubiku pilt kolmes tükis: kere jääb samaks, uksed kitsamaks (nagu rohkem lahti)
+    function squeezeDoors(k) {
+      const src = Math.round(DOOR_W * k);
+      const side = Math.round(DOOR_W * doorF * k);
+      const mid = vanCache.width - 2 * src;
+      const H = vanCache.height;
+      const cv = document.createElement('canvas');
+      cv.width = mid + 2 * side;
+      cv.height = H;
+      const g = cv.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(vanCache, 0, 0, src, H, 0, 0, side, H);
+      g.drawImage(vanCache, src, 0, mid, H, side, 0, mid, H);
+      g.drawImage(vanCache, src + mid, 0, src, H, side + mid, 0, side, H);
+      vanCache = cv;
     }
 
     // Valgus ja sügavus: varjud, soe toon, lambid, tume äär mängu ala ümber ja tumedamad uksed. Jookseb ainult küpsetamisel.
@@ -1198,10 +1221,13 @@
         al = u < 0 ? 0 : Math.min(1, u * 3);
       }
       if (al <= 0) return;
+      if (doorF < 1) sc *= Math.max(0.55, doorF);   // kitsal uksel väiksem, aga loetav
       const dw = stickerU.w * k * sc;
       const dh = stickerU.h * k * sc;
+      const lx0 = DOOR_W - (DOOR_W - 144) * doorF;   // kleebiste keskkohad ustel
+      const rx0 = VAN.w - DOOR_W + (992 - (VAN.w - DOOR_W)) * doorF;
       ctx.globalAlpha = al;
-      [[144, 760, -2], [992, 760, 2]].forEach(function (p) {
+      [[lx0, 760, -2], [rx0, 760, 2]].forEach(function (p) {
         ctx.save();
         ctx.translate(bx + (p[0] - VAN.x) * k, by + (p[1] - VAN.y) * k);
         ctx.rotate(p[2] * Math.PI / 180);
@@ -1211,7 +1237,7 @@
       ctx.globalAlpha = 1;
       if (cine && !cineSlam && cineT >= CINE.slam + CINE.slamDur) {
         cineSlam = true;
-        [[144, 760], [992, 760]].forEach(function (p) {
+        [[lx0, 760], [rx0, 760]].forEach(function (p) {
           const px = bx + (p[0] - VAN.x) * k;
           const py = by + (p[1] - VAN.y) * k + cellSize * 1.2;
           for (let i = 0; i < 5; i += 1) addPuff(px + (i - 2) * cellSize * 0.4, py, cellSize * 0.18, cellSize * 0.9, (i - 2) * cellSize * 0.8, -cellSize * 0.2, 0.5, '#efe6d4');
@@ -3250,7 +3276,7 @@
       if (!newsEl || newsEl.hidden) return;
       newsEl.style.left = Math.round(boardX) + 'px';
       newsEl.style.width = Math.round(COLS * cellSize) + 'px';
-      newsEl.style.top = Math.max(2, Math.round(boardY - newsEl.offsetHeight - 3)) + 'px';
+      newsEl.style.top = Math.max(narrow ? 70 : 2, Math.round(boardY - newsEl.offsetHeight - 3)) + 'px';
     }
 
     function hideNews() {
@@ -3844,6 +3870,9 @@
     function resizeCanvas() {
       if (destroyed || !stageEl) return;
       // Canvas katab kogu mängu, laud ise mahub lava (stageEl) sisse
+      // Klass tuleb panna enne mõõtmist: see muudab lava kõrgust
+      narrow = Boolean(window.matchMedia && window.matchMedia('(max-width: 699.98px), (orientation: portrait)').matches) && rootEl.getBoundingClientRect().width < 900;
+      rootEl.classList.toggle('pt-narrow', narrow);
       const all = rootEl.getBoundingClientRect();
       const rect = stageEl.getBoundingClientRect();
       if (all.width < 20) return;
@@ -3855,10 +3884,15 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingQuality = 'high';   // 192 px ruudud väikseks: pehme allavalimine ilma servapikslite värelemiseta
 
-      cellSize = Math.max(12, Math.floor(Math.min(rect.width / 12.7, rect.height / 20.9)));
-      const top = rect.top - all.top + (rect.height - cellSize * 20.9) * .5;
+      // Kitsas vaates: kõrgus 20,3 ruutu (kaubik pildi ülaservast ratasteni), laius kitsaimate uste järgi
+      const spanH = narrow ? 20.3 : 20.9;
+      const fitW = narrow ? (cw - 4) * VAN.cell / (2 * (VAN.w / 2 - DOOR_W) + 2 * (DOOR_W - 28) * DOOR_MIN) : rect.width / 12.7;
+      cellSize = Math.max(12, Math.floor(Math.min(fitW, rect.height / spanH)));
+      const s = cellSize / VAN.cell;
+      doorF = narrow ? Math.max(DOOR_MIN, Math.min(1, (cw / 2 - 2 - (VAN.w / 2 - DOOR_W) * s) / ((DOOR_W - 28) * s))) : 1;
+      const top = rect.top - all.top + (rect.height - cellSize * spanH) * .5;
       boardX = Math.round(rect.left - all.left + (rect.width - cellSize * COLS) * .5);
-      boardY = Math.round(top + cellSize * 1.75);
+      boardY = Math.round(top + cellSize * (narrow ? 1.5 : 1.75));
       rootEl.style.setProperty('--floor', Math.round(boardY + cellSize * 17.1) + 'px');
       if (skipEl) {
         skipEl.style.left = (boardX + COLS * cellSize - 6) + 'px';
@@ -4084,7 +4118,8 @@
           drawBgSet(curT, bgVis, bgFloor);
         }
       }
-      if (vanCache) ctx.drawImage(vanCache, bx - VAN.x * k, by - VAN.y * k, VAN.w * k, VAN.h * k);
+      const vanCut = DOOR_W * (1 - doorF);   // kummalgi küljel ära jääv laius pildi pikslites
+      if (vanCache) ctx.drawImage(vanCache, bx - (VAN.x - vanCut) * k, by - VAN.y * k, (VAN.w - 2 * vanCut) * k, VAN.h * k);
       if (vanCache) drawVanBrand(bx, by, k);
       if (cineOn) drawCineLamps(bx, by);
       // sisemus tagaplaanile
