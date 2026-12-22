@@ -1067,7 +1067,7 @@
         if (bb.qx == null || Math.abs(bb.lx - bb.qx) > 1.2) bb.qx = Math.round(bb.lx); if (bb.qy == null || Math.abs(bb.ly - bb.qy) > 1.2) bb.qy = Math.round(bb.ly);
         var bx = bb.qx, by = bb.qy;
         // sisse: hüppab välja vedruna (lai ja madal, siis kõrge ja kitsas, siis paigal); välja: tõmbub kokku ja tõuseb
-        var pop = reduced || T > 26 ? Math.min(1, T / 6) : 1 - Math.exp(-T / 4) * Math.cos(T * 0.55), j = reduced || T > 26 ? 0 : 0.2 * Math.exp(-T / 7) * Math.sin(T * 0.8);
+        var pop = reduced || T > 18 ? Math.min(1, T / 6) : 1 - Math.exp(-T / 3) * Math.cos(T * 0.6), j = reduced || T > 18 ? 0 : 0.16 * Math.exp(-T / 4.5) * Math.sin(T * 0.85);   // hüppab välja ja jääb kiiresti paigale
         var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j), sy = pop * (1 - j);   // välja: ainult hajub ja tõuseb täispikslite kaupa, ei kahane (kahanev tekst virvendab)
         var shake = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.9) * 2.6 * Math.exp(-T / 10) : 0, rot = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 12) : 0;   // värin ainult alguses, siis tekst seisab
         bb.box = [bx, by, bw, bh];
