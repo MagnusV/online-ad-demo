@@ -107,7 +107,7 @@
                 blast: { r: 230, dmg: 190, push: 19, delay: 10 } },
       // elektriaed: kuul lendab läbi, aga kaotab suurema osa kiirusest; ainult raske kuul ja pomm lähevad peaaegu takistamata
       fence: { density: 0.0018, hp: 40, friction: 0.8, restitution: 0, cage: { keep: 0.3, exempt: ['heavy', 'bomb'] }, color: '#4a4f55', edge: '#2a2d31' },
-      cage:  { frame: true, density: 0.0016, hp: 45, friction: 0.7, restitution: 0.05, shards: [1, 0.12, 5], cage: { keep: 0.5 }, color: '#6d737b', edge: '#3c4046' }
+      cage:  { frame: true, density: 0.0016, hp: 45, friction: 0.7, restitution: 0.05, shards: [1, 0.12, 5], cage: { keep: 0.5 }, sprite: true, color: '#6d737b', edge: '#3c4046' }
     },
     // Maastik (level.terrain): liikumatud kumerad hulknurgad, mulla ja muru värv
     terrainColor: '#6e4a33', terrainEdge: '#3f2b1f', grassColor: '#f3f8fc',   // talvine: tume muld, lumine serv
@@ -1732,7 +1732,8 @@
     var PROP = {
       sign: { w: 795, h: 635, body: [110, 30, 685, 605], board: [110, 67, 685, 412], halves: [[0.891, -0.171, 113.5, 0.171, 0.891, -26.3], [0.88, -0.149, 129.9, 0.149, 0.88, 2.9]] },   // pooled naelte järgi
       tv: { w: 645, h: 740, body: [30, 218, 615, 710], screen: [105, 327, 432, 596] },
-      crate: { w: 564, h: 564, body: [12, 12, 552, 552] }
+      crate: { w: 564, h: 564, body: [12, 12, 552, 552] },
+      cage: { w: 551, h: 602, body: [12, 12, 539, 590], floor: [70, 452, 482, 548] }   // põrand jääb tegelase taha, trellid ette
     };
     var lineArt = typeof WeakMap !== 'undefined' ? new WeakMap() : null;   // sildi tumedad jooned (kontuur, laudade vahed, praod) eraldi kihina teksti peale
     function darkLines(im) {
@@ -2639,6 +2640,12 @@
         ball('target', b.sl.who && opts.characters && opts.characters['target:' + b.sl.who] ? b.sl.who : b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b));
         ctx.globalAlpha = 1;
         if (b.sl.maxLives > 1 && !b.sl.dead) bossPips(b, inv);
+      }
+      for (i = 0; i < game.blocks.length; i++) {   // puuri trellid vangi ette (põrand ja tagumine pool jäid taha)
+        b = game.blocks[i]; if (b.sl.mat !== 'cage' || !matArt.cage || !matArt.cage.states || !matArt.cage.states[0]) continue;
+        var cp = PROP.cage, ci = matArt.cage.states[propState(b.sl, matArt.cage)] || matArt.cage.states[0], ck = b.sl.w / (cp.body[2] - cp.body[0]), F = cp.floor;
+        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra); ctx.translate(-b.sl.w / 2 - cp.body[0] * ck, b.sl.h / 2 - cp.body[3] * ck); ctx.scale(ck, ck);
+        ctx.beginPath(); ctx.rect(0, 0, cp.w, cp.h); ctx.rect(F[2], F[1], F[0] - F[2], F[3] - F[1]); ctx.clip('evenodd'); ctx.drawImage(ci, 0, 0, cp.w, cp.h); ctx.restore();
       }
       for (i = 0; i < game.spent.length; i++) { b = game.spent[i]; ball('projectile', b.sl.type, b.rx, b.ry, b.sl.r, b.ra, 1, b.sl.def, { state: 'dizzy', t: game.steps, look: { x: 1, y: 0 }, id: b.sl.type === 'split' ? 'p' + b.id : undefined }); }
       // kukkunud sihtmärgid: lapik litsumine, siis paisub ja kaob tolmupilveks

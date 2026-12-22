@@ -35,7 +35,7 @@
     if (o.stone) o.concrete = { tex: o.stone.tex, frame: o.stone.frame, shards: o.stone.shards, cracks: o.stone.cracks };
     o.facade = { states: [BASE + 'img/facade-0.webp', BASE + 'img/facade-1.webp'], fallen: BASE + 'img/facade-fallen.webp' };
     o.sign = { states: [0, 1, 2].map(function (i) { return BASE + 'img/sign-' + i + '.webp'; }), fallen: BASE + 'img/sign-fallen.webp' };   // terve, pragunenud, pooleks; pikali
-    ['tv', 'crate'].forEach(function (m) { o[m] = { states: [0, 1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-' + i + '.webp'; }) }; });   // terve, pragunenud, katki, puru
+    ['tv', 'crate', 'cage'].forEach(function (m) { o[m] = { states: [0, 1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-' + i + '.webp'; }) }; });   // terve, pragunenud, katki, puru
     return o;
   }
   function artFor(mats) {

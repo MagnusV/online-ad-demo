@@ -5,14 +5,16 @@ import numpy as np
 from scipy import ndimage as nd
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); IMG = os.path.join(HERE, '../../img')
-def load(n):
+def load(n, hollow=False):
     im = cv2.imread(os.path.join(HERE, 'src', n)).astype(np.float32); bg = np.median(np.concatenate([im[:30].reshape(-1, 3), im[-30:].reshape(-1, 3)]), 0)
-    d = np.sqrt(((im - bg) ** 2).sum(-1)); m = nd.binary_fill_holes(nd.binary_closing(d > 22, iterations=2)); l, k = nd.label(m); sz = nd.sum(m, l, range(1, k + 1))
+    d = np.sqrt(((im - bg) ** 2).sum(-1)); m = nd.binary_closing(d > 22, iterations=2)
+    if not hollow: m = nd.binary_fill_holes(m)   # puur: vahed jäävad läbipaistvaks
+    m = m; l, k = nd.label(m); sz = nd.sum(m, l, range(1, k + 1))
     big = sorted([i + 1 for i in range(k) if sz[i] > 20000], key=lambda i: nd.find_objects(l)[i - 1][1].start)
     a = np.clip((d - 10) / 26, 0, 1); col = np.clip((im - (1 - a[..., None]) * bg) / np.maximum(a[..., None], 0.05), 0, 255)
     out = []
     for i in big:
-        sel = nd.binary_dilation(l == i, iterations=2); al = np.where(nd.binary_erosion(l == i, iterations=2), 1.0, a * sel).astype(np.float32)
+        sel = nd.binary_dilation(l == i, iterations=2); al = (np.where(nd.binary_erosion(l == i, iterations=2), 1.0, a * sel) if not hollow else a * sel).astype(np.float32)
         ys, xs = np.nonzero(l == i); out.append(dict(rgb=col[..., ::-1], a=al, x0=xs.min(), x1=xs.max(), y0=ys.min(), y1=ys.max(), m=(l == i)))
     return out
 def foot(o, frac=0.12):   # alumise riba keskpunkt (jalad, põhi)
@@ -61,4 +63,9 @@ for i, (o, nm) in enumerate(zip(O, ['crate-0', 'crate-1', 'crate-2', 'crate-3'])
         dx, dy, cc = corner_shift(r, o); print(nm, round(dx, 1), round(dy, 1), round(cc, 3))
     save(o, dx, dy, box, nm + '.webp', 256)
 meta['crate'] = dict(w=box[2] - box[0], h=box[3] - box[1], body=[r['x0'] - box[0], r['y0'] - box[1], r['x1'] - box[0], r['y1'] - box[1]])
-meta = json.loads(json.dumps(meta, default=int)); json.dump(meta, open(os.path.join(IMG, 'props2.json'), 'w')); print(meta)
+# puur: joondus nurgaraudade järgi nagu kastil, vahed läbipaistvad
+O = load('puur.png', hollow=True); r = O[0]; pad = 12; box = (r['x0'] - pad, r['y0'] - pad, r['x1'] + pad, r['y1'] + pad)
+for i, (o, nm) in enumerate(zip(O, ['cage-0', 'cage-1', 'cage-2', 'cage-3'])):
+    dx, dy = (0, 0) if i == 0 else corner_shift(r, o)[:2]; save(o, dx, dy, box, nm + '.webp', 300)
+meta['cage'] = dict(w=box[2] - box[0], h=box[3] - box[1], body=[r['x0'] - box[0], r['y0'] - box[1], r['x1'] - box[0], r['y1'] - box[1]])
+meta = json.loads(json.dumps(meta, default=int)); json.dump(meta, open(os.path.join(HERE, 'meta.json'), 'w')); print(meta)
