@@ -979,6 +979,10 @@
         var best = null, bd = 1e9; liveList().forEach(function (t) { var dd = Math.abs(t.position.x - d.x) + Math.abs(t.position.y - d.y); if (dd < bd) { bd = dd; best = t; } });
         var x = pick(quips.tvdown, 'tvdown'); if (best && x && bd < 400) bubble('target', best.id, x, 'tvdown');
       }
+      if (type === 'break' && (d.mat === 'barrel' || d.mat === 'fuel') && quips.boom) {
+        var bb2 = null, bd2 = 1e9; liveList().forEach(function (t) { var dd = Math.abs(t.position.x - d.x) + Math.abs(t.position.y - d.y); if (dd < bd2) { bd2 = dd; bb2 = t; } });
+        var x2 = pick(quips.boom, 'boom'); if (bb2 && x2 && bd2 < 500 && game.steps - lastQuip > 20) bubble('target', bb2.id, x2, 'boom');
+      }
       if (type === 'launch' && quips.launch && quips.launch[d.type] && game.shotsUsed % 2 === 1 && game.current && game.current.body) { var lq = pick(quips.launch[d.type], 'launch:' + d.type); if (lq) bubble('ours', game.current.body.id, lq, 'launch'); }
       if (type === 'ability' && quips.ours && quips.ours[d.type] && game.current && game.current.body) bubble('ours', game.current.body.id, quips.ours[d.type], 'ours');
     }
@@ -1138,8 +1142,8 @@
     // osakesed: kind 'chip' (kild, pöörleb), 'puff' (tolm/suits, kasvab ja haihtub), 'feather' (sulg, langeb loperdades), 'spark' (täht/säde)
     function burst(kind, n, x, y, o) {
       if (reduced) return;
-      if (parts.length > 100) n = Math.ceil(n / 3);   // suure purustuse ajal vähem osakesi (kaadriaeg)
-      if (parts.length > 160) return;
+      if (parts.length > 100 * pk()) n = Math.ceil(n / 3);   // suure purustuse ajal vähem osakesi (kaadriaeg)
+      if (parts.length > 160 * pk()) return;
       o = o || {};
       for (var i = 0; i < n; i++) {
         var a = (o.a0 != null ? o.a0 : 0) + (o.spread != null ? o.spread : Math.PI * 2) * (i + Math.random() * 0.8) / n, sp = (o.sp || 4) * (0.5 + Math.random() * 0.8);
@@ -1148,7 +1152,7 @@
       }
     }
     function stepParts() {
-      var pvx0 = camX - 60, pvx1 = camX + cw / s + 60, pvy1 = camB + 60, pvy0 = camB - ch / s - 60, many = parts.length > 90;   // ekraanist väljas osakest ei joonistata
+      var pvx0 = camX - 60, pvx1 = camX + cw / s + 60, pvy1 = camB + 60, pvy0 = camB - ch / s - 60, many = parts.length > 90 * pk();   // ekraanist väljas osakest ei joonistata
       for (var i = parts.length - 1; i >= 0; i--) {
         var q = parts[i], k = q.t / q.life; q.t++;
         if (q.k === 'chip' || q.k === 'splinter' || q.k === 'shard' || q.k === 'chunk') { q.vy += q.k === 'chunk' ? 0.5 : q.k === 'shard' ? 0.3 : 0.38; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
@@ -1163,7 +1167,7 @@
           ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col;
           var cr = q.k === 'chunk' ? q.r * 0.9 : q.r;
           ctx.beginPath(); ctx.moveTo(-cr, -cr * 0.3); ctx.lineTo(cr * 0.7, -cr * 0.6); ctx.lineTo(cr, cr * 0.35); ctx.lineTo(-cr * 0.4, cr * 0.6); ctx.closePath(); ctx.fill();
-          if (parts.length < 90) { ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke(); }   // kontuur ainult siis, kui osakesi on vähe
+          if (parts.length < 90 * pk()) { ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke(); }   // kontuur ainult siis, kui osakesi on vähe
         } else if (q.k === 'splinter') {
           ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.fillStyle = q.col; ctx.strokeStyle = 'rgba(60,35,15,.45)'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(-q.r * 1.6, 0); ctx.lineTo(q.r * 1.4, -q.r * 0.22); ctx.lineTo(q.r * 1.7, q.r * 0.05); ctx.lineTo(-q.r * 1.2, q.r * 0.25); ctx.closePath(); ctx.fill(); if (!many) ctx.stroke();
@@ -1264,7 +1268,7 @@
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
       rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; said = {}; quipN = {}; hl = null; syncQueue(false);
       if (cw > 1) resize();
-      dHold = 30; frameN = slowN = vslowRun = 0;
+      qReset(); bakeC = {};
       preloadLevel();   // ainult selle taseme tegelaste lehed
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
     }
@@ -1272,16 +1276,36 @@
     // joonistuse tihedus: kui kaadrid jäävad aeglaseks, astutakse alla 2 > 1.6 > 1.25 (ainult alla, mitte tagasi).
     // Aken on 20 kaadrit (umbes pool sekundit): 11 aeglast (> 26 ms) või 5 väga aeglast (> 45 ms) järjest = üks aste alla.
     // Pärast taseme laadimist ja astet jäetakse 30 kaadrit vahele (laadimise ja küpsetamise tipud ei ole aeglane telefon).
-    var DPR_STEPS = [2, 1.6, 1.25, 1], dprStep = (root.devicePixelRatio || 1) >= 2.5 ? 1 : 0, slowN = 0, frameN = 0, vslowRun = 0, dHold = 30;
+    // Kohanduv kvaliteet: viimase 30 kaadri keskmine üle 25 ms (või mitu väga aeglast kaadrit järjest) vähendab joonistuse tihedust (DPR) ja osakeste hulka,
+    // alla 14 ms 90 kaadrit järjest tõstab ühe astme tagasi. Kui tõstetud aste kukub 150 kaadri jooksul uuesti alla, jääb see aste kuni lehe sulgemiseni.
+    var DPR_STEPS = [2, 1.6, 1.25, 1], dprStep = (root.devicePixelRatio || 1) >= 2.5 ? 1 : 0, dprBase = dprStep, pq = 0, slowN = 0, frameN = 0, vslowRun = 0, dHold = 30;
+    var ring = [], ringN = 0, lowRun = 0, raisedAt = -1, noRaise = false, tFrames = 0;
+    function pk() { return pq === 0 ? 1 : pq === 1 ? 0.65 : 0.4; }   // osakeste piiride kordaja
+    function qReset() { frameN = slowN = vslowRun = lowRun = 0; ringN = 0; ring.length = 0; dHold = 30; }
+    function qualityDown() {
+      var moved = false;
+      if (dprStep < DPR_STEPS.length - 1 && (root.devicePixelRatio || 1) > DPR_STEPS[dprStep + 1]) { dprStep++; moved = true; }
+      if (pq < 2) { pq++; moved = true; }
+      if (moved && raisedAt >= 0 && tFrames - raisedAt < 150) noRaise = true;
+      raisedAt = -1; if (moved) resize(true); qReset();
+    }
+    function qualityUp() {
+      if (dprStep > dprBase) dprStep--;
+      if (pq > 0) pq--;
+      raisedAt = tFrames; resize(true); qReset();
+    }
     function densityWatch(dt) {
-      if (dprStep >= DPR_STEPS.length - 1 || paused || dt <= 0 || dt >= 100) return;
+      if (paused || dt <= 0 || dt >= 100) return;
       if (dHold > 0) { dHold--; return; }
-      frameN++; if (dt > 26) slowN++;
+      tFrames++; frameN++; if (dt > 26) slowN++;
       vslowRun = dt > 45 ? vslowRun + 1 : 0;
-      if (vslowRun >= (dprStep >= 2 ? 8 : 5) || (frameN >= 20 && slowN >= (dprStep >= 2 ? 16 : 11))) {   // viimane aste (1.0) nõuab selgemat aeglust
-        if ((root.devicePixelRatio || 1) > DPR_STEPS[dprStep + 1]) { dprStep++; resize(true); }
-        frameN = slowN = vslowRun = 0; dHold = 30;
-      }
+      ring[ringN++ % 30] = dt;
+      var avg = 0, k;
+      if (ring.length >= 30) { for (k = 0; k < 30; k++) avg += ring[k]; avg /= 30; }
+      var canDown = dprStep < DPR_STEPS.length - 1 || pq < 2, last = dprStep >= 2;
+      if (canDown && (vslowRun >= (last ? 8 : 5) || (frameN >= 20 && slowN >= (last ? 16 : 11)) || (avg > 25 && ring.length >= 30))) { qualityDown(); return; }
+      lowRun = avg && avg < 14 ? lowRun + 1 : 0;
+      if (!noRaise && lowRun >= 90 && (dprStep > dprBase || pq > 0)) qualityUp();
     }
     function resize(keepCam) {
       var r = el.getBoundingClientRect();
@@ -1617,6 +1641,39 @@
     }
 
     // Tünn: ümar keha, rõngad, hoiatusmärk; kütusetünn kollane
+    // Plokkide küpsetus: iga ploki välimus (materjal, mõõt, kuju, kahjustuse aste) joonistatakse üks kord väikesele lõuendile,
+    // kaadris on üks drawImage pöördega. Animeeritud teler jääb küpsetamata. Valgusgradient on küpsetatud ploki enda suunas.
+    var bakeC = {}, BAKE_K = 2;
+    function hpStage(sl) { var r = sl.hp == null ? 1 : sl.hp / sl.maxHp; return (r < 0.25) + (r < 0.34) + (r < 0.5) + (r < 0.55) + (r < 0.6) + (r < 0.7) + (r < 0.75); }
+    function bakeGet(key, bw, bh, fn) {
+      var e = bakeC[key];
+      if (!e) {
+        var oc = document.createElement('canvas'); oc.width = Math.ceil(bw * BAKE_K); oc.height = Math.ceil(bh * BAKE_K);
+        var ox = oc.getContext('2d'), keep = ctx; ctx = ox; ox.scale(BAKE_K, BAKE_K); ox.translate(bw / 2, bh / 2);
+        try { fn(); } finally { ctx = keep; }
+        e = bakeC[key] = oc;
+      }
+      return e;
+    }
+    function drawBaked(b, m, fn) {
+      var sl = b.sl, pad = 10 + (sl.shape === 'onion' ? sl.h * 0.3 : 0), bw = sl.w + 2 * pad, bh = sl.h + 2 * pad;
+      var e = bakeGet(b.id + ':' + hpStage(sl), bw, bh, function () { fn({ rx: 0, ry: 0, ra: 0, id: b.id, sl: sl }, m); });
+      ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra); ctx.drawImage(e, -bw / 2, -bh / 2, bw, bh); ctx.restore();
+    }
+    function snowPath(len, e, th) {
+      var L2 = len / 2, sk;
+      ctx.beginPath(); ctx.moveTo(-L2 - 1, -e + 2);
+      ctx.quadraticCurveTo(-L2 - 2, -e - th, -L2 + th, -e - th * 0.9);
+      for (sk = 1; sk <= 3; sk++) ctx.quadraticCurveTo(-L2 + len * (sk - 0.5) / 3, -e - th * (1.25 + (sk % 2) * 0.2), -L2 + len * sk / 3 - (sk === 3 ? th : 0), -e - th * 0.9);
+      ctx.quadraticCurveTo(L2 + 2, -e - th, L2 + 1, -e + 2);
+      ctx.quadraticCurveTo(L2 * 0.3, -e + th * 0.55, -L2 * 0.2, -e + th * 0.35);
+      ctx.quadraticCurveTo(-L2 * 0.7, -e + th * 0.5, -L2 - 1, -e + 2);
+      ctx.fillStyle = '#f6fbff'; ctx.strokeStyle = 'rgba(120,160,200,.55)'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
+    }
+    function snowCap(len, e, th) {   // sama pikkus ja külgkaugus annavad sama pildi
+      var key = 'snow:' + len + ':' + e, bw = len + 14, bh = th * 4 + 14;
+      return { img: bakeGet(key, bw, bh, function () { ctx.translate(0, e); snowPath(len, e, th); }), bw: bw, bh: bh };
+    }
     var barrelSpr = {};
     function drawBarrel(sl, hp, m) {   // eelrenderdatud pilt (gradient, lõige ja tekst iga kaadri kohta on tarkvaralisel joonistusel kallis)
       var dmg = hp != null && hp < 0.55 ? 1 : 0, key = sl.mat + sl.w + 'x' + sl.h + dmg, e = barrelSpr[key], K = 2, pad = 6;
@@ -2349,7 +2406,7 @@
       });
       // muld: muster maailma alguspunktis (0, GROUND_Y), nihe täisarv
       var sp = bgBake.pat || (bgBake.pat = X.createPattern(bgBake.soil, 'repeat')), sx0 = -camX * k, sy0 = (GROUND_Y - camB) * k + ch * R, top = Math.round(sy0 + 10 * k);
-      if (sp.setTransform) { sp.setTransform(new DOMMatrix([exact ? 1 : zr, 0, 0, exact ? 1 : zr, Math.round(sx0), Math.round(sy0)])); X.fillStyle = sp; X.fillRect(0, top, bw, bh - top); }
+      X.imageSmoothingEnabled = true; if (sp.setTransform) { sp.setTransform(new DOMMatrix([exact ? 1 : zr, 0, 0, exact ? 1 : zr, Math.round(sx0), Math.round(sy0)])); X.fillStyle = sp; X.fillRect(0, top, bw, bh - top); }
       X.imageSmoothingEnabled = true;
       X.setTransform(k, 0, 0, k, -camX * k, (ch - camB * s) * R);
       if (vx0 < 760 && vx1 > 560) { var cx0 = ctx; ctx = X; drawSkeleton(640, GROUND_Y + 150); ctx = cx0; }
@@ -2444,10 +2501,10 @@
       for (i = 0; i < game.blocks.length; i++) {
         b = game.blocks[i];
         var m = c.materials[b.sl.mat];
-        if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { drawStateBlock(b); continue; }
-        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { drawShapeBlock(b, m); continue; }
+        if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { if (b.sl.text) drawBaked(b, m, drawStateBlock); else drawStateBlock(b); continue; }
+        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel') drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
         if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) continue;
-        if (drawMatBlock(b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp == null ? null : b.sl.hp / b.sl.maxHp, b.id)) continue;
+        if (matArt[b.sl.mat] && matArt[b.sl.mat].tex) { drawBaked(b, m, function (fb) { drawMatBlock(fb.sl.mat, 0, 0, fb.sl.w, fb.sl.h, 0, fb.sl.hp == null ? null : fb.sl.hp / fb.sl.maxHp, fb.id); }); continue; }
         ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
         ctx.fillStyle = m.color; ctx.fillRect(-b.sl.w / 2, -b.sl.h / 2, b.sl.w, b.sl.h);
         ctx.lineWidth = 3; ctx.strokeStyle = m.edge; ctx.strokeRect(-b.sl.w / 2 + 1.5, -b.sl.h / 2 + 1.5, b.sl.w - 3, b.sl.h - 3);
@@ -2470,16 +2527,8 @@
         var hw = b.sl.w / 2, hh = b.sl.h / 2, side, len;
         if (Math.abs(uy) >= Math.abs(ux)) { side = uy < 0 ? 0 : 2; len = b.sl.w; } else { side = ux > 0 ? 1 : 3; len = b.sl.h; }
         if (Math.max(Math.abs(ux), Math.abs(uy)) < 0.8) continue;   // viltu: lumi libises maha
-        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2);
-        var e = side % 2 ? hw : hh, th = Math.min(7, len * 0.12 + 3), L2 = len / 2;
-        ctx.fillStyle = '#f6fbff'; ctx.strokeStyle = 'rgba(120,160,200,.55)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(-L2 - 1, -e + 2);
-        ctx.quadraticCurveTo(-L2 - 2, -e - th, -L2 + th, -e - th * 0.9);
-        for (var sk = 1; sk <= 3; sk++) ctx.quadraticCurveTo(-L2 + len * (sk - 0.5) / 3, -e - th * (1.25 + (sk % 2) * 0.2), -L2 + len * sk / 3 - (sk === 3 ? th : 0), -e - th * 0.9);
-        ctx.quadraticCurveTo(L2 + 2, -e - th, L2 + 1, -e + 2);
-        ctx.quadraticCurveTo(L2 * 0.3, -e + th * 0.55, -L2 * 0.2, -e + th * 0.35);
-        ctx.quadraticCurveTo(-L2 * 0.7, -e + th * 0.5, -L2 - 1, -e + 2);
-        ctx.fill(); ctx.stroke();
+        var e = side % 2 ? hw : hh, th = Math.min(7, len * 0.12 + 3), cap = snowCap(len, e, th);
+        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2); ctx.drawImage(cap.img, -cap.bw / 2, -e - cap.bh / 2, cap.bw, cap.bh);
         ctx.restore();
       }
       for (i = fallen.length - 1; i >= 0; i--) {

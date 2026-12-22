@@ -57,9 +57,9 @@
 
   // Satiirikiht: vaenlaste vabandused, telerite pealkirjad, valjuhääldi hüüded, riigitelevisiooni pealkiri lõpus
   var QUIPS = {
-    target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Rünnak oli kaitse!'],
-    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus'],
-    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!']
+    target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Seda polnud ette nähtud!', 'Meil on ka teine kindlus!', 'Sanktsioonid on meile kasulikud!', 'Rünnak oli kaitse!'],
+    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon'],
+    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!']
   };
   // tegelaste fraasid olukorra järgi (satiir propagandaklišeedest, mitte päris tsitaadid):
   // start = taseme algus, near = kuul lendab lähedalt mööda, hit = tabamus, fall = all olev ehitis kukub, last = jäi viimasena
@@ -75,7 +75,8 @@
     'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Vaata mu poosi.', 'Minu relv on rahu.'], aim: ['Tule ainult!', 'Ma põiklen!'], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
     'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Ma ei tahtnud tulla!', 'Mamma!'], fall: ['Mamma!'], last: ['Kes siin juhib?'], idle: ['Kas toit on juba tulnud?', 'Ma tahan koju.', 'Kus mu ülem on?', 'Külm on.'], aim: ['Ta sihib meid!', 'Peidame end!', 'Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?', 'Meid ei hoiatatud!'], miss: ['Ha, mööda!', 'Ei tabanud!'], hurt: ['Ma tahan arsti!', 'Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
   };
-  var TV_DOWN = ['Signaal katkes plaanipäraselt.', 'Ekraan oli niigi vana.'];
+  var TV_DOWN = ['Signaal katkes plaanipäraselt.', 'Ekraan oli niigi vana.', 'Uudised said otsa.', 'Selle pildi tegi tehisintellekt.'];
+  var BOOM = ['Tünn oli ainult dekoratsioon!', 'See oli plaaniline soojendus!', 'Kütusevarud on riigisaladus!', 'Suitsetamine on siin keelatud!'];
   var LAUNCH = { basic: ['Bonk!', 'Lähen!'], heavy: ['Hoidke mütsist kinni!'], split: ['Seemned teele!'], boost: ['Lendan!'], bomb: ['Pauk tuleb!'] };   // meie kuulid lendu minnes (iga teine lask)
   var OURS = { split: 'Slava Ukraini!', heavy: 'Traktor tuleb!', bomb: 'Bavovna!' };
   function quipsT() {
@@ -83,13 +84,13 @@
     Object.keys(LAUNCH).forEach(function (k) { o.launch[k] = tr(LAUNCH[k]); });
     Object.keys(QUIPS).forEach(function (k) { o[k] = tr(QUIPS[k]); });
     Object.keys(LINES).forEach(function (w) { o.who[w] = {}; Object.keys(LINES[w]).forEach(function (c) { o.who[w][c] = tr(LINES[w][c]); }); });
-    o.tvdown = tr(TV_DOWN);
+    o.tvdown = tr(TV_DOWN); o.boom = tr(BOOM);
     Object.keys(OURS).forEach(function (k) { o.ours[k] = T(OURS[k]); });
     return o;
   }
   var HEADLINES = {
-    won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad'],
-    lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati']
+    won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad'],
+    lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati', 'Riigitelevisioon: tünnid on terved, kõik on kontrolli all']
   };
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
   // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)

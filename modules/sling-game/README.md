@@ -398,3 +398,9 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 - Tase 20: kütusetünn (`fuel`), suur plahvatus.
 - Tase 25: rippuv kütusetünn (köie otsas plahvatav pomm).
 - Väikesed purunevad detailid (kastid, tünnid) on lisatud tasemetele 7 kuni 26. Kõik tasemed on robotiga läbitavad, tähed arvutatud tools/stars.mjs-iga.
+
+## Sujuvus, maailm
+- Klotsid ja lumemütsid on küpsetatud: iga ploki välimus (materjal, mõõt, kuju, kahjustuse aste) joonistatakse üks kord väikesele lõuendile, kaadris on üks `drawImage` pöördega. Teler jääb küpsetamata (animeeritud ekraan), tünn küpsetab ise.
+- Kvaliteet kohandub: viimase 30 kaadri keskmine üle 25 ms langetab DPR-i ja osakeste piire, alla 14 ms 90 kaadrit järjest tõstab ühe astme tagasi. Kui tõstetud aste kukub 150 kaadri jooksul uuesti alla, jääb see aste lehe sulgemiseni.
+- Mulla muster: täisarvuline nihe, suumi muutudes siluv skaleerimine (mõõdetud kulu 0).
+- Füüsika alamsammud jäävad 3 peale: 2 peale viimine säästab ~0,1 ms sammu kohta, aga muudab roboti ja tähepiire.
