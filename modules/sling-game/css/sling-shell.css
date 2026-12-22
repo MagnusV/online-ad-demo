@@ -162,3 +162,46 @@ body.skin-summer #title { background: linear-gradient(rgba(36,26,20,.15), rgba(3
 @media (prefers-reduced-motion: reduce) { #photo { transition: none; } }
 /* telefon külili: avakaart ja aknad mahuvad madalale ekraanile */
 @media (max-height: 420px) { .screen { padding: 8px; } .card { padding: 12px 18px; } .card h1 { margin: 0; } .card h1 img { width: auto; height: 104px; } .card p { margin-bottom: 6px; } .acts { margin-top: 8px; } #select .card { max-width: 680px; width: 100%; } }
+
+/* ---------- mängu kiri igal pool: AK Display, värv ja tume kontuur (mitte must tekst) ---------- */
+:root { --txt:#7a3018; --blue1:#4a9ad6; --blue2:#0f5fa8; }
+button, #lvlName, #scoreN, .left, #dName, #dTip, #hint, #tip b, #tip p, .card h2, .card > p, .tally, #levels button small, #levels .chap span, .news { font-family: var(--font-display); font-weight: 400; font-synthesis: none; letter-spacing: .3px; }
+.card > p, #tip p, #dTip, .tally dt, #end .endH { color: var(--txt); }
+.card > p.note, #setFields { font-family: var(--font-sans); font-weight: 700; letter-spacing: 0; color: var(--txt) !important; }
+#dTip { font-size: 16px; } #tip p { font-size: 16px; }
+/* valge täht tumeda kontuuriga */
+button, .card button:not(.main), button.main, #hud button, #lvlName, #scoreN, .left { color: #fff; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; text-shadow: 0 2px 0 var(--outline); font-size: 18px; }
+button.main { font-size: 24px; }
+button, .card button:not(.main) { background: linear-gradient(var(--blue1), var(--blue2)); }
+button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
+#hud #pauseB, #hud > .box:first-of-type { background: linear-gradient(var(--flame), var(--kremlin-red)); }
+#hud .watchB, #deck .watchB { background: linear-gradient(var(--blue1), var(--blue2)); }
+.watch .watchB { background: linear-gradient(var(--star-gold), #e09a1e) !important; }
+.watchB svg { stroke: #fff; filter: drop-shadow(0 0 1px var(--outline)) drop-shadow(0 1px 0 var(--outline)); }
+#hud #score { background: linear-gradient(var(--star-gold), #e9a92a); } #scoreN { font-size: 22px; }
+#sbar { background: rgba(52,25,25,.35); } #sbar u { background: #fff8e7; }
+.card h2 { font-size: 34px; color: var(--flame); -webkit-text-stroke: 6px var(--outline); paint-order: stroke fill; text-shadow: 0 3px 0 var(--outline); letter-spacing: 1px; }
+#dName { font-size: 21px; color: var(--kremlin-red); }
+#endS { font-size: 26px; color: var(--star-gold); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; }
+.tally { font-size: 16px; } .tally dd { font-weight: 400; color: var(--kremlin-red); }
+#levels button { background: linear-gradient(#fff8e7, var(--wheat)); font-size: 24px; } #levels button small { font-size: 13px; color: var(--txt); -webkit-text-stroke: 0; text-shadow: none; letter-spacing: 0; }
+#levels button .st { text-shadow: none; }
+#langs button { font-size: 14px; -webkit-text-stroke-width: 3px; } #langs button.on { background: linear-gradient(var(--star-gold), #e09a1e); }
+#hint { font-size: 16px; }
+/* lõpuaken: nupud on alati näha, külili kaks veergu */
+#end .acts { position: sticky; bottom: -22px; margin: 10px -22px -22px; padding: 8px 12px 14px; background: linear-gradient(rgba(255,248,231,0), var(--cream) 30%); }
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen { padding: 6px max(8px, var(--sar, 0px)) 6px max(8px, var(--sal, 0px)); }
+  .card h2 { font-size: 28px; margin: 0 0 2px; }
+  #end .card { width: 100%; max-width: 760px; padding: 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto auto auto 1fr auto; column-gap: 20px; align-items: start; }
+  #end .news { grid-column: 1 / -1; margin: 0 0 6px; padding: 4px 10px; }
+  #end .news:empty { display: none; }
+  #end h2, #end .stars, #endS, #end .endH { grid-column: 1; }
+  #end .stars { margin: 0; line-height: 1; } #end .stars span { font-size: 36px; }
+  #endS { margin: 0; font-size: 22px; } #end .endH { font-size: 14px; margin: 2px 0 0; }
+  #end .tally { grid-column: 2; grid-row: 2 / 6; margin: 0; font-size: 14px; } #end .tally div { padding: 3px 0; }
+  #end .acts { grid-column: 1 / -1; position: static; margin: 6px 0 0; padding: 0; background: none; flex-wrap: nowrap; }
+  #end .acts button { min-height: 42px; } #end .acts button.main { min-height: 44px; font-size: 20px; }
+}
+#hud #score { gap: 1px; min-height: 44px; } #scoreN { font-size: 20px; line-height: 1.15 !important; }
+:lang(ru) #levels button small, :lang(uk) #levels button small { font-size: 10.5px; }

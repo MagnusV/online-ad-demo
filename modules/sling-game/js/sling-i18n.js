@@ -246,6 +246,7 @@
     'Katus läigib, vundamendiga tegeleb järgmine vahetus.': ['The roof is shining, the next shift will deal with the foundation.', 'Крыша блестит, фундаментом займётся следующая смена.', 'Дах блищить, фундаментом займеться наступна зміна.'],
     'Sein kadus? Nüüd on avatud planeering.': ['The wall is gone? Now it is an open plan.', 'Стена пропала? Теперь это открытая планировка.', 'Стіна зникла? Тепер це відкрите планування.'],
     'Pane sõrm ekraanile, tõmba taha ja lase lahti. Pikem tõmme lendab kaugemale.': ['Touch the screen, pull back and let go. A longer pull flies farther.', 'Коснись экрана, оттяни назад и отпусти. Чем длиннее, тем дальше.', 'Торкнись екрана, відтягни назад і відпусти. Що довше, то далі.'],
+    'Pööra telefon külili. Täisekraaniks lisa leht avakuvale: Jaga, siis Lisa avakuvale.': ['Turn your phone sideways. For full screen, tap Share, then Add to Home Screen.', 'Поверни телефон набок. Для полного экрана: Поделиться, затем На экран «Домой».', 'Поверни телефон набік. Для повного екрана: Поділитися, потім На початковий екран.'],
     'Vaata kindlust': ['Look at the fortress', 'Осмотреть крепость', 'Оглянути фортецю'],
     '{x} on pahalase kõrval. Taba seda ja see plahvatab.': ['{x} next to a baddie. Hit it and it explodes.', '{x} рядом с врагом. Попади, и будет взрыв.', '{x} поруч із ворогом. Влуч, і буде вибух.'],
     'Teler annab kilbi. Lõhu enne ekraan.': ['The TV gives them a shield. Break the screen first.', 'Телевизор даёт щит. Сначала разбей экран.', 'Телевізор дає щит. Спершу розбий екран.'],

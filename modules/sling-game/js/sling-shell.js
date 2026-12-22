@@ -361,7 +361,7 @@
       var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim';
       document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
       document.querySelectorAll('.watchB').forEach(function (e) { e.disabled = !aim; });
-      document.body.classList.toggle('aiming', aim && !api.watching);
+      document.body.classList.toggle('aiming', aim && !api.watching && !api.looking);
       var qk = q.join();
       if (qk !== deckQ) {
         deckQ = qk; var n = $('dNow'); n.removeAttribute('style'); $('dName').textContent = q.length ? T(CHAR_TIPS[q[0]][0]) : ''; if (q.length) ballIcon(n, q[0], 44);
@@ -556,6 +556,12 @@
     }, 120);
     setInterval(function () { if ($('hud').style.display === 'flex' && !document.hidden) { stats.timeMs += 1000; saveStats(); } }, 1000);
 
+    // Android ja iPad: Mängi avab päris täisekraani. iPhone'i brauserid seda ei luba, seal aitab lehe lisamine avakuvale.
+    $('startB').addEventListener('click', function () {
+      if (!matchMedia('(pointer: coarse)').matches) return;
+      try { var de = (window.parent !== window ? window.parent.document : document).documentElement, r = de.requestFullscreen && de.requestFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+    });
+    if (/iPhone/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) document.querySelector('.rot').textContent = T('Pööra telefon külili. Täisekraaniks lisa leht avakuvale: Jaga, siis Lisa avakuvale.');
     applyTexts();
     mountGame(direct || 0);
     if (direct != null) show(null); else show('title');
