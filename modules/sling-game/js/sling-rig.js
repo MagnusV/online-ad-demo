@@ -126,6 +126,7 @@
     // raskus: maandumisel vajub hooga sügavale, siis jääb laia põhjaga istuma; õhus on ümar
     if (Math.abs(vy) < 0.012) m.still += n; else m.still = 0;
     if (wy < -0.035) { m.still = 9; m.sinkv = (m.sinkv || 0) + Math.min(0.09, -wy * 0.45) * (R.sit || 1); }
+    var bump = Math.sqrt(wx * wx + wy * wy); if (bump > 0.05 && !reduced && st.state !== 'fly') { m.jyv = (m.jyv || 0) + Math.min(0.06, bump * 0.35); m.hxv = (m.hxv || 0) - clamp(ax * 0.35, -0.05, 0.05); m.hyv = (m.hyv || 0) - Math.min(0.03, bump * 0.15); }   // põrge või müks: põsed ja juuksed võnguvad järele
     var rest = m.still > 3 && st.state !== 'aim' && st.state !== 'fly';
     if (reduced) ax = ay = 0;
     var e = lite ? {} : pose(m, st, R), say = !lite && st.say && st.state !== 'scared' && R.s.mouth_A ? viseme(st.say, st.sayT) : null; if (say) e.mouth = say;
@@ -469,7 +470,7 @@
   /* ---------- küpsetamine: olekud valmis kaadriteks, mängu ajal üks drawImage tegelase kohta ----------
    * Pank on üks tegelane (sõduril ka peakate) ühes suuruses. Kaadrid tehakse jupikaupa vabal ajal, olek korraga omale ribale; seni joonistab elav rig.
    * Kui kõik olekud on valmis, pannakse ribad ühele atlasele. Elav rig jääb lähivaateks (üle 90 px) ja sihtimiseks. */
-  var LIVE_PX = 90, banks = {}, jobs = [], baking = false, density = 1, denAt = -999;
+  var LIVE_PX = 70, banks = {}, jobs = [], baking = false, density = 1, denAt = -999;
   var ORDER = ['idle', 'fly', 'scared', 'hit', 'ko', 'smug', 'dizzy', 'hurt', 'hit+', 'scared+', 'angry', 'talk'];
   var T0 = { eye: 'idle', brow: 'idle', mouth: 'idle', gx: -0.75, gy: 0.05, lid: 0, dmg: 0, t: 0 };
   var HT = [2, 6, 10, 15, 20, 26, 32, 40];   // tabamuse kaadrite sammud (müts hüppab 36 sammu)
@@ -592,15 +593,16 @@
   function has(B0, name) { return B0.atlas ? B0.cells[name] : B0.strips[name] && B0.strips[name].ready; }
   function play(ctx, B0, m, st, r, ang, step, p) {
     var R = B0.R, heavy = clamp(m.sink / 0.155 / (R.sit || 1), 0, 1), L = life(m, st, r, step, heavy), al0 = ctx.globalAlpha, li, fr = B0.fxR || R, im = B0.atlas || R.lv[2], fl = B0.atlas ? B0.fxLs : 0.25, id = p[0] + p[1];
-    if (id !== m.bf) { m.pf = p[2] && m.bp && m.bb === B0 && Math.abs(step - m.bs) < 4 ? m.bp : m.bst !== st.state && m.bp && m.bb === B0 && st.state !== 'hit' ? m.bp : null; m.pt = step; m.bf = id; }
+    if (id !== m.bf) { var same = m.bp && m.bb === B0 && Math.abs(step - m.bs) < 4; m.pf = same && !(m.bst !== st.state && st.state === 'hit') ? m.bp : null; m.pd = p[2] || m.bst !== st.state ? 6 : 3; m.pt = step; m.bf = id; }   // iga kaadrivahetus hajub (ootel 6, kiire liikumine 3 sammu), ainult tabamus lööb järsult
     m.bp = p; m.bb = B0; m.bs = step; m.bst = st.state; m.dx = L.dx; B0.used = performance.now();
     ctx.save(); ctx.rotate(-ang);
     if (!R.noShadow && heavy > 0.05 && m.still > 3 && (!R.proj || st.state === 'dizzy' || st.state === 'hit')) { ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(L.dx, r * 1.045, r * (0.5 + m.sink * 1.6) * (R.foot || 1), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     if (m.stars > 0.02) { ctx.save(); ctx.rotate(ang); fxDraw(fr, ctx, m, im, fl, false, r); ctx.restore(); }
-    ctx.save(); ctx.translate(L.dx, r); ctx.rotate(L.rot); ctx.scale(1 / (1 + L.br), 1 + L.br); ctx.translate(0, -r); ctx.rotate(ang);
-    var c = -0.42 * m.hx; m.lt = [L.dx, L.rot, L.br, c]; if (Math.abs(c) > 0.002) ctx.transform(1, 0, c, 1, -c * r, 0);      // tarretis: ülaosa jääb liikumisest maha, jalg püsib
+    var rest0 = m.still > 3 && st.state !== 'aim' && st.state !== 'fly' ? (R.sit || 1) * 0.155 : 0, br = L.br + (reduced ? 0 : clamp(-(m.jy || 0) * 0.55 - ((m.sink || 0) - rest0) * 0.5, -0.09, 0.09));   // küpsetatud kaadris vetrub kogu keha
+    ctx.save(); ctx.translate(L.dx, r); ctx.rotate(L.rot); ctx.scale(1 / (1 + br), 1 + br); ctx.translate(0, -r); ctx.rotate(ang);
+    var c = -0.42 * m.hx; m.lt = [L.dx, L.rot, br, c]; if (Math.abs(c) > 0.002) ctx.transform(1, 0, c, 1, -c * r, 0);      // tarretis: ülaosa jääb liikumisest maha, jalg püsib
     blit(ctx, B0, p[0], p[1], r);
-    if (m.pf) { var u = 1 - (step - m.pt) / 6; if (u <= 0 || u > 1 || !has(B0, m.pf[0])) { if (u <= 0) m.pf = null; } else { ctx.globalAlpha = al0 * u; blit(ctx, B0, m.pf[0], m.pf[1], r); ctx.globalAlpha = al0; } }
+    if (m.pf) { var u = 1 - (step - m.pt) / (m.pd || 6); if (u <= 0 || u > 1 || !has(B0, m.pf[0])) { if (u <= 0) m.pf = null; } else { ctx.globalAlpha = al0 * u; blit(ctx, B0, m.pf[0], m.pf[1], r); ctx.globalAlpha = al0; } }
     if (R.bomb) fuseDraw(fr, ctx, m, im, fl, r);
     ctx.restore();
     if (m.xf && m.xf.live) { var xu = 1 - (step - m.xf.t) / XF; if (xu > 0 && xu <= 1 && m.out) { ctx.globalAlpha = al0 * xu; ctx.drawImage(m.out, 0, 0, m.on, m.on, -m.oo / m.oP, -m.oo / m.oP, m.on / m.oP, m.on / m.oP); ctx.globalAlpha = al0; } else m.xf = null; }   // elavalt küpsetatule: vana pilt hajub
