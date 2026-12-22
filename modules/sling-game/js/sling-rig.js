@@ -526,6 +526,20 @@
   var later = root.requestIdleCallback ? function (f) { root.requestIdleCallback(f, { timeout: 40 }); } : function (f) { setTimeout(function () { var e = performance.now() + 4; f({ timeRemaining: function () { return e - performance.now(); } }); }, 24); };
   // pildi detailsus (0 terav .. 3 väike): kaamera suumib pidevalt, nii et piiri lähedal ei hüppa edasi-tagasi (12 % vahe)
   function lod(m, px, top) { var L = [top, top / 2, top / 4], n = px > L[0] ? 0 : px > L[1] ? 1 : px > L[2] ? 2 : 3, o = m.lod; if (o == null || n === o) return (m.lod = n); var edge = n < o ? L[n] * 1.12 : L[o] / 1.12; return (m.lod = n < o ? (px > edge ? n : o) : (px < edge ? n : o)); }
+  // Lennu dünaamika kuulidele: venib liikumise suunas (kiirus), nõjatub lennusuunda, kiirel lennul tuulejutid taga.
+  // Kutsutakse maailmaga joondatud koordinaatides (pärast rotate(-ang)); muudab ainult joonistamist, füüsikat mitte.
+  function flight(ctx, m, st, r, ang) {
+    var air = st.state === 'fly' || st.state === 'boost', sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy), dir = Math.atan2(m.vy, m.vx);
+    spring(m, 'fs', air && !reduced ? clamp((sp - 0.12) * 0.22, 0, 0.16) + (st.state === 'boost' && m.t < 14 ? 0.1 : 0) : 0, 0.25, 0.35);
+    spring(m, 'fl', air && !reduced && sp > 0.05 ? clamp((m.vx >= 0 ? dir : Math.PI - dir) * 0.38, -0.45, 0.45) * (m.vx >= 0 ? 1 : -1) : 0, 0.18, 0.4);
+    if (air && !reduced && sp > 0.35) {   // tuulejutid
+      var al = ctx.globalAlpha; ctx.save(); ctx.rotate(dir); ctx.globalAlpha = al * clamp((sp - 0.35) * 1.4, 0, 0.6); ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, r * 0.13);
+      for (var i = 0; i < 3; i++) { var y0 = (i - 1) * r * 0.62, x0 = -r * (1.15 + 0.2 * (i & 1)), ln = r * (1.4 + sp * 1.6 + ((m.t + i * 5) % 7) * 0.12); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - ln, y0); ctx.stroke(); }
+      ctx.restore(); ctx.globalAlpha = al;
+    }
+    if (Math.abs(m.fs) > 0.002) { ctx.rotate(dir); ctx.scale(1 + m.fs, 1 / (1 + m.fs * 0.8)); ctx.rotate(-dir); }
+    if (Math.abs(m.fl) > 0.002) ctx.rotate(m.fl);
+  }
   var XF = 8;   // elava ja küpsetatud pildi vahetus hajub nii mitme sammuga
   function bump(key, st) {
     var a = [], b = []; jobs.forEach(function (j) { (j.b.key === key && j.st === st ? a : b).push(j); }); if (a.length && jobs[0] !== a[0]) jobs = a.concat(b);
@@ -595,7 +609,7 @@
     var R = B0.R, heavy = clamp(m.sink / 0.155 / (R.sit || 1), 0, 1), L = life(m, st, r, step, heavy), al0 = ctx.globalAlpha, li, fr = B0.fxR || R, im = B0.atlas || R.lv[2], fl = B0.atlas ? B0.fxLs : 0.25, id = p[0] + p[1];
     if (id !== m.bf) { var same = m.bp && m.bb === B0 && Math.abs(step - m.bs) < 4; m.pf = same && !(m.bst !== st.state && st.state === 'hit') ? m.bp : null; m.pd = p[2] || m.bst !== st.state ? 6 : 3; m.pt = step; m.bf = id; }   // iga kaadrivahetus hajub (ootel 6, kiire liikumine 3 sammu), ainult tabamus lööb järsult
     m.bp = p; m.bb = B0; m.bs = step; m.bst = st.state; m.dx = L.dx; B0.used = performance.now();
-    ctx.save(); ctx.rotate(-ang);
+    ctx.save(); ctx.rotate(-ang); if (R.proj) flight(ctx, m, st, r, ang);
     if (!R.noShadow && heavy > 0.05 && m.still > 3 && (!R.proj || st.state === 'dizzy' || st.state === 'hit')) { ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(L.dx, r * 1.045, r * (0.5 + m.sink * 1.6) * (R.foot || 1), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     if (m.stars > 0.02) { ctx.save(); ctx.rotate(ang); fxDraw(fr, ctx, m, im, fl, false, r); ctx.restore(); }
     var rest0 = m.still > 3 && st.state !== 'aim' && st.state !== 'fly' ? (R.sit || 1) * 0.155 : 0, br = L.br + (reduced ? 0 : clamp(-(m.jy || 0) * 0.55 - ((m.sink || 0) - rest0) * 0.5, -0.09, 0.09));   // küpsetatud kaadris vetrub kogu keha
@@ -667,7 +681,7 @@
     }
     var nm = seedFace(m, st); if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === nm.slice(0, 3) && !m.ot ? m.fn : null; m.fn = nm; m.f0 = step; }
     u = clamp((step - m.f0) / 6, 0, 1);
-    var up = nm.slice(0, 3) === 'up_', w = r * (up ? 1.95 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
+    var up = nm.slice(0, 3) === 'up_', kern = nm.slice(0, 5) === 'kern_', w = r * (up ? 1.95 : kern ? 2.2 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
     if (up) {   // püsti: hingab ja õõtsub alumise otsa ümber
       ctx.translate(L.dx, r * 1.02); ctx.rotate(ang + L.rot * 1.4 - m.hx * 0.5); ctx.scale(1 / (1 + L.br + jl), 1 + L.br + jl); ctx.translate(0, -r * 1.28);
     } else {
@@ -675,7 +689,7 @@
       if (m.ot && m.ot <= BURST && !reduced) { var sk = m.ot / BURST; ctx.translate(Math.sin(m.ot * 2.4) * r * 0.09 * sk, Math.cos(m.ot * 3.1) * r * 0.09 * sk); ctx.scale(1 + 0.14 * sk, 1 + 0.14 * sk); }
       ctx.rotate(m.dir + (m.ot > BURST ? m.zz * 0.35 : m.zz * 0.12));
       if (Math.abs(wrap(m.dir)) > 1.75 && (st.state === 'fly' || st.state === 'boost')) ctx.scale(1, -1);   // lendab vasakule: nägu jääb püsti
-      var pop = m.ot > BURST && m.ot < BURST + 10 ? (1 - (m.ot - BURST) / 10) : 0, str = (st.state === 'fly' ? 0.04 : 0) + L.br * 0.8; ctx.scale(1 + str + 0.30 * pop, 1 - str + 0.10 * pop);
+      var pop = m.ot > BURST && m.ot < BURST + 10 ? (1 - (m.ot - BURST) / 10) : 0, str = (st.state === 'fly' ? 0.04 : 0) + L.br * 0.8; ctx.scale(1 + str + 0.30 * pop, 1 - str + 0.10 * pop); if (kern) ctx.scale(1.5, 0.66);   // tuum on pikk ja nõelterav
       if (m.ot > BURST && (st.state === 'fly' || st.state === 'boost') && !reduced) {   // kiiruse jutid tuuma taga
         ctx.save(); ctx.globalAlpha = al * 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
         for (var sl = 0; sl < 3; sl++) { var sy = (sl - 1) * r * 0.55, sx = -r * (1.3 + 0.5 * (sl & 1)), ln = r * (2.6 + ((m.t + sl * 3) % 5) * 0.4); ctx.lineWidth = Math.max(1, r * 0.22); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - ln, sy); ctx.stroke(); }
@@ -784,7 +798,7 @@
       dx = m.dx = compose(R, m, st, r, ang, step, { s: s, k: k, w: w, h: h, li: li, img: img, ls: ls, P: P, n2: n2, o2: o2, rr: rr, heavy: heavy });
     }
     dx = m.dx;
-    ctx.save(); ctx.rotate(-ang);
+    ctx.save(); ctx.rotate(-ang); if (R.proj) flight(ctx, m, st, r, ang);
     if (!R.noShadow && heavy > 0.05 && m.still > 3 && (!R.proj || st.state === 'dizzy' || st.state === 'hit')) {   // kontaktivari ainult siis, kui ta päriselt istub
       var al0 = ctx.globalAlpha; ctx.globalAlpha = al0 * 0.26 * heavy; ctx.fillStyle = '#2a1420'; ctx.beginPath(); ctx.ellipse(dx, r * 1.045, r * (0.5 + m.sink * 1.6) * (R.foot || 1), r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = al0; }
     ctx.save(); ctx.rotate(ang); fxDraw(R, ctx, m, img, ls, false, r); ctx.restore();
