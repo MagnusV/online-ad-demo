@@ -60,8 +60,10 @@
     { w: 20, z: 0.24, amp: 0.36, bend: 0.5, flex: 0.45, rock: 0.75, pulse: 0.5, push: 0.9 }, // apelsinilõik: kiigub kaarel
     { w: 18, z: 0.19, amp: 0.6, bend: 0.62, flex: 1, rock: 0, pulse: 0.8, push: 0.8 }, // pirn: kõige pehmem, õõtsub
     { w: 30, z: 0.34, amp: 0.32, bend: 0.45, flex: 0.25, rock: 0.9, pulse: 0, push: 0.7 }, // lagrits: sitke rull, veereb
-    { w: 62, z: 0.08, amp: 0.13, bend: 0.14, flex: 0.5, rock: 0.5, pulse: 0.6, push: 0.8 } // hapu mari: väriseb peenelt
+    { w: 34, z: 0.15, amp: 0.38, bend: 0.3, flex: 0.6, rock: 0.4, pulse: 0.9, push: 0.8 } // vaarikas: pehme tarretis, väriseb
   ];
+  // Põrge maandumisel: kõva komm põrkab, sitke karamell jääb kleepuma
+  const HOP = [0.6, 0.9, 0.5, 0.7, 0.25, 0.5, 0.6, 0.5, 0.75];
   const SOFT_AXES = ['sq', 'be', 'ox', 'oy'];
   const SOFT_MAX = { sq: 0.42, be: 0.34, ox: 0.5, oy: 0.5 };
 
@@ -359,6 +361,7 @@
     const soft = createSoft();
     let softAt = 0;
     let softOn = false;
+    let idleTimer = 0;
     let themeReady = false;
 
     // Loe localStorage
@@ -919,6 +922,11 @@
       }
     }
 
+    // Veerud hakkavad kukkuma veidi eri ajal, nii ei liigu laud ühe plokina
+    function colDelay(c) {
+      return calm || anim && anim.finale ? 0 : ((c * 5 + 2) % 7) * 11;
+    }
+
     function startStepPhaseFall(now) {
       const step = anim.steps[anim.stepIndex];
 
@@ -955,6 +963,7 @@
           c: f.to[1],
           kind: f.kind,
           type: f.type,
+          delay: colDelay(f.to[1]),
           dur: Math.max(90, dist * FALL_MS_PER_CELL)
         });
         destMap[f.to[0] * COLS + f.to[1]] = true;
@@ -970,6 +979,7 @@
           c: sp.c,
           kind: sp.kind,
           type: null,
+          delay: colDelay(sp.c),
           dur: Math.max(90, dist * FALL_MS_PER_CELL)
         });
         destMap[sp.r * COLS + sp.c] = true;
@@ -977,7 +987,9 @@
 
       anim.phase = 'fall';
       anim.phaseStart = now;
-      anim.phaseDur = (Math.max(90, maxDist * FALL_MS_PER_CELL) + BOUNCE_MS) * (anim.finale ? FINALE_SPEED : 1);
+      let maxEnd = Math.max(90, maxDist * FALL_MS_PER_CELL);
+      for (let i = 0; i < moving.length; i += 1) maxEnd = Math.max(maxEnd, moving[i].dur + moving[i].delay);
+      anim.phaseDur = (maxEnd + BOUNCE_MS) * (anim.finale ? FINALE_SPEED : 1);
       anim.moving = moving;
       anim.destMap = destMap;
       anim.removedMap = null;
@@ -1096,8 +1108,10 @@
         if (anim.phase === 'badswap') {
           f = p < 0.5 ? p * 2 : (1 - p) * 2;
         }
-        // Pehme liikumine
-        const ease = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        // Pehme liikumine, lõpus ületab sihtkohta veidi ja settib tagasi
+        const xb = f - 1;
+        const ease = calm ? f : 1 + 2.2 * xb * xb * xb + 1.2 * xb * xb;
+        const arc = calm ? 0 : Math.sin(Math.PI * f) * box.size * 0.13;
 
         const a = anim.a;
         const b = anim.b;
@@ -1124,13 +1138,15 @@
           const lag = -sign * dx * speed * 0.24 * m.bend;
           return { sq: (dy ? 0.2 : -0.17) * Math.abs(speed) * m.amp, bend: lag * m.flex, rotation: lag * m.rock, bulge: 0 };
         };
+        // Üks komm läheb teisest ümber: ühe kaar on üles, teisel alla
+        const horiz = dy === 0;
         if (pb) {
-          theme.drawPiece(ctx, pb.kind, pb.type, ptB.x + (ptA.x - ptB.x) * ease, ptB.y + (ptA.y - ptB.y) * ease, box.size, along(pb, -1));
+          theme.drawPiece(ctx, pb.kind, pb.type, ptB.x + (ptA.x - ptB.x) * ease + (horiz ? 0 : -arc), ptB.y + (ptA.y - ptB.y) * ease + (horiz ? arc : 0), box.size, along(pb, -1));
         }
         if (pa) {
           // Lohistatud komm jätkab sealt, kuhu sõrm ta viis
           const go = anim.phase === 'badswap' && p >= 0.5 ? ease : lead + (1 - lead) * ease;
-          theme.drawPiece(ctx, pa.kind, pa.type, ptA.x + (ptB.x - ptA.x) * go, ptA.y + (ptB.y - ptA.y) * go, box.size, along(pa, 1));
+          theme.drawPiece(ctx, pa.kind, pa.type, ptA.x + (ptB.x - ptA.x) * go + (horiz ? 0 : arc), ptA.y + (ptB.y - ptA.y) * go + (horiz ? -arc : 0), box.size, along(pa, 1));
         }
       } else if (anim && anim.phase === 'pop') {
         const p = Math.max(0, Math.min(1, (now - anim.phaseStart) / anim.phaseDur));
@@ -1182,27 +1198,32 @@
         for (let i = 0; i < moving.length; i += 1) {
           const m = moving[i];
           const m2 = MATERIALS[m.kind] || HARD;
-          if (elapsed < m.dur) {
-            const t = elapsed / m.dur;
-            // Raskusjõud (kiirenev kukkumine), pehme komm venib pikaks
-            const pt = cellCenterPx(m.fromR + (m.toR - m.fromR) * (t * t), m.c);
-            theme.drawPiece(ctx, m.kind, m.type, pt.x, pt.y, box.size, calm ? {} : { sq: Math.min(0.2, 0.05 * (m.toR - m.fromR)) * t * m2.amp });
+          const el = elapsed - (m.delay || 0);
+          const dist = m.toR - m.fromR;
+          if (el < 0) {
+            const p0 = cellCenterPx(m.fromR, m.c);
+            theme.drawPiece(ctx, m.kind, m.type, p0.x, p0.y, box.size, {});
+          } else if (el < m.dur) {
+            const t = el / m.dur;
+            // Raskusjõud (kiirenev kukkumine): kiirus kasvab, komm venib pikemaks, pehme rohkem
+            const pt = cellCenterPx(m.fromR + dist * (t * t), m.c);
+            theme.drawPiece(ctx, m.kind, m.type, pt.x, pt.y, box.size, calm ? {} : { sq: (0.05 + 0.16 * m2.amp) * Math.min(1, dist / 2.5) * t });
           } else {
             if (!m.landed) {
               m.landed = true;
               soft.reset(m.toR, m.c);
               if (!calm) {
-                const hit = Math.min(1, 0.45 + (m.toR - m.fromR) * 0.12);
+                const hit = Math.min(1, 0.45 + dist * 0.12);
                 soft.kick(m.toR, m.c, m, 'sq', -0.36 * hit);
                 soft.kick(m.toR, m.c, m, 'be', ((m.c * 7 + m.toR * 3) % 5 - 2) * 0.05 * hit);
+                // Põrge üles: vedru viib kommi tagasi kohale
+                soft.kick(m.toR, m.c, m, 'oy', -0.5 * hit * (HOP[m.kind] || 0.6));
                 // Maandumine müksab ka seda, kelle peale kukutakse
                 kick(m.toR + 1, m.c, 'sq', -0.1 * hit);
                 softOn = true;
               }
             }
-            const bt = Math.min(1, (elapsed - m.dur) / BOUNCE_MS);
-            const bounce = Math.sin(bt * Math.PI) * 0.1 * (1 - m2.amp * 0.8);
-            const pt = cellCenterPx(m.toR - bounce, m.c);
+            const pt = cellCenterPx(m.toR, m.c);
             drawAt(m, m.toR, m.c, pt.x, pt.y);
           }
         }
@@ -1308,6 +1329,8 @@
             // Ei sobinud: mõlemad jäävad koju võnkuma
             kick(a.r, a.c, 'be', (b.c - a.c) * 0.3);
             kick(b.r, b.c, 'be', (a.c - b.c) * 0.2);
+            kick(a.r, a.c, b.r !== a.r ? 'oy' : 'ox', (b.r - a.r || b.c - a.c) * 0.3);
+            kick(b.r, b.c, b.r !== a.r ? 'oy' : 'ox', -(b.r - a.r || b.c - a.c) * 0.2);
             kick(a.r, a.c, 'sq', b.r !== a.r ? -0.26 : 0.16);
             kick(b.r, b.c, 'sq', b.r !== a.r ? -0.18 : 0.12);
             keepRunning = true;
@@ -1382,6 +1405,26 @@
       if (keepRunning && !dead) {
         rafId = window.requestAnimationFrame(tick);
       }
+    }
+
+    // Seisev laud ei jää külmunuks: aeg-ajalt väriseb mõni komm. Kõva komm peaaegu ei liigu, pehme rohkem.
+    function idleWiggle() {
+      idleTimer = 0;
+      if (dead) return;
+      idleTimer = setTimeout(idleWiggle, 1800 + Math.random() * 2200);
+      if (calm || anim || drag || !overEl.hidden || document.hidden || !viewBoard) return;
+      const rc = canvas.getBoundingClientRect();
+      if (rc.bottom < 0 || rc.top > (window.innerHeight || 0)) return;
+      for (let i = 0; i < 2; i += 1) {
+        const r = Math.floor(Math.random() * ROWS);
+        const c = Math.floor(Math.random() * COLS);
+        const piece = viewBoard[r][c];
+        if (!piece) continue;
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        kick(r, c, 'sq', 0.16 * dir);
+        kick(r, c, 'be', 0.14 * dir);
+      }
+      ensureLoop();
     }
 
     function ensureLoop() {
@@ -1518,6 +1561,7 @@
 
     function startLevel(lvl, seed) {
       stopLoop();
+      if (!idleTimer) idleTimer = setTimeout(idleWiggle, 2500);
       clearHintTimer();
       anim = null;
       shown = null;
@@ -1929,6 +1973,7 @@
       if (dead) return;
       dead = true;
       stopLoop();
+      if (idleTimer) clearTimeout(idleTimer);
       clearHintTimer();
       anim = null;
       floaters = [];

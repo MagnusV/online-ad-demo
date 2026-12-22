@@ -311,6 +311,19 @@
         const px = x + Math.cos(a) * d;
         const py = y + Math.sin(a) * d * .85 - size * .25 * Math.sin(Math.min(1, p * 1.6) * Math.PI) + size * 1.15 * p * p;
         const s = size * (.045 + rnd(i + 40) * .06) * (1 - p * .45) * Math.min(1, .25 + p * 5);
+        if (kind === 4 && i < 5 && p < .7) {
+          // Karamell venib niidiks kommi kohast tilgani
+          ctx.save();
+          ctx.strokeStyle = DROP[4];
+          ctx.lineCap = 'round';
+          ctx.lineWidth = Math.max(.6, s * .9 * (1 - p / .7));
+          ctx.globalAlpha *= fade * .8;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo((x + px) / 2, (y + py) / 2 + size * .14 * p, px, py);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.save();
         ctx.globalAlpha *= fade;
         ctx.translate(px, py);
@@ -330,7 +343,7 @@
         } else {
           ctx.rotate(a + p * (4 + rnd(i + 60) * 7) * (i % 2 ? 1 : -1));
           const paper = (kind === 2 || kind === 3) && i % 2 === 0;
-          ctx.fillStyle = kind === 1 ? (i % 2 ? '#fff8ee' : '#d8202c') : paper ? (kind === 2 ? '#2d5fc4' : '#f0a3c0') : kind === 3 ? '#c98a4b' : kind === 7 ? (i % 4 ? '#2a2228' : '#f08fc0') : '#6b3a1c';
+          ctx.fillStyle = kind === 0 ? (i % 2 ? '#f2c230' : '#fff1a8') : kind === 1 ? (i % 2 ? '#fff8ee' : '#d8202c') : paper ? (kind === 2 ? '#2d5fc4' : '#f0a3c0') : kind === 3 ? '#c98a4b' : kind === 7 ? (i % 3 ? '#1e1a20' : '#f4f0ea') : '#6b3a1c';
           if (paper) {
             // Paberiribad keerlevad õhus
             ctx.scale(1, .35 + .65 * Math.abs(Math.cos(p * 9 + i)));
@@ -347,6 +360,39 @@
           }
         }
         ctx.restore();
+      }
+      if (kind === 7 && p < .8) {
+        // Lagritsarull keerab end lahti
+        const k = size * (.014 + .05 * out);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(p * 5);
+        ctx.globalAlpha *= (1 - p / .8) * .9;
+        ctx.strokeStyle = '#1e1a20';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(.8, size * .075 * (1 - p * .6));
+        ctx.beginPath();
+        for (let a = .4; a < 12.5 * (.55 + .45 * out); a += .25) ctx.lineTo(Math.cos(a) * k * a, Math.sin(a) * k * a);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (kind === 8 || kind === 0) {
+        // Suhkrukristallid ja kuldsära vilguvad laiali
+        for (let i = 0; i < 9; i += 1) {
+          const a = rnd(i + 80) * 6.283;
+          const d = size * (.2 + out * (.25 + rnd(i + 90) * .5));
+          const tw = .5 + .5 * Math.sin(p * 15 + i * 2.1);
+          const r = size * (.035 + rnd(i + 100) * .045) * (1 - p * .5);
+          ctx.save();
+          ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * .9 - size * .12 * Math.sin(Math.min(1, p * 1.5) * Math.PI));
+          ctx.globalAlpha *= fade * tw;
+          ctx.fillStyle = kind === 0 ? '#fff4b8' : '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 2.2); ctx.lineTo(r * .5, 0); ctx.lineTo(0, r * 2.2); ctx.lineTo(-r * .5, 0);
+          ctx.moveTo(-r * 2.2, 0); ctx.lineTo(0, r * .5); ctx.lineTo(r * 2.2, 0); ctx.lineTo(0, -r * .5);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 
