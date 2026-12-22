@@ -544,7 +544,7 @@
     {
       name: 'Puurid',
       shots: ['heavy', 'basic', 'boost'],
-      stars: [1, 22000, 27000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[758, 0], [855, 110], [1125, 110], [1222, 0]] },
         { pts: [[1084, 0], [1160, 80], [1525, 80], [1601, 0]] }
@@ -558,7 +558,8 @@
         { x: 1390, y: 130, w: 24, h: 100, mat: 'wood' },
         { x: 1460, y: 125, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 930, y: 155, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' },
-        { x: 1340, y: 106, w: 36, h: 52, mat: 'barrel' }
+        { x: 1340, y: 106, w: 36, h: 52, mat: 'barrel' },
+        { x: 1340, y: 112, w: 70, h: 64, mat: 'fence' }
       ],
       targets: [
         { x: 1060, y: 136, type: 'soldier', who: 'foe-9' },
@@ -603,7 +604,7 @@
     {
       name: 'Punker',
       shots: ['heavy', 'bomb', 'basic', 'heavy', 'bomb'],
-      stars: [1, 35000, 43000],
+      stars: [1, 37000, 46000],
       terrain: [
         { pts: [[702, 0], [820, 140], [980, 140], [1098, 0]] },
         { pts: [[978, 0], [1040, 60], [1490, 60], [1552, 0]] }
@@ -618,7 +619,8 @@
         { x: 1150, y: 307, w: 120, h: 30, mat: 'wire' },
         { x: 1330, y: 105, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
         { x: 1390, y: 105, w: 24, h: 90, mat: 'brick' },
-        { x: 1255, y: 86, w: 36, h: 52, mat: 'barrel' }
+        { x: 1255, y: 86, w: 36, h: 52, mat: 'barrel' },
+        { x: 1250, y: 92, w: 48, h: 64, mat: 'fence' }
       ],
       targets: [
         { x: 1150, y: 112, type: 'tough', who: 'foe-3' },
@@ -645,7 +647,8 @@
         { x: 1470, y: 106, w: 110, h: 92, mat: 'facade' },
         { x: 1235, y: 220, w: 36, h: 52, mat: 'barrel' },
         { x: 1345, y: 220, w: 36, h: 52, mat: 'barrel' },
-        { x: 1180, y: 250, w: 50, h: 70, mat: 'fuel', hang: { x: 1180, y: 420 } }
+        { x: 1180, y: 250, w: 50, h: 70, mat: 'fuel', hang: { x: 1180, y: 420 } },
+        { x: 1388, y: 92, w: 48, h: 64, mat: 'fence' }
       ],
       targets: [
         { x: 1040, y: 80, type: 'soldier', who: 'foe-9' },

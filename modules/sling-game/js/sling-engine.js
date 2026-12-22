@@ -52,7 +52,7 @@
     minImpact: 3, graceSteps: 60,
     // Punktid: plokk materjali järgi, vaenlane, iga alles jäänud kuul. Kombo: purunemised kuni comboWindow
     // sammu järjest tõstavad kordajat comboStep võrra (x1, x1.25, x1.5 ...).
-    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150, concrete: 600, brick: 400, wire: 100, speaker: 500, barrel: 250, fuel: 450 }, scoreTarget: 5000, scoreShotLeft: 10000,
+    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150, concrete: 600, brick: 400, wire: 100, speaker: 500, barrel: 250, fuel: 450, fence: 200 }, scoreTarget: 5000, scoreShotLeft: 10000,
     comboWindow: 90, comboStep: 0.25, comboMax: 2,   // kombo kehtib ainult plokkidele, kordaja kuni 2
     foeOrder: null, foeTough: null,   // foeTough: sitke sihtmärk (kindral)
                   // tegelased sihtmärkidele (who), kui tasemel pole: kõrgeim saab esimese, järgmised kordamööda
@@ -103,6 +103,8 @@
                 blast: { r: 120, dmg: 90, push: 11, delay: 6 } },
       fuel:   { density: 0.0010, hp: 22, friction: 0.5, restitution: 0.15, shards: [0.5, 0.5, 5], shardArt: 'wood', color: '#e0a21a', edge: '#6b4a08',
                 blast: { r: 230, dmg: 190, push: 19, delay: 10 } },
+      // elektriaed: kuul lendab läbi, aga kaotab suurema osa kiirusest; ainult raske kuul ja pomm lähevad peaaegu takistamata
+      fence: { density: 0.0018, hp: 40, friction: 0.8, restitution: 0, cage: { keep: 0.3, exempt: ['heavy', 'bomb'] }, color: '#4a4f55', edge: '#2a2d31' },
       cage:  { frame: true, density: 0.0016, hp: 45, friction: 0.7, restitution: 0.05, shards: [1, 0.12, 5], cage: { keep: 0.5 }, color: '#6d737b', edge: '#3c4046' }
     },
     // Maastik (level.terrain): liikumatud kumerad hulknurgad, mulla ja muru värv
@@ -174,7 +176,7 @@
       queue: (level.shots || ['basic', 'basic', 'basic']).slice(),
       current: null, blocks: [], targets: [], spent: [], debris: [], terrain: [], blasts: [], bossQ: [],
       combo: 0, lastKill: -999,
-      tally: { targets: 0, targetPts: 0, blocks: { glass: 0, wood: 0, stone: 0, tnt: 0, tv: 0, cage: 0, sign: 0, facade: 0, concrete: 0, brick: 0, wire: 0, speaker: 0, barrel: 0, fuel: 0 }, blockPts: 0, comboPts: 0, bestCombo: 0, shotsLeft: 0, shotPts: 0 },
+      tally: { targets: 0, targetPts: 0, blocks: { glass: 0, wood: 0, stone: 0, tnt: 0, tv: 0, cage: 0, sign: 0, facade: 0, concrete: 0, brick: 0, wire: 0, speaker: 0, barrel: 0, fuel: 0, fence: 0 }, blockPts: 0, comboPts: 0, bestCombo: 0, shotsLeft: 0, shotPts: 0 },
       flyT: 0, slowT: 0, settleT: 0
     };
     function emit(type, data) { if (onEvent) onEvent(type, data || {}); }
@@ -1612,6 +1614,24 @@
     }
 
     // Okastraat: keerdus rullid ja okkad
+    // Elektriaed: kaks posti, kolm traati, kollased isolaatorid ja liikuv sähvatus
+    function drawFence(sl, hp, id) {
+      var w = sl.w, h = sl.h, t = game.steps, k, j, ys = [-h * 0.32, 0, h * 0.32];
+      ctx.lineCap = 'round';
+      ctx.fillStyle = '#3d4147'; ctx.fillRect(-w / 2, -h / 2, 7, h); ctx.fillRect(w / 2 - 7, -h / 2, 7, h);
+      ctx.fillStyle = '#f2c13a'; for (k = 0; k < 3; k++) { ctx.fillRect(-w / 2 - 2, ys[k] - 3, 11, 6); ctx.fillRect(w / 2 - 9, ys[k] - 3, 11, 6); }
+      ctx.strokeStyle = '#aab0b8'; ctx.lineWidth = 1.6;
+      for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-w / 2 + 7, ys[k]); ctx.lineTo(w / 2 - 7, ys[k]); ctx.stroke(); }
+      if (hp == null || hp > 0.3) {   // sähvatus: kaar traatide vahel, asukoht muutub paari kaadri järel
+        var ph = Math.floor((t + id * 7) / 4), px = -w / 2 + 12 + ((ph * 37) % 100) / 100 * (w - 24), r = Math.min(8, w / 10);
+        ctx.strokeStyle = 'rgba(255,240,140,.95)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, ys[0]);
+        for (j = 1; j <= 4; j++) ctx.lineTo(px + ((ph * (j + 3)) % 3 - 1) * r, ys[0] + (ys[2] - ys[0]) * j / 4);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+      if (hp != null && hp < 0.5) { ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 0.1, ys[0]); ctx.lineTo(w * 0.1, ys[1]); ctx.lineTo(-w * 0.05, ys[2]); ctx.stroke(); }
+    }
     function drawWire(sl, id) {
       var w = sl.w, h = sl.h, n = Math.max(2, Math.round(w / (h * 0.9))), rw = w / n, k, j;
       ctx.strokeStyle = '#3a3f45'; ctx.lineWidth = 2;
@@ -1783,6 +1803,7 @@
       if (sl.mat === 'tv') { drawTv(b, sl, hp); ctx.restore(); return; }
       if (sl.mat === 'cage') { drawCage(sl, hp, m); ctx.restore(); return; }
       if (sl.mat === 'wire') { drawWire(sl, b.id); ctx.restore(); return; }
+      if (sl.mat === 'fence') { drawFence(sl, hp, b.id); ctx.restore(); return; }
       if (sl.mat === 'speaker') { drawSpeaker(sl, hp); ctx.restore(); return; }
       if (sl.mat === 'barrel' || sl.mat === 'fuel') { drawBarrel(sl, hp, m); ctx.restore(); return; }
       if (sl.shape === 'onion') {   // tipp: varras, kuul ja väike rist (ainult pilt, ei põrka)
@@ -2502,7 +2523,7 @@
         b = game.blocks[i];
         var m = c.materials[b.sl.mat];
         if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { if (b.sl.text) drawBaked(b, m, drawStateBlock); else drawStateBlock(b); continue; }
-        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel') drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
+        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence') drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
         if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) continue;
         if (matArt[b.sl.mat] && matArt[b.sl.mat].tex) { drawBaked(b, m, function (fb) { drawMatBlock(fb.sl.mat, 0, 0, fb.sl.w, fb.sl.h, 0, fb.sl.hp == null ? null : fb.sl.hp / fb.sl.maxHp, fb.id); }); continue; }
         ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
