@@ -777,7 +777,9 @@
      * def = { k, v, a }: k > 0 venib telje a suunas, k < 0 litsub. Vedru viib k tagasi sihtväärtusele
      * (kiire liikumise korral kerge venitus kiiruse suunas). Löök = järsk kiiruse muutus -> litsumine. */
     var DEF_K = 0.22, DEF_C = 0.16, GRAV = 0;   // GRAV: maailma gravitatsioon px/samm², arvutatakse laadimisel
-    var queue = [], loadAnim = null, hitAt = {}, ghosts = [];
+    var queue = [], loadAnim = null, hitAt = {}, ghosts = [], downs = [], passed = {};
+    // ootajad rõõmustavad võidul ja hetk pärast iga kukkunud vastast
+    function cheering() { return game.state === 'won' || (downs.length && game.steps - downs[downs.length - 1].t < 80); }
     function newDef() { return { k: 0, v: 0, a: 0 }; }
     function kick(d, amount, axis) {
       if (reduced) return;
@@ -814,9 +816,10 @@
         if (!q.air) {
           var dx = slotX(i) - q.x;
           q.wait--;
+          var joy = cheering() && !reduced; if (joy && q.wait > 10) q.wait = 3 + (i * 5) % 9;
           if (Math.abs(dx) > 3 || (q.wait <= 0 && !reduced)) {
-            // hüpe: järgmisse kohta või niisama (ootamine)
-            var hop = Math.abs(dx) > 3 ? 3.6 : 2.2 + (i % 2) * 0.6, T = 2 * hop / GRAV;
+            // hüpe: järgmisse kohta, niisama (ootamine) või rõõmust
+            var hop = Math.abs(dx) > 3 ? 3.6 : joy ? 3.4 + (i % 2) * 0.5 : 2.2 + (i % 2) * 0.6, T = 2 * hop / GRAV;
             q.vy = -hop; q.vx = Math.abs(dx) > 3 ? dx / T : 0; q.air = true;
             q.wait = 120 + ((i * 53 + game.steps) % 150);
             kick(q.d, 0.18, -Math.PI / 2);
@@ -1178,6 +1181,7 @@
       // kindral: iga tabamus pudistab medaleid
       if (type === 'hit' && d.kind === 'target' && d.type === 'tough' && !reduced) for (var mi = 0; mi < 3; mi++) fx.push({ x: d.x, y: d.y, vx: (mi - 1) * 2.4, vy: -3 - mi, life: 40, col: mi === 1 ? '#c0392b' : '#e8b931' });
       if (type === 'break' && matArt[d.mat] && matArt[d.mat].fallen) fallen.push({ k: d.mat, x: d.x, y: d.bottom, w: d.w, t: 0 });
+      if (type === 'targetDown') downs.push({ x: d.x, y: d.y, t: game.steps });
       if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0 });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
@@ -1209,7 +1213,7 @@
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
-      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; ghosts = []; bubbles = []; lastQuip = -999; said = {}; quipN = {}; hl = null; syncQueue(false);
+      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; said = {}; quipN = {}; hl = null; syncQueue(false);
       if (cw > 1) resize();
       preloadLevel();   // ainult selle taseme tegelaste lehed
       if (opts.onEvent) opts.onEvent('load', { level: levelIndex, name: levels[levelIndex].name || '' });
@@ -1660,8 +1664,15 @@
       if (p) {
         var dx = b.position.x - p.position.x, dy = b.position.y - p.position.y;
         if (dx * dx + dy * dy < 380 * 380 && dx * p.velocity.x + dy * p.velocity.y > 0) { st.state = 'scared'; return st; }
+        if (dx * dx + dy * dy < 420 * 420) passed[b.id] = game.steps;   // lendas mööda: vaatab järele
+      }
+      st.last = aliveTargets() === 1;
+      for (var di = downs.length - 1; di >= 0 && game.steps - downs[di].t < 75; di--) {   // naaber kukkus: hirm ja higi
+        var nx = downs[di].x - b.position.x, ny = downs[di].y - b.position.y;
+        if (nx * nx + ny * ny < 460 * 460 && nx * nx + ny * ny > 4) { st.state = 'scared'; st.look = unit(nx, ny); return st; }
       }
       if (st.hp < 0.6) st.state = 'hurt';
+      else if (passed[b.id] != null && game.steps - passed[b.id] < 110 && !(hitAt[b.id] >= shotStartAt)) st.state = 'smug';   // pääses: irvitab
       // muie: lask lõppes ja seda vastast ei puudutatud; vihane: sai pihta, aga peab vastu
       else if (shotEndAt != null && game.steps - shotEndAt < 150 && !(hitAt[b.id] >= shotStartAt)) { st.state = 'smug'; st.t = game.steps - shotEndAt; }
       else if (st.hp < 0.999) st.state = 'angry';
@@ -2326,7 +2337,8 @@
       }
 
       // järjekorras ootavad kuulid
-      for (i = 0; i < queue.length; i++) ball('projectile', queue[i].type, queue[i].x, queue[i].y, queue[i].r, 0, 1, queue[i].d, { state: 'idle', t: game.steps + i * 61, look: { x: 1, y: 0 } });
+      var qf = flying(), qs = cheering() ? 'cheer' : 'idle';   // ootajad vaatavad lendavale kuulile järele
+      for (i = 0; i < queue.length; i++) ball('projectile', queue[i].type, queue[i].x, queue[i].y, queue[i].r, 0, 1, queue[i].d, { state: qs, t: game.steps + i * 61, look: qf ? unit(qf.position.x - queue[i].x, qf.position.y - queue[i].y) : { x: 1, y: 0 } });
       if (loadAnim) {
         // kasvab hüppe ajal ootaja suurusest täissuuruseks
         var lr = loadAnim.r0 + (c.projectiles[loadAnim.type].r - loadAnim.r0) * Math.min(1, loadAnim.t / loadAnim.T);
