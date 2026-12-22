@@ -119,7 +119,7 @@
       // vs: kahju kordaja materjali järgi (kuul on tugev ühe ja nõrk teise vastu)
       heavy: { r: 34, density: 0.006, power: 1.3, vs: { stone: 2, wood: 1.1, glass: 0.9, concrete: 1.6, brick: 1.5 }, color: '#3b4a5a' },
       // Oskus käivitub lennu ajal puudutusega (useAbility).
-      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 7, dart: { k: 0.45, dens: 2.6, speed: 2.6, max: 42, steps: 600 } },   // dart: koor puruneb, väike terav tuum sööstab otse edasi
+      split: { r: 20, density: 0.004, power: 0.9, vs: { glass: 2.5, wood: 0.7, stone: 0.5, concrete: 0.3, brick: 0.6 }, color: '#e3a33b', ability: 'split', count: 3, spread: 7, dart: { k: 0.45, dens: 2.6, speed: 1.9, max: 31, steps: 600 } },   // dart: koor puruneb, väike terav tuum sööstab otse edasi
       // flamingo: puudutusel muneb, muna kukub otse alla ja plahvatab esimesel puudutusel; tagasilöögist sööstab lind üles ja edasi
       boost: { r: 24, density: 0.005, power: 1.3, vs: { wood: 2, glass: 1, stone: 0.6, concrete: 0.4, brick: 0.8 }, color: '#e8c63a', ability: 'egg', boost: 1.6, minSpeed: 16, lift: 6,
         egg: { r: 13, density: 0.012, drop: 9, blastR: 95, blastDmg: 85, blastPush: 11 } },
@@ -694,8 +694,12 @@
       }
       // Veeremistakistus: Matteris ring veereb lõputult. Kui ring puutub pinda, pidurdame pöörlemist;
       // hõõrdumine pinnaga aeglustab siis ka liikumist.
-      var pl = engine.pairs.list, touch = {};
-      for (var pi = 0; pi < pl.length; pi++) if (pl[pi].isActive) { touch[pl[pi].bodyA.id] = 1; touch[pl[pi].bodyB.id] = 1; }
+      var pl = engine.pairs.list, touch = {}, onLand = {};   // onLand: puutub maad või küngast (mitte plokki ega teist kildu)
+      for (var pi = 0; pi < pl.length; pi++) if (pl[pi].isActive) {
+        var pa = pl[pi].bodyA, pb = pl[pi].bodyB; touch[pa.id] = 1; touch[pb.id] = 1;
+        if (pa.parent.isStatic && !(pa.parent.sl && pa.parent.sl.kind === 'debris')) onLand[pb.parent.id] = 1;
+        if (pb.parent.isStatic && !(pb.parent.sl && pb.parent.sl.kind === 'debris')) onLand[pa.parent.id] = 1;
+      }
       var rr = [].concat(g.targets, g.blocks.filter(function (x) { return x.sl.shape === 'circle'; }), g.spent, g.current && g.current.body && !g.current.exploded ? [g.current.body] : [], g.current ? g.current.extra : []);
       for (var ri = 0; ri < rr.length; ri++) {
         var rb = rr[ri];
@@ -704,8 +708,8 @@
       for (var di = g.debris.length - 1; di >= 0; di--) {
         var db = g.debris[di];
         if (--db.sl.life <= 0 || outOfWorld(db)) { M.Composite.remove(world, db); g.debris.splice(di, 1); }
-        else if (!db.isStatic) {   // paigale jäänud kild lakkab füüsikat kulutamast: jääb liikumatuks ja hajub aja jooksul
-          var dv = db.velocity; if (dv.x * dv.x + dv.y * dv.y < 0.02 && Math.abs(db.angularVelocity) < 0.01) { if (++db.sl.rest > 20) M.Body.setStatic(db, true); } else db.sl.rest = 0;
+        else if (!db.isStatic) {   // maa peal paigale jäänud kild lakkab füüsikat kulutamast ja hajub aja jooksul. Ploki või teise killu peal lebav ei tohi tarduda: tugi võib alt ära kukkuda ja kild jääks õhku
+          var dv = db.velocity; if (dv.x * dv.x + dv.y * dv.y < 0.02 && Math.abs(db.angularVelocity) < 0.01) { if (++db.sl.rest > 20 && onLand[db.id]) M.Body.setStatic(db, true); } else db.sl.rest = 0;
         }
       }
       g.steps++;
