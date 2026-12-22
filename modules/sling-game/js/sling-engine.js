@@ -2473,6 +2473,13 @@
       x.bezierCurveTo(cx + w * 0.2, base - h * 0.95, cx + w * 0.7, base - h * 0.75, cx + w * 0.36, base - h * 0.55); x.fill();
       x.fillRect(cx - 1.5, base - h * 1.28, 3, h * 0.2); x.fillRect(cx - 6, base - h * 1.22, 12, 2.5);
     }
+    // taustapildid (opts.bgArt: { sky, city, clouds: [] }): kuni pildid laevad (või kui neid pole), on taust koodiga joonistatud
+    var bgImg = {}, bgN = 0, BA = opts.bgArt || {};
+    ['sky', 'city'].concat((BA.clouds || []).map(function (u, i) { return i; })).forEach(function (k) {
+      var u = typeof k === 'number' ? BA.clouds[k] : BA[k]; if (!u) return;
+      var im = new Image(); im.onload = function () { bmp(im, function (b) { bgImg[k] = b; if (k === 'sky') skyCv = null; bgBake = null; bgKey = null; }); }; im.src = u;
+    });
+    function bgLayers() { return bgImg.city ? [[bgImg.city, 0.35]] : [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]]; }   // f: kui palju kiht kaameraga kaasa liigub
     function buildBg() {
       var R = rnd(1857);
       BG = {
@@ -2556,6 +2563,10 @@
       if (skyCv && skyCv.width === bw && skyCv.height === bh) return skyCv;
       var W2 = Math.max(1, bw), H2 = Math.max(1, bh), R = rnd(2012);
       skyCv = bgLayer(W2, H2, function (x, w, h) {
+        if (bgImg.sky) {   // katab kogu lõuendi, püstises vaates jääb nähtavale taeva keskosa
+          var S = bgImg.sky, q = Math.max(w / S.width, h / S.height); x.imageSmoothingQuality = 'high';
+          x.drawImage(S, (w - S.width * q) / 2, (h - S.height * q) * 0.3, S.width * q, S.height * q); return;
+        }
         var g0 = x.createLinearGradient(0, 0, 0, h); g0.addColorStop(0, '#93cfe2'); g0.addColorStop(0.45, '#d9e7f2'); g0.addColorStop(0.8, '#f3dfd2'); g0.addColorStop(1, '#e7d7ee');
         x.fillStyle = g0; x.fillRect(0, 0, w, h);
         var cols = ['rgba(250,210,190,', 'rgba(215,195,240,', 'rgba(170,220,230,', 'rgba(255,240,215,'];
@@ -2588,8 +2599,12 @@
     var bgBake = null, bgK0 = 0, bgSteady = 0;
     function bakeBg(k) {
       var o = { kb: k, L: [], pat: null };
-      [BG.far, BG.mid, BG.near].forEach(function (im, i) {
-        o.L[i] = bgLayer(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); });
+      bgLayers().forEach(function (Ly, i) {
+        var im = Ly[0]; o.L[i] = bgLayer(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); });
+      });
+      o.C = [0, 1, 2].map(function (ci) {
+        var ce = bgImg[ci], ck = [1, 0.8, 0.75][ci] * k; if (!ce) return null;
+        return bgLayer(Math.max(1, Math.round(ce.width * ck)), Math.max(1, Math.round(ce.height * ck)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(ce, 0, 0, w, h); });
       });
       var GT = BG.grass, pad = Math.ceil(7 * k) + 2, gw = Math.max(1, Math.round(GT.width * k));   // rohutükk 9 tuule kaldega (kaldus 0 kuni +-5.5 maailma ühikut ülaservas)
       o.gpad = pad; o.gw = gw; o.gh = Math.max(1, Math.round(GT.height * k)); o.G = [];
@@ -2615,13 +2630,22 @@
       X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(skyImg(bw, bh), 0, 0);
       X.setTransform(k, 0, 0, k, -camX * k, (ch - camB * s) * R);
       X.fillStyle = 'rgba(255,255,255,.85)';   // pilved: kerge parallaks ja aeglane triiv
-      for (i = 0; i < BG.clouds.length; i++) {
+      if (bgBake.C[0] && bgBake.C[1] && bgBake.C[2]) {
+        X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 0.92;
+        for (i = 0; i < 6; i++) {   // kuus pilve 4200 ühikul: ei kattu, sest vahed on võrdsed ja kiirus sama
+          var ci2 = bgBake.C[i % 3], px2 = ((i * 700 + (i % 2) * 140 + now * 7 + camX * 0.85) % 4200 + 4200) % 4200 - 1100 + camX * 0.15;
+          var cdx = Math.round((px2 - camX) * k), cdy = Math.round((GROUND_Y - [760, 640, 900, 700, 820, 600][i]) * k + oy0), cw2 = Math.ceil(ci2.width * zr);
+          if (cdx > bw || cdx + cw2 < 0) continue;
+          if (exact) X.drawImage(ci2, cdx, cdy); else X.drawImage(ci2, cdx, cdy, cw2, Math.ceil(ci2.height * zr));
+        }
+        X.globalAlpha = 1;
+      } else for (i = 0; i < BG.clouds.length; i++) {
         var cl = BG.clouds[i], span = 4000, cx = ((cl.x + now * cl.v * 60 + camX * 0.85) % span + span) % span - 1000 + camX * 0.15;
         for (var q = 0; q < cl.n; q++) { X.beginPath(); X.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); X.fill(); }
       }
       X.setTransform(1, 0, 0, 1, 0, 0);
       if (!exact) X.imageSmoothingEnabled = false;
-      [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]].forEach(function (Ly, li) {
+      bgLayers().forEach(function (Ly, li) {
         var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw, B = bgBake.L[li];
         var dy = Math.round((GROUND_Y - im.height + 2) * k + oy0);
         for (var lx = l0; lx + off < vx1; lx += tw) {

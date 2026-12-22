@@ -46,6 +46,12 @@ for k, (bx0, by0, bx1, by1) in enumerate(BOX):
 ov = 360; t = np.linspace(0, 1, ov)[None, :, None]
 out = sky[:, :W - ov].astype(np.float32); out[:, :ov] = sky[:, W - ov:] * (1 - t) + sky[:, :ov] * t
 out = out.clip(0, 255).astype(np.uint8)
-cv2.imwrite(os.path.join(O, 'taevas.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 82])
+cv2.imwrite(os.path.join(O, 'taevas.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 96])
 json.dump({'sky': [out.shape[1], out.shape[0]], 'clouds': meta}, open(os.path.join(D, 'meta.json'), 'w'), indent=1)
 print(out.shape, meta)
+# pilved mängu mõõtu ja kauge linn (src/linn.png, läbipaistev) maailma mõõtu
+from PIL import Image
+for k in range(3):
+    f = os.path.join(O, 'pilv-%d.webp' % k); c = Image.open(f); c.resize((460, round(c.height * 460 / c.width)), Image.LANCZOS).save(f, quality=86)
+l = Image.open(os.path.join(D, 'src', 'linn.png')); t = np.where((np.array(l)[..., 3] > 8).any(1))[0].min() - 4
+l.crop((0, t, l.width, l.height)).resize((2660, round((l.height - t) * 2660 / l.width)), Image.LANCZOS).save(os.path.join(O, 'linn.webp'), quality=84)

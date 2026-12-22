@@ -179,6 +179,7 @@
       '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
       '<div id="hint"></div>' +
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
+      '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängi') + '</button></div>' +
@@ -237,6 +238,7 @@
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
         sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
+        bgArt: CFG.bgArt || { sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
         slingArt: CFG.slingArt || { back: BASE + 'img/sling-back.webp', front: BASE + 'img/sling-front.webp', backBox: [-520, 259.5, 619.5, 269.5], frontBox: [-29.5, 158.5, 36, 57] }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
@@ -396,14 +398,23 @@
       port = w < h * 0.8 && h > 420; var ph = port ? Math.min(w * 0.6, h - 70 - DECK_H - 236) : 0; if (ph < 96) ph = 0;
       document.body.classList.toggle('port', port); document.body.classList.toggle('hasPhoto', !!ph);
       $('photo').style.height = Math.round(ph) + 'px'; $('deck').style.height = port ? DECK_H + 'px' : '';
+      $('turn').style.top = (ph ? 68 + ph + 22 : 84) + 'px'; if (!port && w > h && matchMedia('(pointer: coarse)').matches) turnSave(9);   // keeras juba: rohkem ei soovita
       api.insets(ph ? ph + 14 : 0, port ? DECK_H : 0); snapKey = '';
+    }
+    // vihje telefon külili keerata: taseme algul enne esimest lasku (1. tasemel pärast õpetust), kuni mängija on keeranud või neli korda näinud
+    var turnN = 0, turnLv = -1; try { turnN = +localStorage.getItem('angry-kremlins:turn') || 0; } catch (e) {}
+    function turnSave(n) { if (n <= turnN) return; turnN = n; try { localStorage.setItem('angry-kremlins:turn', n); } catch (e) {} }
+    function turnTick(g, aim) {
+      var on = port && aim && !api.dragging && !api.watching && !api.looking && matchMedia('(pointer: coarse)').matches && g.shotsUsed === (curLevel === 0 ? 1 : 0) && (turnN < 4 || (turnN === 4 && turnLv === curLevel));
+      if (on && turnLv !== curLevel) { turnLv = curLevel; turnSave(turnN + 1); }
+      $('turn').classList.toggle('on', on && turnLv === curLevel);
     }
     function deckTick(g, q, now) {
       layoutDeck();
       var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim';
       document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
       document.querySelectorAll('.watchB').forEach(function (e) { e.disabled = !aim; });
-      document.body.classList.toggle('aiming', aim && !api.watching && !api.looking);
+      document.body.classList.toggle('aiming', aim && !api.watching && !api.looking); turnTick(g, aim);
       var qk = q.join();
       if (qk !== deckQ) {
         deckQ = qk; var n = $('dNow'); n.removeAttribute('style'); $('dName').textContent = q.length ? T(CHAR_TIPS[q[0]][0]) : ''; if (q.length) ballIcon(n, q[0], 44);

@@ -12,6 +12,7 @@
     'Tõmba ragulkat, lase lahti ja lõhu kindlus.': ['Pull the slingshot, let go and smash the fortress.', 'Натяни рогатку, отпусти и разрушь крепость.', 'Натягни рогатку, відпусти й зруйнуй фортецю.'],
     'Tase läbitud': ['Level cleared', 'Уровень пройден', 'Рівень пройдено'],
     'Laiemalt on parem: pööra telefon.': ['Wider is better: turn your phone.', 'Шире лучше: поверни телефон.', 'Ширше краще: поверни телефон.'],
+    'Keera telefon külili, siis on lihtsam sihtida.': ['Turn your phone sideways, aiming is easier.', 'Поверни телефон набок, так легче целиться.', 'Поверни телефон набік, так легше цілитися.'],
     'Mängi': ['Play', 'Играть', 'Грати'],
     'Seaded': ['Settings', 'Настройки', 'Налаштування'],
     'Statistika': ['Statistics', 'Статистика', 'Статистика'],

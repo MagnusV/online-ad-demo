@@ -246,3 +246,10 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
   #title .card h1 img { height: 92px; } #title .card { padding: 12px 14px 8px; width: min(500px, 100%); } #title .acts { margin-top: 6px; }
 }
 .port #dName { font-size: 19px; } :lang(ru) .port #dName, :lang(uk) .port #dName, :lang(ru).port #dName { font-size: 16px; }
+/* vihje telefon külili keerata: tühjas taevas luurefoto all, puudutust ei püüa */
+#turn { position: fixed; left: 14px; right: 14px; width: fit-content; margin: 0 auto; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(52,25,25,.82); color: var(--cream); font: 400 15px/1.2 var(--font-display); letter-spacing: .3px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility .25s; }
+.playing #turn.on { opacity: 1; visibility: visible; }
+#turn svg { flex: none; width: 30px; height: 30px; fill: none; stroke: var(--star-gold); stroke-width: 2.6; stroke-linecap: round; }
+#turn.on svg { animation: turnPhone 2.4s ease-in-out infinite; }
+@keyframes turnPhone { 0%, 25% { transform: rotate(0); } 50%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { #turn.on svg { animation: none; transform: rotate(90deg); } }
