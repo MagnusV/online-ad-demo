@@ -36,6 +36,7 @@
     f.title = it().n; f.src = src(); f.allow = 'fullscreen'; frame.appendChild(f);
     f.onload = function () {
       try { // sama lehe raamis: Esc ja hiire liikumine jõuavad ka kestani
+        f.contentWindow.focus();
         f.contentWindow.addEventListener('keydown', function (e) { if (e.key === 'Escape') { open(''); present(false); } });
         f.contentWindow.addEventListener('mousemove', awake, { passive: true });
         f.contentWindow.onLive = function (st) { note = st === 'viga' ? feed.n + ' ei avane. Näitan joonistatud stseeni.' : st === 'avaneb' ? 'Ülekanne avaneb' : ''; if (st === 'vaigistatud') sound = false; if (st === 'otse' && sound) f.contentWindow.Stage.live.sound(true); paintFeed(); };
@@ -136,7 +137,7 @@
   });
   document.addEventListener('input', function (e) { if (e.target.matches('[data-logo]')) return; const p = {}; if (e.target.matches('[data-name]')) p.name = e.target.value; else if (e.target.matches('[data-c1]')) p.c1 = e.target.value; else if (e.target.matches('[data-c2]')) p.c2 = e.target.value; clearTimeout(tm); tm = setTimeout(function () { Brand.set(p); }, 350); });
   document.addEventListener('mousemove', awake);
-  document.addEventListener('keydown', function (e) { if (e.target.matches('input')) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') { open(''); present(false); } });
+  document.addEventListener('keydown', function (e) { if (e.target.matches('input')) return; if (it().k !== 'mang') { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); } if (e.key === 'Escape') { open(''); present(false); } });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) present(false); else setTimeout(fit, 60); });
   window.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement && document.activeElement.tagName === 'IFRAME') open(''); }, 0); });
   addEventListener('resize', fit); Brand.onChange(function () { paint(); if (it().k !== 'banner') load(); });
