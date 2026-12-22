@@ -11,6 +11,9 @@
 (function () {
   // mooduli juurkaust selle skripti aadressi järgi (töötab nii eraldi lehel kui ka demo mangud/ lehel)
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
+  // maa-alused leiud tasemete kaupa: [pilt, x maailmas]
+  var FINDS = { 'Värav': ['mikrofon', 620], 'Klaasmaja': ['valimiskast', 700], 'Puukuur': ['pesumasinad', 640], 'Kivimüür': ['mitra', 760], 'Pommiauk': ['tankitorn', 720], 'Kivilinnus': ['kindral', 660], 'Rippsild': ['metroo', 900], 'Suur kindlus': ['laud', 620], 'Mägi': ['mammut', 700], 'Katused': ['matrjoskad', 740], 'Saar': ['kohver', 820], 'Kaks küngast': ['gaas', 680], 'Kuplid': ['wc', 760], 'Suur linnus': ['punker', 700], 'Teleekraanid': ['baleriinid', 620], 'Puurid': ['mutt', 600], 'Plaanipärane': ['papimaja', 560], 'Raamid': ['karate', 700] };
+  Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
     var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
@@ -32,7 +35,7 @@
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
   function propsArt(o) {
-    if (o.stone) o.concrete = { tex: o.stone.tex, frame: o.stone.frame, shards: o.stone.shards, cracks: o.stone.cracks };
+    if (o.stone) { o.concrete = { atlas: o.stone.atlas, shards: o.stone.shards }; o.brick = { atlas: BASE + 'img/block-brick.webp', shards: o.stone.shards }; }
     o.facade = { states: [BASE + 'img/facade-0.webp', BASE + 'img/facade-1.webp'], fallen: BASE + 'img/facade-fallen.webp' };
     o.sign = { states: [0, 1, 2].map(function (i) { return BASE + 'img/sign-' + i + '.webp'; }), fallen: BASE + 'img/sign-fallen.webp' };   // terve, pragunenud, pooleks; pikali
     ['tv', 'crate', 'cage'].forEach(function (m) { o[m] = { states: [0, 1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-' + i + '.webp'; }) }; });   // terve, pragunenud, katki, puru
@@ -40,7 +43,7 @@
   }
   function artFor(mats) {
     var o = {};
-    mats.forEach(function (m) { o[m] = { tex: BASE + 'img/' + m + '-tex.webp', frame: BASE + 'img/' + m + '-frame.webp', shards: BASE + 'img/' + m + '-shards.webp', cracks: [1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-crack-' + i + '.webp'; }) }; });
+    mats.forEach(function (m) { o[m] = { atlas: BASE + 'img/block-' + m + '.webp', shards: BASE + 'img/' + m + '-shards.webp' }; });
     return o;
   }
   var SETTINGS = [
@@ -238,7 +241,7 @@
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
         sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
-        bgArt: CFG.bgArt || { sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
+        bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
         slingArt: CFG.slingArt || { back: BASE + 'img/sling-back.webp', front: BASE + 'img/sling-front.webp', backBox: [-520, 259.5, 619.5, 269.5], frontBox: [-29.5, 158.5, 36, 57] }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
