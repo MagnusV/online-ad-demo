@@ -1,13 +1,14 @@
 /* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
- * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas).
+ * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas) | barrel (tünn, väike plahvatus) | fuel (kütusetünn, suur plahvatus).
+ * hang: { x, y } rippuv plokk, köis kinnitub punkti (x, y) ja plokk kiigub (tase 15 kivi, tase 20 ja 25 tünn).
  * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
  *   boost (flamingo: muneb, muna plahvatab all, lind sööstab edasi; tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
  * stars: punktid 1, 2 ja 3 tähe jaoks (tools/stars.mjs arvutab roboti parima tulemuse järgi).
  * Õppimiskõver: 1 sihtimine, 2 torni ümberlükkamine, 3 split, 4 boost, 5 heavy, 6 bomb, 7 kuni 10 segud,
- *   11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid, 16 saar, 17 kuni 20 segud.
+ *   10 tünnid, 11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid ja rippuv kivi, 16 saar, 17 kuni 19 segud, 20 kütusetünn, 21 kuni 24 segud, 25 rippuv kütusetünn, 26 boss.
  */
 (function (root) {
   var LEVELS = [
@@ -140,7 +141,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic', 'basic'],
-      stars: [1, 40000, 49000],
+      stars: [1, 42000, 51000],
       terrain: [
         { pts: [[774, 0], [850, 80], [1050, 80], [1126, 0]] },
         { pts: [[1002, 0], [1120, 140], [1200, 140], [1318, 0]] },
@@ -159,7 +160,9 @@
         { x: 1160, y: 170, w: 40, h: 60, mat: 'stone' },
         { x: 950, y: 368, w: 60, h: 80, mat: 'wood', shape: 'onion' },
         { x: 1300, y: 252, w: 40, h: 56, mat: 'wood', shape: 'onion' },
-        { x: 1420, y: 252, w: 40, h: 56, mat: 'wood', shape: 'onion' }
+        { x: 1420, y: 252, w: 40, h: 56, mat: 'wood', shape: 'onion' },
+        { x: 1320, y: 239, w: 30, h: 30, mat: 'wood' },
+        { x: 1400, y: 239, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 950, y: 100, type: 'soldier', who: 'foe-9' },
@@ -171,7 +174,7 @@
     {
       name: 'Kivilinnus',
       shots: ['bomb', 'boost', 'bomb', 'split'],
-      stars: [1, 29000, 36000],
+      stars: [1, 30000, 36000],
       terrain: [
         { pts: [[917, 0], [1035, 140], [1305, 140], [1423, 0]] },
         { pts: [[1378, 0], [1440, 60], [1540, 60], [1602, 0]] }
@@ -183,7 +186,9 @@
         { x: 1110, y: 342, w: 24, h: 100, mat: 'wood' },
         { x: 1230, y: 342, w: 24, h: 100, mat: 'wood' },
         { x: 1170, y: 404, w: 170, h: 24, mat: 'glass' },
-        { x: 1490, y: 140, w: 60, h: 160, mat: 'stone' }
+        { x: 1490, y: 140, w: 60, h: 160, mat: 'stone' },
+        { x: 1100, y: 307, w: 30, h: 30, mat: 'wood' },
+        { x: 1240, y: 307, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 1170, y: 172, type: 'tough', who: 'foe-3' },
@@ -204,7 +209,9 @@
         { x: 1250, y: 252, w: 380, h: 24, mat: 'wood' },
         { x: 1210, y: 100, w: 20, h: 80, mat: 'glass' },
         { x: 1290, y: 100, w: 20, h: 80, mat: 'glass' },
-        { x: 1250, y: 150, w: 100, h: 20, mat: 'glass' }
+        { x: 1250, y: 150, w: 100, h: 20, mat: 'glass' },
+        { x: 1100, y: 279, w: 30, h: 30, mat: 'wood' },
+        { x: 1400, y: 279, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 1180, y: 290, who: 'foe-1' },
@@ -215,7 +222,7 @@
     {
       name: 'Suur kindlus',
       shots: ['split', 'heavy', 'bomb', 'boost', 'heavy', 'basic'],
-      stars: [1, 57000, 70000],
+      stars: [1, 63000, 78000],
       terrain: [
         { pts: [[778, 0], [875, 110], [1025, 110], [1122, 0]] },
         { pts: [[1029, 0], [1105, 80], [1295, 80], [1371, 0]] },
@@ -234,7 +241,10 @@
         { x: 1390, y: 334, w: 24, h: 100, mat: 'wood' },
         { x: 1470, y: 334, w: 24, h: 100, mat: 'wood' },
         { x: 1430, y: 396, w: 120, h: 24, mat: 'wood' },
-        { x: 1400, y: 448, w: 60, h: 80, mat: 'wood', shape: 'onion' }
+        { x: 1400, y: 448, w: 60, h: 80, mat: 'wood', shape: 'onion' },
+        { x: 1250, y: 276, w: 36, h: 52, mat: 'barrel' },
+        { x: 1385, y: 310, w: 36, h: 52, mat: 'barrel' },
+        { x: 1478, y: 310, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 950, y: 130, type: 'soldier', who: 'foe-9' },
@@ -248,7 +258,7 @@
     {
       name: 'Mägi',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 20000, 24000],
       terrain: [
         { pts: [[880, 0], [990, 110], [1290, 110], [1400, 0]] }
       ],
@@ -259,7 +269,9 @@
         { x: 1085, y: 264, w: 24, h: 60, mat: 'glass' },
         { x: 1195, y: 264, w: 24, h: 60, mat: 'glass' },
         { x: 1140, y: 306, w: 150, h: 24, mat: 'glass' },
-        { x: 1440, y: 45, w: 24, h: 90, mat: 'wood' }
+        { x: 1440, y: 45, w: 24, h: 90, mat: 'wood' },
+        { x: 1090, y: 333, w: 30, h: 30, mat: 'wood' },
+        { x: 1190, y: 333, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 1140, y: 130, type: 'soldier', who: 'foe-9' },
@@ -270,7 +282,7 @@
     {
       name: 'Lõhkekast',
       shots: ['basic', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 21000, 26000],
       terrain: [
         { pts: [[747, 0], [865, 140], [1300, 140], [1418, 0]] }
       ],
@@ -282,7 +294,8 @@
         { x: 1150, y: 306, w: 44, h: 44, mat: 'tnt' },
         { x: 1100, y: 320, w: 24, h: 72, mat: 'glass' },
         { x: 1200, y: 320, w: 24, h: 72, mat: 'glass' },
-        { x: 940, y: 185, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' }
+        { x: 940, y: 185, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
+        { x: 1075, y: 310, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1095, y: 160, type: 'soldier', who: 'foe-9' },
@@ -293,7 +306,7 @@
     {
       name: 'Rahn',
       shots: ['basic', 'heavy', 'basic'],
-      stars: [1, 19000, 24000],
+      stars: [1, 20000, 25000],
       terrain: [
         { pts: [[800, 0], [800, 150], [960, 150], [1150, 0]] }
       ],
@@ -302,7 +315,9 @@
         { x: 1230, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1360, y: 50, w: 24, h: 100, mat: 'wood' },
         { x: 1295, y: 112, w: 160, h: 24, mat: 'wood' },
-        { x: 1295, y: 156, w: 60, h: 64, mat: 'glass' }
+        { x: 1295, y: 156, w: 60, h: 64, mat: 'glass' },
+        { x: 1240, y: 150, w: 36, h: 52, mat: 'barrel' },
+        { x: 1350, y: 150, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 870, y: 170, type: 'soldier', who: 'foe-9' },
@@ -313,7 +328,7 @@
     {
       name: 'Katused',
       shots: ['split', 'boost', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 26000, 32000],
       terrain: [
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
       ],
@@ -325,7 +340,8 @@
         { x: 1265, y: 165, w: 50, h: 110, mat: 'wood', shape: 'wedge', flip: true },
         { x: 1415, y: 165, w: 50, h: 110, mat: 'wood', shape: 'wedge' },
         { x: 1340, y: 232, w: 200, h: 24, mat: 'wood' },
-        { x: 1390, y: 279, w: 70, h: 70, mat: 'glass', shape: 'tri' }
+        { x: 1390, y: 279, w: 70, h: 70, mat: 'glass', shape: 'tri' },
+        { x: 1255, y: 259, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 1100, y: 130, type: 'soldier', who: 'foe-9' },
@@ -348,7 +364,8 @@
         { x: 1300, y: 184, w: 88, h: 88, mat: 'stone', shape: 'frame', t: 14 },
         { x: 1300, y: 240, w: 190, h: 24, mat: 'wood' },
         { x: 1255, y: 290, w: 76, h: 76, mat: 'glass', shape: 'frame', t: 10 },
-        { x: 1345, y: 290, w: 76, h: 76, mat: 'glass', shape: 'frame', t: 10 }
+        { x: 1345, y: 290, w: 76, h: 76, mat: 'glass', shape: 'frame', t: 10 },
+        { x: 1165, y: 250, w: 60, h: 60, mat: 'stone', shape: 'circle', hang: { x: 1165, y: 400 } }
       ],
       targets: [
         { x: 1080, y: 116, type: 'soldier', who: 'foe-9' },
@@ -360,7 +377,7 @@
     {
       name: 'Saar',
       shots: ['bomb', 'boost', 'bomb', 'basic'],
-      stars: [1, 32000, 39000],
+      stars: [1, 32000, 40000],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
       ],
@@ -372,7 +389,9 @@
         { x: 1200, y: 40, w: 24, h: 80, mat: 'wood' },
         { x: 1150, y: 92, w: 140, h: 24, mat: 'wood' },
         { x: 1360, y: 40, w: 40, h: 80, mat: 'stone' },
-        { x: 1360, y: 100, w: 40, h: 40, mat: 'glass' }
+        { x: 1360, y: 100, w: 40, h: 40, mat: 'glass' },
+        { x: 1095, y: 130, w: 36, h: 52, mat: 'barrel' },
+        { x: 1205, y: 130, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1150, y: 241, who: 'foe-1' },
@@ -384,7 +403,7 @@
     {
       name: 'Ahel',
       shots: ['basic', 'bomb', 'basic', 'basic'],
-      stars: [1, 40000, 49000],
+      stars: [1, 41000, 50000],
       terrain: [
         { pts: [[883, 0], [945, 60], [1512, 60], [1574, 0]] }
       ],
@@ -399,7 +418,9 @@
         { x: 1250, y: 192, w: 130, h: 24, mat: 'wood' },
         { x: 1225, y: 226, w: 44, h: 44, mat: 'tnt' },
         { x: 1380, y: 82, w: 44, h: 44, mat: 'tnt' },
-        { x: 1480, y: 110, w: 24, h: 100, mat: 'stone' }
+        { x: 1480, y: 110, w: 24, h: 100, mat: 'stone' },
+        { x: 1150, y: 86, w: 36, h: 52, mat: 'barrel' },
+        { x: 1290, y: 230, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1020, y: 86, who: 'foe-4' },
@@ -411,7 +432,7 @@
     {
       name: 'Kaks küngast',
       shots: ['heavy', 'boost', 'split', 'basic'],
-      stars: [1, 28000, 35000],
+      stars: [1, 29000, 36000],
       terrain: [
         { pts: [[840, 0], [920, 90], [1040, 90], [1110, 0]] },
         { pts: [[1250, 0], [1320, 130], [1450, 130], [1520, 0]] }
@@ -422,7 +443,9 @@
         { x: 1215, y: 40, w: 24, h: 80, mat: 'wood' },
         { x: 1180, y: 92, w: 100, h: 24, mat: 'wood' },
         { x: 1385, y: 172, w: 84, h: 84, mat: 'stone', shape: 'frame', t: 12 },
-        { x: 1385, y: 244, w: 120, h: 60, mat: 'glass', shape: 'tri' }
+        { x: 1385, y: 244, w: 120, h: 60, mat: 'glass', shape: 'tri' },
+        { x: 1140, y: 130, w: 36, h: 52, mat: 'barrel' },
+        { x: 1220, y: 119, w: 30, h: 30, mat: 'wood' }
       ],
       targets: [
         { x: 960, y: 110, type: 'soldier', who: 'foe-9' },
@@ -433,7 +456,7 @@
     {
       name: 'Kuplid',
       shots: ['split', 'bomb', 'heavy'],
-      stars: [1, 25000, 31000],
+      stars: [1, 26000, 33000],
       terrain: [
         { pts: [[1000, 0], [1000, 60], [1400, 60], [1400, 0]] }
       ],
@@ -446,7 +469,8 @@
         { x: 1370, y: 110, w: 24, h: 100, mat: 'stone' },
         { x: 1320, y: 172, w: 140, h: 24, mat: 'stone' },
         { x: 1320, y: 249, w: 110, h: 130, mat: 'glass', shape: 'onion' },
-        { x: 1450, y: 22, w: 44, h: 44, mat: 'tnt' }
+        { x: 1450, y: 22, w: 44, h: 44, mat: 'tnt' },
+        { x: 1140, y: 86, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1060, y: 102, who: 'foe-1' },
@@ -458,7 +482,7 @@
     {
       name: 'Suur linnus',
       shots: ['heavy', 'bomb', 'heavy', 'split', 'boost'],
-      stars: [1, 46000, 56000],
+      stars: [1, 53000, 65000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -470,7 +494,6 @@
         { x: 1120, y: 162, w: 150, h: 24, mat: 'wood' },
         { x: 1120, y: 216, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
         { x: 1120, y: 292, w: 120, h: 68, mat: 'wood', shape: 'tri' },
-        { x: 1260, y: 92, w: 44, h: 44, mat: 'stone' },
         { x: 1320, y: 122, w: 88, h: 104, mat: 'stone', shape: 'frame', t: 14 },
         { x: 1320, y: 188, w: 130, h: 24, mat: 'stone' },
         { x: 1290, y: 236, w: 24, h: 72, mat: 'wood' },
@@ -478,7 +501,9 @@
         { x: 1320, y: 284, w: 100, h: 24, mat: 'wood' },
         { x: 1420, y: 104, w: 56, h: 56, mat: 'stone', shape: 'circle' },
         { x: 1560, y: 40, w: 24, h: 80, mat: 'wood' },
-        { x: 1560, y: 96, w: 60, h: 30, mat: 'glass', shape: 'wedge' }
+        { x: 1560, y: 96, w: 60, h: 30, mat: 'glass', shape: 'wedge' },
+        { x: 1235, y: 105, w: 50, h: 70, mat: 'fuel' },
+        { x: 1235, y: 250, w: 60, h: 60, mat: 'stone', shape: 'circle', hang: { x: 1235, y: 400 } }
       ],
       targets: [
         { x: 1120, y: 90, type: 'soldier', who: 'foe-9' },
@@ -491,7 +516,7 @@
     {
       name: 'Teleekraanid',
       shots: ['basic', 'split', 'heavy', 'basic', 'basic'],
-      stars: [1, 35000, 43000],
+      stars: [1, 37000, 45000],
       terrain: [
         { pts: [[793, 0], [855, 60], [1565, 60], [1627, 0]] }
       ],
@@ -506,7 +531,9 @@
         { x: 1330, y: 172, w: 130, h: 24, mat: 'wood' },
         { x: 1330, y: 204, w: 52, h: 40, mat: 'tv' },
         { x: 930, y: 106, w: 110, h: 92, mat: 'facade' },
-        { x: 1490, y: 105, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' }
+        { x: 1490, y: 105, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
+        { x: 1375, y: 210, w: 36, h: 52, mat: 'barrel' },
+        { x: 1165, y: 86, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1080, y: 80, type: 'soldier', who: 'foe-9' },
@@ -530,7 +557,8 @@
         { x: 1245, y: 229, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 1390, y: 130, w: 24, h: 100, mat: 'wood' },
         { x: 1460, y: 125, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
-        { x: 930, y: 155, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' }
+        { x: 930, y: 155, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' },
+        { x: 1340, y: 106, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1060, y: 136, type: 'soldier', who: 'foe-9' },
@@ -541,7 +569,7 @@
     {
       name: 'Plaanipärane',
       shots: ['basic', 'split', 'bomb', 'heavy'],
-      stars: [1, 32000, 40000],
+      stars: [1, 39000, 48000],
       terrain: [
         { pts: [[709, 0], [785, 80], [1605, 80], [1681, 0]] }
       ],
@@ -562,7 +590,8 @@
         { x: 1415, y: 253, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 1345, y: 230, w: 44, h: 44, mat: 'tnt' },
         { x: 860, y: 126, w: 110, h: 92, mat: 'facade' },
-        { x: 1530, y: 125, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' }
+        { x: 1530, y: 125, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' },
+        { x: 1300, y: 106, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1180, y: 100, type: 'soldier', who: 'foe-9' },
@@ -574,7 +603,7 @@
     {
       name: 'Punker',
       shots: ['heavy', 'bomb', 'basic', 'heavy', 'bomb'],
-      stars: [1, 21000, 26000],
+      stars: [1, 35000, 43000],
       terrain: [
         { pts: [[702, 0], [820, 140], [980, 140], [1098, 0]] },
         { pts: [[978, 0], [1040, 60], [1490, 60], [1552, 0]] }
@@ -588,7 +617,8 @@
         { x: 1150, y: 276, w: 150, h: 24, mat: 'brick' },
         { x: 1150, y: 307, w: 120, h: 30, mat: 'wire' },
         { x: 1330, y: 105, w: 110, h: 90, mat: 'sign', text: 'Kõik on plaanipärane!' },
-        { x: 1390, y: 105, w: 24, h: 90, mat: 'brick' }
+        { x: 1390, y: 105, w: 24, h: 90, mat: 'brick' },
+        { x: 1255, y: 86, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1150, y: 112, type: 'tough', who: 'foe-3' },
@@ -599,7 +629,7 @@
     {
       name: 'Kõnepult',
       shots: ['heavy', 'basic', 'split', 'bomb', 'basic'],
-      stars: [1, 33000, 41000],
+      stars: [1, 42000, 51000],
       terrain: [
         { pts: [[893, 0], [955, 60], [1610, 60], [1672, 0]] }
       ],
@@ -612,7 +642,10 @@
         { x: 1230, y: 115, w: 24, h: 110, mat: 'brick' },
         { x: 1350, y: 115, w: 24, h: 110, mat: 'brick' },
         { x: 1290, y: 182, w: 150, h: 24, mat: 'brick' },
-        { x: 1470, y: 106, w: 110, h: 92, mat: 'facade' }
+        { x: 1470, y: 106, w: 110, h: 92, mat: 'facade' },
+        { x: 1235, y: 220, w: 36, h: 52, mat: 'barrel' },
+        { x: 1345, y: 220, w: 36, h: 52, mat: 'barrel' },
+        { x: 1180, y: 250, w: 50, h: 70, mat: 'fuel', hang: { x: 1180, y: 420 } }
       ],
       targets: [
         { x: 1040, y: 80, type: 'soldier', who: 'foe-9' },
@@ -624,7 +657,7 @@
     {
       name: 'Sild',
       shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 34000, 42000],
+      stars: [1, 35000, 44000],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni edasise teatamiseni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
@@ -640,7 +673,9 @@
         { x: 1150, y: 227, w: 24, h: 90, mat: 'brick' },
         { x: 1250, y: 227, w: 24, h: 90, mat: 'brick' },
         { x: 1200, y: 284, w: 140, h: 24, mat: 'brick' },
-        { x: 1420, y: 195, w: 80, h: 70, mat: 'sign', text: 'Sild on terve!' }
+        { x: 1420, y: 195, w: 80, h: 70, mat: 'sign', text: 'Sild on terve!' },
+        { x: 1160, y: 208, w: 36, h: 52, mat: 'barrel' },
+        { x: 1240, y: 208, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
         { x: 1200, y: 202, type: 'soldier', who: 'foe-9' },

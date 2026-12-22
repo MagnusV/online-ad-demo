@@ -121,6 +121,9 @@
   var TIPS = {
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
     circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
+    barrel: ['Tünn', 'Plahvatab purunedes, aga vähem kui lõhkekast. Veereb ja viib naabrid kaasa.'],
+    fuel: ['Kütusetünn', 'Suur plahvatus. Üks tabamus paneb terve ehitise lendama.'],
+    hang: ['Rippuv kivi', 'Köie otsas kivi kiigub. Löö see liikuma ja see purustab kõik teel.'],
     tnt: ['Lõhkekast', 'Plahvatab purunedes ja paneb lähedased kastid kaasa plahvatama.'],
     tv: ['Teler', 'Annab lähedal olevatele vaenlastele kilbi ja lükkab kuuli kõrvale. Lõhu ekraan, siis kilp kaob.'],
     cage: ['Puur', 'Kuul lendab läbi, aga kaotab poole kiirusest. Traktorist kaotab vähem.'],
@@ -257,7 +260,7 @@
       var L = BASE_LEVELS[curLevel], seen = seenTips(), found = {};
       (L.terrain || []).filter(function (t) { return Math.min.apply(null, t.pts.map(function (p) { return p[1]; })) > 0; }).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
         (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
-      L.blocks.forEach(function (b) { var k = b.shape === 'circle' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
+      L.blocks.forEach(function (b) { var k = b.hang ? 'hang' : b.shape === 'circle' && b.mat !== 'stone' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
       L.targets.forEach(function (t) { if (t.type === 'tough') (found.tough = found.tough || []).push({ x: t.x, y: t.y, r: 34 }); if (t.type === 'soldier') (found.soldier = found.soldier || []).push({ x: t.x, y: t.y, r: 24 }); if (t.type === 'boss') (found.boss = found.boss || []).push({ x: t.x, y: t.y, r: 44 }); });
       var A = api.game.anchor, sling = [{ x: A.x, y: 820 - A.y, r: 70 }], chars = [];
       L.shots.forEach(function (t) { if (CHAR_TIPS[t] && chars.indexOf(t) < 0 && seen.indexOf('shot:' + t) < 0) chars.push(t); });
@@ -340,7 +343,7 @@
       $('endS').textContent = T('{n} punkti', { n: fmt(d.score) }) + (won && st.best[st.level] > d.stars ? ' (' + T('parim {n} ★', { n: st.best[st.level] }) + ')' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row(T('Vaenlased'), t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi'], ['barrel', 'tünn'], ['fuel', 'kütusetünn']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
       if (won && t.shotsLeft) tl.appendChild(row(T('Kuulid alles'), t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
