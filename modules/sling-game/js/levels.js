@@ -174,7 +174,7 @@
     },
     {
       name: 'Kivilinnus',
-      shots: ['bomb', 'boost', 'bomb', 'split'],
+      shots: ['bomb', 'boost', 'bomb', 'split', 'heavy'],
       stars: [1, 30000, 36000],
       terrain: [
         { pts: [[917, 0], [1035, 140], [1305, 140], [1423, 0]] },
@@ -199,8 +199,8 @@
     },
     {
       name: 'Rippsild',
-      shots: ['split', 'basic', 'heavy', 'boost'],
-      stars: [1, 34000, 42000],
+      shots: ['split', 'basic', 'heavy', 'boost', 'boost'],
+      stars: [1, 27000, 33000],
       terrain: [
         { pts: [[978, 0], [1040, 60], [1460, 60], [1522, 0]] }
       ],

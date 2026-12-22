@@ -173,18 +173,20 @@
   function boot() {
     // CVI kirjad (fonts/): laaditakse kohe, sest lõuend kasutab neid enne, kui DOM neid küsiks
     if (!document.querySelector('link[rel="icon"]')) { var ic = document.createElement('link'); ic.rel = 'icon'; ic.type = 'image/png'; ic.href = BASE + 'img/icon.png'; document.head.appendChild(ic); }
-    try { if (document.fonts) ['400 16px "AK Display"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f); }); } catch (e) {}
+    try { if (document.fonts) ['400 16px "AK Display"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f, 'AaÕõЖжЇї'); }); } catch (e) {}
     document.body.insertAdjacentHTML('afterbegin',
       '<div id="game"></div>' +
-      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
+      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
       '<div id="hint"></div>' +
+      '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
+      '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängi') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button></div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
-      '<div id="tip" role="dialog" aria-live="polite"><i id="tipI"></i><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
+      '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
@@ -238,7 +240,7 @@
         slingArt: CFG.slingArt || { back: BASE + 'img/sling-back.webp', front: BASE + 'img/sling-front.webp', backBox: [-520, 259.5, 619.5, 269.5], frontBox: [-29.5, 158.5, 36, 57] }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
-      window.__api = api; api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
+      window.__api = api; api.tapHint(newAbilities()); api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
     }
 
     function applyTexts() {
@@ -248,7 +250,7 @@
 
     function show(id) {
       ['title', 'select', 'pause', 'end', 'settings', 'stats'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
-      $('hud').style.display = id ? 'none' : 'flex';
+      $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
       if (api) api.pause(!!id);
       audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
       if (!id && startPending != null) setTimeout(showTips, 400);
@@ -281,16 +283,54 @@
       if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
       var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
       var tx0 = t.ch != null ? [T('Peatükk {n}: {m}', { n: t.ch + 1, m: T(CHAPTERS[t.ch].name) }), T(CHAPTERS[t.ch].text)] : t.c ? CHAR_TIPS[t.c] : TIPS[t.k],
-        tx = [T(tx0[0]), T(tx0[1]), tx0[2], tx0[3]], im = $('tipI'), cs = t.c && charsFor()['projectile:' + t.c];
+        tx = [T(tx0[0]), T(tx0[1]), tx0[2], tx0[3]];
       $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
-      im.style.display = cs ? 'block' : 'none';
-      if (cs) { var bw = 72 * cs.scale / 1.2, o = -(bw - 72) / 2; im.style.backgroundImage = 'url(' + cs.sheet + ')'; im.style.backgroundSize = bw + 'px auto'; im.style.backgroundPosition = o + 'px ' + (o - (tx[3] || 0) * bw) + 'px'; }
-      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at);
+      $('tipC').style.display = t.c ? 'block' : 'none';
+      $('tip').classList.remove('on'); void $('tip').offsetWidth;   // sisse hüppamine algab iga kaardiga uuesti
+      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at); if (t.c) tipScene(t.c);
     }
+    // kuuli tutvustus: väike elav stseen, kus tegelane lendab, sõrm puudutab ja oskus läheb käima
+    var sceneN = 0;
+    function tipScene(k) {
+      var my = ++sceneN, cv = $('tipC'), R = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, x = cv.getContext('2d'), t0 = performance.now(), base = api.game.steps, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cv.width = W * R; cv.height = H * R;
+      var gy = H - 16, TAP = k === 'heavy' ? 1e9 : 44, HIT = k === 'boost' ? 74 : k === 'split' ? 72 : 78, LEN = 170, bx = W * 0.74, ax = 26, r = 15;
+      var mat = { basic: ['#c08a4a', '#8a5a26'], split: ['#bfe6f5', '#5fa9c4'], boost: ['#c08a4a', '#8a5a26'], heavy: ['#9a9fa6', '#5a5f66'], bomb: ['#b5523a', '#6e2a1c'] }[k], P = [];
+      for (var i = 0; i < 9; i++) P.push({ x: bx + (i % 3) * 19, y: gy - 10 - Math.floor(i / 3) * 19, vx: 1.2 + (i * 7 % 5) * 0.7, vy: -2.4 - (i * 5 % 7) * 0.6, w: ((i % 5) - 2) * 0.09 });
+      function pos(t) { var u = t / 78; return { x: ax + (bx - 14 - ax) * u, y: gy - 34 - Math.sin(Math.min(1, u) * Math.PI) * (H - 74) + 12 * u }; }
+      function star(px, py, a, b, n, col) { x.beginPath(); for (var q = 0; q < n * 2; q++) { var e = q % 2 ? b : a, an = q / n * Math.PI; x.lineTo(px + Math.cos(an) * e, py + Math.sin(an) * e); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = '#341919'; x.stroke(); x.fillStyle = col; x.fill(); }
+      function who(key, st, px, py, rr, vx, vy, id, open, n) {
+        var l = Math.hypot(vx, vy) || 1; x.save(); x.translate(px, py);
+        if (window.SlingRig) window.SlingRig.draw(x, 'projectile:' + key, { state: st, t: n, hp: 1, r: rr, tension: 0, look: { x: vx / l, y: vy / l }, id: 'tip' + my + id, open: open, lead: id === 'a' }, px, py, 0, base + n);
+        x.restore();
+      }
+      function word(s, px, py, age) { var z = 1 - Math.exp(-age / 5) * Math.cos(age * 0.45); x.save(); x.translate(px, py); x.rotate(-0.07); x.scale(z, z); x.font = '22px "AK Display", Rubik, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = '#341919'; x.strokeText(s, 0, 1); x.fillStyle = '#fee259'; x.fillText(s, 0, 0); x.restore(); }
+      (function loop(now) {
+        if (my !== sceneN || !$('tip').classList.contains('on')) return;
+        var n = still ? TAP < 1e9 ? TAP + 12 : 60 : Math.floor((now - t0) / 1000 * 60), t = n % LEN, h = t - HIT, i, q, p = pos(t), p2 = pos(t + 1);
+        x.setTransform(R, 0, 0, R, 0, 0); var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#97d0e4'); g.addColorStop(1, '#e8e2ee'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = 'rgba(190,175,220,.7)'; for (i = 0; i < 7; i++) { q = i * W / 6 - 10; x.beginPath(); x.moveTo(q - 20, gy); x.lineTo(q, gy - 34 - (i * 13 % 22)); x.lineTo(q + 20, gy); x.fill(); }
+        x.fillStyle = '#3d2a20'; x.fillRect(0, gy, W, H); x.fillStyle = '#fff'; x.fillRect(0, gy - 2, W, 6);
+        x.lineWidth = 2.5; x.strokeStyle = mat[1]; x.fillStyle = mat[0];
+        P.forEach(function (b) { var d = Math.max(0, h), y = Math.min(gy - 7, b.y + b.vy * d + 0.09 * d * d); x.save(); x.globalAlpha = d > 60 ? Math.max(0, 1 - (d - 60) / 25) : 1; x.translate(b.x + b.vx * Math.min(d, 46), h > 0 ? y : b.y); x.rotate(b.w * Math.min(d, 46)); x.fillRect(-9, -9, 18, 18); x.strokeRect(-9, -9, 18, 18); x.restore(); });
+        var used = t >= TAP, a = t - TAP;
+        if (k === 'split' && used) { for (i = 0; i < 3; i++) { q = pos(TAP); var ex = bx - 4, ey = gy - 12 - i * 22, u = Math.min(1, a / (HIT - TAP)); if (h < 4) who(k, 'fly', q.x + (ex - q.x) * u, q.y + (ey - q.y) * u, r * 0.8, ex - q.x, ey - q.y, 'abc'.charAt(i), true, n); } }
+        else if (k === 'boost' && used) { q = pos(TAP); var yy = Math.min(gy - 40, q.y + 0.06 * a * a), xx = q.x + a * ((bx + 10 - q.x) / (HIT - TAP)); if (h < 0) who('egg', 'fly', xx, yy, 9, 0, 1, 'e', false, n); if (t < 130) who(k, 'boost', q.x + a * 4.2, q.y - a * 0.5, r, 1, -0.2, 'a', false, n); }
+        else if (k === 'bomb' ? h < 0 : t < HIT + 60) { var af = Math.max(0, h); who(k, h < 0 ? 'fly' : 'hit', h < 0 ? p.x : bx - 20 - Math.min(af, 20) * 0.7, h < 0 ? p.y : Math.min(gy - r, p.y + af * 0.6), k === 'heavy' ? 19 : r, p2.x - p.x, p2.y - p.y, 'a', false, n); if (k === 'basic' && used && h < 0) { x.strokeStyle = 'rgba(255,214,60,.9)'; x.lineWidth = 4; x.beginPath(); x.arc(p.x, p.y, r + 5 + 2 * Math.sin(t * 0.6), 0, 7); x.stroke(); } }
+        if (h >= 0 && h < 18) { q = 1 - Math.pow(1 - h / 18, 2); x.globalAlpha = 1 - Math.max(0, h - 10) / 8; var big = k === 'bomb' || k === 'boost' ? 46 : k === 'basic' ? 38 : 26; star(bx + 14, gy - 32, big * q + 6, big * q * 0.6 + 4, 9, '#ffb340'); star(bx + 14, gy - 32, big * q * 0.6 + 3, big * q * 0.35 + 2, 9, '#fff3b8'); x.globalAlpha = 1; }
+        if (h >= 0 && h < 46) word(T({ basic: 'BONK!', split: 'KRÕPS!', boost: 'MUNA!', heavy: 'MATS!', bomb: 'PAUK!' }[k]), bx + 4, gy - 66, h);
+        if (t > TAP - 24 && t < TAP + 14) { p = pos(TAP); q = t < TAP ? (TAP - t) / 24 : 0; x.save(); x.globalAlpha = t < TAP ? 1 - q * 0.6 : 1 - (t - TAP) / 14; x.translate(p.x + 6 + q * 22, p.y + 30 + q * 30); x.rotate(-0.35); x.beginPath(); x.moveTo(-4, 0); x.lineTo(-4, -20); x.quadraticCurveTo(0, -25, 4, -20); x.lineTo(4, 2); x.quadraticCurveTo(14, -2, 16, 6); x.quadraticCurveTo(24, 6, 24, 18); x.quadraticCurveTo(24, 32, 10, 34); x.lineTo(-2, 34); x.quadraticCurveTo(-12, 28, -14, 16); x.lineTo(-10, 6); x.quadraticCurveTo(-7, 2, -4, 6); x.closePath(); x.lineWidth = 4; x.strokeStyle = '#341919'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#fff8e7'; x.fill(); x.restore(); }
+        if (t >= TAP && t < TAP + 16) { q = (t - TAP) / 16; p = pos(TAP); x.globalAlpha = 1 - q; x.strokeStyle = '#fee259'; x.lineWidth = 5; x.beginPath(); x.arc(p.x, p.y, 12 + 26 * q, 0, 7); x.stroke(); x.globalAlpha = 1; }
+        if (!still || !window.SlingRig) requestAnimationFrame(loop); else setTimeout(function () { requestAnimationFrame(loop); }, 400);
+      })(t0);
+    }
+    // oskused, mida mängija pole veel ise käivitanud: mootor näitab lennul koputavat sõrme
+    function newAbilities() { var u = seenTips(); return Object.keys(CHAR_TIPS).filter(function (t) { return u.indexOf('used:' + t) < 0; }); }
+    var hintTxt = '';
     function hint(txt, key) {
       if (key && hintShown[key]) return;
       if (key) hintShown[key] = 1;
-      $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
+      hintTxt = txt; $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
     }
     function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || q.get('koik') === '1' || set.allLevels === 'jah'; }
 
@@ -315,6 +355,71 @@
       heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
     }
+    /* ---------- paneel, luurefoto ja vaatlus ---------- */
+    var MAT_NAME = { glass: 'klaas', wood: 'puit', stone: 'kivi', concrete: 'betoon', brick: 'tellis', cage: 'puur', facade: 'maalitud müür', wire: 'okastraat', fence: 'elektriaed' };
+    function live(g) { return g.targets.filter(function (t) { return !t.sl.dead; }); }
+    function power(t, mat) {   // kui hästi kuul materjali lõhub (1 = tavaline)
+      if (t === 'bomb') return 1.7;
+      if (mat === 'wire' || mat === 'fence' || mat === 'cage') return t === 'heavy' ? 1.6 : t === 'split' && mat === 'wire' ? 1.6 : 0.6;
+      var v = api.game.cfg.projectiles[t].vs[mat]; return v == null ? 1 : v;
+    }
+    // üks soovitus praeguse seisu järgi: plahvatav ese, teleri kilp, siis lähima vastase kaitse materjal
+    function advice() {
+      var g = api.game, L = live(g), now = g.current && g.current.type, B = g.blocks.filter(function (b) { return !b.sl.dead; });
+      if (!L.length || !now) return null;
+      function dist(a, b) { return Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y); }
+      function at(b) { return [{ x: b.position.x, y: Sling.GROUND_Y - b.position.y, r: Math.max(b.sl.w || 0, b.sl.h || 0) / 2 || b.sl.r || 30 }]; }
+      function near(kinds, r) { var o = null, od = r; B.forEach(function (b) { if (kinds.indexOf(b.sl.mat) >= 0) L.forEach(function (t) { var d = dist(b, t); if (d < od) { od = d; o = b; } }); }); return o; }
+      var x = near(['tnt', 'fuel'], 200) || near(['barrel'], 120);
+      if (x) return { t: T('{x} on pahalase kõrval. Taba seda ja see plahvatab.', { x: T(TIPS[x.sl.mat][0]) }), at: at(x) };
+      x = near(['tv'], 230); if (x) return { t: T('Teler annab kilbi. Lõhu enne ekraan.'), at: at(x) };
+      var tg = L.slice().sort(function (a, b) { return a.position.x - b.position.x; })[0], sum = {}, m = null;
+      B.forEach(function (b) { if (MAT_NAME[b.sl.mat] && dist(b, tg) < 150 && b.position.x < tg.position.x + 40) sum[b.sl.mat] = (sum[b.sl.mat] || 0) + b.sl.w * b.sl.h; });
+      Object.keys(sum).forEach(function (k) { if (!m || sum[k] > sum[m]) m = k; });
+      // kui läheduses on midagi, mille vastu praegune kuul on tugev, siis soovita seda
+      Object.keys(sum).forEach(function (k) { if (sum[k] > sum[m] * 0.15 && power(now, k) >= 1.4 && power(now, k) > power(now, m)) m = k; });
+      if (!m) return { t: T('Esimene pahalane on lahtiselt. Sihi otse temasse.'), at: at(tg) };
+      var best = now; g.queue.forEach(function (q) { if (power(q, m) > power(best, m)) best = q; });
+      var v = { m: T(MAT_NAME[m]), b: T(CHAR_TIPS[best][0]) };
+      if (power(now, m) >= 1.4) return { t: T('Kaitse: {m}. {b} on selle vastu tugev, lase otse.', { m: v.m, b: T(CHAR_TIPS[now][0]) }), at: at(tg) };
+      if (best !== now && power(best, m) >= 1.4) return { t: T('Kaitse: {m}. Selle vastu on parim {b}, tema kord tuleb veel.', v), at: at(tg) };
+      return { t: power(now, m) < 0.8 ? T('Kaitse: {m}. See kuul jääb nõrgaks, sihi üle selle.', v) : T('Kaitse: {m}. Sihi ülemisse ossa, siis kukub kõik alla.', v), at: at(tg) };
+    }
+    function ballIcon(i, t, sz) {
+      var c = charsFor()['projectile:' + t]; i.title = T((CHAR_TIPS[t] || [t])[0]); if (!c) return;
+      var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; var hx = t === 'boost' ? 0.12 * bw : 0, hy = t === 'boost' ? 0.12 * bw : 0;   // flamingo pea on kaadris paremal üleval
+      i.style.backgroundPosition = (o - hx) + 'px ' + (o + hy - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px';
+    }
+    var DECK_H = 116, port = false, deckQ = '', tipAt = 0, adv = null, snapKey = '', snaps = [], lay = '';
+    function layoutDeck() {   // püsti: foto üleval ja paneel all täidavad tühja ruumi; madal aken jääb fotota
+      var w = $('game').clientWidth, h = $('game').clientHeight, k = w + 'x' + h; if (k === lay || !w) return; lay = k;
+      port = w < h * 0.8 && h > 420; var ph = port ? Math.min(w * 0.6, h - 70 - DECK_H - 236) : 0; if (ph < 96) ph = 0;
+      document.body.classList.toggle('port', port); document.body.classList.toggle('hasPhoto', !!ph);
+      $('photo').style.height = Math.round(ph) + 'px'; $('deck').style.height = port ? DECK_H + 'px' : '';
+      api.insets(ph ? ph + 14 : 0, port ? DECK_H : 0); snapKey = '';
+    }
+    function deckTick(g, q, now) {
+      layoutDeck();
+      var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim';
+      document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
+      document.querySelectorAll('.watchB').forEach(function (e) { e.disabled = !aim; });
+      document.body.classList.toggle('aiming', aim && !api.watching && !api.looking);
+      var qk = q.join();
+      if (qk !== deckQ) {
+        deckQ = qk; var n = $('dNow'); n.removeAttribute('style'); $('dName').textContent = q.length ? T(CHAR_TIPS[q[0]][0]) : ''; if (q.length) ballIcon(n, q[0], 44);
+        $('dNext').innerHTML = ''; q.slice(1, 5).forEach(function (t) { var i = document.createElement('i'); ballIcon(i, t, 26); $('dNext').appendChild(i); });
+        tipAt = 0;
+      }
+      if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
+      var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
+        tx = ab ? T('Puuduta lennu ajal: {a}', { a: abilityName(ab) }) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+      if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
+      // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
+      if (document.body.classList.contains('hasPhoto') && aim) {
+        var sk = curLevel + ':' + g.shotsUsed + ':' + lay + ':' + L; if (sk !== snapKey) { snapKey = sk; snaps = [now, now + 900].concat(g.shotsUsed ? [] : [now + 2500]); }
+        if (snaps.length && now >= snaps[0] && !api.dragging && !api.watching) { snaps.shift(); if (!api.photo($('photoC'))) snapKey = ''; }
+      }
+    }
     function play(i) { api.loadLevel(i); show(null); }
 
     function onEvent(type, d) {
@@ -322,12 +427,15 @@
       if (type === 'load') {
         curLevel = d.level;
         $('lvlName').textContent = (d.level + 1) + '. ' + T(d.name);
-        hint(d.level === 0 ? T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
+        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Pikem tõmme lendab kaugemale.') : T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
         if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
+      if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
+      if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
       if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
       if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(T('Puuduta lennu ajal: {a}', { a: abilityName(api.game.cfg.projectiles[d.type].ability) }), 'ab:' + d.type);
+      if (type === 'ability') { var ut = 'used:' + (api.game.current ? api.game.current.type : ''), us = seenTips(); if (us.indexOf(ut) < 0) { us.push(ut); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(us)); } catch (e) {} } api.tapHint(newAbilities()); }
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
       if (type === 'won' || type === 'lost') {
         var won = type === 'won', L = lv(curLevel);
@@ -459,9 +567,11 @@
       });
     })();
 
+    ['watchH', 'watchD', 'photo'].forEach(function (id) { $(id).onclick = function () { api.watch(!api.watching); }; });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === 'Escape' || e.key === 'p') { if ($('pause').classList.contains('on')) show(null); else if ($('hud').style.display === 'flex') show('pause'); }
+      if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
       if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); });
@@ -473,14 +583,13 @@
       // järjekord: tegelaste pildid (esimene on ragulkas), muudetakse ainult siis, kui järjekord muutub
       var g = api.game, q = (s.state === 'aim' && g.current ? [g.current.type] : []).concat(g.queue), qk = q.join();
       if (qk !== hudQ) {
-        hudQ = qk; var sh = $('shots'), cs = charsFor(); sh.innerHTML = '';
+        hudQ = qk; var sh = $('shots'); sh.innerHTML = '';
         q.forEach(function (t, k) {
-          var i = document.createElement('i'), c = cs['projectile:' + t], sz = k ? 22 : 30;
-          i.className = k ? '' : 'now'; i.title = T((CHAR_TIPS[t] || [t])[0]);
-          if (c) { var bw = sz * c.scale / 1.2, o = -(bw - sz) / 2; i.style.backgroundImage = 'url(' + c.sheet + ')'; i.style.backgroundSize = bw + 'px auto'; i.style.backgroundPosition = o + 'px ' + (o - ((CHAR_TIPS[t] || [])[3] || 0) * bw) + 'px'; }
+          var i = document.createElement('i'); i.className = k ? '' : 'now'; ballIcon(i, t, k ? 22 : 30);
           sh.appendChild(i);
         });
       }
+      deckTick(g, q, performance.now());
       var n = s.starTh ? (s.score >= s.starTh[1]) + (s.score >= s.starTh[2]) : 0;   // läbitud tähepiirid (esimene täht tuleb võiduga)
       $('scoreN').textContent = fmt(s.score) + (n ? ' ' + '★'.repeat(n) : '');
       var bar = $('sbar'); bar.style.display = s.starTh ? '' : 'none';
@@ -488,6 +597,12 @@
     }, 120);
     setInterval(function () { if ($('hud').style.display === 'flex' && !document.hidden) { stats.timeMs += 1000; saveStats(); } }, 1000);
 
+    // Android ja iPad: Mängi avab päris täisekraani. iPhone'i brauserid seda ei luba, seal aitab lehe lisamine avakuvale.
+    $('startB').addEventListener('click', function () {
+      if (!matchMedia('(pointer: coarse)').matches) return;
+      try { var de = (window.parent !== window ? window.parent.document : document).documentElement, r = de.requestFullscreen && de.requestFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+    });
+    if (/iPhone/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) document.querySelector('.rot').textContent = T('Pööra telefon külili. Täisekraaniks lisa leht avakuvale: Jaga, siis Lisa avakuvale.');
     applyTexts();
     mountGame(direct || 0);
     if (direct != null) show(null); else show('title');

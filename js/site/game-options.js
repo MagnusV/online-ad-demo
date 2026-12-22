@@ -120,11 +120,11 @@
     ].map(function (d) { return { name: d[0], color: d[1], ingredients: d[2] }; });
   }
 
-  /* Kolm ritta: pikkus ja keel. Lingis &skin=pikk (8 taset), &skin=fi või &skin=en, mitu korraga komaga: &skin=pikk,fi.
+  /* Kolm ritta: pikkus ja keel. Lingis &skin=luhike (3 taset, muidu 12), &skin=fi või &skin=en, mitu korraga komaga: &skin=luhike,fi.
      Eesti tekstid on moodulites, siin on ainult tõlked. Kliendi oma sõnastuse saab lisada samade võtmetega. */
   const MATCH_LANG = {
     en: {
-      title: 'Three in a Row', names: ['Peppermint', 'Chocolate', 'Praline', 'Toffee', 'Orange', 'Pear'], code: 'CANDY', brand: 'Your brand',
+      title: 'Three in a Row', names: ['Peppermint', 'Chocolate', 'Praline', 'Toffee', 'Orange', 'Pear', 'Liquorice', 'Sour berry'], code: 'CANDY', brand: 'Your brand',
       texts: {
         sound: 'Sound', level: 'Level', moves: 'Moves', points: 'points', best: 'Best', foil: 'Gold paper', kind: 'Type {n}',
         goals: 'Level goals', board: 'Three in a Row game board', pct: '−{n}%',
@@ -135,6 +135,7 @@
         good: 'Well done', over: 'Game over', gotCode: 'You got a code', newBest: 'Your best score, level {n}', bestIs: 'Best {b}, level {n}',
         submit: 'Send me the code', toBoard: 'Leaderboard', resume: 'Keep playing', again: 'Play again',
         shuffled: 'Board shuffled', finale: 'Moves left', tip: 'Make a match on the gold paper to clear it',
+        newLagrits: 'New candy: liquorice. Every match gives you an extra move', newHapu: 'New candy: sour berry. Every match gives double points', plusMove: 'Moves +{n}',
         challenge: {
           invite: 'Challenge a friend', copied: 'Link copied', link: 'Challenge link', title: 'Challenge', point: 'point', points: 'points',
           share: 'I got {n} {w}. Your turn.', shareAny: 'Try to beat this score.', intro: 'Your friend got {n} {w}. Your turn.',
@@ -155,7 +156,7 @@
       }
     },
     fi: {
-      title: 'Kolmen suora', names: ['Piparminttu', 'Suklaa', 'Praliini', 'Toffee', 'Appelsiini', 'Päärynä'], code: 'KARKKI', brand: 'Brändisi',
+      title: 'Kolmen suora', names: ['Piparminttu', 'Suklaa', 'Praliini', 'Toffee', 'Appelsiini', 'Päärynä', 'Lakritsi', 'Kirpeä marja'], code: 'KARKKI', brand: 'Brändisi',
       texts: {
         sound: 'Ääni', level: 'Taso', moves: 'Siirtoja', points: 'pistettä', best: 'Ennätys', foil: 'Kultapaperi', kind: 'Laji {n}',
         goals: 'Tason tavoitteet', board: 'Kolmen suora -pelilauta', pct: '−{n}\u00a0%',
@@ -166,6 +167,7 @@
         good: 'Hienoa', over: 'Peli päättyi', gotCode: 'Sait koodin', newBest: 'Oma ennätyksesi, taso {n}', bestIs: 'Ennätys {b}, taso {n}',
         submit: 'Lähetä koodi minulle', toBoard: 'Tulostaulukko', resume: 'Jatka peliä', again: 'Pelaa uudelleen',
         shuffled: 'Lauta sekoitettiin', finale: 'Siirtoja jäljellä', tip: 'Tee suora kultapaperin päällä, niin paperi katoaa',
+        newLagrits: 'Uusi karkki: lakritsi. Jokainen suora antaa yhden siirron lisää', newHapu: 'Uusi karkki: kirpeä marja. Jokainen suora antaa tuplapisteet', plusMove: 'Siirtoja +{n}',
         challenge: {
           invite: 'Haasta kaveri', copied: 'Linkki kopioitu', link: 'Haastelinkki', title: 'Haaste', point: 'piste', points: 'pistettä',
           share: 'Sain {n} {w}. Sinun vuorosi.', shareAny: 'Yritä ylittää tämä tulos.', intro: 'Kaverisi sai {n} {w}. Sinun vuorosi.',
@@ -192,17 +194,17 @@
     return String(v || '').split(',');
   }
   const matchLang = function () { return MATCH_LANG[skins().find(function (x) { return MATCH_LANG[x]; })] || null; };
-  const matchLong = function () { return skins().indexOf('pikk') !== -1; };
+  const matchLong = function () { return skins().indexOf('luhike') === -1; };
   /* Lühikese mängu näidistabel, pika mängu oma on modules/game/game.js failis */
   const MATCH_BOARD = [{ name: 'Kaisa V.', score: 5340 }, { name: 'Mikko A.', score: 4720 }, { name: 'Sandra L.', score: 3610 }, { name: 'Oskar T.', score: 2480 }, { name: 'Anna K.', score: 1250 }];
   function matchOptions(b) {
     const long = matchLong(), l = matchLang();
     return {
       title: l ? l.title : 'Kolm ritta', codePrefix: l ? l.code : 'KOMM', brand: b.name, texts: l ? l.texts : null,
-      names: l ? l.names : ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn'],
+      names: l ? l.names : ['Piparmünt', 'Šokolaad', 'Pralinee', 'Iiris', 'Apelsin', 'Pirn', 'Lagrits', 'Hapu mari'],
       length: long ? 'long' : 'short',
       goals: long
-        ? [{ score: 1500, pct: 10 }, { score: 5000, pct: 15 }, { score: 10000, pct: 20 }]
+        ? [{ score: 1500, pct: 10 }, { score: 6000, pct: 15 }, { score: 12000, pct: 20 }]
         : [{ score: 800, pct: 10 }, { score: 2500, pct: 15 }, { score: 4500, pct: 20 }]
     };
   }
@@ -263,7 +265,7 @@
       drinkbarOptions: { title: 'Joogibaar', orders: drinks(), codePrefix: 'SMUUTI', mark: Brand.uri(Brand.markSvg(120, 120)) },
       lockmazeOptions: { title: 'Ava lukk', codePrefix: 'LUKK', mark: Brand.uri(Brand.markSvg(160, 160)) },
       drinksortOptions: { title: 'Sorteeri smuutid', codePrefix: 'SEGU', goals: [{ score: 900, pct: 10 }, { score: 2000, pct: 15 }, { score: 2900, pct: 20 }], flavors: [0, 5, 1, 3, 4, 2].map(function (i) { const d = drinks()[i]; return { name: d.name, color: d.color }; }).concat([{ name: 'Vitamin Boost', color: '#ea6f1c' }]) },
-      parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
+      parcelTetrisOptions: { title: 'Pakiladu', brand: b.name, mark: Brand.initials(), logo: b.logo || '', markUri: Brand.uri(Brand.markSvg(240, 240)), body: Brand.stage().bg, colors: { a: b.c1, b: b.c2 }, ink: { a: Brand.inkOn(b.c1), b: Brand.inkOn(b.c2) }, codePrefix: 'PAKK' },
       sudokuOptions: { title: 'Sudoku', box: { title: 'Koosta kommikarp', mark: mark(b) },
         candy3d: { atlas: 'assets/mangud/kommid.webp', brand: b.logo
           ? { coat: '#ffffff', mark: '<image href="' + b.logo + '" x="8" y="8" width="68" height="68"/>' }
