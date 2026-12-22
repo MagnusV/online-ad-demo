@@ -1,6 +1,7 @@
 /* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
  * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas) | barrel (tünn, väike plahvatus) | fuel (kütusetünn, suur plahvatus).
+ * fence (elektriaed, tasemed 22, 24, 25: kuul kaotab kiirust, raske kuul ja pomm lähevad läbi).
  * hang: { x, y } rippuv plokk, köis kinnitub punkti (x, y) ja plokk kiigub (tase 15 kivi, tase 20 ja 25 tünn).
  * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
@@ -659,8 +660,8 @@
     },
     {
       name: 'Sild',
-      shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 35000, 44000],
+      shots: ['boost', 'split', 'bomb', 'heavy', 'heavy'],
+      stars: [1, 36000, 44000],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni edasise teatamiseni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [

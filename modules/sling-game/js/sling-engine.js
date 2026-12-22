@@ -378,7 +378,7 @@
           collisionFilter: cfg.debrisSolid ? { category: 2, mask: 1 | 2 | 4 } : { category: 2, mask: 1 | 2 } });
         if (!d) continue;
         M.Body.setPosition(d, { x: cx, y: cy });
-        d.sl = { kind: 'debris', mat: body.sl.mat, art: art, shard: pc, sx: sx, sy: sy, a0: base, w: pc[4] * sx, h: pc[5] * sy, life: cfg.debrisLife + i * 5 };
+        d.sl = { kind: 'debris', mat: body.sl.mat, art: art, shard: pc, sx: sx, sy: sy, a0: base, w: pc[4] * sx, h: pc[5] * sy, life: cfg.debrisLife + i * 5, rest: 0 };
         var ox = cx - P.x, oy = cy - P.y, ol = Math.sqrt(ox * ox + oy * oy) || 1, push = 1.2 + (i % 3) * 0.5;
         M.Body.setVelocity(d, { x: v.x + ox / ol * push, y: v.y + oy / ol * push - 1.2 });
         M.Body.setAngularVelocity(d, ((i % 5) - 2) * 0.03);
@@ -402,7 +402,7 @@
         var x = body.position.x + lx * ca - ly * sa, y = body.position.y + lx * sa + ly * ca;
         var d = M.Bodies.rectangle(x, y, long ? pw : ph, long ? ph : pw, { angle: body.angle + f * 0.6, density: mat.density * cfg.debrisDensity, friction: mat.friction, restitution: 0.2,
           collisionFilter: cfg.debrisSolid ? { category: 2, mask: 1 | 2 | 4 } : { category: 2, mask: 1 | 2 } });
-        d.sl = { kind: 'debris', mat: body.sl.mat, w: long ? pw : ph, h: long ? ph : pw, life: cfg.debrisLife + i * 7 };
+        d.sl = { kind: 'debris', mat: body.sl.mat, w: long ? pw : ph, h: long ? ph : pw, life: cfg.debrisLife + i * 7, rest: 0 };
         M.Body.setVelocity(d, { x: v.x + f * 3, y: v.y - 1.5 - (i % 3) });
         M.Body.setAngularVelocity(d, (f || 0.3) * 0.2);
         g.debris.push(d); M.Composite.add(world, d);
@@ -698,6 +698,9 @@
       for (var di = g.debris.length - 1; di >= 0; di--) {
         var db = g.debris[di];
         if (--db.sl.life <= 0 || outOfWorld(db)) { M.Composite.remove(world, db); g.debris.splice(di, 1); }
+        else if (!db.isStatic) {   // paigale jäänud kild lakkab füüsikat kulutamast: jääb liikumatuks ja hajub aja jooksul
+          var dv = db.velocity; if (dv.x * dv.x + dv.y * dv.y < 0.02 && Math.abs(db.angularVelocity) < 0.01) { if (++db.sl.rest > 20) M.Body.setStatic(db, true); } else db.sl.rest = 0;
+        }
       }
       g.steps++;
       var i, all;
