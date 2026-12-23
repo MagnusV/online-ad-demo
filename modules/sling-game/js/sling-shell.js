@@ -78,6 +78,7 @@
     tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon', 'korruptsioon on kaotatud, kes küsib, see kaob ka', 'valimistulemused on juba valmis', 'jahid kuuluvad vanaemale', 'uus sild avati, silda pole veel', 'tõde ilmub homme, kärbituna'],
     cash: ['See oli remondiraha!', 'Seda raha te ei näinud!', 'Betoon? Eelarves oli küll.', 'Kes selle siia müüris?', 'Vennapoja firma ehitas.', 'Ausalt teenitud, õhtuti!', 'Pool läks kooskõlastamisele.'],
     medal: ['Veel üks medal mulle!', 'Kaotus? Medal!', 'See läheb rinnale.', 'Rohkem enam ei mahu. Või mahub?', 'Autasu julge taandumise eest!', 'Sõdur läks, medal jäi.'],
+    downed: ['Kes selle alla lasi?', 'Omade pihta! Jälle.', 'Õhutõrje magas.'],
     crash: ['See oli meie parim droon.', 'Vineer oli niiske.', 'Pudel oli tühi, kütus müüdi maha.', 'Maandus täpselt sinna, kuhu kukkus.'],
     'cargo:arbuus': ['Hersoni arbuus! Ma tean seda maitset.', 'Vitamiinirünnak!'], 'cargo:purk': ['Jälle need tomatid!', 'Vanaema tegi seda!'],
     'cargo:masin': ['Mu pesumasin tuli tagasi!', 'Kas garantii kehtib?'], 'cargo:pott': ['See on palee oma!', 'Pange see tagasi, see on kuld!'],
@@ -444,7 +445,7 @@
       }
       if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
       var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
-        tx = g.air ? (g.air.ph === 'in' ? T(AIR_TIP) : '') : droneOn && !droneSeen ? T('Droon ootab! Kutsu ta nupust, kord tasemel.') : ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+        tx = g.air ? (g.air.ph === 'in' ? T(AIR_TIP) : '') : aim && (api.sky().vin || { ph: 3 }).ph < 3 ? T('Vastase vineerdroon! Lase see kuuliga alla.') : droneOn && !droneSeen ? T('Droon ootab! Kutsu ta nupust, kord tasemel.') : ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
       if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
       // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
       if (document.body.classList.contains('hasPhoto') && aim) {
@@ -468,6 +469,7 @@
         if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
+      if (type === 'vineer') hint(T('Vastase vineerdroon! Lase see kuuliga alla.'), 'vineer');
       if (type === 'drop') hint('');
       if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
       if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
@@ -499,6 +501,7 @@
       var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi'], ['barrel', 'tünn'], ['fuel', 'kütusetünn'], ['fence', 'elektriaed']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
+      if (t.drone) tl.appendChild(row(T('Alla lastud droon'), '+' + fmt(t.drone)));
       if (won && t.shotsLeft) tl.appendChild(row(T('Kuulid alles'), t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
       if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b}', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
       if (won && st.starTh) tl.appendChild(row(T('Tähed'), '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));

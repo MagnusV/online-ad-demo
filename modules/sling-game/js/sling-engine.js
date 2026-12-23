@@ -741,6 +741,11 @@
       M.Composite.add(world, b); g.cargo.push(b); a.ph = 'out'; a.t = 0; a.dropX = p.x;
       emit('drop', { item: a.item, x: p.x, y: p.y }); return true;
     };
+    // alla lastud vineerdroon: punktid kohe, kukkudes plahvatab (kutsub vaade, robot seda ei tee)
+    g.downed = function (pts) { if (g.state === 'won' || g.state === 'lost') return; g.score += pts; g.tally.drone = (g.tally.drone || 0) + pts; };
+    g.wreckAt = function (x, y) { if (g.state !== 'won' && g.state !== 'lost') blastAt({ x: x, y: y }, 120, 50, 9, null); else emit('blast', { x: x, y: y, r: 90 }); };
+    // mis on punktis (x, y) ees: maa, küngas, plokk või vastane
+    g.solidAt = function (x, y) { return y >= GROUND_Y - 14 || M.Query.point(g.terrain.concat(g.blocks, g.targets), { x: x, y: y }).length > 0; };
     function airStep() {
       while (cargoHits.length) {   // esimene puude: arbuus ja purk lähevad puruks, pesumasin ja pott jäävad sinna, kuhu kukuvad
         var q = cargoHits.shift(), cc = CARGO[q.sl.item], pos = { x: q.position.x, y: q.position.y };
@@ -1508,11 +1513,21 @@
       var gx = groundSpot(firstX(), 74); if (gx == null) return; var top = GROUND_Y - 260, x1 = -1e9;
       game.blocks.concat(game.targets).forEach(function (b) { if (b.position.x > 0 && b.position.x < W + 200) { top = Math.min(top, b.bounds.min.y); x1 = Math.max(x1, b.position.x); } });
       var hy = top - 78, lx = Math.max(gx + 170, (gx + firstX()) / 2 + 40);
-      vin = { t: 0, ph: 0, u: 0, v: 5, gx: gx, lx: lx, hy: hy, x: x1 + 620, y: hy + 30, a: 0, P: [x1 + 620, hy + 30, x1 + 330, hy - 70, lx + 210, hy, lx, hy], sm: 0 }; vin.px = vin.x; vin.py = vin.y; vin.pa = 0;
+      vin = { t: 0, ph: 0, u: 0, v: 5, gx: gx, lx: lx, hy: hy, x: x1 + 620, y: hy + 30, a: 0, P: [x1 + 620, hy + 30, x1 + 330, hy - 70, lx + 210, hy, lx, hy], sm: 0 }; onEvent('vineer', {}); vin.px = vin.x; vin.py = vin.y; vin.pa = 0;
     }
     function crash() {
       vin.ph = 3; vin.t = 0; vin.x = vin.px = vin.gx; vin.y = vin.py = GROUND_Y; shake = Math.max(shake, 7); matBurst('wood', 14, vin.gx, GROUND_Y - 20, { sp: 6, up: 5, r: 9, life: 80, jit: 30 }); burst('puff', 9, vin.gx, GROUND_Y - 14, { sp: 3, up: 1, r: 26, life: 60, col: 'rgba(235,240,248,1)', jit: 30 });
       floats.push({ x: vin.gx, y: GROUND_Y - 90, t: 0, txt: TR('Plaanipärane maandumine!'), big: true, sub: '' }); if (audio) { audio.play('break:wood', 0.9); audio.play('hit:cage', 0.5); } remark(vin.gx, GROUND_Y, 'crash');
+    }
+    // kuul, seeme või muna tabab vineerdrooni: see läheb pöörlema ja kukub sinnapoole, kuhu kuul lendas
+    function vinHit() {
+      var c = game.current; if (!c || !c.body || game.state !== 'fly') return; var L = (c.exploded ? [] : [c.body]).concat(c.extra);
+      for (var i = 0; i < L.length; i++) {
+        var b = L[i], v = M.Body.getVelocity(b), dx = b.position.x - vin.x, dy = b.position.y - vin.y; if (dx * dx + dy * dy > Math.pow(46 + b.sl.r, 2)) continue;
+        vin.ph = 4; vin.t = 0; vin.vx = Math.max(-7, Math.min(8, v.x * 0.45)); vin.vy = Math.min(-2.5, v.y * 0.4 - 2); vin.va = 0.09 + Math.random() * 0.05; game.downed(2000);
+        hitStop = reduced ? 0 : 3; shake = Math.max(shake, 7); matBurst('wood', 12, vin.x, vin.y, { sp: 6, up: 3, r: 8, life: 70, jit: 24 }); burst('spark', 8, vin.x, vin.y, { sp: 6, r: 8, life: 28, col: '#ffe066' });
+        floats.push({ x: vin.x, y: vin.y - 20, t: 0, txt: '+2000', big: true, sub: TR('Droon alla!') }); if (audio) { audio.play('break:wood', 1); audio.play('bonk', 0.5); } return;
+      }
     }
     // üks samm: kõik asendid jätavad eelmise alles, pilt joonistatakse sammude vahele
     function skyStep() {
@@ -1522,12 +1537,16 @@
       if (!vin && !vinDone && !reduced && airImg && levelIndex >= 7 && game.state === 'aim' && !f && game.shotsUsed >= 2 && lookT <= 0 && game.steps % 60 === 0) { vinDone = true; startVin(); }
       if (vin) {
         var V = vin; V.t++; V.px = V.x; V.py = V.y; V.pa = V.a;
-        if (V.ph === 0 || V.ph === 2) {   // kõver läbitakse ühtlase kiirusega
-          var e = 0.004, A = bez(V.P, V.u), B = bez(V.P, V.u + e), sp = Math.hypot(B.x - A.x, B.y - A.y) / e || 1; V.v += V.ph === 2 ? 0.13 : (4.4 - V.v) * 0.02; V.u += V.v / sp;
+        if (V.ph === 4) {
+          V.vy += GRAV * 0.8; V.x += V.vx; V.y += V.vy; V.a += V.va;
+          if (V.y > -600 && game.solidAt(V.x, V.y + 10) || V.y > GROUND_Y) { game.wreckAt(V.x, Math.min(V.y, GROUND_Y - 10)); matBurst('wood', 14, V.x, V.y, { sp: 7, up: 5, r: 9, life: 80, jit: 30 }); remark(V.x, V.y, 'downed'); vin = null; }
+        } else if (V.ph === 0 || V.ph === 2) {   // kõver läbitakse ühtlase kiirusega
+          var e = 0.004, A = bez(V.P, V.u), B = bez(V.P, V.u + e), sp = Math.hypot(B.x - A.x, B.y - A.y) / e || 1; V.v += V.ph === 2 ? 0.1 : (3.5 - V.v) * 0.02; V.u += V.v / sp;
           if (V.u >= 1) { if (V.ph === 2) crash(); else { V.ph = 1; V.u = 0; V.x = V.lx; V.y = V.hy; V.a = 0; } }
           else { q = bez(V.P, V.u); V.x = q.x; V.y = q.y + (V.ph ? 0 : Math.sin(V.t * 0.11) * 5 * (1 - V.u)); V.a = Math.atan2(-(B.y - A.y), -(B.x - A.x)) + (V.ph === 2 ? 0 : Math.sin(V.t * 0.09) * 0.07 * (1 - V.u)); }
-        } else if (V.ph === 1) { V.u += V.v / 54; if (V.u >= Math.PI * 2) { V.ph = 2; V.u = 0; V.pa -= Math.PI * 2; V.x = V.lx; V.y = V.hy; V.P = [V.lx, V.hy, V.lx - 130, V.hy - 10, V.gx - 6, V.hy + 10, V.gx, GROUND_Y - 16]; V.a = 0; } else { V.x = V.lx - Math.sin(V.u) * 54; V.y = V.hy - 54 + Math.cos(V.u) * 54; V.a = V.u; } }
-        if (V.ph < 3 ? V.t % 7 === 0 : V.t < 700 && V.t % 26 === 0) burst('puff', 1, V.x + (V.ph < 3 ? 40 : -20), V.y - (V.ph < 3 ? 4 : 40), { sp: 0.5, up: V.ph < 3 ? 0 : 1.1, r: 13, life: 60, col: 'rgba(80,76,84,1)' });
+        } else if (V.ph === 1) { V.u += V.v / 54; if (V.u >= Math.PI * 4) { V.ph = 2; V.u = 0; V.pa -= Math.PI * 4; V.x = V.lx; V.y = V.hy; V.P = [V.lx, V.hy, V.lx - 130, V.hy - 10, V.gx - 6, V.hy + 10, V.gx, GROUND_Y - 16]; V.a = 0; } else { V.x = V.lx - Math.sin(V.u) * 54; V.y = V.hy - 54 + Math.cos(V.u) * 54; V.a = V.u; } }
+        if (vin && V.ph < 3) vinHit(); var fl0 = V.ph !== 3;
+        if (vin && (fl0 ? V.t % (V.ph === 4 ? 3 : 7) === 0 : V.t < 700 && V.t % 26 === 0)) burst('puff', 1, V.x + (V.ph === 4 ? 0 : fl0 ? 40 : -20), V.y - (fl0 ? 4 : 40), { sp: 0.5, up: fl0 ? 0 : 1.1, r: 13, life: 60, col: 'rgba(80,76,84,1)' });
       }
       if (aa) {
         var a = aa; a.t++; a.pup = a.up; var k = Math.min(1, a.t / 34), out = a.gone ? Math.min(1, (a.t - a.gone) / 40) : 0; a.up = (1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)) * (1 - out * out);
@@ -1568,7 +1587,7 @@
         ctx.save(); ctx.translate(mx, my); ctx.rotate(u * 6.283); ctx.scale(z, z); ctx.drawImage(medalImg(), -13, -18, 26, 36.4); ctx.restore();
       }
       if (!airImg) return;
-      if (vin && vin.ph < 3) { ctx.save(); ctx.translate(L2(vin.px, vin.x), L2(vin.py, vin.y)); ctx.rotate(L2(vin.pa, vin.a) + 0.3); ctx.save(); ctx.translate((262 - 172) * AK, (84 - 96) * AK); ctx.rotate(-0.3); ctx.fillStyle = 'rgba(190,150,100,.45)'; ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 19 * (0.75 + 0.25 * Math.sin(now * 60)), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); pic('vineer', 172, 96); ctx.restore(); }
+      if (vin && vin.ph !== 3) { ctx.save(); ctx.translate(L2(vin.px, vin.x), L2(vin.py, vin.y)); ctx.rotate(L2(vin.pa, vin.a) + 0.3); ctx.save(); ctx.translate((262 - 172) * AK, (84 - 96) * AK); ctx.rotate(-0.3); ctx.fillStyle = 'rgba(190,150,100,.45)'; ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 19 * (0.75 + 0.25 * Math.sin(now * 60)), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); pic(vin.ph === 4 ? 'vrakk' : 'vineer', 172, 96); ctx.restore(); }
       if (f) {
         var x = L2(f.px, f.x), y = L2(f.py, f.y), th = L2(f.pth, f.th), tl = L2(f.ptilt, f.tilt);
         if (game.airCan() && !paused) {   // kuhu last kukub: täpid sama valemiga nagu füüsikas
@@ -1583,7 +1602,7 @@
     function skySound() {   // surin: meie droon kõrgem, vineerdroon madal ja köhiv; vaikib pausil ja eemal
       if (!audio || !audio.buzz) return; var f = game.air, v = 0, p = 1;
       if (!paused && f) { v = Math.max(0, 1 - Math.abs((f.x - camX) * s / cw - 0.5) * 1.1); p = 1.5 + f.tilt * 0.7; }
-      else if (!paused && vin && vin.ph < 3) { v = 0.8 * Math.max(0, 1 - Math.abs((vin.x - camX) * s / cw - 0.5)); p = (0.62 + (vin.ph === 2 ? vin.u * 0.5 : 0)) * (Math.sin(vin.t * 0.23) > 0.8 ? 0.7 : 1); }
+      else if (!paused && vin && vin.ph !== 3) { v = 0.8 * Math.max(0, 1 - Math.abs((vin.x - camX) * s / cw - 0.5)); p = (0.62 + (vin.ph === 2 ? vin.u * 0.5 : 0)) * (Math.sin(vin.t * 0.23) > 0.8 ? 0.7 : 1); }
       audio.buzz(v, p);
     }
     function aliveTargets() { var n = 0; for (var i = 0; i < game.targets.length; i++) if (!game.targets[i].sl.dead) n++; return n; }
