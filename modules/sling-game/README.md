@@ -347,7 +347,7 @@ Pildid: `img/drone.webp`, lõikab `art/drone/cut.py` (kirjutab ka ristkülikud p
 
 ### Avakuva ja finaal
 
-- Avakuva: logo on üks fail `img/logo.webp`, `applyTexts()` lõikab sellest `clip-path`-iga viis tükki (`.lp`), `logoIn()` ajastab löögid. Animatsioon mängib kord lehe avamisel.
+- Avakuva: logo viis tükki on atlases `img/logo-osad.webp`, terve logo `img/logo.webp` on samast paigutusest kokku pandud (mõlemad `art/logo/cut.py`), `applyTexts()` teeb tükkidest `.lp` kastid, `logoIn()` ajastab löögid. Animatsioon mängib kord lehe avamisel.
 - Finaal „Luikede järv“: algab ise pärast viimase taseme võitu (`js/sling-finale.js`). Varemetes läheb vana teler käima, ülemused tantsivad mustvalgelt, meie tegelased on publik. Kestab umbes 32 s, puudutus viib lõppu. Suure teleri pilt `img/tv-suur.webp` tuleb skriptist `art/props2/teler-suur.py`. Tantsijate kehad on liigenditega osad (`img/ballett.webp`, `art/ballet/cut.py`), poosid annab `step()`, kokku paneb `dancer()`. Kulissid ja rekvisiidid (`img/finaal.webp`) ning mängu tünn, dünamiidikast, gaasiballoon, valjuhääldi, okastraat ja elektriaed (`img/esemed.webp`) lõikab `art/props3/cut.py`. Muusika käib taktini 8 teleri kõlarist, siis täies kõlas. Ajastus on muusika taktides (`BAR`), muusika on `ballet()` failis `js/sling-audio.js` (Tšaikovski, 1877, sünteesitud). Hiljem avab selle suur nupp tasemete valiku lõpus.
 
 ## Raskuskõver ja tegelaste mõistatused
@@ -383,7 +383,7 @@ Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (clau
 
 - `css/sling-shell.css` algab tokenitega CSS muutujatena ja lõpeb plokiga „CVI 2: multikastiil“. Uus ekraan kasutab neid muutujaid.
 - Kirjad `fonts/`: Lilita One pealkirjadele, esmastele nuppudele ja punktidele (perekond „AK Display“, kirillitsa tuleb Rubik 900-st `unicode-range` järgi), Rubik 500/700/900 kõigele muule.
-- `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon.
+- `img/logo.webp` avaekraanil, `img/icon.png` vahelehe ikoon.
 - Nahad: praegu **talv** (talvine maailm ka avaekraanil). Suvine nahk tuleb hiljem: `?skin=summer` või `SLING_SHELL.skin = 'summer'` paneb `body.skin-summer` ja avaekraanile võtmepildi; suvine maailm on veel tegemata.
 - Lõuendil: sihtimisjoon sinikollaste täppidega, mullid kreemjad tumepruuni kontuuriga, lendavad punktid Lilita Ones.
 

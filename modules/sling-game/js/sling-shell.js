@@ -23,6 +23,7 @@
   Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
   var PURU = /*<PURU>*/[[0,0,95,77],[95,0,100,72],[195,0,110,77],[305,0,113,78],[418,0,112,93],[530,0,87,64],[617,0,75,51],[692,0,72,59],[764,0,114,95],[878,0,88,73],[966,0,78,70],[1044,0,73,78],[1117,0,61,80],[1178,0,167,145]]/*</PURU>*/;
   // droonide atlas: ristkülikud kirjutab art/drone/cut.py
+  var LOGO = /*<LOGO>*/{"aw":1147,"ah":919,"w":1139,"h":697,"p":{"d":[718,278,203,304,469,0],"l":[0,588,270,331,0,156],"r":[276,588,268,329,871,156],"a":[0,278,712,220,216,242],"k":[0,0,1128,272,5,424]}}/*</LOGO>*/;   // avakuva logo tükid, kirjutab art/logo/cut.py
   var DROON = /*<DROON>*/{"kahur":[0,0,280,227],"vrakk":[284,0,345,195],"vineer":[0,231,345,192],"masin":[349,231,155,189],"pott":[508,231,150,185],"purk":[662,231,115,172],"droon":[0,427,280,159],"arbuus":[284,427,155,131],"tiivik":[443,427,115,14]}/*</DROON>*/;
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
@@ -268,8 +269,8 @@
     }
 
     function applyTexts() {
-      if (set.title === SETTINGS[0].def) { { var lu = BASE + 'img/logo.webp', LP = { d: '20% 0,80% 0,80% 36%,20% 36%', l: '0 20%,20.500% 20%,20.500% 64%,0 64%', r: '79% 20%,100% 20%,100% 64%,79% 64%', a: '20% 33%,80% 33%,80% 64%,20% 64%', k: '0 62%,100% 62%,100% 100%,0 100%' };
-        $('ttl').innerHTML = '<span class="lg"><img src="' + lu + '" alt="Angry Kremlins" width="438" height="268">' + Object.keys(LP).map(function (k) { return '<i class="lp ' + k + '" style="background-image:url(' + lu + ');clip-path:polygon(' + LP[k].replace(/\.500/g, '.5') + ')"></i>'; }).join('') + '</span>'; } } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+      if (set.title === SETTINGS[0].def) { var Lg = LOGO, pc = function (v) { return (v * 100).toFixed(3) + '%'; };   // iga tükk on oma kast, taust ühest atlasest
+        $('ttl').innerHTML = '<span class="lg"><img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins" width="' + Lg.w + '" height="' + Lg.h + '">' + Object.keys(Lg.p).map(function (k) { var r = Lg.p[k]; return '<i class="lp ' + k + '" style="background-image:url(' + BASE + 'img/logo-osad.webp);left:' + pc(r[4] / Lg.w) + ';top:' + pc(r[5] / Lg.h) + ';width:' + pc(r[2] / Lg.w) + ';height:' + pc(r[3] / Lg.h) + ';background-size:' + pc(Lg.aw / r[2]) + ' ' + pc(Lg.ah / r[3]) + ';background-position:' + pc(r[0] / Math.max(1, Lg.aw - r[2])) + ' ' + pc(r[1] / Math.max(1, Lg.ah - r[3])) + '"></i>'; }).join('') + '</span>'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 
