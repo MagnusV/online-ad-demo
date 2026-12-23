@@ -89,26 +89,68 @@
   // start = taseme algus, near = kuul lendab lähedalt mööda, hit = tabamus, fall = all olev ehitis kukub, last = jäi viimasena
   // idle = ootamise ajal lobiseb, aim = kumm on pingul, down = naaber kukkus, miss = kuul läks mööda, hurt = haavatult, gloat = mängija kaotas
   var LINES = {
-    'foe-1': { start: ['Kommentaare ei ole.', 'Kõik toimub plaanipäraselt.'], near: ['Möödus ohutult.'], hit: ['See polnud plahvatus, vaid plaanipärane tossupilv.', 'See on võltsuudis!', 'Ma ei kommenteeri.'], fall: ['Torn kukkus elegantselt, oligi liiga kõrge!', 'Kontrollitud langus.'], last: ['Olukord on täielikult kontrolli all.'], idle: ['Kremlis on kõik rahulik.', 'Küsimusi ei võeta.'], aim: ['See on ebasõbralik samm.', 'Ärge sihtige pressiesindajat!'], down: ['Ta läks lihtsalt puhkusele.', 'Ta lahkus omal soovil.'], miss: ['Nagu öeldud, möödus.'], hurt: ['Mul on kõik hästi. Ametlikult.'], gloat: ['Kõik läks plaanipäraselt.']},
-    'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Kastid olid eile täis, vist läksid puhkusele.', 'Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel.'], idle: ['Kus on labidad?', 'Aruande järgi me võidame.'], aim: ['Kaevuge sisse!'], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: ['Kaevik päästis!'], hurt: ['Varud said otsa.'], gloat: ['Paraad toimub ikka!']},
-    'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv!'], idle: ['Kaardil on ülekaal, päriselu lihtsalt ei vasta Excelile.', 'Plaan on salastatud.', 'Kaardil näeb kõik hea välja.'], aim: ['Õhutõrje, ärgake!'], down: ['Kaotused on lubatud piires.', 'Kandke ta aruandesse.'], miss: ['Minu taktika töötab!'], hurt: ['Medalid ei aidanud.'], gloat: ['Andke mulle uus medal!']},
+    'foe-1': { start: ['Kommentaare ei ole.', 'Kõik toimub plaanipäraselt.'], near: ['Möödus ohutult.'], hit: ['See polnud plahvatus, vaid plaanipärane tossupilv.', 'See on võltsuudis!', 'See oli heliefekt.'], fall: ['Torn kukkus elegantselt, oligi liiga kõrge!', 'Kontrollitud langus.'], last: ['Olukord on täielikult kontrolli all.'], idle: ['Kremlis on kõik rahulik.', 'Küsimusi ei võeta.'], aim: ['See on ebasõbralik samm.', 'Ärge sihtige pressiesindajat!'], down: ['Ta läks lihtsalt puhkusele.', 'Ta lahkus omal soovil.'], miss: ['Nagu öeldud, möödus.'], hurt: ['Mul on kõik hästi. Ametlikult.'], gloat: ['Kõik läks plaanipäraselt.']},
+    'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Kastid olid eile täis, vist läksid puhkusele.', 'Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel. Alates eilsest.'], idle: ['Kus on labidad?', 'Aruande järgi me võidame.'], aim: ['Kaevuge sisse!'], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: ['Kaevik päästis!'], hurt: ['Varud said otsa.'], gloat: ['Paraad toimub ikka!']},
+    'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on ülekaal, päriselu lihtsalt ei vasta Excelile.', 'Plaan on salastatud.', 'Kaardil näeb kõik hea välja.'], aim: ['Õhutõrje, ärgake!'], down: ['Kaotused on lubatud piires.', 'Kandke ta aruandesse.'], miss: ['Minu taktika töötab!'], hurt: ['Medalid ei aidanud.'], gloat: ['Andke mulle uus medal!']},
     'foe-4': { start: ['Meie pole kunagi kedagi rünnanud.'], near: ['Need lendavad asjad on ajalooline arusaamatus.', 'Oleme läbirääkimisteks valmis.'], hit: ['See on lääne provokatsioon!'], fall: ['Oleme läbirääkimisteks valmis.'], last: ['Kõik on NATO süü!'], idle: ['Me oleme alati rahu eest.', 'Lääs ei kuula meid.'], aim: ['See on agressioon!'], down: ['See on lääne vandenõu!', 'Nõuame selgitust!'], miss: ['Diplomaatia võitis.'], hurt: ['Nõuan erakorralist koosolekut!'], gloat: ['Ajalugu õigustab meid.']},
-    'foe-5': { start: ['Kõik on graafikus, joonistame seda lihtsalt kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Mul on alati õigus.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Arst! Kus on mu arst?'], gloat: ['Ma teadsin seda!']},
-    'foe-6': { start: ['Õnnistan tanke!'], near: ['Taeva tahe.'], hit: ['See on patt!'], fall: ['Taeva tahe.'], last: ['Palvetage minu eest!'], idle: ['Annetused on teretulnud.', 'Kell on kallis, aga õnnistatud.'], aim: ['Müür on õnnistatud, aga ma seisan igaks juhuks tagapool.', 'Taevas, hoia mind!'], down: ['Palvetame tema eest.'], miss: ['Ime! Puhas ime!'], hurt: ['Mu kallis kell!'], gloat: ['Taevas on meie poolel!']},
-    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Mu nõukogu tasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.', 'Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'], idle: ['Toru on alati avatud.', 'Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: ['Sõprus kaitseb.'], hurt: ['Mul on lepingud!'], gloat: ['Arve tuleb posti teel.']},
-    'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Vaata mu poosi.', 'Minu relv on rahu.'], aim: ['Tule ainult!', 'Ma põiklen!'], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
-    'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma ei tahtnud tulla!', 'Mamma!'], fall: ['Sein kadus? Nüüd on avatud planeering.', 'Mamma!'], last: ['Kes siin juhib?'], idle: ['Kas toit on juba tulnud?', 'Ma tahan koju.', 'Kus mu ülem on?', 'Külm on.'], aim: ['Ta sihib meid!', 'Peidame end!', 'Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?', 'Meid ei hoiatatud!'], miss: ['Ha, mööda!', 'Ei tabanud!'], hurt: ['Ma tahan arsti!', 'Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
+    'foe-5': { start: ['Kõik on graafikus, joonistame seda lihtsalt kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
+    'foe-6': { start: ['Õnnistan tanke!'], near: ['Taeva tahe.'], hit: ['See tuleb sul pihil üles!'], fall: ['Taeva tahe.'], last: ['Palvetage minu eest!'], idle: ['Annetused on teretulnud.', 'Kell on kallis, aga õnnistatud.'], aim: ['Müür on õnnistatud, aga ma seisan igaks juhuks tagapool.', 'Taevas, hoia mind!'], down: ['Palvetame tema eest.'], miss: ['Ime! Puhas ime!'], hurt: ['Mu kallis kell!'], gloat: ['Taevas on meie poolel!']},
+    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Mu nõukogu tasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.', 'Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'], idle: ['Toru on alati avatud.', 'Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: ['Sõprus kaitseb.'], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
+    'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: ['Tule ainult!', 'Ma põiklen!'], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
+    'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma ei tahtnud tulla!', 'Mamma!'], fall: ['Sein kadus? Nüüd on avatud planeering.', 'Mamma!'], last: ['Kas ma olen nüüd kindral?'], idle: ['Supp tuli. Lusikas tuleb järgmise rongiga.', 'Ma tahan koju.', 'Kus mu ülem on?', 'Külm on.'], aim: ['Ta sihib meid!', 'Peidame end!', 'Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?', 'Meid ei hoiatatud!'], miss: ['Ha, mööda!', 'Mööda! Kirjutan emale.'], hurt: ['Ma tahan arsti!', 'Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
   };
+  // kahekõned: [kes ütleb, kes vastab, lause, vastus]; valitakse need, kelle mõlemad pooled on tasemel elus ja pildis
+  var DUOS = [
+    ['foe-9', 'foe-9', 'Kaua see õppus kestab?', 'Kolm päeva. Juba mitmendat aastat.'],
+    ['foe-9', 'foe-9', 'Mida me siin valvame?', 'Müüri. Eelmine varastati ära.'],
+    ['foe-9', 'foe-9', 'Kas sulle kiiver anti?', 'Anti. Supp oli veel sees.'],
+    ['foe-9', 'foe-9', 'Kes meie ülem on?', 'See on saladus. Tema eest ka.'],
+    ['foe-9', 'foe-9', 'Kas me võidame?', 'Telekas küll.'],
+    ['foe-9', 'foe-9', 'Miks meie tank roostes on?', 'See on maskeering.'],
+    ['foe-9', 'foe-9', 'Ema küsis, kus ma olen.', 'Ütle, et puhkusel.'],
+    ['foe-9', 'foe-9', 'Kas palk tuli?', 'Tuli. Sibulates.'],
+    ['foe-9', 'foe-9', 'Kas see sein peab vastu?', 'Ära sellele nõjatu.'],
+    ['foe-9', 'foe-9', 'Kas see oli flamingo?', 'Ära küsi. Kirjuta: rakett.'],
+    ['foe-9', 'foe-1', 'Mida ma ajakirjanikele ütlen?', 'Et sind siin ei ole.'],
+    ['foe-9', 'foe-1', 'Kas see on sõda?', 'Ei. Aga me võidame selle.'],
+    ['foe-1', 'foe-9', 'Kaotusi ei ole.', 'Kus siis kõik on?'],
+    ['foe-6', 'foe-9', 'Müür on õnnistatud.', 'Aga mört jäi panemata.'],
+    ['foe-9', 'foe-6', 'Kui palju õnnistus maksab?', 'Soomusega või ilma?'],
+    ['foe-6', 'foe-9', 'Palveta, mu poeg.', 'Kas kiivrit ei saaks?'],
+    ['foe-9', 'foe-3', 'Kindral, nad sihivad meid!', 'Väga hea. Siis mitte mind.'],
+    ['foe-3', 'foe-9', 'Edasi!', 'Kummal pool see on?'],
+    ['foe-9', 'foe-3', 'Kindral, moon on otsas!', 'Karju valjemini, see hirmutab.'],
+    ['foe-2', 'foe-9', 'Siin on kolmekordne betoon.', 'Miks see siis krõbiseb?'],
+    ['foe-9', 'foe-2', 'Kus labidad on, härra?', 'Aruandes.'],
+    ['foe-2', 'foe-9', 'Varusid jätkub terveks aastaks.', 'Millise aasta omad need on?'],
+    ['foe-4', 'foe-9', 'Meid austab kogu maailm.', 'Kas nad sellepärast loobivadki?'],
+    ['foe-9', 'foe-4', 'Paluge vaherahu!', 'Kõigepealt lõuna.'],
+    ['foe-5', 'foe-9', 'Ma seisan teie ees!', 'Miks te siis minu taga olete?'],
+    ['foe-5', 'foe-9', 'Kui suur on mu toetus?', '146 protsenti. Üks oli haige.'],
+    ['foe-7', 'foe-9', 'Olen siin puhtast sõprusest.', 'Teil kukkus arve maha.'],
+    ['foe-9', 'foe-7', 'Siin on gaasi lõhn.', 'See on raha lõhn.'],
+    ['foe-8', 'foe-9', 'Ma püüan kuuli hammastega.', 'Kas proteesid on kaasas?'],
+    ['foe-8', 'foe-9', 'Ma muutun nähtamatuks.', 'Kõht jäi näha.'],
+    ['foe-3', 'foe-5', 'Kõik läheb plaani järgi.', 'Kelle plaani?'],
+    ['foe-5', 'foe-3', 'Kus mu armee on?', 'Paraadil ja paberil.'],
+    ['foe-3', 'foe-6', 'Õnnista mu tanki!', 'Eelmine plahvatas. Ära palu.'],
+    ['foe-2', 'foe-6', 'Ilus kell teil.', 'Ilus müür teil. Vaikime mõlemad.'],
+    ['foe-1', 'foe-4', 'Kas me taandume?', 'Ei, ründame teises suunas.'],
+    ['foe-7', 'foe-4', 'Meie sõprus on igavene.', 'Leping lõpeb reedel.'],
+    ['foe-1', 'foe-6', 'Imesid ei ole olemas.', 'Vaata eelarvet.'],
+    ['foe-2', 'foe-5', 'Eelarve on otsas.', 'Kuulutage ülejääk välja.'],
+    ['foe-4', 'foe-3', 'Nad tahavad rääkida.', 'Öelge, et meid pole kodus.']
+  ];
   var TV_DOWN = ['Signaal katkes plaanipäraselt.', 'Ekraan oli niigi vana.', 'Uudised said otsa.', 'Selle pildi tegi tehisintellekt.'];
   var BOOM = ['Tünn oli ainult dekoratsioon!', 'See oli plaaniline soojendus!', 'Kütusevarud on riigisaladus!', 'Suitsetamine on siin keelatud!'];
-  var LAUNCH = { basic: ['Bonk!', 'Lähen!'], heavy: ['Hoidke mütsist kinni!'], split: ['Seemned teele!'], boost: ['Lendan!'], bomb: ['Pauk tuleb!'] };   // meie kuulid lendu minnes (iga teine lask)
+  var LAUNCH = { basic: ['Bonk!', 'Lähen!', 'Kus siin pidur on?', 'Vau. Väga lennata.'], heavy: ['Hoidke mütsist kinni!', 'Tulin tanki järele!', 'Kell kuus on lüps!'], split: ['Seemned teele!', 'Pange mind taskusse!'], boost: ['Lendan!', 'Kas siin on spaa?'], bomb: ['Pauk tuleb!', 'Mul on lühike süütenöör!', 'Keegi suitsetas jälle!'] };   // meie kuulid lendu minnes (iga teine lask)
   var OURS = { split: 'Slava Ukraini!', heavy: 'Traktor tuleb!', bomb: 'Bavovna!' };
   function quipsT() {
     var tr = function (l) { return l.map(function (x) { return T(x); }); }, o = { who: {}, ours: {}, launch: {} };
     Object.keys(LAUNCH).forEach(function (k) { o.launch[k] = tr(LAUNCH[k]); });
     Object.keys(QUIPS).forEach(function (k) { o[k] = tr(QUIPS[k]); });
     Object.keys(LINES).forEach(function (w) { o.who[w] = {}; Object.keys(LINES[w]).forEach(function (c) { o.who[w][c] = tr(LINES[w][c]); }); });
-    o.tvdown = tr(TV_DOWN); o.boom = tr(BOOM);
+    o.duos = DUOS.map(function (d) { return [d[0], d[1], T(d[2]), T(d[3])]; }); o.tvdown = tr(TV_DOWN); o.boom = tr(BOOM);
     Object.keys(OURS).forEach(function (k) { o.ours[k] = T(OURS[k]); });
     return o;
   }
@@ -335,7 +377,7 @@
     function finale() {
       $('finale').classList.remove('over'); show('finale'); audio.unlock();
       function go() { if (!$('finale').classList.contains('on')) return; if (fin) fin.stop(); fin = window.SlingFinale.play($('finC'), { base: BASE, t: T, rects: DROON, audio: audio, onEnd: finEnd }); window.__fin = fin; }
-      if (window.SlingFinale) go(); else { var j = document.createElement('script'); j.src = BASE + 'js/sling-finale.js'; j.onload = go; j.onerror = finEnd; document.head.appendChild(j); }
+      if (window.SlingFinale) go(); else { ['sling-lift', 'sling-finale'].forEach(function (n, i) { var j = document.createElement('script'); j.async = false; j.src = BASE + 'js/' + n + '.js'; if (i) j.onload = go; j.onerror = finEnd; document.head.appendChild(j); }); }
       report('finale', {});
     }
     function finEnd() {
