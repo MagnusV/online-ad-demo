@@ -941,13 +941,15 @@
     function quip(kind, id) { var l = quips && quips[kind]; var x = pick(l, kind); if (x) bubble(kind, id, x); }
     // vastase oma fraas olukorra järgi; kui tegelasel pole, siis üldine vabandus (ainult tabamusel)
     function say(t, ctx) {
-      if (!quips || !t || t.sl.dead || !onScreen(t)) return false;   // räägib ainult see, keda on näha
+      if (!quips || !t || t.sl.dead || !onScreen(t) || (ctx !== 'hit' && ctx !== 'last' && !staysIn(t))) return false;   // räägib ainult see, keda on näha
       var w = t.sl.who, l = quips.who && w && quips.who[w] && quips.who[w][ctx];
       if (ctx === 'hit' && t.sl.hp / t.sl.maxHp < 0.6 && quips.who && w && quips.who[w] && quips.who[w].hurt && (quipN[w + ':hit'] || 0) % 2) { l = quips.who[w].hurt; ctx = 'hurt'; }   // haavatult kaebab
       var x = l ? pick(l, w + ':' + ctx) : ctx === 'hit' ? pick(quips.target, 'target') : null;
       if (!x) return false;
       bubble('target', t.id, x, ctx); return true;
     }
+    // püstises vaates sõidab kaamera pärast lasku ragulka juurde tagasi: kaugemate vastaste mull jääks ekraani serva rippuma
+    function staysIn(t) { if (cw >= ch * 0.8) return true; var near = 1e9; liveList().forEach(function (q) { near = Math.min(near, q.position.x); }); return t.position.x < near + 170; }
     function liveList() { return game.targets.filter(function (t) { return !t.sl.dead; }); }
     function quipTick() {
       if (!quips || game.state === 'won' || game.state === 'lost') return;
@@ -1060,12 +1062,12 @@
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
         ctx.closePath();
-        ctx.moveTo(tx + 9, y + h - 4); ctx.lineTo(tipX, tipY); ctx.lineTo(tx - 9, y + h - 4); ctx.closePath();   // sama suund kui kehal, et täide ei jätaks auku
+        if (tipY > y + h - 3) ctx.moveTo(tx + 9, y + h - 4), ctx.lineTo(tipX, tipY), ctx.lineTo(tx - 9, y + h - 4), ctx.closePath();   // sama suund kui kehal, et täide ei jätaks auku
       } else {
         var r = Math.min(14, h / 2);
         ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
         ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(tx + 8, y + h); ctx.quadraticCurveTo(tx + 3, y + h + 4, tipX, tipY); ctx.quadraticCurveTo(tx - 4, y + h + 3, tx - 8, y + h);
+        if (tipY > y + h + 1) { ctx.lineTo(tx + 8, y + h); ctx.quadraticCurveTo(tx + 3, y + h + 4, tipX, tipY); ctx.quadraticCurveTo(tx - 4, y + h + 3, tx - 8, y + h); }
         ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
         ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
       }
@@ -1091,6 +1093,11 @@
         if (!bb.lay || bb.lay.font !== font || bb.lay.mw !== mw) { var ls0 = wrapText(pre + bb.txt, mw); bb.lay = { font: font, mw: mw, lines: ls0, tw: Math.max.apply(null, ls0.map(function (l) { return ctx.measureText(l).width; })) }; }   // paigutus arvutatakse üks kord
         var lines = bb.lay.lines, tw = bb.lay.tw, pad = bb.shout ? 12 : 9, bw = Math.ceil(tw) + pad * 2 + (bb.shout ? 6 + (lines.length - 1) * 12 : 0), bh = Math.round(lines.length * fs * 1.22) + pad * 2;
         var bx = Math.max(8, Math.min(cw - bw - 8, ap.x - bw / 2)), by = Math.max(topY, Math.min(ch - insB - bh - 10, ap.y - bh - 22)), by0 = by, sp = bb.shout ? 10 : 4;
+        // pea kohal pole ruumi: mull läheb rääkija kõrvale, mitte näo peale (külg valitakse üks kord)
+        var hr = body && body.sl.r ? body.sl.r * s : 0, side = 0;
+        if (hr && by + bh > ap.y + 4) { if (!bb.side) bb.side = ap.x + hr + 16 + bw < cw - 8 ? 1 : ap.x - hr - 16 - bw > 8 ? -1 : 0; side = bb.side || 0; }
+        var oxT = side ? (side > 0 ? ap.x + hr + 16 : ap.x - hr - 16 - bw) - bx : 0; if (bb.ox == null || bb.t < 2) bb.ox = oxT; else { bb.ox += (oxT - bb.ox) * (1 - Math.pow(0.78, fxd)); if (Math.abs(oxT - bb.ox) < 0.5) bb.ox = oxT; }
+        bx += bb.ox;
         for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (bx < q[0] + q[2] + sp && bx + bw + sp > q[0] && by < q[1] + q[3] + sp && by + bh + sp > q[1]) by = q[1] - bh - sp - 6; }
         if (by < topY) { by = topY; bb.life = Math.min(bb.life, bb.t + 14); }   // ruumi pole: vanem mull hajub, uus jääb loetavaks
         placed.push([bx, by, bw, bh]);
@@ -1109,7 +1116,7 @@
         var out = bb.t > bb.life - 14 ? (bb.life - bb.t) / 14 : 1, oe = out * out * (3 - 2 * out), sx = pop * (1 + j), sy = pop * (1 - j);   // välja: ainult hajub ja tõuseb täispikslite kaupa, ei kahane (kahanev tekst virvendab)
         var shake = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.9) * 2.6 * Math.exp(-T / 10) : 0, rot = bb.shout && !reduced && T < 30 ? Math.sin(T * 0.5) * 0.03 * Math.exp(-T / 12) : 0;   // värin ainult alguses, siis tekst seisab
         bb.box = [bx, by, bw, bh];
-        var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tg = Math.min(1, T / 7), tip0 = Math.min(p.y - 4, by + bh + 16), tipX = tx + (p.x + (tx - p.x) * 0.2 - tx) * tg, tipY = by + bh + (tip0 - by - bh) * tg;   // saba kasvab rääkija poole
+        var tx = Math.max(bx + 16, Math.min(bx + bw - 16, p.x)), tg = Math.min(1, T / 7), noTail = !!bb.side || p.y - 4 <= by + bh + 3, tip0 = !noTail ? Math.min(p.y - 4, by + bh + 16) : by + bh - (bb.shout ? 4 : 0), tipX = noTail ? tx : tx + (p.x + (tx - p.x) * 0.2 - tx) * tg, tipY = by + bh + (tip0 - by - bh) * tg;   // saba kasvab rääkija poole
         var bg = bb.kind === 'tv' ? '#1d3557' : bb.kind === 'speaker' ? '#ffd54a' : bb.kind === 'ours' ? '#ffd500' : '#fff8e7', fg = bb.kind === 'tv' ? '#ffffff' : bb.kind === 'target' ? '#8e2117' : '#341919';
         ctx.save(); ctx.globalAlpha = Math.max(0, oe);
         if (Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002 || Math.abs(shake) > 0.05 || Math.abs(rot) > 0.0005) { ctx.translate(tipX + shake, tipY); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY); }
@@ -1214,7 +1221,7 @@
     function drawTap() {
       var c = game.current, b = c.body, t = game.steps, k = (t % 26) / 26, pr = k < 0.35 ? 1 : 0, x = b.rx + 8, y = b.ry + b.sl.r * 0.5, p = toScreen(b.rx, b.ry);
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = Math.max(3, 2 / s); ctx.beginPath(); ctx.arc(b.rx, b.ry, b.sl.r * (0.9 + 1.5 * k), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
-      drawHand(x, y + (pr ? 0 : 14), pr, 1); popWord(TR('Puuduta!'), p.x, Math.max(HUD_TOP + 24, p.y - 64), t - tapOn, Math.max(24, Math.min(38, cw / 26)));
+      drawHand(x, y + (pr ? 0 : 14), pr, 1); popWord(TR('Puuduta!'), p.x + Math.max(0, Math.min(1, (HUD_TOP + 88 - p.y) / 30)) * 130, Math.max(HUD_TOP + 24, p.y - 64), t - tapOn, Math.max(24, Math.min(38, cw / 26)));
     }
     var camDt = DT, fxd = 1, hitStop = 0, slowMo = 0, parts = [], lastStop = -99, puffCache = {};
     // pehme ring valmis pildina värvi kaupa (gradienti ei looda igas kaadris)
@@ -1320,8 +1327,7 @@
       if (type === 'hit' && d.kind === 'projectile' && d.type === 'boost' && d.strength > 6) burst('feather', 6, d.x, d.y, { sp: 3.5, up: 1.5, r: 7, life: 90, col: '#f29bb0' });
       if (type === 'break' || type === 'targetDown') {
         // samal ajal samas kohas tekkinud numbrid lähevad üksteise kohale, mitte peale
-        var stack = 0; floats.forEach(function (o) { if (o.t < 25 && Math.abs(o.x - d.x) < 130 && Math.abs(o.y0 - d.y) < 130) stack++; });
-        floats.push({ y0: d.y, x: d.x, y: d.y - stack * 34, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? TR('kombo') + ' x' + d.mult : '' });
+        floats.push({ y0: d.y, x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? TR('kombo') + ' x' + d.mult : '' });
       }
       if (type === 'won') saveBest(d.stars);
       // boss kaotas elu: raputus, lühike aegluup, lause; ümberehitus tuleb tolmupilvega
@@ -1425,6 +1431,11 @@
     /* Kaamera raam: kõik elus vaenlased on alati pildis. Sihtides ka ragulka ja ootajad, lennu ajal kuul.
      * Suum valitakse nii, et raam mahub ekraanile (üleval jääb ruumi HUD-ile), keskele joondatult. */
     function looking() { return !watch && aliveTargets() > 0 && introT > 34; }
+    // tõusva kuuli kaare tipp: kaamera arvestab sellega kohe lasu hetkest, mitte alles siis, kui kuul juba üle serva läheb
+    function apexY(b) {
+      var v = Matter.Body.getVelocity(b), g = game.cfg.gravity * game.engine.gravity.scale * DT * DT;
+      return v.y < 0 && !game.current.hitAt && !game.current.used ? b.position.y - v.y * v.y / (2 * g) : b.position.y;
+    }
     var held = null;   // lasu kaader: võetakse lasu hetkel, lasu jooksul ainult laieneb (kaamera teeb ühe liikumise sisse ja pärast ühe tagasi)
     function framing() {
       // taseme algul ja pärast iga lasku näitab kaamera korraks lähedalt, kus vastased on
@@ -1462,7 +1473,7 @@
         if (!held) held = { x0: minX, x1: maxX, y: minY };
         for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; if (b.sl.dead || b.position.x < -300 || b.position.x > W + 300) continue; var lead = b.velocity.x * 14; held.x0 = Math.min(held.x0, b.position.x - b.sl.r - 14 + Math.min(0, lead)); held.x1 = Math.max(held.x1, b.position.x + b.sl.r + 14 + Math.max(0, lead)); held.y = Math.min(held.y, b.position.y - b.sl.r - 14 + Math.min(0, b.velocity.y * 10)); }
         minX = held.x0; maxX = held.x1; minY = held.y;
-        if (fl) [cur.body].concat(cur.extra).forEach(function (p) { if (p.position.x > -200 && p.position.x < held.x0) add(p.position.x - 40, p.position.x + 40, p.position.y - 40); });
+        if (fl) [cur.body].concat(cur.extra).forEach(function (p) { if (p.position.x > -200 && (p.position.x < held.x0 || (p === cur.body && !cur.hitAt && p.position.x < held.x1 + 60))) add(p.position.x - 40, p.position.x + 40, Math.min(p.position.y, p === cur.body ? apexY(p) : 1e9) - 40); });
       } else if (narrow) add(a.x - 130, a.x + 60, a.y - 80);   // püsti loeb iga piksel: ragulka ja tõmbe ruum, järjekord võib serva taha jääda
       else {
         add(a.x - 70 - 58 * Math.max(0, queue.length - 1) - 40, a.x + 60, a.y - 80);
@@ -1470,7 +1481,7 @@
       if (minX > maxX) { minX = 0; maxX = W; minY = GROUND_Y - 300; }
       var B0 = GROUND_Y + 50, w = maxX - minX + (narrow ? 24 : CAM_PAD * 2), h = B0 - (minY - CAM_PAD);
       var base = Math.min(ch / H, cw / 1100);
-      var ts = Math.max(0.12, Math.min(cw < ch * 0.8 ? cw / 560 : over ? base * 1.15 : shot ? Math.min(1.2, ch / 520, aimS * 1.3) : Math.min(1.2, ch / 520), cw / w, (ch - HUD_TOP - insB) / h));
+      var ts = Math.max(0.12, Math.min(cw < ch * 0.8 ? cw / 560 : over ? base * 1.15 : shot ? Math.min(1.2, ch / 520, aimS * 1.3) : Math.min(1.2, ch / 520), cw / w, (ch - HUD_TOP - insB - (shot ? 56 : 0)) / h));   // lasu ajal ruum mullile vastase pea kohal
       // vaba kõrgus jagatakse: osa läheb maa alla (muld), sisu tõuseb ekraani keskele, mitte ei kleepu alla
       var extra = Math.max(0, (ch - HUD_TOP - insB - (narrow ? insT : 0)) / ts - h);
       var bb = B0 + insB / ts + extra * (insB ? 0.08 : narrow ? 0.5 : 0.3);
@@ -1485,7 +1496,7 @@
       var x0 = 1e9, x1 = -1e9, top = GROUND_Y - 300, i, t;
       for (i = 0; i < game.targets.length; i++) { t = game.targets[i]; if (t.sl.dead || t.position.x > nearX + 480) continue; x0 = Math.min(x0, t.position.x); x1 = Math.max(x1, t.position.x); top = Math.min(top, t.position.y - t.sl.r - 40); }
       var cx = (x0 + x1) / 2, B0 = GROUND_Y + 50;
-      if (ball) { cx = Math.min(ball.position.x + ball.velocity.x * 11, Math.max(cx, Math.min(ball.position.x, x1 + 260))); top = Math.min(top, ball.position.y - 60); }
+      if (ball) { cx = Math.min(ball.position.x + ball.velocity.x * 11, Math.max(cx, Math.min(ball.position.x, x1 + 260))); top = Math.min(top, apexY(ball) - 60); }
       if (!held) held = { cx: cx, y: top }; held.cx = cx = Math.max(held.cx, cx); held.y = top = Math.min(held.y, top);   // ainult edasi ja laiemaks, mitte edasi-tagasi
       var ts = Math.max(0.12, Math.min(cw / 620, (ch - HUD_TOP - insB) / (B0 - top)));
       return { s: ts, x: cx - cw / ts / 2, b: B0 + insB / ts + Math.max(0, (ch - HUD_TOP - insB) / ts - (B0 - top)) * (insB ? 0.2 : 0.5) };
@@ -1579,7 +1590,7 @@
       var ccx = damp(camX + cw / s / 2, f.x + cw / f.s / 2, 'x');
       s = Math.exp(damp(Math.log(s), Math.log(f.s), 's')); camX = ccx - cw / s / 2; camB = damp(camB, f.b, 'b');
       var fb = game.state === 'fly' && cw < ch * 0.8 && game.current && game.current.body;   // püsti: kuul ei jää kunagi kaadrist välja
-      if (fb && !game.current.exploded && fb.position.x < W + 200) { var mg = Math.min(50, (game.flyT || 0) * 2) / s; var cl = fb.position.x < camX + mg ? fb.position.x - mg : fb.position.x > camX + cw / s - mg ? fb.position.x - cw / s + mg : null; if (cl != null) { camV.x = Math.max(-12, Math.min(12, cl - camX)) * 60; camX = cl; } }
+      if (fb && !game.current.exploded && fb.position.x < W + 200) { var mg = Math.min(50, (game.flyT || 0) * 2) / s; var cl = fb.position.x < camX + mg ? (fb.position.x > game.anchor.x + 40 ? fb.position.x - mg : null) : fb.position.x > camX + cw / s - mg ? fb.position.x - cw / s + mg : null; if (cl != null) { camV.x = Math.max(-12, Math.min(12, cl - camX)) * 60; camX = cl; } }
       // kindel piir: ükski elus vastane ei jää kaadrist välja (sujuv liikumine võib jääda mõne kaadri hiljaks)
       var mnx = 1e9, mxx = -1e9, mny = 1e9;
       for (var ci = 0; ci < game.targets.length; ci++) { var ct = game.targets[ci]; if (ct.sl.dead) continue; var cr = ct.sl.r + 4;
@@ -2795,6 +2806,39 @@
       ctx.restore();
     }
 
+    // number otsib tekkimisel vaba koha: ei kata teisi numbreid ega jutumulle ja jääb HUD-i alla pilti, siis seisab paigal
+    var FSPOTS = [[0, 0], [0, -1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -2], [0, 1], [1, 1], [-1, 1], [2, 0], [-2, 0], [1, -2], [-1, -2], [2, -1], [-2, -1]];
+    function placeFloat(t) {
+      var w = Math.max(t.txt.length * (t.big ? 21 : 17), t.sub ? t.sub.length * 13 : 0) + 14, h = t.sub ? 64 : 38, k, i, best = null;
+      for (k = 0; k < FSPOTS.length; k++) {
+        var x = t.x + FSPOTS[k][0] * (w * 0.75 + 20), y = t.y + FSPOTS[k][1] * (h + 2), p = toScreen(x, y - 54), bad = 0;   // y - 54: kus kiri seisma jääb
+        if (p.y - 28 * s < HUD_TOP + 4) bad += 3; if (p.x - w * s / 2 < 4 || p.x + w * s / 2 > cw - 4) bad += 3; if (p.y > ch - insB - 20) bad += 2;
+        for (i = 0; i < floats.length; i++) { var o = floats[i]; if (o === t || o.dx == null || o.t > 46) continue; if (Math.abs(o.x + o.dx - x) < (o.w + w) / 2 && y - 82 < o.py - 82 + o.h && o.py - 82 < y - 82 + h) bad += 2; }
+        for (i = 0; i < bubbles.length; i++) { var q = bubbles[i].box; if (q && p.x + w * s / 2 > q[0] && p.x - w * s / 2 < q[0] + q[2] && p.y - 28 * s < q[1] + q[3] && p.y + (h - 28) * s > q[1]) bad += 2; }
+        if (!best || bad < best[0]) best = [bad, x, y]; if (!bad) break;
+      }
+      t.dx = best[1] - t.x; t.py = best[2]; t.w = w; t.h = h;
+      var lowest = camB - (ch - HUD_TOP - 6) / s + 82; if (t.py < lowest) t.py = lowest;
+    }
+    // jääauk: tume põhi, vesi, helgid ja hulpivad jäätükid
+    function drawWater(x0, x1) {
+      var top = GROUND_Y - 34, bot = GROUND_Y + 62, t = performance.now() / 600, w = x1 - x0, x, i;
+      function shape() { ctx.beginPath(); ctx.moveTo(x0, top); for (x = x0; x < x1; x += 10) ctx.lineTo(x, top + Math.sin(x / 26 + t) * 2.5); ctx.lineTo(x1, top); ctx.lineTo(x1, GROUND_Y + 6); ctx.quadraticCurveTo(x1 - 4, bot, x1 - 60, bot); ctx.lineTo(x0 + 60, bot); ctx.quadraticCurveTo(x0 + 4, bot, x0, GROUND_Y + 6); ctx.closePath(); }
+      var g = ctx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(92,170,205,.80)'); g.addColorStop(0.35, 'rgba(42,112,160,.88)'); g.addColorStop(1, 'rgba(16,44,82,.97)');
+      ctx.save(); shape(); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+      ctx.lineCap = 'round'; ctx.lineWidth = 3;
+      for (i = 0; i < 9; i++) { var hx = x0 + ((i * 97 + 31) % w), hy = top + 16 + (i * 29) % 62, hl2 = 16 + (i * 13) % 26, sw = Math.sin(t * 0.7 + i * 1.7); ctx.strokeStyle = 'rgba(205,238,250,' + (0.16 + 0.12 * sw).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(hx + sw * 6, hy); ctx.lineTo(hx + sw * 6 + hl2, hy); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = '#2e1a12'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0, GROUND_Y + 2); ctx.quadraticCurveTo(x0 + 4, bot, x0 + 60, bot); ctx.lineTo(x1 - 60, bot); ctx.quadraticCurveTo(x1 - 4, bot, x1, GROUND_Y + 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(240,250,255,.85)'; ctx.lineWidth = 3; ctx.beginPath(); for (x = x0; x <= x1; x += 10) { var wy = top + Math.sin(x / 26 + t) * 2.5; if (x === x0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy); } ctx.stroke();
+      [[0.13, 44], [0.36, 30], [0.72, 52], [0.9, 26]].forEach(function (f, n) {   // jäätükid
+        var fx0 = x0 + w * f[0] + Math.sin(t * 0.25 + n * 2) * 5, a = f[1] / 2, fy = top + Math.sin(fx0 / 26 + t) * 2.5;
+        ctx.save(); ctx.translate(fx0, fy); ctx.rotate(Math.sin(t * 0.8 + n) * 0.05);
+        ctx.beginPath(); ctx.moveTo(-a, -5); ctx.lineTo(-a * 0.5, -8); ctx.lineTo(a * 0.7, -7); ctx.lineTo(a, -2); ctx.lineTo(a * 0.75, 7); ctx.lineTo(-a * 0.7, 8); ctx.closePath(); ctx.fillStyle = '#a9d3e8'; ctx.fill(); ctx.strokeStyle = '#4a7f9e'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-a, -5); ctx.lineTo(-a * 0.5, -8); ctx.lineTo(a * 0.7, -7); ctx.lineTo(a, -2); ctx.lineTo(-a * 0.2, 0); ctx.closePath(); ctx.fillStyle = '#f3fbff'; ctx.fill(); ctx.restore();
+      });
+      ctx.restore();
+    }
     function draw() {
       var c = game.cfg, a = game.anchor, i, b;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3014,30 +3058,15 @@
         var t = floats[i]; t.t += fxd; var up = 20 + 34 * (1 - Math.exp(-t.t / 7));   // hüppab üles, seisab ja kustub
         ctx.globalAlpha = Math.max(0, Math.min(1, (54 - t.t) / 14)); ctx.fillStyle = t.big ? '#fee259' : '#fff8e7';
         ctx.font = (t.big ? '36px' : '30px') + ' "AK Display", Rubik, system-ui, sans-serif';
-        // punktid ei kata jutumulli: kui number satub mulli alla, nihutatakse see mulli kõrvale (üks kord, siis jääb paika)
-        if (t.dx == null) {
-          t.dx = 0;
-          var sp = toScreen(t.x, t.y - 84);
-          for (var bi = 0; bi < bubbles.length; bi++) { var bx = bubbles[bi].box; if (!bx) continue;
-            if (sp.x > bx[0] - 40 && sp.x < bx[0] + bx[2] + 40 && sp.y > bx[1] - 60 && sp.y < bx[1] + bx[3] + 40) t.dx = ((sp.x < bx[0] + bx[2] / 2 ? bx[0] - 50 : bx[0] + bx[2] + 50) - sp.x) / s; }
-        }
+        if (t.dx == null) placeFloat(t);
         ctx.lineWidth = 8; ctx.strokeStyle = '#341919'; ctx.lineJoin = 'round';
-        ctx.strokeText(t.txt, t.x + t.dx, t.y - up); ctx.fillText(t.txt, t.x + t.dx, t.y - up);
-        if (t.sub) { ctx.lineWidth = 6; ctx.font = '24px "AK Display", Rubik, system-ui, sans-serif'; ctx.strokeText(t.sub, t.x + t.dx, t.y + 28 - up); ctx.fillText(t.sub, t.x + t.dx, t.y + 28 - up); }
+        ctx.strokeText(t.txt, t.x + t.dx, t.py - up); ctx.fillText(t.txt, t.x + t.dx, t.py - up);
+        if (t.sub) { ctx.lineWidth = 6; ctx.font = '24px "AK Display", Rubik, system-ui, sans-serif'; ctx.strokeText(t.sub, t.x + t.dx, t.py + 28 - up); ctx.fillText(t.sub, t.x + t.dx, t.py + 28 - up); }
         if (t.t > 54) floats.splice(i, 1);
       }
       ctx.globalAlpha = 1;
       // vesi (level.water: [[x0, x1], ...]): ainult vaade, maa on põhi; kõik, mis kukub, jääb pinna alla
-      (game.level.water || []).forEach(function (wv) {
-        var x0 = wv[0], x1 = wv[1], top = GROUND_Y - 34, t = performance.now() / 600;
-        var gw = ctx.createLinearGradient(0, top, 0, GROUND_Y + 40); gw.addColorStop(0, 'rgba(40,110,170,.78)'); gw.addColorStop(1, 'rgba(15,50,95,.92)');
-        ctx.fillStyle = gw; ctx.beginPath(); ctx.moveTo(x0, GROUND_Y + 40);
-        for (var wx = x0; wx <= x1; wx += 10) ctx.lineTo(wx, top + Math.sin(wx / 26 + t) * 2.5);
-        ctx.lineTo(x1, GROUND_Y + 40); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath();
-        for (wx = x0; wx <= x1; wx += 10) { var wy = top + Math.sin(wx / 26 + t) * 2.5; if (wx === x0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy); }
-        ctx.stroke();
-      });
+      (game.level.water || []).forEach(function (wv) { drawWater(wv[0], wv[1]); });
       if (hl) {
         var pul = 0.5 + 0.5 * Math.sin(performance.now() / 180);
         ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 5; ctx.setLineDash([12, 8]);
