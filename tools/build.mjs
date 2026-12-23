@@ -46,6 +46,7 @@ const seg = c => `<nav class="seg${c}" aria-label="Näidised"><button data-k="ma
 
 out('naidised.html', page({
   title: `Näidised | ${NAME}`, desc: `${GAMES.length} mängu, videoreklaam ja uusarenduse bänner sinu brändi värvides.`,
+  first: '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n',
   styles: [css('css/ui.css')], scripts: [js('js/vendor/qrcode.js'), js('js/site/items.js'), js('js/site/ui.js')],
   body: `<header class="top"><a class="logo" href="index.html">${NAME}</a>${seg('')}<button class="ask" data-ask>Küsi pakkumist</button></header>
 <main class="stage"><div class="cap"><h1 data-n></h1><p data-t></p></div><div class="frame" data-frame></div></main>
@@ -106,6 +107,7 @@ for (const g of GAMES.filter(x => x.standalone)) {
 <meta charset="UTF-8">
 ${toShell(g.slug)}<base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>${g.name} | ${NAME}</title>
 <meta name="description" content="${g.short}"><meta property="og:title" content="${g.name} | ${NAME}"><meta property="og:description" content="${g.short}"><meta property="og:type" content="website">
 <link rel="stylesheet" href="${f('css/sling-shell.css')}">

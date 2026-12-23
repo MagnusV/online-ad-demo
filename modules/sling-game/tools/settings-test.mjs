@@ -5,7 +5,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'VIGA ') + m); if (!c) fail++; };
 const base = 'http://localhost:8125/index.html';
 for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+  const p = await b.newPage({ locale: 'et-EE', viewport: { width: w, height: h } });
   const errs = []; let dialog = false;
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   p.on('dialog', d => { dialog = true; d.dismiss(); });
@@ -24,7 +24,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   ok(t1.txt.startsWith('Proov <img') && !t1.img && !dialog, `${w}x${h}: tekst kuvatakse tekstina, ei käivitu`);
   ok(Math.abs(t1.g - 1.1) < 1e-9, `${w}x${h}: gravitatsioon rakendus (${t1.g})`);
   // ring: sama link uues lehes annab sama seisu
-  const p2 = await b.newPage({ viewport: { width: w, height: h } });
+  const p2 = await b.newPage({ locale: 'et-EE', viewport: { width: w, height: h } });
   await p2.goto(url); await p2.waitForTimeout(300);
   const t2 = await p2.evaluate(() => ({ txt: document.getElementById('ttl').textContent, g: window.__api.game.cfg.gravity }));
   ok(t2.txt === t1.txt && Math.abs(t2.g - 1.1) < 1e-9, `${w}x${h}: link avab sama seisu`);
@@ -34,7 +34,8 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   const t3 = await p.evaluate(() => ({ g: window.__api.game.cfg.gravity, shots: window.__api.getState().shotsLeft, dots: window.__api.game.cfg.aimDots }));
   ok(t3.g === 1.2 && t3.shots === 3 + 3 && t3.dots === 12, `${w}x${h}: piirid kehtivad (g ${t3.g}, kuule ${t3.shots}, täppe ${t3.dots})`);
   // statistika ja sündmused
-  await p.goto(base + '?tase=1&intro=0'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  // oota, kuni leht on oma alustuse salvestanud, alles siis tühjenda (muidu kirjutab leht vana loenduri tagasi)
+  await p.goto(base + '?tase=1&intro=0'); await p.waitForTimeout(500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
   await p.evaluate(() => { window.__sev = []; addEventListener('sling:event', e => window.__sev.push(e.detail.type)); window.__api.launch(-100, 50); window.__api.game.targets.length = 0; });
   await p.waitForFunction(() => document.getElementById('end').classList.contains('on'), null, { timeout: 15000 });
   const tally = await p.evaluate(() => document.getElementById('tally').innerText);

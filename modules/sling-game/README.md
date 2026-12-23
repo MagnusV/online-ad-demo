@@ -52,6 +52,52 @@ Kolm võimalust (`window.SLING_SHELL.characters` või `Sling.mount(el, { charact
 
 Puuduv olek kasutab `idle` rida. `npm run test:chars` kontrollib olekuid ja mõlemat liidest.
 
+### Animeeritud lehed
+Tegelase anim võib olla kaadrijärjestus: `{ row, fps, seq: [0, 0, 3, 1], loop }` (kordus = hoidmine, `loop: false` jääb viimasele). Sihtmärgi olekud: idle, scared, hit, hurt, angry (tabatud, elu üle 60%), smug (lask läks mööda), ko. Kuulil lisaks boost (pärast kiirendust). Puuduv olek langeb tagasi idle (boost: fly) peale. Peskov (foe-1, `art/foes/anim`) ja flamingo (`art/flamingo`) kasutavad seda. Tase 1 näitab Peskovit (`who: 'foe-1'`).
+
+### Maailm ja kaamera
+Talvine Moskva (Magnuse 2012 näidise meeleolu): akvarelltaevas valgusringidega, lumehelbed, lillad parallaks-kihid (kauge linn, Kremli müür Spasski torni ja Vassili katedraaliga, lumised kuused), lumi maal ja plokkide ülemisel küljel, jäätunud rohi, kividega mulla ristlõige ja maetud luustik karvamütsiga. Maastik on tume muld lumeservaga. Plokikuju `onion` (sibulkuppel: kitsas alus, lai keskel, terav tipp, kumer füüsika jaoks; puidust kuppel on oranž, ribid ja rist on ainult pilt). Kuplid on tasemetel 7, 10 ja 19, redaktoris eelseade Sibulkuppel.
+Ilma `images.background` pildita joonistab vaade maailma koodis: kolm parallaks-kihti (kauge linn kõrghoonetega, Kremli müür tornidega, kased), triivivad pilved, muld ja tuules õõtsuv rohi. Mängu lõpus (võit või kaotus) suumib kaamera välja kogu maailmale koos ragulka ja traktoriga, lõpukaart tuleb 1,7 s pärast.
+
+### Tegelaste tutvustus ja tunnetus
+Iga meie tegelane tutvustatakse kaardiga esimesel tasemel, kus ta kuulide reas on (pilt, nimi, oskus), enne uusi ehituselemente. Paus tutvustuse ajal hoiab kaardid alles. Tabamuse paus (hit-stop): vastase kukkumine 5 kaadrit, plahvatus 4, purunemine 2. Viimane vastane kukub aegluubis (0,3x umbes 1 s). Osakesed: killud materjali värvi, tolm, suits, sädemed, flamingo suled. Kaamera tõstab sisu ekraani keskele, vaba kõrgusest 30% läheb maa alla.
+
+### Jõudlus
+Taevas tuleb vahemälust (uus ainult suuruse muutudes). Paigalseisev maastik (linnakihid, muld, lumi, luustik) joonistatakse vahemällu, kui kaamera on kaks kaadrit paigal, ja kasutatakse, kuni kaamera liigub; liikudes joonistatakse otse. Lumehelbed, pilved ja rohi joonistuvad igas kaadris. Kaamera jääb lõpuks täpselt seisma. Kui 90 kaadrist üle 54 on aeglased (üle 24 ms), astub joonistuse tihedus alla 2 > 1.6 > 1.25. Kui elus vastane jõuab kaadri servale, liigub kaamera kiiremini järele ja kindel piir hoiab kõik elus vastased igas kaadris pildis (vajadusel suumib välja). Lõuend on läbipaistmatu, taevas on maastikuga samas vahemälus (seistes üks täisekraanipilt), pilved ja lumi joonistuvad peale, lumehelbed ainult maapinnast kõrgemal. 3x ekraaniga telefon alustab tihedusest 1.6. Mõõdetud tools/perf.mjs tase 10, CPU 4x: 13 fps enne, 18 kuni 22 fps pärast (mõõtmine kõigub; selles masinas joonistab protsessor, 88% ajast kulub pikslitele).
+
+### Sujuvus
+Sihtmärkide spritelehtedel haihtub eelmine kaader 90 ms jooksul uue peal. Tarretis: pilt joonistatakse 10 ribana, ülaosa (juuksed, müts) jääb liikumisel vedruna järele, alaosa (lõug) loksub. Vähendatud liikumise korral välja lülitatud.
+
+### Vastaste jaotus (tools/roster.mjs)
+Igal tasemel 1 kuni 2 nimega tegelast ja 2 kuni 4 sõdurit. Sõdur on oma sihtmärgi tüüp `soldier` (raadius 20 ehk 3/4 tavalisest, elu 3, kukub ühest tabamusest), `who: 'foe-9'`, peakate vahetub riggis. Uus tegelane iga 3 kuni 4 taseme järel: 1 Peskov, 4 Kirill, 7 Gerassimov (kindral, `tough`), 11 Šoigu, 14 Lavrov, 17 Schröder, 21 Seagal. Putin ainult tasemetel 10, 20 ja 26. `node tools/roster.mjs sisend.json väljund.json` jagab uuesti ja paneb puuduvad sõdurid vabale pinnale (tala, platoo või maa). Kui tasemel on nimega tegelane, kelle lehte `characters` seadetes pole, joonistatakse tüübi leht.
+
+### Platood (tools/plateau.mjs)
+Maastikuta tasemetel seisavad ehitised lumise mullaplatoo peal (kumer trapets, kõrgus 40 kuni 140, rühmad x järgi). Maastiku tutvustuskaart tuleb ainult hõljuva saare puhul.
+
+### Kontrollid
+`node tools/audit.mjs` (füüsika ilma brauserita: gravitatsioon, sihtimisjoon, põrked, elud materjalide ja kuulide kaupa, vastaste tabamused, tasemete stabiilsus, kujude geomeetria, läbitungimine, NaN). `node tools/rig-audit.mjs` (iga vastase kihtanimatsioon 7 olekus: vead, joonistusaeg, pea suurus raadiuse suhtes). Kindral (`tough`): üks tabamus võtab kõige rohkem 55% elust (`maxHit`), seega alati vähemalt 2 tabamust.
+
+### Piltide laadimine
+Tegelaste spritelehed laaditakse taseme alguses ainult nendele tegelastele, keda tase kasutab (`preloadLevel`). Kihtanimatsiooniga tegelase (sling-rig.js) vana lehte ei laadita, rig laeb oma pildi ise. Laadimine ootab, kuni rig on kohal. Peskovi vana leht `foe-1-anim.webp` on eemaldatud, `target:foe-1` on `f(1)` nagu teistel.
+
+### Taustalõuend
+Taust (taevas, pilved, linnakihid, muld, luustik) on oma lõuendil mängu lõuendi all (z-index). Joonistatakse resolutsiooniga 0.75 kuni 1.25 (dpr x 0.6) ainult kaamera liikudes, seistes iga 4. kaadri järel pilvede pärast. Lumehelbed ja rohi on mängu lõuendil täisresolutsioonis. Osakesi kõige rohkem umbes 220, üle 140 kolmandik uutest. Mõõdetud tase 10, art/foes/rigperf.mjs: CPU 4x kaadri mediaan 83 ms enne, 33 ms pärast; CPU 1x 17 ms (p95 17).
+
+### Kaadri ajastus
+Kaadriaja müra ümardatakse sammu pikkuseks (alla 12% kõrvalekalle 0.5, 1, 2 sammust), et ei tekiks vaheldumisi 0 ja 2 füüsikasammu. Kaamera liigub ajapõhiselt (sama 30, 60 ja 120 Hz juures). Tabamuse paus on 2 kaadrit.
+
+### Põrge
+Matter summutab väikesed põrked (läve all jääb plokk kohe paigale). Materjali `bounce` annab kukkudes vastu staatilist pinda tagasipõrke osana kukkumiskiirusest, kui kiirus on üle `bounceMin` (4 px/samm). Puit 0.28 ehk umbes 7% kukkumiskõrgusest, teised materjalid ei põrka. Virnad ei vibreeri, sest põrge tekib ainult kukkumisel.
+
+### Peatükid
+Neli peatükki (`CHAPTERS` failis sling-shell.js): 1 Kremli müür (1 kuni 7), 2 Punane väljak (8 kuni 13), 3 Kuplite linn (14 kuni 20), 4 Propagandamasin (21 kuni 26). Tasemete valikus päised oma tähtede arvuga, peatüki esimesel tasemel avakaart (kord, localStorage). Tase 9 kannab nime Rippsild.
+
+### Helid
+Sünteesitud (WebAudio), failid asendavad võtme kaupa. Igal materjalil oma tabamuse ja purunemise heli, oskustel oma heli (`ability:bonk|split|egg|boost`, `bonk`), sõdur ja Putin kukuvad eri heliga, kindrali medalid kõlisevad.
+
+### Algõpetus
+Esimesel tasemel kuni esimese viseteni näitab animeeritud käsi: võta kuulist kinni, tõmba taha ja alla, punktid näitavad lendu, lase lahti. Igal tasemel tuleb käsi tagasi, kui sihtimisel 8 s midagi ei juhtu. `api.tutor(true|false)`.
+
 ### Vastased (vaikimisi kestas)
 
 Kuus karikatuuri (`img/foe-1..6.webp`, Magnus Vulpi kunst, lähtepilt ja lõikaja `art/foes/`), igaühel neli olekut: ootel, hirmul, pekstud (`hit` ja `hurt`), KO.
@@ -69,6 +115,33 @@ Tasemel saab sihtmärgile anda `who: 'foe-5'`. Kui pole antud, jagab kest (`foeO
 Lehed `img/char-<kuul>.webp`: üks veerg, iga olek oma rida, kaader 256x256, tegelase ring on 1/1.6 kaadrist (`scale: 1.6`), et efektid mahuksid.
 Lähtepilt ja lõikamise skript: `art/characters/` (`cut.py` eemaldab tausta ja lõikab kaadrid).
 Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi tegelasi ei kasutata.
+
+## Tutvustused ja satiirikiht
+
+- Kui tasemel on element, mida mängija pole veel näinud (maastik, rahn, lõhkekast, teler, puur, silt, maalitud müür, punker, tellis, okastraat, valjuhääldi, kindral), peatub mäng, element tõstetakse esile ja all on kaart ühe lausega. Nähtud asjad on brauseris (`angry-kremlins:seen`), statistika nullimine nullib ka need. Seade „Uute asjade tutvustus“ lülitab välja.
+- Kõnemullid: tabatud vaenlane vabandab („See oli provokatsioon!“), telerid ja valjuhääldi räägivad iga ~4 s. Lõpuaknas on riigitelevisiooni pealkiri, mis tulemust ümber pöörab. Seade „Kõnemullid ja uudised“ lülitab välja.
+- Tekstid on kestas (`QUIPS`, `HEADLINES`, `TIPS` failis `js/sling-shell.js`), mootor näitab ainult seda, mis antakse (`opts.quips`, `api.highlight`).
+
+## Ragulka
+
+Vallutatud tankitorn traktori haakes: püstine kahuritoru on post, harud on keevitatud kahest torust, ühendused sinikollase teibi ja kaabliköidikutega, kett traktori haakesse. Blenderi mudel `art/sling/make-sling.py` (bpy, renderdab `img/sling-back.webp` ja `img/sling-front.webp`), kastid kestas `slingArt`. Haruotsad on samas kohas nagu enne, mehaanika ei muutu. Ilma piltideta joonistatakse puust harud.
+
+## Ragulka rihm
+
+Kootud nailonlint nagu relvarihm, Ukraina lipu värvides (sinine peal, kollane all), servas õmblusjooned, haru küljes metallaas.
+Kumbki pool on 8-lüliline köis (Verlet, 12 kordust): pingul venib sirgeks, lõdvana ripub raskuse all, pärast lasku lööb ette ja lehvib rahuni.
+Tasku on laiem topeltlint. Ainult vaade, füüsikat ega tulemusi ei mõjuta.
+Tekstuur `img/strap-tex.webp` ja `img/pouch-tex.webp` (skript `art/strap/make-strap.py`): toimne kude, servaääris ja õmblus, pleekinud ja ebemeline taskupoolne ots, sulanud põletusjäljed aukudega, narmad servadest. Pilt venitatakse mööda kõverat (Catmull-Rom). Tasku otstes ripub kaks lahtist niiti.
+Lahendaja käib lülid läbi vaheldumisi mõlemast otsast (24 korda), nii et pingul venib lint ühtlaselt. Laskmise hetkel saavad lülid kiiruse, mis kasvab harust tasku poole, nii et lint tõmbub kogu pikkuses kokku.
+Koormustest: `node tools/strap-test.mjs` (raputamine, äärmuslik tõmme, nõrk ja täislask, paus, tasemevahetus, väike aken, 6x aeglasem protsessor, rahunemine).
+
+## Gravitatsioon ja täpsus
+
+- Mastaap: umbes 100 px = 1 m (vaenlase pea ~0,5 m). `worldGravity: 0.98` on selles mastaabis päris 9,8 m/s²: 2,8 m kukkumine võtab 0,77 s ja maandub 7,2 m/s (päriselt 0,76 s ja 7,4 m/s).
+- Kuul lendab oma raskusega `gravity: 0.7` kuni esimese puuteni (vastujõud igas alamsammus), siis kehtib maailma raskus. Kaar jääb loetavaks, tornid kukuvad õige kiirusega.
+- Õhutakistus plokkidel ja vaenlastel `airFriction: 0.001` (Matteri vaikimisi 0.01 aeglustas kukkumist ja ümberkukkumist).
+- Sihtimisjoon arvutab sama integraatoriga ja sama raskusega: viga 0 px kogu lennul.
+- Seadete gravitatsiooniliugur muudab mõlemat samas suhtes.
 
 ## Propaganda ja puurid
 
@@ -109,7 +182,7 @@ PNG, läbipaistev taust. Kui pilt puudub, joonistab mootor kohatäitja.
 Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 
 - `split`: jaguneb kolmeks
-- `boost`: kiireneb umbes kaks korda
+- `boost` (flamingo, oskus `egg`): muneb, muna kukub otse alla ja plahvatab esimesel puudutusel (raadius 95, kahju 85), tagasilöögist sööstab lind umbes 1,6 korda kiiremini edasi ja üles. Muna ei põrka kuulidega. Muna on praegu koodis joonistatud, kuni tuleb joonistatud kunst (`projectile:egg`).
 - `bomb`: plahvatab puudutusest või ise 0,75 s pärast esimest lööki
 
 ## Tase
@@ -120,8 +193,10 @@ Oskus käivitub lennu ajal puudutusega, iga kuuli puhul ühe korra.
 
 x = kaugus vasakult (maailm on 1600 lai), y = keskpunkti kõrgus maast.
 
+Valikulised: `water: [[x0, x1]]` (vesi, ainult vaade), `news: { won: [...], lost: [...] }` (selle taseme riigitelevisiooni pealkirjad lõpuaknas).
+
 Elemendid:
-- `mat`: wood, glass, stone, fixed (liikumatu), tv (teler), cage (puur, vaikimisi raam), sign (papist silt, `text`), facade (maalitud müür), concrete (betoon), brick (tellis), wire (okastraat), speaker (valjuhääldi), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
+- `mat`: wood, glass, stone, fixed (liikumatu), barrel (tünn, väike plahvatus), fuel (kütusetünn, suur plahvatus), tv (teler), cage (puur, vaikimisi raam), sign (papist silt, `text`), facade (maalitud müür), concrete (betoon), brick (tellis), wire (okastraat), speaker (valjuhääldi), tnt (lõhkekast: purunedes plahvatab, raadius 165, ja paneb lähedased kastid ahelas plahvatama).
 - `shape`: rect (vaikimisi), tri (kolmnurk, tipp üleval), wedge (kiil, püstkülg vasakul, `flip: true` peegeldab), circle (ratas või rahn, läbimõõt w, veereb), frame (õõnes raam, `t` seina paksus; vaenlase saab panna sisse).
 - `terrain`: liikumatud kumerad hulknurgad: künkad, platood, nõlvad, õhus saared. Kõrgus on maast. Nõgusa kuju saab teha mitmest kumerast tükist.
 - Killud järgivad kuju: kolmnurgast, rattast ja raamist tulevad ainult kuju sees olevad tükid.
@@ -177,35 +252,36 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 - Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
-## Tasemed (25)
+## Tasemed (26)
 
 | Tase | Õpetab | Kuulid | Robot | Andestavus |
 |---|---|---|---|---|
-| 1 Värav | sihtimine | basic x3 | 1 vise | 46 kuni 63% |
-| 2 Kõrge torn | torni ümberlükkamine | basic x3 | 2 viset | 56% |
+| 1 Värav | sihtimine | basic, basic, basic | 1 vise | 75% |
+| 2 Kõrge torn | torni ümberlükkamine | basic, basic, basic | 1 vise | 94% |
 | 3 Klaasmaja | split klaasi vastu | split, split, basic | 1 vise | 69% |
-| 4 Puukuur | boost puidu vastu | boost, boost, basic | 2 viset | 56% |
-| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 56% |
-| 6 Pommiauk | pomm | bomb, bomb, basic | 2 viset | 38% |
-| 7 Kaks torni | segu | boost, heavy, bomb, basic | 2 viset | 38 kuni 46% |
-| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 42% |
-| 9 Sild | segu | split, basic, heavy, boost | 2 viset | 50% |
-| 10 Suur kindlus | kõik koos | 6 kuuli | 3 viset | 31% (kõige raskem) |
-| 11 Mägi | maastik, küngas | basic x3 | 2 viset | 38% |
-| 12 Lõhkekast | lõhkekast | basic x2 | 1 vise | 50% |
-| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 38% |
-| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 81% |
-| 15 Raamid | vaenlased raamides | basic, split, heavy | 2 viset | 75% |
-| 16 Saar | õhus saar | boost, basic, bomb | 2 viset | 31% |
-| 17 Ahel | lõhkekastide ahel | basic, bomb | 1 vise | 81% |
-| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 13% |
-| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 19% |
-| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 2 viset | 19% |
-| 21 Teleekraanid | telerite kaitselaine | basic, split, basic | 2 viset | 25% |
-| 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 63% |
-| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 56% |
-| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy | 2 viset | 25% |
-| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | basic, split, boost, bomb | 3 viset | 25% |
+| 4 Puukuur | boost puidu vastu | boost, boost, basic, basic | 2 viset | 44% |
+| 5 Kivimüür | heavy kivi vastu | heavy, heavy, basic | 2 viset | 19% |
+| 6 Pommiauk | pomm | basic, bomb, bomb | 1 vise | 25% |
+| 7 Kaks torni | segu | boost, heavy, bomb, basic, basic | 2 viset | 44% |
+| 8 Kivilinnus | segu | bomb, boost, bomb, split | 2 viset | 81% |
+| 9 Rippsild | segu | split, basic, heavy, boost | 1 vise | 50% |
+| 10 Suur kindlus | kõik koos | split, heavy, bomb, boost, heavy, basic | 2 viset | 25% |
+| 11 Mägi | maastik, küngas | basic, basic, basic | 1 vise | 44% |
+| 12 Lõhkekast | lõhkekast | basic, basic | 1 vise | 94% |
+| 13 Rahn | rahn platool, veereb nõlvast alla | basic, heavy, basic | 2 viset | 63% |
+| 14 Katused | kolmnurgad ja kiilud | split, boost, basic | 2 viset | 56% |
+| 15 Raamid | vaenlased raamides | split, basic, heavy, basic | 2 viset | 63% |
+| 16 Saar | õhus saar | bomb, boost, bomb, basic | 2 viset | 50% |
+| 17 Ahel | lõhkekastide ahel | basic, bomb, basic, basic | 1 vise | 25% |
+| 18 Kaks küngast | segu | heavy, boost, split, basic | 2 viset | 44% |
+| 19 Kuplid | segu | split, bomb, heavy | 1 vise | 50% |
+| 20 Suur linnus | kõik uued koos | bomb, split, heavy, boost | 1 vise | 63% |
+| 21 Teleekraanid | telerite kaitselaine | basic, split, heavy, basic, basic | 2 viset | 88% |
+| 22 Puurid | puurid pidurdavad | heavy, basic, boost | 2 viset | 44% |
+| 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 31% |
+| 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy, bomb | 4 viset | 31% |
+| 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | heavy, basic, split, bomb, basic | 3 viset | 31% |
+| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost, split, bomb, heavy | 1 vise | 94% |
 
 NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 
@@ -255,3 +331,84 @@ Purunenud plokk laguneb modelleeritud kildudeks. Mallid on `art/shards/`:
 - `pack.py` paneb tükid atlasesse `img/<materjal>-shards.webp` (2 px ühiku kohta) ja annab andmed, mis on mootoris muutujas `SHARDS`.
 
 Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda. Ilma atlaseta joonistatakse hulknurk materjali värviga.
+
+## Raskuskõver ja tegelaste mõistatused
+
+`node tools/design.mjs <json> <indeksid>` mõõdab robotiga iga taseme vähima visete arvu ja andestavuse ning kontrollib mõistatust: võtmetegelane asendatakse NAFO-ga ja robot proovib uuesti. Mõistatus kehtib, kui ilma võtmetegelaseta robot ei võida, vajab rohkem viskeid või andestavus langeb vähemalt poole võrra.
+
+Võtmetegelased: 3 Klaasmaja (split), 4 Puukuur (flamingo), 5 Kivimüür (raske, vastane kivipunkris), 6 Pommiauk (pomm), 20 Suur linnus, 22 Puurid ja 24 Punker (raske). Eesmärk: 1. peatükis võib piisata ühest viskest, alates 3. peatükist on vaja vähemalt kaks (erand 17 Ahel, mis on ahelreaktsiooni tase).
+
+Varje: kui lööklaine ja sihtmärgi vahel on kivi, telliskivi või betoon, saab sihtmärk vähem kahju ja tõuget (NAFO `bonkVs`, pommil `bombCover`: kivi 0,55, betoon 0,45, telliskivi 0,65). NAFO lööklaine on ka plokkide endi vastu nõrk (`bonkVs`: kivi 0,35, telliskivi 0,45, betoon 0,2, traat 0,3), et kivi ja betoon vajaksid spetsialisti.
+
+## Mängija tagasiside
+
+- HUD: punktide kõrval tähed, kui teise või kolmanda tähe piir on ületatud (esimene täht tuleb võiduga).
+- Lõpukaart: kaotusel vihje. Tasemetel, kus võtmetegelane on vajalik (`KEY_HINTS` failis `js/sling-shell.js`), öeldakse, kes aitab. Mujal öeldakse, mitu vastast jäi alles. Võidul alla kolme tähe öeldakse, mitu punkti järgmisest tähest puudu jäi.
+- Eelmise viske kaar jääb nõrgemalt näha (oli juba olemas).
+- Test: `node tools/endhint-test.mjs`.
+
+## Keeled
+
+Eesti (lähtekeel), inglise, vene ja ukraina. Kõik tõlked on failis `js/sling-i18n.js` kujul `'eesti tekst': ['english', 'русский', 'українська']`. Kest laadib selle ise, eraldi skriptisilti pole vaja. Keel valitakse nii: `?lang=et|en|ru|uk`, siis avaekraanil valitud keel (salvestatakse brauserisse), siis brauseri keel, muu keel annab inglise. Tundmatu tekst jääb eestikeelseks. Testid käivitavad brauseri lokaadiga `et-EE`.
+
+## Jutumullid
+
+Igal vastasel on oma propagandafraasid olukorra järgi (`LINES` failis `js/sling-shell.js`): `start` taseme alguses, `near` kui kuul lendab lähedalt mööda, `hit` tabamusel, `fall` kui vastane kukub ilma tabamuseta, `last` kui ta jääb viimasena. Teleri purunemisel ütleb lähim vastane `TV_DOWN` lause, meie tegelased hüüavad oskuse kasutamisel (`OURS`). Mull hüppab elastselt sisse, hõljub, tekst ilmub täht-tähelt (rig liigutab samal ajal suud), hüüded on sakilise servaga. Fraasid on satiir propagandaklišeedest, mitte päris tsitaadid.
+
+## Püstine ekraan
+
+Kui laius on alla 0,8 kõrgusest, raamib kaamera mängu ajal lähemalt: sihtimisel ragulka ja lähima vastase ümbrus, lennul kuuli ümbrus (520 px). Kogu maailm tuleb ette intros ja lõpus. Kindel piir „kõik vastased pildis“ kehtib ainult laiuti, `cam-test` kontrollib püsti lendavat kuuli. Punktinumbrid ei kata jutumulli ja samas kohas tekkinud numbrid lähevad üksteise kohale.
+
+## CVI
+
+Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (claude.ai artefakt). Alus on Magnuse võtmepilt (`img/keyart.webp`, logo ja aastaarv pildilt eemaldatud): multikastiil, paks tumepruun kontuur (`--outline`), kõva vari all, kreemjas paber, punane kuni oranž, kuld, suvine põld.
+
+- `css/sling-shell.css` algab tokenitega CSS muutujatena ja lõpeb plokiga „CVI 2: multikastiil“. Uus ekraan kasutab neid muutujaid.
+- Kirjad `fonts/`: Lilita One pealkirjadele, esmastele nuppudele ja punktidele (perekond „AK Display“, kirillitsa tuleb Rubik 900-st `unicode-range` järgi), Rubik 500/700/900 kõigele muule.
+- `img/logo.webp` (võtmepildilt lõigatud) avaekraanil, `img/icon.png` vahelehe ikoon.
+- Nahad: praegu **talv** (talvine maailm ka avaekraanil). Suvine nahk tuleb hiljem: `?skin=summer` või `SLING_SHELL.skin = 'summer'` paneb `body.skin-summer` ja avaekraanile võtmepildi; suvine maailm on veel tegemata.
+- Lõuendil: sihtimisjoon sinikollaste täppidega, mullid kreemjad tumepruuni kontuuriga, lendavad punktid Lilita Ones.
+
+## Boss
+
+Tase 26 lõpeb Putiniga (`type: 'boss'`, `who: 'foe-5'`): raadius 32, elu 26, üks tabamus võtab kõige rohkem 65%, **kolm elu**. Elu kaotamisel:
+
+- on ta 70 sammu puutumatu (vilgub), pea kohal südamed ja elu riba;
+- ütleb oma lause (`LINES['foe-5'].phase1/phase2`), kaamera rappub, lühike aegluup;
+- propaganda ehitab 24 sammu pärast tema kõrvale juurde (`cfg.bossRebuild`): 1. kord teler ja puitsein, 2. kord betoonsein ja valjuhääldi. Plokid kukuvad oma veerus kõige kõrgema asja peale, maandumine ei lõhu midagi (60 sammu);
+- mängija saab kohe ühe kuuli lisaks (1. kord raske, 2. kord pomm).
+
+Tase lõpeb alles siis, kui ümberehitus on tehtud. Robot võidab baaskuulidega (4/4, andestavus ~31%), lisakuulid on inimesele varuks. Test: `node tools/boss-test.mjs`. Uudised lõpus: „president on täiesti terve ja puhkab plaanipäraselt“.
+
+## Sujuvus
+
+Mõõtmine: `art/foes/rigperf.mjs` (390x780, dsf 2, CPU 4x, tase 6, 10, 20) ja `tools/frames.mjs` (aeglased kaadrid ja DPR vahetused).
+Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab pikslite arvuga.
+
+- Taustakihid (linn x3, muld, rohi) küpsetatakse taustalõuendi mõõdus (`bakeBg`) ja joonistatakse täisarvulise nihkega 1:1. Murdnihe ja skaleerimine on tarkvaralõuendil umbes 20 korda kallim. Suumi liikudes joonistatakse sama koopia lähima naabriga, suum paigas (4 kaadrit) küpsetatakse uuesti.
+- Taevas on taustalõuendi mõõdus. Lumehelbed on üks teekond ja üks täitmine. Pildid (`bmp`) joonistatakse ImageBitmapina.
+- DPR langetus (`DPR_STEPS` 2, 1.6, 1.25, 1): 20 kaadri aken, 11 aeglast (> 26 ms) või 5 väga aeglast (> 45 ms) järjest = üks aste alla, ilma kaamerat nihutamata. Aste 1.0 nõuab selgemat aeglust. Kiirel seadmel DPR ei lange.
+- Osakesed: ülempiir 160, ekraanist väljas ei joonistata, tihe tolm harvendatakse, kontuurid ära kui osakesi on palju.
+- Sammu tsükkel teeb kaadris kuni 3 sammu (varem 5): aeglasel seadmel mäng aeglustub, kaadriaeg ei kasva spiraalina. Füüsika enda (alamsammud) ei muudeta, robot ja tähed jäävad samaks.
+
+
+## Tasemete uued elemendid
+- Tase 10: tünnid (`barrel`), plahvatavad purunedes ja viivad naabrid kaasa.
+- Tase 15: rippuv kivi. Plokil on `hang: { x, y }`, köis kinnitub sellesse punkti, plokk kiigub.
+- Tase 20: kütusetünn (`fuel`), suur plahvatus.
+- Tase 25: rippuv kütusetünn (köie otsas plahvatav pomm).
+- Väikesed purunevad detailid (kastid, tünnid) on lisatud tasemetele 7 kuni 26. Kõik tasemed on robotiga läbitavad, tähed arvutatud tools/stars.mjs-iga.
+
+## Sujuvus, maailm
+- Klotsid ja lumemütsid on küpsetatud: iga ploki välimus (materjal, mõõt, kuju, kahjustuse aste) joonistatakse üks kord väikesele lõuendile, kaadris on üks `drawImage` pöördega. Teler jääb küpsetamata (animeeritud ekraan), tünn küpsetab ise.
+- Kvaliteet kohandub: viimase 30 kaadri keskmine üle 25 ms langetab DPR-i ja osakeste piire, alla 14 ms 90 kaadrit järjest tõstab ühe astme tagasi. Kui tõstetud aste kukub 150 kaadri jooksul uuesti alla, jääb see aste lehe sulgemiseni.
+- Mulla muster: täisarvuline nihe, suumi muutudes siluv skaleerimine (mõõdetud kulu 0).
+- Füüsika alamsammud jäävad 3 peale: 2 peale viimine säästab ~0,1 ms sammu kohta, aga muudab roboti ja tähepiire.
+
+## Läbimängu kontroll
+
+- `node tools/labimang.mjs 390 610 1 26` mängib kõik tasemed päris puudutustega läbi ja mõõdab kaamerat, ooteaegu, jutumulle ja lõpuakent.
+- `node tools/tavamangija.mjs - 12` näitab, kui tihti võidab tavaline mängija (mitte täiuslik robot). Siht: algus üle 60%, hiljem üle 30%.
+- `node tools/kaos.mjs 240` teeb suvalisi puudutusi, pööramist, pausi ja tasemevahetust ning otsib kinnijäämisi.
+- Kaamera on kriitilise summutusega vedru (`damp` funktsioonis `updateCam`), efektid ja mullid käivad kella, mitte kaadrite järgi (`fxd`).
+- Viimase kuuli järel ei kuulutata kaotust enne, kui elusate vastaste ümbrus on paigal (kuni 8 s).

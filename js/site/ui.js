@@ -41,11 +41,23 @@
         f.contentWindow.addEventListener('mousemove', awake, { passive: true });
         f.contentWindow.onLive = function (st) { note = st === 'viga' ? feed.n + ' ei avane. Näitan joonistatud stseeni.' : st === 'avaneb' ? 'Ülekanne avaneb' : ''; if (st === 'vaigistatud') sound = false; if (st === 'otse' && sound) f.contentWindow.Stage.live.sound(true); paintFeed(); };
       } catch (_) {}
+      safe();
       setTimeout(function () { if (my !== seq) return; f.classList.add('on'); frame.classList.add('is-ready'); setTimeout(function () { old.forEach(function (c) { c.remove(); }); }, 320); }, 90);
     };
   }
+  // telefon külili: mäng täidab kogu lehe, päis ja riba tulevad tagasi, kui telefon püsti pöörata
+  const lying = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+  function safe() {   // sälgu laius raami sisse, sest iframe seda ise ei tea
+    const c = getComputedStyle($('.stage')), full = document.body.classList.contains('is-full');
+    Array.from(frame.children).forEach(function (f) { try { const st = f.contentDocument.documentElement.style; st.setProperty('--sal', full ? c.paddingLeft : '0px'); st.setProperty('--sar', full ? c.paddingRight : '0px'); } catch (_) {} });
+  }
   function fit() {
+    const full = lying.matches && it().k === 'mang'; document.body.classList.toggle('is-full', full); if (full) open('');
     const r = $('.stage').getBoundingClientRect(), x = it(); let w, h;
+    if (full) {   // Angry Kremlins ulatub servast servani, teised mängud jäävad sälgu kõrvale
+      const c = getComputedStyle($('.stage')), l = parseFloat(c.paddingLeft) || 0, rr = parseFloat(c.paddingRight) || 0, edge = x.s === 'angry-kremlins';
+      frame.style.cssText = 'left:' + (edge ? 0 : l) + 'px;top:0;width:' + (r.width - (edge ? 0 : l + rr)) + 'px;height:' + r.height + 'px;transform:none;border-radius:0'; safe(); return;
+    }
     if (x.k === 'banner' && !onair()) { const p = x.z; w = p[0]; h = p[1]; if (small() && w > r.width) { w = r.width - 32; h = 420; } }
     else if (onair()) { w = Math.min(1280, r.width, r.height * 16 / 9); h = w * 9 / 16; }
     else if (small()) { w = r.width; h = r.height; }

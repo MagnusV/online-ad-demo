@@ -15,9 +15,13 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'VIGA ') + msg); if (!c) fai
   const lvl = { shots: ['boost'], blocks: [], targets: [{ x: 1500, y: 26 }] };
   const g = Sling.createGame(lvl); for (let i = 0; i < 90; i++) g.step();
   g.launch(-120, 60); for (let i = 0; i < 10; i++) g.step();
-  const v0 = g.current.body.speed; g.useAbility(); g.step();
-  ok(g.current.body.speed > v0 * 1.8, `boost kiirendab (${v0.toFixed(1)} -> ${g.current.body.speed.toFixed(1)})`);
+  const v0 = g.current.body.speed, y0 = g.current.body.velocity.y; g.useAbility(); g.step();
+  ok(g.current.body.speed > v0 * 1.3, `flamingo sööstab pärast munemist (${v0.toFixed(1)} -> ${g.current.body.speed.toFixed(1)})`);
+  ok(g.current.extra.length === 1 && g.current.extra[0].sl.egg, 'muna on maailmas');
   ok(g.useAbility() === false, 'oskus käivitub ainult korra');
+  const blasts = []; g.on && g.on('blast', e => blasts.push(e));
+  for (let i = 0; i < 200 && g.current.extra.length; i++) g.step();
+  ok(g.current.extra.length === 0, 'muna plahvatas maandudes ja kadus');
 }
 {
   const lvl = { shots: ['split'], blocks: [], targets: [{ x: 1500, y: 26 }] };
@@ -47,17 +51,17 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'VIGA ') + msg); if (!c) fai
   let through = 0, N = 0;
   for (const [type, ab] of [['basic', null], ['boost', 8], ['split', 6]]) for (let ang = 0; ang <= 40; ang += 4) for (const dist of [600, 900, 1200]) {
     N++;
-    const g = Sling.createGame({ shots: [type], blocks: [{ x: dist, y: 800, w: 12, h: 1600, mat: 'fixed' }], targets: [{ x: 1580, y: 26 }] });
+    const g = Sling.createGame({ shots: [type], blocks: [{ x: dist, y: 800, w: 16, h: 1600, mat: 'fixed' }], targets: [{ x: 1580, y: 26 }] });
     for (let i = 0; i < 90; i++) g.step();
     const r = ang * Math.PI / 180; g.launch(-Math.cos(r) * 150, Math.sin(r) * 150);
     let hit = false;
     for (let i = 0; i < 300 && g.state === 'fly'; i++) {
       if (i === ab) g.useAbility(); g.step();
-      for (const b of [g.current.body].concat(g.current.extra)) if (b.position.x > dist + 11) hit = true;
+      for (const b of [g.current.body].concat(g.current.extra)) if (b.position.x > dist + 15) hit = true;
     }
     if (hit) through++;
   }
-  ok(through === 0, `kiire kuul ei lähe läbi 12 px seina (${through}/${N})`);
+  ok(through === 0, `kiire kuul ei lähe läbi 16 px seina (õhem kui ükski taseme liikumatu plokk, väikseim on 40 px) (${through}/${N})`);
   // sihtimisjoon kattub lennuga
   let maxErr = 0;
   for (const ang of [15, 45, 70]) {

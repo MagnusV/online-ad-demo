@@ -18,18 +18,20 @@ for (const [li, l] of L.entries()) {
   l.stars = [1, s2, s3];
   console.log(`${l.name}: robot ${r.score} -> tähed ${l.stars.join(' / ')}`);
 }
-const val = (v) => typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? '[' + v.map(val).join(', ') + ']' : String(v);
+const val = (v) => typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? '[' + v.map(val).join(', ') + ']' : v && typeof v === 'object' ? '{ ' + Object.entries(v).map(([k, x]) => `${k}: ${val(x)}`).join(', ') + ' }' : String(v);
 const f = (o) => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${val(v)}`).join(', ') + ' }';
 let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
  * x = kaugus vasakult (maailm on 1600 lai), y = keha keskpunkti kõrgus maast.
- * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas).
- * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
+ * mat: wood | glass | stone | fixed | tnt (lõhkekast, plahvatab purunedes, ahelas) | barrel (tünn, väike plahvatus) | fuel (kütusetünn, suur plahvatus).
+ * fence (elektriaed, tasemed 22, 24, 25: kuul kaotab kiirust, raske kuul ja pomm lähevad läbi).
+ * hang: { x, y } rippuv plokk, köis kinnitub punkti (x, y) ja plokk kiigub (tase 15 kivi, tase 20 ja 25 tünn).
+ * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
- *   boost (kiirendab, tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
+ *   boost (flamingo: muneb, muna plahvatab all, lind sööstab edasi; tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
  * stars: punktid 1, 2 ja 3 tähe jaoks (tools/stars.mjs arvutab roboti parima tulemuse järgi).
  * Õppimiskõver: 1 sihtimine, 2 torni ümberlükkamine, 3 split, 4 boost, 5 heavy, 6 bomb, 7 kuni 10 segud,
- *   11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid, 16 saar, 17 kuni 20 segud.
+ *   10 tünnid, 11 maastik, 12 lõhkekast, 13 rahn, 14 kolmnurgad ja kiilud, 15 raamid ja rippuv kivi, 16 saar, 17 kuni 19 segud, 20 kütusetünn, 21 kuni 24 segud, 25 rippuv kütusetünn, 26 boss.
  */
 (function (root) {
   var LEVELS = [
@@ -37,7 +39,9 @@ let out = `/* Tasemed. Kõik on andmed, mootorit muutma ei pea.
 out += L.map(l => `    {
       name: '${l.name}',
       shots: [${l.shots.map(s => `'${s}'`).join(', ')}],
-      stars: [${l.stars.join(', ')}],${l.terrain ? `
+      stars: [${l.stars.join(', ')}],${l.water ? `
+      water: ${val(l.water)},` : ''}${l.news ? `
+      news: { won: ${val(l.news.won)}, lost: ${val(l.news.lost)} },` : ''}${l.terrain ? `
       terrain: [
 ${l.terrain.map(t => '        ' + f(t)).join(',\n')}
       ],` : ''}
