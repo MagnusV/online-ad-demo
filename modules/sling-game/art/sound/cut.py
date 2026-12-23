@@ -43,9 +43,21 @@ for key, (lv, L) in C.items():
     mp[key] = []
     for c in L:
         w = cut(*c, lv); mp[key].append([round(pos / SR, 3), round(len(w) / SR, 3)]); g = np.zeros(int(.12 * SR)); out += [w, g]; pos += len(w) + len(g)
+# vastaste pobin: terved salvestused (hääl: failid) ja kohad, kust saab lõigata (vaikseim hetk kahe silbi vahel)
+B = {'kindral': ['Grumpy_old_general_m_%d' % i for i in (1, 2, 3, 4)]}; bank = {}
+for name, L in B.items():
+    bank[name] = []
+    for f in L:
+        w = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(D, 'src', f + '.mp3'), '-af', 'highpass=f=75,lowpass=f=7000', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
+        w *= .1 / np.sqrt((w ** 2).mean()); h = 441; n = len(w) // h; e = np.sqrt((w[:n * h].reshape(n, h) ** 2).mean(1)); sm = np.convolve(e, np.hanning(21) / np.hanning(21).sum(), 'same')   # ühtlane valjus lause ulatuses
+        g = np.interp(np.arange(len(w)), np.arange(n) * h, np.clip((.13 / np.maximum(sm, 1e-4)) ** .85, .3, 6)); w = np.tanh(w * g / .8) * .8
+        e = np.convolve(np.sqrt((w[:n * h].reshape(n, h) ** 2).mean(1)), np.ones(3) / 3, 'same'); db = 20 * np.log10(e + 1e-5); c = [.03]
+        for i in range(6, n - 6):
+            if db[i] == db[i - 5:i + 6].min() and db[i] < max(db[max(0, i - 14):i + 15].max() - 3.5, -60) and i * .01 - c[-1] > .14: c.append(round(i * .01, 2))
+        c.append(round(len(w) / SR - .04, 2)); bank[name].append([round(pos / SR, 3)] + c); gp = np.zeros(int(.15 * SR)); out += [w, gp]; pos += len(w) + len(gp)
 a = (np.concatenate(out).clip(-1, 1) * 32767).astype(np.int16)
 with wave.open('/tmp/helid.wav', 'wb') as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(a.tobytes())
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/helid.wav', '-c:a', 'libmp3lame', '-b:a', '80k', '-map_metadata', '-1', os.path.join(M, 'snd', 'helid.mp3')], check=True)
 js = os.path.join(M, 'js', 'sling-audio.js'); s = open(js).read()
-s = re.sub(r'/\*<SPRITE>\*/.*?/\*</SPRITE>\*/', lambda m: '/*<SPRITE>*/' + json.dumps(mp, separators=(',', ':')) + '/*</SPRITE>*/', s, flags=re.S); open(js, 'w').write(s)
+s = re.sub(r'/\*<SPRITE>\*/.*?/\*</SPRITE>\*/', lambda m: '/*<SPRITE>*/' + json.dumps(mp, separators=(',', ':')) + '/*</SPRITE>*/', s, flags=re.S); s = re.sub(r'/\*<BANK>\*/.*?/\*</BANK>\*/', lambda m: '/*<BANK>*/' + json.dumps(bank, separators=(',', ':')) + '/*</BANK>*/', s, flags=re.S); open(js, 'w').write(s); print({k: [len(x) - 1 for x in v] for k, v in bank.items()})
 print('%.1f s, %d heli' % (len(a) / SR, sum(map(len, mp.values()))))
