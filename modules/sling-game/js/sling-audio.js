@@ -262,7 +262,7 @@
         case 'blast': play('blast'); duck(0.35, 0.5); break;
         case 'bonk': play('bonk', d.r > 100 ? 1 : 0.6); break;
         // iga põrge kostab: valjus löögi kiiruse järgi (ka maa, mägi ja sein, mis viga ei saa)
-        case 'knock': throttled(known('hit:' + d.mat, 'hit:stone'), 0.22 + d.v / 16); break;
+        case 'knock': throttled(known('hit:' + d.mat, 'hit:stone'), Math.min(0.75, 0.22 + d.v / 18)); break;
         case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), 0.25 + d.strength / 60); break;
         case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); if (d.mat === 'stone' || d.mat === 'concrete' || d.mat === 'brick') duck(0.6, 0.25); break;
         case 'targetDown': throttled(d.type === 'soldier' || d.who === 'foe-9' ? 'target:down:soldier' : d.who === 'foe-5' ? 'target:down:boss' : 'target:down', 1); break;

@@ -31,7 +31,7 @@ for(let l=A;l<=B;l++){await p.evaluate(l=>{document.querySelector('#toSelect1').
     if(await p.evaluate(()=>document.querySelector('#end').classList.contains('on'))){res=await p.textContent('#endT');break;}
     const st=await p.evaluate(()=>({s:__api.game.state,l:__api.looking,c:!!__api.game.current}));
     if(st.s==='aim'&&!st.l&&st.c){await p.waitForTimeout(500);if(sh===0)await p.screenshot({path:`${dir}/${W}-${String(l).padStart(2,'0')}-b.png`});const q=await aim();if(!q){await p.waitForTimeout(300);continue;}
-      const x0=touch?W*.62:q.b.x,y0=touch?H*.6:q.b.y,ex=x0+q.px*q.k,ey=y0+q.py*q.k,n=sh;
+      const x0=touch?W*.62:q.b.x<20?W*.4:q.b.x,y0=touch?H*.6:q.b.y,ex=x0+q.px*q.k,ey=y0+q.py*q.k,n=sh;
       if(touch){await T('touchStart',x0,y0);for(let i=1;i<=6;i++){await T('touchMove',x0+(ex-x0)*i/6,y0+(ey-y0)*i/6);await p.waitForTimeout(35);}await p.waitForTimeout(120);await T('touchEnd');}
       else{await p.mouse.move(x0,y0);await p.mouse.down();await p.mouse.move(ex,ey,{steps:6});await p.waitForTimeout(120);await p.mouse.up();}
       sh++;const t1=Date.now();await p.waitForTimeout(30);const s2=await p.evaluate(()=>__api.game.state);if(s2==='aim')out.push(`tase ${l}: lask ei läinud lendu`);
@@ -39,6 +39,7 @@ for(let l=A;l<=B;l++){await p.evaluate(l=>{document.querySelector('#toSelect1').
       await p.waitForTimeout(550);if(sh<=2)await p.screenshot({path:`${dir}/${W}-${String(l).padStart(2,'0')}-${sh===1?'c':'d'}.png`});
       await p.waitForFunction(()=>['aim','won','lost'].includes(__api.game.state),null,{timeout:25000}).catch(()=>out.push(`tase ${l}: lask ei lõppe 25 s jooksul`));waits.push(((Date.now()-t1)/1000).toFixed(1));}
     else await p.waitForTimeout(120);}
+  if(res==='?')console.log('KINNI',JSON.stringify(await p.evaluate(()=>{const g=__api.game;return{st:g.state,cur:g.current&&{t:g.current.type,ex:g.current.exploded,b:!!g.current.body},q:g.queue,left:g.targets.map(t=>[t.sl.who,t.sl.dead,Math.round(t.position.x),Math.round(t.position.y)]),pa:__api.isPaused(),look:__api.looking,tip:document.querySelector('#tip').className,tipB:!!document.querySelector('#tipB').offsetWidth,txt:document.querySelector('#tipT').textContent,scr:(document.querySelector('.screen.on')||{}).id};})));
   await p.waitForTimeout(900);await p.screenshot({path:`${dir}/${W}-${String(l).padStart(2,'0')}-e.png`});
   const m=await p.evaluate(()=>{const o=[];document.querySelectorAll('#end button,#end h2,#endS,#endH,#tally div').forEach(e=>{if(!e.offsetWidth)return;const r=e.getBoundingClientRect();if(r.bottom>innerHeight+1||r.right>innerWidth+1||r.left<-1||r.top<-1)o.push((e.id||e.textContent.slice(0,15))+' väljas');if(e.scrollWidth>e.clientWidth+2)o.push((e.id||e.textContent.slice(0,15))+' tekst ei mahu');});const M=__M;return {end:o,jump:+M.jump.toFixed(1),jumpAt:M.jumpAt,ballOut:M.ballOut,bo:Math.round(M.ballOutMax),bub:M.bubN,bad:M.bubBad,max:Object.fromEntries(Object.entries(M.maxSt).map(([k,v])=>[k,+(v/1000).toFixed(1)])),score:__api.getState().score};});
   console.log(JSON.stringify({l,res,sh,s:Math.round((Date.now()-t0)/1000),waits:waits.join(' '),...m}));}

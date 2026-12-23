@@ -771,6 +771,10 @@
         // viimane kuul: kaotust ei kuulutata enne, kui ehitis on päriselt paigal (torn võib veel kukkuda), kuni 8 s
         // kõik sihtmärgid maas: võit kohe, ei oota kildude rahunemist
         if (!g.blasts.length && !g.bossQ.length && (!g.targets.length ? g.settleT > 30 : (g.settleT > 15 && (g.quietT > (lastShot ? 30 : 0) || g.settleT > (lastShot ? cfg.settleMax + 300 : cfg.settleMax))))) resolve();
+      } else if (g.state === 'aim' && g.shotsUsed > 0 && !g.targets.length && level.targets && level.targets.length) {
+        // viimane vastane langes alles siis, kui järgmine kuul oli juba ragulkas (hiline kukkumine): kuul läheb tagasi järjekorda ja tuleb võit
+        if (g.current) g.queue.unshift(g.current.type);
+        g.current = null; g.state = 'settle'; g.settleT = 0; g.quietT = 0;
       }
     };
 
@@ -1097,7 +1101,7 @@
         var hr = body && body.sl.r ? body.sl.r * s : 0, side = 0;
         if (hr && by + bh > ap.y + 4) { if (!bb.side) bb.side = ap.x + hr + 16 + bw < cw - 8 ? 1 : ap.x - hr - 16 - bw > 8 ? -1 : 0; side = bb.side || 0; }
         var oxT = side ? (side > 0 ? ap.x + hr + 16 : ap.x - hr - 16 - bw) - bx : 0; if (bb.ox == null || bb.t < 2) bb.ox = oxT; else { bb.ox += (oxT - bb.ox) * (1 - Math.pow(0.78, fxd)); if (Math.abs(oxT - bb.ox) < 0.5) bb.ox = oxT; }
-        bx += bb.ox;
+        bx = Math.max(8, Math.min(cw - bw - 8, bx + bb.ox));
         for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (bx < q[0] + q[2] + sp && bx + bw + sp > q[0] && by < q[1] + q[3] + sp && by + bh + sp > q[1]) by = q[1] - bh - sp - 6; }
         if (by < topY) { by = topY; bb.life = Math.min(bb.life, bb.t + 14); }   // ruumi pole: vanem mull hajub, uus jääb loetavaks
         placed.push([bx, by, bw, bh]);
@@ -1451,7 +1455,9 @@
       var narrow = cw < ch * 0.8 && !over && introT <= 40, nearX = 1e9;
       if (narrow) for (i = 0; i < game.targets.length; i++) if (!game.targets[i].sl.dead) nearX = Math.min(nearX, game.targets[i].position.x);
       // püsti: lennu ajal ja hetk pärast lasku lähivaade (umbes 620 ühikut laiusesse), kogu laius ainult sihtimiseks
-      var shot = !over && introT <= 40 && !drag && (game.state === 'fly' || game.state === 'settle' || lookT > 0);
+      // kuni kuul on alles ragulkas või selle taga, seisab kaamera sihtimise kaadris: muidu sõidab see kuuli eest ära
+      var early = fl && cur.body.position.x < a.x + 50 && cur.body.velocity.x > 0;
+      var shot = !over && introT <= 40 && !drag && !early && (game.state === 'fly' || game.state === 'settle' || lookT > 0);
       if (!shot) held = null;
       if (narrow && shot && nearX < 1e9) return closeup(fl ? cur.body : null, nearX);
       function inView(x) {
@@ -1470,7 +1476,7 @@
       else if (introT > 40) { /* intro: ainult kindlus */ }
       else if (shot) {
         // kindlus lasu hetkel; elus vastased koos liikumise suunaga lisanduvad, kokku kaader ei tõmbu
-        if (!held) held = { x0: minX, x1: maxX, y: minY };
+        if (!held || held.x0 == null) held = { x0: minX, x1: maxX, y: minY };
         for (i = 0; i < game.targets.length; i++) { b = game.targets[i]; if (b.sl.dead || b.position.x < -300 || b.position.x > W + 300) continue; var lead = b.velocity.x * 14; held.x0 = Math.min(held.x0, b.position.x - b.sl.r - 14 + Math.min(0, lead)); held.x1 = Math.max(held.x1, b.position.x + b.sl.r + 14 + Math.max(0, lead)); held.y = Math.min(held.y, b.position.y - b.sl.r - 14 + Math.min(0, b.velocity.y * 10)); }
         minX = held.x0; maxX = held.x1; minY = held.y;
         if (fl) [cur.body].concat(cur.extra).forEach(function (p) { if (p.position.x > -200 && (p.position.x < held.x0 || (p === cur.body && !cur.hitAt && p.position.x < held.x1 + 60))) add(p.position.x - 40, p.position.x + 40, Math.min(p.position.y, p === cur.body ? apexY(p) : 1e9) - 40); });
@@ -1497,7 +1503,7 @@
       for (i = 0; i < game.targets.length; i++) { t = game.targets[i]; if (t.sl.dead || t.position.x > nearX + 480) continue; x0 = Math.min(x0, t.position.x); x1 = Math.max(x1, t.position.x); top = Math.min(top, t.position.y - t.sl.r - 40); }
       var cx = (x0 + x1) / 2, B0 = GROUND_Y + 50;
       if (ball) { cx = Math.min(ball.position.x + ball.velocity.x * 11, Math.max(cx, Math.min(ball.position.x, x1 + 260))); top = Math.min(top, apexY(ball) - 60); }
-      if (!held) held = { cx: cx, y: top }; held.cx = cx = Math.max(held.cx, cx); held.y = top = Math.min(held.y, top);   // ainult edasi ja laiemaks, mitte edasi-tagasi
+      if (!held || held.cx == null) held = { cx: cx, y: top }; held.cx = cx = Math.max(held.cx, cx); held.y = top = Math.min(held.y, top);   // ainult edasi ja laiemaks, mitte edasi-tagasi
       var ts = Math.max(0.12, Math.min(cw / 620, (ch - HUD_TOP - insB) / (B0 - top)));
       return { s: ts, x: cx - cw / ts / 2, b: B0 + insB / ts + Math.max(0, (ch - HUD_TOP - insB) / ts - (B0 - top)) * (insB ? 0.2 : 0.5) };
     }
@@ -1535,7 +1541,7 @@
       if (game.useAbility()) { e.preventDefault(); return; }
       canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       var grab = Math.max(110, 70 / s);   // vähemalt 70 px sõrme ümber ragulka (kaamerat sõrmega ei liigutata, see raamib ise)
-      if (game.state === 'aim' && !loadAnim && (e.pointerType === 'touch' || lookT > 0 || cw < ch * 0.8 || (Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab))) {
+      if (game.state === 'aim' && !loadAnim && (e.pointerType === 'touch' || lookT > 0 || Math.abs(camV.x) > 60 || cw < ch * 0.8 || (Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab))) {
         // puuteekraanil algab tõmme ükskõik kust; vasaku serva lähedal piisab täistõmbeks lühemast liigutusest
         var room = e.clientX - canvas.getBoundingClientRect().left - 14;
         drag = { mode: 'aim', x: e.clientX, y: e.clientY, f: Math.max(50, Math.min(finger, room)) }; lookT = 0; pull = { x: 0, y: 0 };
@@ -1578,6 +1584,8 @@
       // pärast lasku jääb püstine kaamera hetkeks kindlusele, et tulemust oleks näha
       if (game.state === 'fly') lookShot = 1; else if (game.state === 'settle') lookT = 50; else if (lookShot) { lookShot = 0; lookT = game.state === 'aim' && !drag ? 50 : 0; } else if (lookT > 0) lookT = Math.max(0, lookT - fxd);
       var f = framing();
+      if (!isFinite(f.s + f.x + f.b)) return;   // vigane raam ei tohi pilti kaotada
+      if (!isFinite(s + camX + camB)) camSnap = true;
       if (camSnap || reduced) { s = f.s; camX = f.x; camB = f.b; camV.s = camV.x = camV.b = 0; camSnap = false; return; }
       // suum muutub logaritmiliselt sujuvalt, sihtimise ajal ei liigu kaamera üldse (raam on sama)
       // elus vastane läheb kaadri servale: kaamera liigub kiiremini järele
@@ -1586,6 +1594,9 @@
       // vedru (kriitiline summutus): kaamera kiirendab ja pidurdab sujuvalt, liigub ekraani keskpunkt, mitte serv; ajapõhine (30 kuni 120 Hz sama)
       var end = game.state === 'won' || game.state === 'lost' || aliveTargets() === 0;
       var tm = edge && !end && !looking() ? 0.24 : watch ? 0.24 : looking() ? 0.3 : game.state === 'fly' ? (cw < ch * 0.8 ? 0.24 : 0.42) : end ? 0.6 : 0.42, h = Math.min(0.034, camDt / 1000) || 1 / 60;   // veninud kaadri järel libiseb edasi, ei hüppa
+      // mängija tõmbab juba või lasi lahti enne, kui kaamera ragulka juurde jõudis: kiiremini järele
+      var bq = game.state === 'fly' && game.current && game.current.body, away = bq && !game.current.hitAt && (bq.position.x - camX) * s < 0;
+      if (away) tm = 0.15; else if (drag && drag.mode === 'aim') tm = 0.24;
       function damp(cur, to, key) { var w = 2 / tm, e = Math.exp(-w * h), d = cur - to, t = (camV[key] + w * d) * h; camV[key] = (camV[key] - w * t) * e; return to + (d + t) * e; }
       var ccx = damp(camX + cw / s / 2, f.x + cw / f.s / 2, 'x');
       s = Math.exp(damp(Math.log(s), Math.log(f.s), 's')); camX = ccx - cw / s / 2; camB = damp(camB, f.b, 'b');

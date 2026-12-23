@@ -1,0 +1,4 @@
+import { chromium } from 'playwright';const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:660}});const er=[];p.on('pageerror',e=>er.push(e.message));let bad=0,n=0;
+for(const lv of [3,10,26])for(const first of [0,1])for(const d of [150,600,1200]){await p.setViewportSize(first?{width:390,height:660}:{width:784,height:331});await p.goto(`http://localhost:8125/index.html?tase=${lv}&intro=0`);await p.waitForTimeout(1200);await p.evaluate(()=>__api.launch(-130,55));await p.waitForTimeout(d);await p.setViewportSize(first?{width:784,height:331}:{width:390,height:660});await p.waitForTimeout(500);await p.setViewportSize(first?{width:390,height:660}:{width:784,height:331});
+for(let i=0;i<12;i++){await p.waitForTimeout(150);n++;if(!await p.evaluate(()=>{const v=__api.view,q=v.toScreen(1000,700);return isFinite(q.x+q.y+v.s)&&v.s>.1;}))bad++;}}
+console.log('pööramisi lasu ajal: kontrolle',n,'vigaseid',bad,'vead',er);await b.close();
