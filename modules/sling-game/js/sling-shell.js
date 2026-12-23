@@ -601,7 +601,7 @@
       if (qk !== hudQ) {
         hudQ = qk; var sh = $('shots'); sh.innerHTML = '';
         q.forEach(function (t, k) {
-          var i = document.createElement('i'); i.className = k ? '' : 'now'; ballIcon(i, t, k ? 22 : 30);
+          var i = document.createElement('i'); i.className = k ? '' : 'now'; ballIcon(i, t, k ? 22 : 28);
           sh.appendChild(i);
         });
       }
