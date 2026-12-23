@@ -1,10 +1,12 @@
 # helid: lõikab src/ failidest valitud löögid, ühtlustab valjuse, paneb ühte faili snd/helid.mp3 ja kirjutab kaardi js/sling-audio.js plokki SPRITE
 import subprocess, numpy as np, os, json, re, wave
 D = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(D, '..', '..'); SR = 44100
-P = {'rub': 'thick_rubber_and_web', 'sl': 'heavy_slingshot_rele', 'kn': 'dull_knock_on_a_thic', 'cr': 'wooden_crate_smashed', 'cl': 'light_clink_on_thick', 'gl': 'thick_glass_pane_sha', 'th': 'heavy_stone_thud', 'st': 'stone_block_crumblin',
+P = {'tre': 'old_diesel_tractor_e', 'trd': 'old_diesel_tractor_d', 'tri': 'old_Soviet_diesel_tr', 'rub': 'thick_rubber_and_web', 'sl': 'heavy_slingshot_rele', 'kn': 'dull_knock_on_a_thic', 'cr': 'wooden_crate_smashed', 'cl': 'light_clink_on_thick', 'gl': 'thick_glass_pane_sha', 'th': 'heavy_stone_thud', 'st': 'stone_block_crumblin',
      'cg': 'metal_cage_bars_bend', 'tv': 'old_tube_television_', 'ex': 'short_punchy_cartoon', 'nu': 'nut_shell_cracking_o', 'eg': 'cartoon_egg_drop__pl', 'bo': 'cartoon_hollow_bonk_', 'he': 'tin_helmet_falling_a', 'ba': 'deflating_balloon_en', 'wo': 'short_triumphant_bra', 'lo': 'sad_comic_trombone__'}
 # võti: (valjus dB, [(fail, nr, algus, pikkus)])
 C = {
+ 'truck:rev': (-17, [('tre', 1, .95, 1.5), ('tre', 2, 3.0, 1.1)]),
+ 'truck:go': (-18, [('trd', 1, .9, 3.2), ('trd', 2, .05, 2.6)]),
  'pull': (-25, [('rub', 1, .75, .9), ('rub', 2, .55, .9), ('rub', 3, .9, .9)]),
  'launch': (-13, [('sl', 2, 3.58, .45), ('sl', 4, 1.72, .36), ('sl', 1, .08, .3)]),
  'hit:wood': (-15, [('kn', 1, .57, .35), ('kn', 1, 1.22, .35), ('kn', 1, 2.16, .35), ('kn', 2, 1.41, .45), ('kn', 2, 3.58, .4)]),
@@ -43,6 +45,9 @@ for key, (lv, L) in C.items():
     mp[key] = []
     for c in L:
         w = cut(*c, lv); mp[key].append([round(pos / SR, 3), round(len(w) / SR, 3)]); g = np.zeros(int(.12 * SR)); out += [w, g]; pos += len(w) + len(g)
+# traktori tühikäik: katkematu silmus (lõpp sulatatud algusesse), kummalgi pool varu, et mp3 nihe silmust ei lõhuks
+w = load('tri', 2)[int(.2 * SR):int(4.05 * SR)].copy(); X = int(.6 * SR); f = np.linspace(0, np.pi / 2, X); l = w[:-X].copy(); l[:X] = w[:X] * np.sin(f) + w[-X:] * np.cos(f)
+l *= .1 / np.sqrt((l ** 2).mean()); l = np.tanh(l / .6) * .6; pad = int(.12 * SR); w = np.r_[l[-pad:], l, l[:pad]]; mp['truck:idle'] = [[round((pos + pad) / SR, 4), round(len(l) / SR, 4)]]; gp = np.zeros(int(.12 * SR)); out += [w, gp]; pos += len(w) + len(gp)
 # vastaste pobin: terved salvestused (hääl: failid) ja kohad, kust saab lõigata (vaikseim hetk kahe silbi vahel)
 B = {'kindral': ['Grumpy_old_general_m_%d' % i for i in (1, 2, 3, 4)], 'ametnik': ['Bored_middle-aged_cl_%d' % i for i in (1, 2, 3, 4)],
      'pealik': ['Quiet_dry_nasal_mi_%d' % i for i in (1, 2, 3)], 'preester': ['Deep-voiced_priest_%d' % i for i in (1, 2, 3, 4)],

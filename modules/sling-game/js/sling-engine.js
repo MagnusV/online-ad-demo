@@ -2379,8 +2379,8 @@
     var strapImg = {};
     // ragulka ja traktori pildid (opts.slingArt: { body, wheel, wheel2, base, fork, arm }), lõikab art/sling/cut.py.
     // Mõõdud on lehe pikslites: kast = [x0, y0, laius, kõrgus]; T, U, F = maailma ühikut ühe piksli kohta
-    var slingImg = {}, SA = opts.slingArt || {}, ST = 0.25, SU = 0.16, SF = 0.1155, REAR = -268, recoil = 0, recoilV = 0, roll = 0, rollV = 0, rev = 0, smokeT = 0, rigX = 0, rigV = 0, wonT = 0;
-    var SBOX = { body: [160, 296, 1063, 729], wheel: [1361, 631, 524, 524], wheel2: [2036, 811, 344, 345], base: [117, 804, 1117, 410], fork: [1616, 247, 634, 960], arm: [1616, 247, 309, 457] };
+    var slingImg = {}, SA = opts.slingArt || {}, ST = 0.25, SU = 0.16, SF = 0.1155, REAR = -268, recoil = 0, recoilV = 0, roll = 0, rollV = 0, rev = 0, smokeT = 0, rigX = 0, rigV = 0, wonT = 0, goSnd = 0;
+    var SBOX = { body: [160, 280, 1063, 745], wheel: [1361, 631, 524, 524], wheel2: [2036, 811, 344, 345], base: [117, 790, 1117, 424], fork: [1616, 247, 634, 960], arm: [1616, 247, 309, 457] };
     Object.keys(SBOX).forEach(function (k) { if (!SA[k]) return; var im = new Image(); im.onload = function () { bmp(im, function (b) { slingImg[k] = b; }); }; im.src = SA[k]; });
     function slingPic(k) {   // hark: rõngaste keskkohad (1690 ja 2175, 322) on täpselt kummi otstes; torn: luuk ankru all
       var im = slingImg[k], q = SBOX[k], a = game.anchor; if (!im) return false;
@@ -2413,6 +2413,7 @@
       var to = wonT > 2 ? -11 : -11 * ten + creep;
       rollV += ((to - roll) * 0.02 - rollV * 0.27) * fxd; roll += rollV * fxd;
       var want = Math.min(1, ten * 0.8 + Math.abs(rollV) * 1.5 + rigV * 0.3 + (wonT > 10 ? 0.5 : 0)); rev += (want - rev) * (1 - Math.pow(0.93, fxd)); smokeT += (0.42 + rev * 0.75) * fxd / 60;
+      if (audio && audio.engine) { audio.engine(rigX < -900 ? 0 : rev); if (wonT > 2 && !goSnd) { goSnd = 1; audio.play('truck:rev', 0.5); setTimeout(function () { if (goSnd && audio) audio.play('truck:go', 0.55); }, 500); } if (!wonT) goSnd = 0; }
     }
     // traktor: mootor popsub tühikäigul, lasu tagasilöök nõksutab keret ja veeretab rattaid
     function drawTruck() {
@@ -2616,16 +2617,23 @@
     }
     // taustapildid (opts.bgArt: { sky, city, clouds: [] }): kuni pildid laevad (või kui neid pole), on taust koodiga joonistatud
     var bgImg = {}, bgN = 0, BA = opts.bgArt || {};
-    ['sky', 'city', 'ground', 'hill'].concat((BA.clouds || []).map(function (u, i) { return i; })).forEach(function (k) {
+    ['sky', 'city', 'ground', 'hill', 'bits'].concat((BA.clouds || []).map(function (u, i) { return i; })).forEach(function (k) {
       var u = typeof k === 'number' ? BA.clouds[k] : BA[k]; if (!u) return;
       var im = new Image(); im.onload = function () { bmp(im, function (b) { bgImg[k] = b; if (k === 'sky') skyCv = null; bgBake = null; bgKey = null; }); }; im.src = u;
     });
-    // maa-alune leid (BA.finds: { 'taseme nimi': [pilt, x keskpunkt] }): laetakse ainult käiva taseme oma, pildis 2 pikslit ühiku kohta
-    var GW = 708, GH = 392, FIND_Y = 26, find = { nm: null, im: null, x: 0 };   // maapinna korduse mõõt maailmas (img/ground/maa.webp)
+    // maa all: üks suurem leid taseme kohta (BA.finds: { 'taseme nimi': [pilt, x, sügavus, kalle, peegeldus] }) ja selle ümber laiali luud, medalid, kuld (BA.bits). Pildis 2 pikslit ühiku kohta
+    var GW = 708, GH = 392, find = { nm: null, im: null, bits: [] };   // maapinna korduse mõõt maailmas (img/ground/maa.webp)
     function findFor() {
       var nm = (game.level && game.level.name) || '', F = (BA.finds || {})[nm];
       if (find.nm === nm) return;
-      var fd = find = { nm: nm, im: null, x: F ? F[1] : 0 }; if (bgBake) bgBake.F = null; if (!F) return;
+      var h = 7, i; for (i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) % 99991;
+      var R = rnd(h + 1), fd = find = { nm: nm, im: null, f: F, bits: [] }, n = (BA.bitRects || []).length, last = -1; if (bgBake) bgBake.F = null;
+      if (n) for (var x = -420 + R() * 60; x < 1750; x += 95 + R() * 95) {   // iga tase saab oma, alati ühesuguse puiste
+        var k = R() < 0.62 ? Math.floor(R() * 8) : 8 + Math.floor(R() * (n - 8)); if (k === last) k = (k + 3) % n; last = k;
+        var y = 36 + R() * 105; if (F && Math.abs(x - F[1]) < 165) y = R() < 0.5 ? 172 + R() * 30 : -1;   // suure leiu kõrval jääb ruum vabaks
+        if (y > 0) fd.bits.push([k, x, y, (R() - 0.5) * 2.6, 0.8 + R() * 0.3]);
+      }
+      if (!F) return;
       var im = new Image(); im.onload = function () { bmp(im, function (b) { if (find === fd) { fd.im = b; if (bgBake) bgBake.F = null; bgKey = null; } }); }; im.src = F[0];
     }
     function bgLayers() { return bgImg.city ? [[bgImg.city, 0.35]] : [[BG.far, 0.25], [BG.mid, 0.45], [BG.near, 0.7]]; }   // f: kui palju kiht kaameraga kaasa liigub
@@ -2812,11 +2820,17 @@
         var gty = (GROUND_Y - 2) * k + oy0, gbt = Math.floor(gty + GH * k) - 1;
         X.fillStyle = '#3d2618'; if (gbt < bh) X.fillRect(0, gbt, bw, bh - gbt);
         tileRow(X, bgBake.ground, GW, 0, GROUND_Y - 2, vx0, vx1, k, oy0);
-        if (find.im) {
-          var fw = find.im.width / 2, fh = find.im.height / 2;
-          if (!bgBake.F) bgBake.F = bgLayer(Math.max(1, Math.round(fw * bgBake.kb)), Math.max(1, Math.round(fh * bgBake.kb)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(find.im, 0, 0, w, h); });
-          X.drawImage(bgBake.F, (find.x - fw / 2 - camX) * k, (GROUND_Y + FIND_Y) * k + oy0, fw * k, fh * k);
+        if (bgImg.bits) for (i = 0; i < find.bits.length; i++) {
+          var fb = find.bits[i], fr = BA.bitRects[fb[0]]; if (fb[1] < vx0 - 60 || fb[1] > vx1 + 60) continue;
+          var fc = Math.cos(fb[3]) * fb[4] * k / 2, fs2 = Math.sin(fb[3]) * fb[4] * k / 2;
+          X.setTransform(fc, fs2, -fs2, fc, (fb[1] - camX) * k, (GROUND_Y + fb[2]) * k + oy0); X.drawImage(bgImg.bits, fr[0], fr[1], fr[2], fr[3], -fr[2] / 2, -fr[3] / 2, fr[2], fr[3]);
         }
+        if (find.im && find.f[1] > vx0 - 170 && find.f[1] < vx1 + 170) {
+          var fw = find.im.width / 2, fh = find.im.height / 2, F2 = find.f, ca = Math.cos(F2[3] || 0), sa = Math.sin(F2[3] || 0), fl2 = F2[4] ? -1 : 1;
+          if (!bgBake.F) bgBake.F = bgLayer(Math.max(1, Math.round(fw * bgBake.kb)), Math.max(1, Math.round(fh * bgBake.kb)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(find.im, 0, 0, w, h); });
+          X.setTransform(ca * fl2, sa * fl2, -sa, ca, (F2[1] - camX) * k, (GROUND_Y + F2[2]) * k + oy0); X.drawImage(bgBake.F, -fw / 2 * k, -fh / 2 * k, fw * k, fh * k);
+        }
+        X.setTransform(1, 0, 0, 1, 0, 0);
         X.imageSmoothingEnabled = true;
       } else {
       // muld: muster maailma alguspunktis (0, GROUND_Y), nihe täisarv
@@ -2922,7 +2936,7 @@
       var px = a.x, py = a.y;
       if (pull || demo) { px += (pull || demo).x; py += (pull || demo).y; }   // demo: õpetuse käsi tõmbab kuuli ja rihma koos
       ctx.lineCap = 'round';
-      truckStep(); ctx.save(); if (rigX) ctx.translate(rigX, 0);
+      if (!noTalk) truckStep(); ctx.save(); if (rigX) ctx.translate(rigX, 0);
       drawTruck();
       if (rigV > 0.3) for (i = 0; i < 6; i++) {   // lumetolm veetava torni taga
         var dq = (-rigX / 90 + i / 6) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.75 * (1 - dq) * Math.min(1, rigV / 2)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(a.x + 78 + dq * 70, GROUND_Y - 2 - Math.sin(dq * Math.PI) * (12 + i * 3), 4 + dq * 11, 0, Math.PI * 2); ctx.fill();

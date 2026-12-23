@@ -12,8 +12,16 @@
   // mooduli juurkaust selle skripti aadressi järgi (töötab nii eraldi lehel kui ka demo mangud/ lehel)
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
   // maa-alused leiud tasemete kaupa: [pilt, x maailmas]
-  var FINDS = { 'Värav': ['mikrofon', 620], 'Klaasmaja': ['valimiskast', 700], 'Puukuur': ['pesumasinad', 640], 'Kivimüür': ['mitra', 760], 'Pommiauk': ['tankitorn', 720], 'Kivilinnus': ['kindral', 660], 'Suur kindlus': ['laud', 620], 'Mägi': ['mammut', 700], 'Katused': ['matrjoskad', 740], 'Saar': ['kohver', 820], 'Kaks küngast': ['gaas', 680], 'Kuplid': ['wc', 760], 'Suur linnus': ['punker', 700], 'Teleekraanid': ['baleriinid', 620], 'Puurid': ['mutt', 600], 'Plaanipärane': ['papimaja', 560], 'Raamid': ['karate', 700] };
+  // maa all: [pilt, x, sügavus, kalle, peegeldus]; luud ja pudi puistab mootor iga taseme mulda ise (puru.webp, ristkülikud kirjutab art/ground/cut.py)
+  var FINDS = {
+    'Värav': ['mikrofon', 640, 84, -0.1], 'Klaasmaja': ['agent', 720, 92, 0.08], 'Puukuur': ['kohver', 660, 92, -0.35], 'Kivimüür': ['mitra', 780, 86, 0.12], 'Pommiauk': ['tankitorn', 720, 90, 0.22],
+    'Kaks torni': ['boss', 700, 90, -0.09], 'Kivilinnus': ['kindral', 690, 92, 0.1], 'Rippsild': ['nahktagi', 760, 94, -0.07], 'Suur kindlus': ['ametnik', 660, 88, 0.13], 'Mägi': ['mammut', 700, 100, -0.2],
+    'Lõhkekast': ['gaasimask', 700, 88, 0.09], 'Katused': ['mitra', 740, 90, -0.14, 1], 'Raamid': ['karate', 700, 104, 0.3], 'Saar': ['boss', 820, 92, 0.12, 1], 'Kaks küngast': ['gaas', 690, 88, 0.12],
+    'Kuplid': ['wc', 760, 92, -0.5], 'Suur linnus': ['kindral', 700, 90, -0.12, 1], 'Teleekraanid': ['mikrofon', 640, 90, 0.14, 1], 'Puurid': ['nahktagi', 640, 94, 0.1, 1], 'Plaanipärane': ['ametnik', 620, 88, -0.1, 1],
+    'Punker': ['gaasimask', 680, 90, -0.12, 1], 'Kõnepult': ['agent', 700, 92, -0.1, 1], 'Sild': ['tankitorn', 560, 92, -0.2, 1]
+  };
   Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
+  var PURU = /*<PURU>*/[[0,0,95,77],[95,0,100,72],[195,0,110,77],[305,0,113,78],[418,0,112,93],[530,0,87,64],[617,0,75,51],[692,0,72,59],[764,0,114,95],[878,0,88,73],[966,0,78,70],[1044,0,73,78],[1117,0,61,80],[1178,0,167,145]]/*</PURU>*/;
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
     var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
@@ -242,7 +250,7 @@
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
         sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
-        bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
+        bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, bits: BASE + 'img/ground/puru.webp', bitRects: PURU, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
         slingArt: CFG.slingArt || { body: BASE + 'img/sling-body.webp', wheel: BASE + 'img/sling-wheel.webp', wheel2: BASE + 'img/sling-wheel2.webp', base: BASE + 'img/sling-base.webp', fork: BASE + 'img/sling-fork.webp', arm: BASE + 'img/sling-arm.webp' }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
