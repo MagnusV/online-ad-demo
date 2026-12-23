@@ -253,3 +253,13 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #turn.on svg { animation: turnPhone 2.4s ease-in-out infinite; }
 @keyframes turnPhone { 0%, 25% { transform: rotate(0); } 50%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { #turn.on svg { animation: none; transform: rotate(90deg); } }
+
+/* droon: nupp ilmub, kui droon on valmis (kord tasemel, pärast esimest lasku) */
+#hud .droneB, #deck .droneB { display: none; background: linear-gradient(var(--star-gold), #e09a1e) !important; }
+.droneOk #hud .droneB, .droneOk #deck .droneB { display: inline-flex; animation: droneIn .45s cubic-bezier(.3,1.6,.5,1) both; }
+.droneOk .droneB svg { animation: droneBob 1.4s ease-in-out .5s infinite; }
+.port #droneH { display: none !important; }
+.droneB svg { width: 28px; height: 28px; }
+@keyframes droneIn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes droneBob { 50% { transform: translateY(-3px) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .droneOk #hud .droneB, .droneOk #deck .droneB, .droneOk .droneB svg { animation: none; } }

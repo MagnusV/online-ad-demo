@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 const b=await chromium.launch(),c=await b.newContext({locale:'et-EE',viewport:{width:390,height:660},hasTouch:true,isMobile:true}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>m.type()==='error'&&er.push(m.text()));
 await p.goto('http://localhost:8125/index.html?koik=1');await p.waitForTimeout(1200);await p.tap('#startB');await p.waitForTimeout(300);await p.evaluate(()=>document.querySelectorAll('#levels button')[0].click());
 const cdp=await c.newCDPSession(p),T=(t,pts)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:pts});const R=n=>Math.floor(Math.random()*n);let W=390,H=660,log={},stuck=[],lastS='',lastT=Date.now();const t0=Date.now(),D=+(process.argv[2]||240)*1000;
-while(Date.now()-t0<D){const k=['pull','pull','pull','pull','tap','tap','watch','pause','rotate','two','photo','level','hide','restart','edge'][R(15)];log[k]=(log[k]||0)+1;
+while(Date.now()-t0<D){const k=['pull','pull','pull','pull','tap','tap','watch','pause','rotate','two','photo','level','hide','restart','edge','drone'][R(16)];log[k]=(log[k]||0)+1;
  try{
  if(await p.isVisible('#tipB')&&R(2))await p.tap('#tipB',{timeout:500});
  const scr=await p.evaluate(()=>{const s=document.querySelector('.screen.on');return s&&s.id;});
@@ -11,7 +11,8 @@ while(Date.now()-t0<D){const k=['pull','pull','pull','pull','tap','tap','watch',
  if(k==='pull'||k==='edge'){const x=k==='edge'?10+R(30):W*.4+R(W*.5),y=H*.4+R(H*.5);await T('touchStart',[{x,y}]);for(let i=1;i<6;i++){await T('touchMove',[{x:x-22*i,y:y+(R(20)-4)*i}]);await p.waitForTimeout(16);}if(R(6)===0)await T('touchCancel',[]);else await T('touchEnd',[]);}
  if(k==='tap'){await T('touchStart',[{x:R(W),y:H*.3+R(H*.4)}]);await T('touchEnd',[]);}
  if(k==='two'){await T('touchStart',[{x:200,y:300}]);await T('touchStart',[{x:200,y:300,id:0},{x:300,y:320,id:1}]);await T('touchMove',[{x:150,y:310,id:0},{x:310,y:330,id:1}]);await T('touchEnd',[]);}
- if(k==='watch')await p.evaluate(()=>{const e=[...document.querySelectorAll('.watchB')].find(e=>e.offsetWidth);e&&e.click();});
+ if(k==='watch')await p.evaluate(()=>{const e=[...document.querySelectorAll('.watchB')].find(e=>e.offsetWidth&&!e.classList.contains('droneB'));e&&e.click();});
+ if(k==='drone')await p.evaluate(()=>{const e=[...document.querySelectorAll('.droneB')].find(e=>e.offsetWidth);e&&e.click();});
  if(k==='photo'&&await p.isVisible('#photo'))await p.evaluate(()=>document.querySelector('#photo').click());
  if(k==='pause'){await p.evaluate(()=>document.querySelector('#pauseB').click());await p.waitForTimeout(150);await p.evaluate(()=>document.querySelector('#resumeB').click());}
  if(k==='rotate'){[W,H]=W<H?[784,331]:[390,660];await p.setViewportSize({width:W,height:H});}

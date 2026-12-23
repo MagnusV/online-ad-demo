@@ -22,6 +22,8 @@
   };
   Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
   var PURU = /*<PURU>*/[[0,0,95,77],[95,0,100,72],[195,0,110,77],[305,0,113,78],[418,0,112,93],[530,0,87,64],[617,0,75,51],[692,0,72,59],[764,0,114,95],[878,0,88,73],[966,0,78,70],[1044,0,73,78],[1117,0,61,80],[1178,0,167,145]]/*</PURU>*/;
+  // droonide atlas: ristkülikud kirjutab art/drone/cut.py
+  var DROON = /*<DROON>*/{"kahur":[0,0,280,227],"vrakk":[284,0,345,195],"vineer":[0,231,345,192],"masin":[349,231,155,189],"pott":[508,231,150,185],"purk":[662,231,115,172],"droon":[0,427,280,159],"arbuus":[284,427,155,131],"tiivik":[443,427,115,14]}/*</DROON>*/;
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
     var A = function (rows) { var o = {}; Object.keys(rows).forEach(function (st) { o[st] = { row: rows[st], frames: 1 }; }); return o; };
@@ -75,6 +77,10 @@
     target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Seda polnud ette nähtud!', 'Meil on ka teine kindlus!', 'Sanktsioonid on meile kasulikud!', 'Rünnak oli kaitse!'],
     tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon', 'korruptsioon on kaotatud, kes küsib, see kaob ka', 'valimistulemused on juba valmis', 'jahid kuuluvad vanaemale', 'uus sild avati, silda pole veel', 'tõde ilmub homme, kärbituna'],
     cash: ['See oli remondiraha!', 'Seda raha te ei näinud!', 'Betoon? Eelarves oli küll.', 'Kes selle siia müüris?', 'Vennapoja firma ehitas.', 'Ausalt teenitud, õhtuti!', 'Pool läks kooskõlastamisele.'],
+    medal: ['Veel üks medal mulle!', 'Kaotus? Medal!', 'See läheb rinnale.', 'Rohkem enam ei mahu. Või mahub?', 'Autasu julge taandumise eest!', 'Sõdur läks, medal jäi.'],
+    crash: ['See oli meie parim droon.', 'Vineer oli niiske.', 'Pudel oli tühi, kütus müüdi maha.', 'Maandus täpselt sinna, kuhu kukkus.'],
+    'cargo:arbuus': ['Hersoni arbuus! Ma tean seda maitset.', 'Vitamiinirünnak!'], 'cargo:purk': ['Jälle need tomatid!', 'Vanaema tegi seda!'],
+    'cargo:masin': ['Mu pesumasin tuli tagasi!', 'Kas garantii kehtib?'], 'cargo:pott': ['See on palee oma!', 'Pange see tagasi, see on kuld!'],
     speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!', 'RAHA EI OLE, AGA PIDAGE VASTU!', 'KÜSIMUSED ON KEELATUD!', 'PALEE EI OLE KELLEGI OMA!']
   };
   // tegelaste fraasid olukorra järgi (satiir propagandaklišeedest, mitte päris tsitaadid):
@@ -105,6 +111,7 @@
     return o;
   }
   var HEADLINES = {
+    drone: ['Riigitelevisioon: kõik droonid tulistati alla, killud kukkusid ise katusele', 'Riigitelevisioon: taevast sadas arbuuse, ilm on heitlik', 'Riigitelevisioon: õhutõrje tabas kõike peale drooni', 'Riigitelevisioon: tomatipurk ei ole relv, aga see tabas'],
     won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad', 'Riigitelevisioon: müüride remondiraha leiti ministri suvilast, süüdi on tuul', 'Riigitelevisioon: betoon osutus papiks, papp osutus kalliks', 'Riigitelevisioon: hanke võitis ainus osaleja, juba kolmandat korda'],
     lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati', 'Riigitelevisioon: tünnid on terved, kõik on kontrolli all', 'Riigitelevisioon: 146% elanikest toetab kindlust', 'Riigitelevisioon: seif on tühi, sest raha on kindlas kohas']
   };
@@ -189,11 +196,11 @@
     try { if (document.fonts) ['400 16px "AK Display"', '500 16px Rubik', '700 16px Rubik', '900 16px Rubik'].forEach(function (f) { document.fonts.load(f, 'AaÕõЖжЇї'); }); } catch (e) {}
     document.body.insertAdjacentHTML('afterbegin',
       '<div id="game"></div>' +
-      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
+      '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="droneH" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
       '<div id="hint"></div>' +
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
-      '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
+      '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängi') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
@@ -249,7 +256,7 @@
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
-        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
         bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, bits: BASE + 'img/ground/puru.webp', bitRects: PURU, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
         slingArt: CFG.slingArt || { body: BASE + 'img/sling-body.webp', wheel: BASE + 'img/sling-wheel.webp', wheel2: BASE + 'img/sling-wheel2.webp', base: BASE + 'img/sling-base.webp', fork: BASE + 'img/sling-fork.webp', arm: BASE + 'img/sling-arm.webp' }, onEvent: onEvent,
@@ -302,7 +309,7 @@
       $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
       $('tipC').style.display = t.c ? 'block' : 'none';
       $('tip').classList.remove('on'); void $('tip').offsetWidth;   // sisse hüppamine algab iga kaardiga uuesti
-      $('tip').classList.add('on'); api.pause(true); api.highlight(t.at); if (t.c) tipScene(t.c);
+      $('tip').classList.add('on'); audio.play('ui:pop', 0.7); api.pause(true); api.highlight(t.at); if (t.c) tipScene(t.c);
     }
     // kuuli tutvustus: väike elav stseen, kus tegelane lendab, sõrm puudutab ja oskus läheb käima
     var sceneN = 0;
@@ -424,9 +431,10 @@
     }
     function deckTick(g, q, now) {
       layoutDeck();
-      var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim';
+      var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim' && !g.air, dr = curLevel > 0 && !api.watching && g.airReady();
+      if (dr !== droneOn) { droneOn = dr; document.body.classList.toggle('droneOk', dr); if (dr) audio.play('ui:pop', 0.8); if (dr && !droneSeen) hint(T('Droon ootab! Kutsu ta nupust, kord tasemel.')); }
       document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
-      document.querySelectorAll('.watchB').forEach(function (e) { e.disabled = !aim; });
+      document.querySelectorAll('.watchB:not(.droneB)').forEach(function (e) { e.disabled = !aim; });
       document.body.classList.toggle('aiming', aim && !api.watching && !api.looking); turnTick(g, aim);
       var qk = q.join();
       if (qk !== deckQ) {
@@ -436,13 +444,18 @@
       }
       if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
       var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
-        tx = ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+        tx = g.air ? (g.air.ph === 'in' ? T(AIR_TIP) : '') : droneOn && !droneSeen ? T('Droon ootab! Kutsu ta nupust, kord tasemel.') : ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
       if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
       // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
       if (document.body.classList.contains('hasPhoto') && aim) {
         var sk = curLevel + ':' + g.shotsUsed + ':' + lay + ':' + L; if (sk !== snapKey) { snapKey = sk; snaps = [now, now + 900].concat(g.shotsUsed ? [] : [now + 2500]); }
         if (snaps.length && now >= snaps[0] && !api.dragging && !api.watching) { snaps.shift(); if (!api.photo($('photoC'))) snapKey = ''; }
       }
+    }
+    var AIR_TIP = 'Puuduta, kui droon on vastase kohal: last kukub alla.', droneOn = false, droneSeen = seenTips().indexOf('used:drone') >= 0;
+    function callDrone() {
+      if (curLevel === 0 || !api.callAir()) return; droneSeen = true; var u = seenTips(); if (u.indexOf('used:drone') < 0) { u.push('used:drone'); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(u)); } catch (e) {} }
+      hint(T(AIR_TIP)); report('drone', { level: curLevel + 1 });
     }
     function play(i) { api.loadLevel(i); show(null); }
 
@@ -455,6 +468,7 @@
         if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
+      if (type === 'drop') hint('');
       if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
       if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
       if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
@@ -477,7 +491,7 @@
     function endScreen(won, d) {
       var st = api.getState(), last = st.level >= BASE_LEVELS.length - 1, t = st.tally, c = api.game.cfg;
       $('endT').textContent = won ? (set.winText === SETTINGS[2].def ? T(set.winText) : set.winText) : T('Kuulid said otsa');
-      var LN = BASE_LEVELS[curLevel].news, hl = (LN && LN[won ? 'won' : 'lost']) || HEADLINES[won ? 'won' : 'lost'];   // tasemel võib olla oma pealkiri
+      var LN = BASE_LEVELS[curLevel].news, hl = (LN && LN[won ? 'won' : 'lost']) || HEADLINES[won ? 'won' : 'lost']; if (api.game.airUsed) hl = HEADLINES.drone;   // tasemel võib olla oma pealkiri
       $('endN').textContent = set.quips === 'ei' ? '' : T(hl[(stats.wins + stats.losses) % hl.length]);
       $('endS').textContent = T('{n} punkti', { n: fmt(d.score) }) + (won && st.best[st.level] > d.stars ? ' (' + T('parim {n} ★', { n: st.best[st.level] }) + ')' : '');
       var tl = $('tally'); tl.innerHTML = '';
@@ -560,6 +574,8 @@
     }
 
     /* ---------- nupud ---------- */
+    // klõps kõigile nuppudele ühest kohast: suur punane nupp kõlab madalamalt
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; audio.unlock(); audio.play(b.classList.contains('main') ? 'ui:main' : 'ui', 1); }, true);
     $('startB').onclick = function () { audio.unlock(); buildSelect(); show('select'); };
     $('backTitle').onclick = function () { show('title'); };
     $('pauseB').onclick = function () { show('pause'); };
@@ -593,11 +609,13 @@
       });
     })();
 
+    ['droneH', 'droneD'].forEach(function (id) { $(id).onclick = function () { audio.unlock(); callDrone(); }; });
     ['watchH', 'watchD', 'photo'].forEach(function (id) { $(id).onclick = function () { api.watch(!api.watching); }; });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === 'Escape' || e.key === 'p') { if ($('pause').classList.contains('on')) show(null); else if ($('hud').style.display === 'flex') show('pause'); }
       if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
+      if (e.key === 'd' && $('hud').style.display === 'flex') callDrone();
       if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); });

@@ -1,12 +1,15 @@
 # helid: lõikab src/ failidest valitud löögid, ühtlustab valjuse, paneb ühte faili snd/helid.mp3 ja kirjutab kaardi js/sling-audio.js plokki SPRITE
 import subprocess, numpy as np, os, json, re, wave
 D = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(D, '..', '..'); SR = 44100
-P = {'tre': 'old_diesel_tractor_e', 'trd': 'old_diesel_tractor_d', 'tri': 'old_Soviet_diesel_tr', 'rub': 'thick_rubber_and_web', 'sl': 'heavy_slingshot_rele', 'kn': 'dull_knock_on_a_thic', 'cr': 'wooden_crate_smashed', 'cl': 'light_clink_on_thick', 'gl': 'thick_glass_pane_sha', 'th': 'heavy_stone_thud', 'st': 'stone_block_crumblin',
+P = {'ui': 'comic_button_click', 'tre': 'old_diesel_tractor_e', 'trd': 'old_diesel_tractor_d', 'tri': 'old_Soviet_diesel_tr', 'rub': 'thick_rubber_and_web', 'sl': 'heavy_slingshot_rele', 'kn': 'dull_knock_on_a_thic', 'cr': 'wooden_crate_smashed', 'cl': 'light_clink_on_thick', 'gl': 'thick_glass_pane_sha', 'th': 'heavy_stone_thud', 'st': 'stone_block_crumblin',
      'cg': 'metal_cage_bars_bend', 'tv': 'old_tube_television_', 'ex': 'short_punchy_cartoon', 'nu': 'nut_shell_cracking_o', 'eg': 'cartoon_egg_drop__pl', 'bo': 'cartoon_hollow_bonk_', 'he': 'tin_helmet_falling_a', 'ba': 'deflating_balloon_en', 'wo': 'short_triumphant_bra', 'lo': 'sad_comic_trombone__'}
 # võti: (valjus dB, [(fail, nr, algus, pikkus)])
 C = {
  'truck:rev': (-17, [('tre', 1, .95, 1.5), ('tre', 2, 3.0, 1.1)]),
  'truck:go': (-18, [('trd', 1, .9, 3.2), ('trd', 2, .05, 2.6)]),
+ 'ui': (-19, [('ui', 2, 1.1, .2), ('ui', 3, .69, .26)]),
+ 'ui:main': (-16, [('ui', 4, .68, .36)]),
+ 'ui:pop': (-20, [('ui', 1, .73, .4)]),
  'pull': (-25, [('rub', 1, .75, .9), ('rub', 2, .55, .9), ('rub', 3, .9, .9)]),
  'launch': (-13, [('sl', 2, 3.58, .45), ('sl', 4, 1.72, .36), ('sl', 1, .08, .3)]),
  'hit:wood': (-15, [('kn', 1, .57, .35), ('kn', 1, 1.22, .35), ('kn', 1, 2.16, .35), ('kn', 2, 1.41, .45), ('kn', 2, 3.58, .4)]),
