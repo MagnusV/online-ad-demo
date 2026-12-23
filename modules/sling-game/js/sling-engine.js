@@ -630,11 +630,18 @@
       blastAt(pos, def.blastR, def.blastDmg, def.blastPush, null, null, null, cfg.bombCover);
     }
 
+    // kas pommi plahvatus ulatuks siit millenigi (only: ainult vastased)
+    g.bombReach = function (R, only) {
+      var p = g.current && g.current.body && g.current.body.position; if (!p) return false;
+      function near(b) { var q = b.bounds, dx = Math.max(q.min.x - p.x, 0, p.x - q.max.x), dy = Math.max(q.min.y - p.y, 0, p.y - q.max.y); return dx * dx + dy * dy < R * R; }
+      return g.targets.some(function (t) { return !t.sl.dead && near(t); }) || (!only && g.blocks.some(near));
+    };
     // Lennu ajal puudutus. Tagastab true, kui oskus käivitus.
     g.useAbility = function () {
       var cur = g.current;
       if (g.state !== 'fly' || !cur || !cur.body || cur.used || !cur.def.ability) return false;
       var b = cur.body, def = cur.def, v = b.velocity, sp = Math.sqrt(v.x * v.x + v.y * v.y) || 1;
+      if (def.ability === 'bomb' && !cur.fuse && !g.bombReach(def.blastR)) { emit('early', { x: b.position.x, y: b.position.y }); return false; }   // tühjas õhus puudutus ei raiska pommi: lendab edasi ja plahvatab tabamisel
       cur.used = true;
       if (def.ability === 'boost') {
         var ns = Math.max(sp * def.boost, def.minSpeed);
@@ -1295,6 +1302,7 @@
           if (stg > (hb.sl.fxStage || 0)) { hb.sl.fxStage = stg; matBurst(d.mat, 4 + stg * 2, d.x, d.y, { sp: 3, up: 2, r: 5, life: 50, jit: Math.min(hb.sl.w, hb.sl.h) }); burst('puff', 2, d.x, d.y, { sp: 1, r: 16, life: 36, col: 'rgba(225,212,190,1)' }); }
         }
       }
+      if (type === 'early') floats.push({ x: d.x, y: d.y - 46, t: 0, txt: TR('Liiga vara!'), big: true, sub: '' });
       if (type === 'bonk' && d.r > 100) { floats.push({ x: d.x, y: d.y - 30, t: 0, txt: TR('BONK!'), big: true, sub: '' }); burst('spark', 8, d.x, d.y, { sp: 7, r: 8, life: 26, col: '#ffe066' }); }
       if (type === 'hit' && d.kind === 'projectile' && d.strength > 8) burst('puff', 3, d.x, d.y + 10, { sp: 1.4, r: 18, life: 40, col: 'rgba(225,212,190,1)' });
       if (type === 'ability' && d.ability === 'egg') burst('feather', 9, d.x, d.y, { sp: 3, up: 1, r: 7, life: 90, col: '#f29bb0', col2: 'rgba(160,60,90,.55)' });
@@ -3081,7 +3089,7 @@
       camDt = dt; fxd = Math.max(0.2, Math.min(3, dt / DT));   // efektid ja mullid käivad kella, mitte kaadrite järgi (60, 90 ja 120 Hz sama kiirus)
       // tabamuse paus (hit-stop): maailm seisab mõne kaadri, raputus ja osakesed jätkavad; viimane vastane kukub aegluubis
       if (hitStop > 0) { hitStop--; dt = 0; } else if (slowMo > 0) { slowMo--; dt *= 0.3; }
-      var tc = game.state === 'fly' && game.current, tn = tc && tc.body && !tc.used && !tc.exploded && !tc.hitAt && tapNew[tc.type] && tc.def.ability && tc.body.position.x > game.anchor.x + 220;
+      var tc = game.state === 'fly' && game.current, tn = tc && tc.body && !tc.used && !tc.exploded && !tc.hitAt && tapNew[tc.type] && tc.def.ability && (tc.def.ability === 'bomb' ? game.bombReach(tc.def.blastR * 0.6, true) : tc.body.position.x > game.anchor.x + 220);   // pommil alles vastase kõrval
       if (tn) { if (!tapOn) tapOn = Math.max(1, game.steps); if (!reduced) dt *= 0.4; } else tapOn = false;   // uue oskuse esimene lend aegluubis
       acc += dt;
       var n = 0;

@@ -106,7 +106,7 @@
     split: ['Päevalilleseeme', 'Puuduta lennu ajal: jaguneb kolmeks. Parim klaasi vastu, okastraadist läheb läbi.', 'split'],
     boost: ['Flamingo', 'Puuduta lennu ajal: muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
-    bomb: ['Bavovna', 'Puuduta lennu ajal või lase tal millegi vastu minna: plahvatab ja lõhub kõike ümberringi. Kivi ja betooni taga on vastane osaliselt varjus.', 'bomb']
+    bomb: ['Bavovna', 'Lase otse pihta: plahvatab ise hetk pärast tabamust ja lõhub kõike ümberringi. Kui lendab vastasest mööda, puuduta täpselt tema kõrval. Kivi ja betooni taga on vastane osaliselt varjus.', 'bomb']
   };
   // lõpukaardi vihje tasemetel, kus võtmetegelane on vajalik (0-põhine indeks, robot kontrollib tools/design.mjs)
   var KEY_HINTS = {
@@ -300,7 +300,7 @@
     function tipScene(k) {
       var my = ++sceneN, cv = $('tipC'), R = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, x = cv.getContext('2d'), t0 = performance.now(), base = api.game.steps, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       cv.width = W * R; cv.height = H * R;
-      var gy = H - 16, TAP = k === 'heavy' ? 1e9 : 44, HIT = k === 'boost' ? 74 : k === 'split' ? 72 : 78, LEN = 170, bx = W * 0.74, ax = 26, r = 15;
+      var gy = H - 16, TAP = k === 'heavy' || k === 'bomb' ? 1e9 : 44, HIT = k === 'boost' ? 74 : k === 'split' ? 72 : 78, LEN = 170, bx = W * 0.74, ax = 26, r = 15;
       var mat = { basic: ['#c08a4a', '#8a5a26'], split: ['#bfe6f5', '#5fa9c4'], boost: ['#c08a4a', '#8a5a26'], heavy: ['#9a9fa6', '#5a5f66'], bomb: ['#b5523a', '#6e2a1c'] }[k], P = [];
       for (var i = 0; i < 9; i++) P.push({ x: bx + (i % 3) * 19, y: gy - 10 - Math.floor(i / 3) * 19, vx: 1.2 + (i * 7 % 5) * 0.7, vy: -2.4 - (i * 5 % 7) * 0.6, w: ((i % 5) - 2) * 0.09 });
       function pos(t) { var u = t / 78; return { x: ax + (bx - 14 - ax) * u, y: gy - 34 - Math.sin(Math.min(1, u) * Math.PI) * (H - 74) + 12 * u }; }
@@ -427,7 +427,7 @@
       }
       if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
       var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
-        tx = ab ? T('Puuduta lennu ajal: {a}', { a: abilityName(ab) }) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+        tx = ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
       if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
       // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
       if (document.body.classList.contains('hasPhoto') && aim) {
@@ -449,7 +449,7 @@
       if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
       if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
       if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
-      if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(T('Puuduta lennu ajal: {a}', { a: abilityName(api.game.cfg.projectiles[d.type].ability) }), 'ab:' + d.type);
+      if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(abilityHint(api.game.cfg.projectiles[d.type].ability), 'ab:' + d.type);
       if (type === 'ability') { var ut = 'used:' + (api.game.current ? api.game.current.type : ''), us = seenTips(); if (us.indexOf(ut) < 0) { us.push(ut); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(us)); } catch (e) {} } api.tapHint(newAbilities()); }
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
       if (type === 'won' || type === 'lost') {
@@ -459,6 +459,7 @@
         setTimeout(function () { endScreen(won, d); }, 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
+    function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }
     function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a] ? T({ split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a]) : a; }
 
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
