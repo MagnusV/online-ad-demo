@@ -429,7 +429,7 @@
       t.comboPts += pts - base; t.bestCombo = Math.max(t.bestCombo, g.combo);
       emit(isT ? 'targetDown' : 'break',
         { mat: body.sl.mat, type: body.sl.type, x: body.position.x, y: body.position.y, points: pts, combo: isT ? 1 : g.combo, mult: mult, size: body.sl.r || Math.max(body.sl.w, body.sl.h) / 2,
-          w: body.sl.w, h: body.sl.h, bottom: body.bounds.max.y, text: body.sl.text, who: body.sl.who });
+          w: body.sl.w, h: body.sl.h, bottom: body.bounds.max.y, text: body.sl.text, who: body.sl.who, id: body.id });
     }
 
     function outOfWorld(b) {
@@ -922,6 +922,7 @@
       if (bubbles.length >= 3) bubbles.shift();
       var shout = kind === 'speaker' || ctx === 'last' || kind === 'ours';
       bubbles.push({ kind: kind, id: id, txt: txt, t: 0, off: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 120, 60 + txt.length * (1 / TXT_CPS + 2.3)), seed: Math.random() * 6.28 });
+      if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : kind, ctx || '', txt.length / TXT_CPS / 60);   // jutt käib tähtede ilmumise taktis
       lastQuip = game.steps;
     }
     function pick(list, key) { if (!list || !list.length) return null; quipN[key] = (quipN[key] || 0) + 1; return list[(quipN[key] - 1) % list.length]; }
@@ -1316,6 +1317,7 @@
       if (type === 'targetDown') downs.push({ x: d.x, y: d.y, t: game.steps });
       if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0 });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
+      if (audio && audio.hush && type === 'targetDown') audio.hush(d.id);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
       if (type === 'splat') {   // muna plahvatab: välgatus, kohe täissuur tulepall, lööklaine ja väikesed koorekillud; tolm ei kata tuld
         parts = parts.filter(function (q) { return !(q.k === 'puff' && !q.t && Math.abs(q.x - d.x) < 60 && Math.abs(q.y - d.y) < 60); });
@@ -1345,6 +1347,7 @@
       trail = []; lastTrail = [];
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
+      if (audio && audio.hush) audio.hush();
       rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; said = {}; quipN = {}; hl = null; syncQueue(false);
       if (cw > 1) resize();
       qReset(); bakeC = {};
@@ -2637,27 +2640,38 @@
       ctx.fillStyle = '#c0392b'; star5(ctx, -21, -14, 4);
       ctx.restore();
     }
-    var bgKey = null, bgFrame = 0, bgAt = -99, bgPat = null;
+    var bgKey = null, bgMs = 6, bgSlow = false, bgFrame = 0, bgAt = -99, bgPat = null;
     function bgRes() { return Math.min(1.25, Math.max(1, dpr * 0.6)); }
-    // taustakihtide eelskaleeritud koopiad (kb = taustalõuendi pikslit maailma ühiku kohta). Skaleerimine ja murdnihe (bilineaarne) on tarkvaralõuendil
-    // kallis, täisarvulise nihkega 1:1 kopeerimine on ligi 20 korda odavam. Suumi liikudes joonistatakse sama koopia lähima naabriga, paigal ümber küpsetatakse.
+    // taustakihtide eelskaleeritud koopiad (kb = taustalõuendi pikslit maailma ühiku kohta). Kihid pannakse paika murdosa piksli täpsusega nagu ülejäänud
+    // maailm: täispiksliteks ümardatud taust hüppas ragulka ja klotside suhtes. Paigal seistes küpsetatakse koopia uue suumi jaoks ümber.
     var bgBake = null, bgK0 = 0, bgSteady = 0;
+    // korduv kiht: tüki mõlemal küljel on naabri jätk (TP pikslit), nii et kordused kattuvad ja vahele ei jää pragu
+    var TP = 4;
+    function tileBake(im, tw, th, k) {
+      return bgLayer(Math.ceil(tw * k) + TP * 2, Math.max(1, Math.ceil(th * k)), function (x) {
+        var w = tw * k, h = th * k; x.imageSmoothingQuality = 'high';
+        x.drawImage(im, TP - w + 0.75, 0, w, h); x.drawImage(im, TP + w - 0.75, 0, w, h); x.drawImage(im, TP, 0, w, h);
+      });
+    }
+    function tileRow(X, B, tw, off, y, vx0, vx1, k, oy0) {   // off: kihi nihe maailmas (parallaks), y: ülaserv maailmas
+      var kb = bgBake.kb, zr = k / kb, sw = tw * kb, ex = 1.5 / zr;
+      for (var lx = Math.floor((vx0 - off) / tw) * tw; lx + off < vx1; lx += tw) {
+        X.setTransform(zr, 0, 0, zr, (lx + off - camX) * k, y * k + oy0);
+        X.drawImage(B, TP, 0, sw + ex, B.height, 0, 0, sw + ex, B.height);
+      }
+      X.setTransform(1, 0, 0, 1, 0, 0);
+    }
     function bakeBg(k) {
       var o = { kb: k, L: [], pat: null };
       bgLayers().forEach(function (Ly, i) {
-        var im = Ly[0]; o.L[i] = bgLayer(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); });
+        o.L[i] = tileBake(Ly[0], Ly[0].width, Ly[0].height, k);
       });
       o.C = [0, 1, 2].map(function (ci) {
         var ce = bgImg[ci], ck = [1, 0.8, 0.75][ci] * k; if (!ce) return null;
         return bgLayer(Math.max(1, Math.round(ce.width * ck)), Math.max(1, Math.round(ce.height * ck)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(ce, 0, 0, w, h); });
       });
-      var GT = BG.grass, pad = Math.ceil(7 * k) + 2, gw = Math.max(1, Math.round(GT.width * k));   // rohutükk 9 tuule kaldega (kaldus 0 kuni +-5.5 maailma ühikut ülaservas)
-      o.gpad = pad; o.gw = gw; o.gh = Math.max(1, Math.round(GT.height * k)); o.G = [];
-      for (var gi = 0; gi < 9; gi++) {
-        var sw = (gi - 4) / 4 * 5.5 / GT.height;
-        o.G[gi] = bgLayer(gw + pad * 2, o.gh, function (x, w, h) { x.translate(pad, h); x.transform(1, 0, -sw, 1, 0, 0); x.drawImage(GT, 0, -h, gw, h); });
-      }
-      if (bgImg.ground) { o.ground = bgLayer(Math.ceil(GW * k) + 1, Math.max(1, Math.round(GH * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(bgImg.ground, 0, 0, w, h); }); return o; }
+      var GT = BG.grass; o.G = bgLayer(Math.ceil(GT.width * k), Math.max(1, Math.ceil(GT.height * k)), function (x) { x.imageSmoothingQuality = 'high'; x.drawImage(GT, 0, 0, GT.width * k, GT.height * k); });
+      if (bgImg.ground) { o.ground = tileBake(bgImg.ground, GW, GH, k); return o; }
       o.soil = bgLayer(Math.max(1, Math.round(BG.soil.width * k)), Math.max(1, Math.round(BG.soil.height * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(BG.soil, 0, 0, w, h); });
       return o;
     }
@@ -2672,7 +2686,9 @@
         if (Math.abs(k / bgBake.kb - 1) > 0.01 && bgSteady >= 4) bgBake = bakeBg(k);
       }
       bgK0 = k;
-      var zr = k / bgBake.kb, exact = Math.abs(zr - 1) < 0.004, oy0 = ch * R - camB * k;
+      var zr = k / bgBake.kb, oy0 = ch * R - camB * k;
+      if (bgMs > 10) bgSlow = true;   // aeglane tarkvaralõuend: lähima naabriga, kattuvus hoiab praod ikka ära
+      X.imageSmoothingEnabled = !bgSlow;
       X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(skyImg(bw, bh), 0, 0);
       X.setTransform(k, 0, 0, k, -camX * k, (ch - camB * s) * R);
       X.fillStyle = 'rgba(255,255,255,.85)';   // pilved: kerge parallaks ja aeglane triiv
@@ -2680,9 +2696,8 @@
         X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 0.92;
         for (i = 0; i < 6; i++) {   // kuus pilve 4200 ühikul: ei kattu, sest vahed on võrdsed ja kiirus sama
           var ci2 = bgBake.C[i % 3], px2 = ((i * 700 + (i % 2) * 140 + now * 7 + camX * 0.85) % 4200 + 4200) % 4200 - 1100 + camX * 0.15;
-          var cdx = Math.round((px2 - camX) * k), cdy = Math.round((GROUND_Y - [760, 640, 900, 700, 820, 600][i]) * k + oy0), cw2 = Math.ceil(ci2.width * zr);
-          if (cdx > bw || cdx + cw2 < 0) continue;
-          if (exact) X.drawImage(ci2, cdx, cdy); else X.drawImage(ci2, cdx, cdy, cw2, Math.ceil(ci2.height * zr));
+          var cdx = (px2 - camX) * k; if (cdx > bw || cdx + ci2.width * zr < 0) continue;
+          X.setTransform(zr, 0, 0, zr, cdx, (GROUND_Y - [760, 640, 900, 700, 820, 600][i]) * k + oy0); X.drawImage(ci2, 0, 0);
         }
         X.globalAlpha = 1;
       } else for (i = 0; i < BG.clouds.length; i++) {
@@ -2690,53 +2705,43 @@
         for (var q = 0; q < cl.n; q++) { X.beginPath(); X.ellipse(cx + q * 38 * cl.k, GROUND_Y - 500 - cl.y + (q % 2) * 12 * cl.k, 46 * cl.k, 30 * cl.k, 0, 0, Math.PI * 2); X.fill(); }
       }
       X.setTransform(1, 0, 0, 1, 0, 0);
-      if (!exact) X.imageSmoothingEnabled = false;
-      bgLayers().forEach(function (Ly, li) {
-        var im = Ly[0], f = Ly[1], off = camX * (1 - f), tw = im.width, l0 = Math.floor((vx0 - off) / tw) * tw, B = bgBake.L[li];
-        var dy = Math.round((GROUND_Y - im.height + 2) * k + oy0);
-        for (var lx = l0; lx + off < vx1; lx += tw) {
-          var dx = Math.round((lx + off - camX) * k);
-          if (exact) X.drawImage(B, dx, dy); else X.drawImage(B, dx, dy, Math.ceil(B.width * zr), Math.ceil(B.height * zr));
-        }
-      });
+      bgLayers().forEach(function (Ly, li) { tileRow(X, bgBake.L[li], Ly[0].width, camX * (1 - Ly[1]), GROUND_Y - Ly[0].height + 2, vx0, vx1, k, oy0); });
       findFor();
       if (bgBake.ground) {   // maapind pildina: lumi ja muld ühes ribas, all ühtlane tume põhi, leid mulla sees
-        var gB = bgBake.ground, gty = Math.round((GROUND_Y - 2) * k + oy0), gh = exact ? gB.height : Math.ceil(gB.height * zr);
-        X.fillStyle = '#3d2618'; if (gty + gh - 1 < bh) X.fillRect(0, gty + gh - 1, bw, bh - gty - gh + 1);
-        for (var gl = Math.floor(vx0 / GW) * GW; gl < vx1; gl += GW) { var gdx0 = Math.round((gl - camX) * k); if (exact) X.drawImage(gB, gdx0, gty); else X.drawImage(gB, gdx0, gty, Math.ceil(gB.width * zr) + 1, gh); }
+        var gty = (GROUND_Y - 2) * k + oy0, gbt = Math.floor(gty + GH * k) - 1;
+        X.fillStyle = '#3d2618'; if (gbt < bh) X.fillRect(0, gbt, bw, bh - gbt);
+        tileRow(X, bgBake.ground, GW, 0, GROUND_Y - 2, vx0, vx1, k, oy0);
         if (find.im) {
           var fw = find.im.width / 2, fh = find.im.height / 2;
           if (!bgBake.F) bgBake.F = bgLayer(Math.max(1, Math.round(fw * bgBake.kb)), Math.max(1, Math.round(fh * bgBake.kb)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(find.im, 0, 0, w, h); });
-          var fdx = Math.round((find.x - fw / 2 - camX) * k), fdy = Math.round((GROUND_Y + FIND_Y) * k + oy0);
-          if (exact) X.drawImage(bgBake.F, fdx, fdy); else X.drawImage(bgBake.F, fdx, fdy, Math.round(fw * k), Math.round(fh * k));
+          X.drawImage(bgBake.F, (find.x - fw / 2 - camX) * k, (GROUND_Y + FIND_Y) * k + oy0, fw * k, fh * k);
         }
         X.imageSmoothingEnabled = true;
       } else {
       // muld: muster maailma alguspunktis (0, GROUND_Y), nihe täisarv
-      var sp = bgBake.pat || (bgBake.pat = X.createPattern(bgBake.soil, 'repeat')), sx0 = -camX * k, sy0 = (GROUND_Y - camB) * k + ch * R, top = Math.round(sy0 + 10 * k);
-      X.imageSmoothingEnabled = true; if (sp.setTransform) { sp.setTransform(new DOMMatrix([exact ? 1 : zr, 0, 0, exact ? 1 : zr, Math.round(sx0), Math.round(sy0)])); X.fillStyle = sp; X.fillRect(0, top, bw, bh - top); }
+      var sp = bgBake.pat || (bgBake.pat = X.createPattern(bgBake.soil, 'repeat')), sx0 = -camX * k, sy0 = (GROUND_Y - camB) * k + ch * R, top = sy0 + 10 * k;
+      X.imageSmoothingEnabled = true; if (sp.setTransform) { sp.setTransform(new DOMMatrix([zr, 0, 0, zr, sx0, sy0])); X.fillStyle = sp; X.fillRect(0, top, bw, bh - top); }
       X.imageSmoothingEnabled = true;
       X.setTransform(k, 0, 0, k, -camX * k, (ch - camB * s) * R);
       if (vx0 < 760 && vx1 > 560) { var cx0 = ctx; ctx = X; drawSkeleton(640, GROUND_Y + 150); ctx = cx0; }
       X.fillStyle = '#9fc3dc'; X.fillRect(vx0, GROUND_Y + 8, vx1 - vx0, 10);
       X.fillStyle = '#f3f8fc'; X.fillRect(vx0, GROUND_Y - 2, vx1 - vx0, 14);
       }
-      // rohututid: valmis riba, iga kordus kaldub tuules oma faasiga (laine liigub üle välja); eelskaleeritud variandid täisarvulise nihkega
-      var GT = BG.grass, BK = bgBake, gyp = Math.round((GROUND_Y + 2 - GT.height - camB) * k + ch * R);
-      X.setTransform(1, 0, 0, 1, 0, 0); if (!exact) X.imageSmoothingEnabled = false;
+      // rohututid: iga kordus kaldub tuules oma faasiga, sujuvalt (laine liigub üle välja)
+      var GT = BG.grass, gB2 = bgBake.G;
       for (var gx = Math.floor(vx0 / 360) * 360; gx < vx1; gx += 360) {
-        var sway = (Math.sin(now * 1.6 - gx * 0.012) * 4 + Math.sin(now * 3.1 + gx * 0.05) * 1.5) / 5.5, gv = Math.max(0, Math.min(8, Math.round(sway * 4 + 4))), gdx = Math.round((gx - camX) * k) - BK.gpad;
-        if (exact) X.drawImage(BK.G[gv], gdx, gyp); else X.drawImage(BK.G[gv], gdx, gyp, Math.ceil(BK.G[gv].width * zr), Math.ceil(BK.G[gv].height * zr));
+        var sway = Math.sin(now * 1.6 - gx * 0.012) * 4 + Math.sin(now * 3.1 + gx * 0.05) * 1.5;
+        X.setTransform(zr, 0, -sway / GT.height * zr, zr, (gx - camX + sway) * k, (GROUND_Y + 2 - GT.height) * k + oy0); X.drawImage(gB2, 0, 0);
       }
-      X.imageSmoothingEnabled = true;
+      X.setTransform(1, 0, 0, 1, 0, 0);
     }
     function drawWorld() {
       if (!BG) buildBg();
       var vx0 = camX - 40, vx1 = camX + cw / s + 40, now = reduced ? 0 : performance.now() / 1000, i;
-      // taustalõuend uueneb kaamera liikudes kohe, seistes iga 4. kaadri järel (pilved triivivad aeglaselt)
+      // taustalõuend uueneb kaamera liikudes kohe; seistes igas kaadris, kui joonistus on odav (bgMs), muidu iga 4. kaadri järel
       var key = camX.toFixed(2) + '|' + camB.toFixed(2) + '|' + s.toFixed(5) + '|' + cw + 'x' + ch + '@' + dpr;
       bgFrame++;
-      if (key !== bgKey || bgFrame - bgAt >= 4) { paintBg(now); bgKey = key; bgAt = bgFrame; }
+      if (key !== bgKey || bgFrame - bgAt >= (bgMs < 2.5 ? 1 : 4)) { var tb = performance.now(); paintBg(now); bgMs += (Math.min(20, performance.now() - tb) - bgMs) * 0.1; bgKey = key; bgAt = bgFrame; }
       drawSnow(now, false);
     }
     // lumesadu ekraani mõõdus: valmis helbepildid, arv ekraani pinna järgi (telefonis vähem). front: mõni suur pehme helves mängu ees

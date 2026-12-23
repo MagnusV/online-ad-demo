@@ -56,6 +56,7 @@
     { key: 'aim', label: 'Sihtimisjoon', type: 'select', options: [['pikk', 'Pikk'], ['luhike', 'Lühike'], ['puudub', 'Puudub']], def: 'pikk' },
     { key: 'allLevels', label: 'Kõik tasemed kohe lahti', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' },
     { key: 'music', label: 'Taustamuusika', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
+    { key: 'voices', label: 'Vastaste jutt', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'quips', label: 'Kõnemullid ja uudised', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'tips', label: 'Uute asjade tutvustus', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' }
   ];
@@ -210,7 +211,7 @@
     var set = readSettings(q.get('s'));
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
-    var audio = SlingAudio.create({ sounds: CFG.sounds || {}, sprite: CFG.sprite === false ? null : (CFG.sprite || BASE + 'snd/helid.mp3'), music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei' });
+    var audio = SlingAudio.create({ sounds: CFG.sounds || {}, sprite: CFG.sprite === false ? null : (CFG.sprite || BASE + 'snd/helid.mp3'), music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei', voicesOn: set.voices !== 'ei' });
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
@@ -520,7 +521,7 @@
       return u.toString();
     }
     function applySettings() {
-      applyTexts(); audio.music(set.music !== 'ei');
+      applyTexts(); audio.music(set.music !== 'ei'); audio.voices(set.voices !== 'ei');
       mountGame(curLevel);
       api.pause(true);
       try { history.replaceState(null, '', shareUrl()); } catch (e) {}
