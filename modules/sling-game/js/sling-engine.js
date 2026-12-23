@@ -2379,7 +2379,7 @@
     var strapImg = {};
     // ragulka ja traktori pildid (opts.slingArt: { body, wheel, wheel2, base, fork, arm }), lõikab art/sling/cut.py.
     // Mõõdud on lehe pikslites: kast = [x0, y0, laius, kõrgus]; T, U, F = maailma ühikut ühe piksli kohta
-    var slingImg = {}, SA = opts.slingArt || {}, ST = 0.25, SU = 0.16, SF = 0.1155, REAR = -268, recoil = 0, recoilV = 0;
+    var slingImg = {}, SA = opts.slingArt || {}, ST = 0.25, SU = 0.16, SF = 0.1155, REAR = -268, recoil = 0, recoilV = 0, roll = 0, rollV = 0, rev = 0, smokeT = 0, rigX = 0, rigV = 0, wonT = 0;
     var SBOX = { body: [160, 296, 1063, 729], wheel: [1361, 631, 524, 524], wheel2: [2036, 811, 344, 345], base: [117, 804, 1117, 410], fork: [1616, 247, 634, 960], arm: [1616, 247, 309, 457] };
     Object.keys(SBOX).forEach(function (k) { if (!SA[k]) return; var im = new Image(); im.onload = function () { bmp(im, function (b) { slingImg[k] = b; }); }; im.src = SA[k]; });
     function slingPic(k) {   // hark: rõngaste keskkohad (1690 ja 2175, 322) on täpselt kummi otstes; torn: luuk ankru all
@@ -2403,22 +2403,32 @@
         }
       }
     }
+    // traktori liikumine (iga kaader): sihtides paneb vastu ja pingutab ketti, vahepeal nihkub paigal, võidu järel veab ragulka minema
+    function truckStep() {
+      recoilV += (-recoil * 0.06 - recoilV * 0.13) * fxd; recoil += recoilV * fxd; if (Math.abs(recoil) + Math.abs(recoilV) < 0.01) recoil = recoilV = 0;
+      if ((game.state === 'won' || (game.state === 'settle' && !game.targets.length && game.shotsUsed > 0)) && !reduced) { wonT += fxd; if (wonT > 14 && rigX > -1500) { rigV = Math.min(5.5, rigV + Math.min(0.09, 0.02 + (wonT - 14) * 0.002) * fxd); rigX -= rigV * fxd; } }
+      else if (wonT || rigX) { wonT = rigX = rigV = 0; }
+      var pp = pull || demo, ten = pp && !reduced ? Math.min(1, Math.hypot(pp.x, pp.y) / game.cfg.maxPull) : 0, t = performance.now() / 1000, c = t % 11;
+      var creep = reduced || ten ? 0 : -7 * Math.max(0, Math.min(1, (c - 6) / 1.1)) * Math.max(0, Math.min(1, (10.2 - c) / 1.4));   // iga 11 s tagant: nihe ette ja tagasi
+      var to = wonT > 2 ? -11 : -11 * ten + creep;
+      rollV += ((to - roll) * 0.02 - rollV * 0.27) * fxd; roll += rollV * fxd;
+      var want = Math.min(1, ten * 0.8 + Math.abs(rollV) * 1.5 + rigV * 0.3 + (wonT > 10 ? 0.5 : 0)); rev += (want - rev) * (1 - Math.pow(0.93, fxd)); smokeT += (0.42 + rev * 0.75) * fxd / 60;
+    }
     // traktor: mootor popsub tühikäigul, lasu tagasilöök nõksutab keret ja veeretab rattaid
     function drawTruck() {
       var a = game.anchor; if (!slingImg.body || !slingImg.wheel || !slingImg.wheel2 || camX > a.x + 100) return;
-      recoilV += (-recoil * 0.06 - recoilV * 0.13) * fxd; recoil += recoilV * fxd; if (Math.abs(recoil) + Math.abs(recoilV) < 0.01) recoil = recoilV = 0;
-      var t = performance.now() / 1000, idle = reduced ? 0 : Math.sin(t * 34) * 0.32 + Math.sin(t * 21) * 0.2, ox = a.x + REAR + recoil, gy = GROUND_Y + 2, rr = 257 * ST, i;
+      var t = performance.now() / 1000, go = recoil + roll, idle = reduced ? 0 : (Math.sin(t * 34) * 0.32 + Math.sin(t * 21) * 0.2) * (1 + rev * 1.1), ox = a.x + REAR + go, gy = GROUND_Y + 2, rr = 257 * ST, i;
       function X(px) { return (px - 968) * ST; } function Y(py) { return (py - 1159) * ST; }
       ctx.fillStyle = 'rgba(40,40,80,.16)'; ctx.beginPath(); ctx.ellipse(ox - 70, gy + 1, 165, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(a.x - 5, gy + 1, 96, 5, 0, 0, Math.PI * 2); ctx.fill();
       if (!reduced) for (i = 0; i < 5; i++) {   // suits summutist
-        var q = (t * 0.42 + i / 5) % 1, sx = ox + X(422) - 4 + q * q * 30 + Math.sin(q * 5 + i) * 3, sy = gy + Y(384) - 4 - q * 52;
-        ctx.fillStyle = 'rgba(96,92,100,' + (0.34 * (1 - q) * Math.min(1, q * 8)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 3.5 + q * 13, 0, Math.PI * 2); ctx.fill();
+        var q = (smokeT + i / 5) % 1, sx = ox + X(422) - 4 + q * q * (30 + rigV * 26) + Math.sin(q * 5 + i) * 3, sy = gy + Y(384) - 4 - q * 52;
+        ctx.fillStyle = 'rgba(96,92,100,' + ((0.34 + rev * 0.2) * (1 - q) * Math.min(1, q * 8)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 3.5 + q * (13 + rev * 6), 0, Math.PI * 2); ctx.fill();
       }
-      var tilt = recoil * 0.0035, hx = X(1172), hy = Y(948);
-      drawChain(ox + hx, gy + hy + idle + tilt * hx, a.x + (140 - 705) * SU, gy - 9, 14 - recoil * 0.6);
+      var tilt = recoil * 0.0035 + rollV * 0.02 + Math.min(0.02, rigV * 0.006) * (wonT ? 1 : 0), hx = X(1172), hy = Y(948);
+      drawChain(ox + hx, gy + hy + idle + tilt * hx, a.x + (140 - 705) * SU, gy - 9, 14 + go * 1.1);
       ctx.save(); ctx.translate(ox, gy + idle); ctx.rotate(tilt); q = SBOX.body; ctx.drawImage(slingImg.body, X(q[0]), Y(q[1]), q[2] * ST, q[3] * ST); ctx.restore();
       [['wheel', 0, 257], ['wheel2', X(272), 167]].forEach(function (w) {
-        var r = w[2] * ST, b = SBOX[w[0]]; ctx.save(); ctx.translate(ox + w[1], gy - r); ctx.rotate(recoil / r); ctx.drawImage(slingImg[w[0]], -b[2] * ST / 2, -b[3] * ST / 2, b[2] * ST, b[3] * ST); ctx.restore();
+        var r = w[2] * ST, b = SBOX[w[0]]; ctx.save(); ctx.translate(ox + w[1], gy - r); ctx.rotate((go + rigX) / r); ctx.drawImage(slingImg[w[0]], -b[2] * ST / 2, -b[3] * ST / 2, b[2] * ST, b[3] * ST); ctx.restore();
       });
     }
     Object.keys(opts.strapArt || {}).forEach(function (k) { var im = new Image(); im.onload = function () { bmp(im, function (b) { strapImg[k] = b; }); }; im.src = opts.strapArt[k]; });
@@ -2912,7 +2922,11 @@
       var px = a.x, py = a.y;
       if (pull || demo) { px += (pull || demo).x; py += (pull || demo).y; }   // demo: õpetuse käsi tõmbab kuuli ja rihma koos
       ctx.lineCap = 'round';
+      truckStep(); ctx.save(); if (rigX) ctx.translate(rigX, 0);
       drawTruck();
+      if (rigV > 0.3) for (i = 0; i < 6; i++) {   // lumetolm veetava torni taga
+        var dq = (-rigX / 90 + i / 6) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.75 * (1 - dq) * Math.min(1, rigV / 2)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(a.x + 78 + dq * 70, GROUND_Y - 2 - Math.sin(dq * Math.PI) * (12 + i * 3), 4 + dq * 11, 0, Math.PI * 2); ctx.fill();
+      }
       if (slingPic('fork')) slingPic('base');   // toru läheb luugi taha torni sisse
       else {
         ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
@@ -2922,7 +2936,7 @@
       var sl = slingGeom(loaded && !demoHide, px, py);
       if (!rope) ropeInit();
       drawStrap(ropePts('B', alpha), STRAP_W); drawStrapEnd(sl.tipB);
-      drawStrapPouch(sl);
+      drawStrapPouch(sl); ctx.restore();
 
       for (i = 0; i < game.terrain.length; i++) drawTerrain(game.terrain[i]);
       // telerite kaitselaine: ringid levivad telerist välja
@@ -3035,8 +3049,10 @@
       }
 
       // järjekorras ootavad kuulid
+      ctx.save(); if (rigX) ctx.translate(rigX, 0);   // ootajad sõidavad võidu järel kaasa
       var qf = flying(), qs = cheering() ? 'cheer' : 'idle';   // ootajad vaatavad lendavale kuulile järele
       for (i = 0; i < queue.length; i++) ball('projectile', queue[i].type, queue[i].x, queue[i].y, queue[i].r, 0, 1, queue[i].d, { state: qs, t: game.steps + i * 61, look: qf ? unit(qf.position.x - queue[i].x, qf.position.y - queue[i].y) : { x: 1, y: 0 } });
+      ctx.restore();
       if (loadAnim) {
         // kasvab hüppe ajal ootaja suurusest täissuuruseks
         var lr = loadAnim.r0 + (c.projectiles[loadAnim.type].r - loadAnim.r0) * Math.min(1, loadAnim.t / loadAnim.T);
@@ -3045,8 +3061,10 @@
       // lennu ajal on ragulka eesmine haru kuuli taga: muidu kaob pikk tegelane (flamingo pea) hetkeks haru ja kummi taha
       var frontFirst = game.state === 'fly' && !!(game.current && game.current.body);
       function slingFront() {
+        ctx.save(); if (rigX) ctx.translate(rigX, 0);
         drawStrap(ropePts('F', alpha), STRAP_W); drawStrapEnd(sl.tipF);
         if (!slingPic('arm')) { ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke(); }
+        ctx.restore();
       }
       if (frontFirst) slingFront();
       if (game.current) {
