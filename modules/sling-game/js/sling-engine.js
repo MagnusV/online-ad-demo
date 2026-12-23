@@ -2266,6 +2266,33 @@
       var key = 'snow:' + len + ':' + e, bw = len + 14, bh = th * 4 + 14;
       return { img: bakeGet(key, bw, bh, function () { ctx.translate(0, e); snowPath(len, e, th); }), bw: bw, bh: bh };
     }
+    /* Magnus Vulpi esemed ühes atlases (art/props3/cut.py kirjutab ristkülikud): terve ja katkine olek. Kuni pilt laeb, joonistab vana kood.
+     * Nihe: katkise pildi laius terve suhtes ja keskkoha nihe laiuse suhtes; alus jääb paika. */
+    var ESE = /*<ESE>*/{"fuel":[0,0,150,255],"fuel1":[154,0,152,251],"speaker1":[310,0,190,233],"speaker":[504,0,190,231],"fence":[0,259,330,208],"fenceR":[334,259,92,206],"fenceL":[430,259,103,191],"barrel1":[537,259,130,185],"barrel":[0,471,120,184],"tnt1":[124,471,152,142],"tnt":[280,471,140,138],"wire":[424,471,260,97],"wire1":[0,659,262,89]}/*</ESE>*/, eseIm = null, ESE1 = { barrel: [1.08, -0.01], tnt: [1.085, 0], fuel: [1.03, 0.01], speaker: [1, 0] };
+    if (opts.propArt && typeof Image !== 'undefined') { var ei = new Image(); ei.onload = function () { eseIm = ei; }; ei.src = opts.propArt; }
+    function eseAt(k, X, Y, w, h, u0, u1) { var r = ESE[k]; u0 = u0 || 0; u1 = u1 || 1; ctx.drawImage(eseIm, r[0] + r[2] * u0, r[1], r[2] * (u1 - u0), r[3], X, Y, w, h); }
+    function drawEse(sl, hp, id) {
+      var k = sl.mat, w = sl.w, h = sl.h, bad = hp != null && hp < 0.55, i, n, q; if (!eseIm || (sl.shape && sl.shape !== 'rect') || !(ESE[k])) return false;
+      if (k === 'wire') {   // rullid kattuvad veidi, iga teine peegelpildis
+        n = Math.max(1, Math.round(w / (h * 2))); q = w / n * (n > 1 ? 1.16 : 1.04);
+        for (i = 0; i < n; i++) { ctx.save(); ctx.translate(-w / 2 + w / n * (i + 0.5), 0); if ((i + id) % 2) ctx.scale(-1, 1); if (bad) eseAt('wire1', -q / 2, -h * 0.42, q, h * 0.92); else eseAt('wire', -q / 2, -h / 2, q, h); ctx.restore(); }
+        return true;
+      }
+      if (k === 'fence') {   // postid pildist, traadid ja sädemed koodist, sest laius muutub
+        if (bad) { q = Math.min(1, w / 52) * h / 321; eseAt('fenceL', -w / 2, h / 2 - 302 * q, 160 * q, 302 * q); eseAt('fenceR', w / 2 - 142 * q, h / 2 - 325 * q, 142 * q, 325 * q); return true; }
+        var e = Math.min(h * 0.3, w * 0.36), ys = [-0.344, -0.12, 0.092, 0.316], t = game.steps, ph = Math.floor((t + id * 7) / 4), a = -w / 2 + e * 0.92, b = -a, j = ph % 4, y = ys[j] * h, z = Math.min(4, w / 12);
+        ctx.lineCap = 'round'; [['#33383e', 2.6], ['#8b929c', 1.2]].forEach(function (c) { ctx.strokeStyle = c[0]; ctx.lineWidth = c[1]; ctx.beginPath(); ys.forEach(function (v) { ctx.moveTo(a, v * h); ctx.lineTo(b, v * h); }); ctx.stroke(); });
+        eseAt('fence', -w / 2, -h / 2, e, h, 0, 0.19); eseAt('fence', w / 2 - e, -h / 2, e, h, 0.81, 1);
+        ctx.beginPath(); ctx.moveTo(a, y); for (i = 1; i < 5; i++) ctx.lineTo(a + (b - a) * i / 5, y + ((ph * (i + 3)) % 3 - 1) * z); ctx.lineTo(b, y); ctx.strokeStyle = 'rgba(70,190,255,.55)'; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 1.1; ctx.stroke();
+        return true;
+      }
+      var r0 = ESE[k], r1 = ESE[k + '1'], d = ESE1[k];
+      if (bad) { var w1 = w * d[0], h1 = w1 * r1[3] / r1[2] * (h / w) / (r0[3] / r0[2]); eseAt(k + '1', -w1 / 2 + d[1] * w, h / 2 - h1, w1, h1); } else eseAt(k, -w / 2, -h / 2, w, h);
+      if (k === 'tnt' || k === 'barrel') {   // kiri plaadil: sildid jäävad pildil tühjaks, et mõõt ja keel ei loeks
+        var fs = k === 'tnt' ? w * 0.27 : w * 0.3; ctx.save(); if (k === 'tnt') ctx.rotate(-0.09); else ctx.translate(0, h * (bad ? 0.02 : 0.055)); ctx.fillStyle = '#7d2616'; ctx.font = '900 ' + fs + 'px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k === 'tnt' ? 'TNT' : '!', 0, fs * 0.05); ctx.restore();
+      }
+      return true;
+    }
     var barrelSpr = {};
     function drawBarrel(sl, hp, m) {   // eelrenderdatud pilt (gradient, lõige ja tekst iga kaadri kohta on tarkvaralisel joonistusel kallis)
       var dmg = hp != null && hp < 0.55 ? 1 : 0, key = sl.mat + sl.w + 'x' + sl.h + dmg, e = barrelSpr[key], K = 2, pad = 6;
@@ -2426,6 +2453,7 @@
     function drawShapeBlock(b, m) {
       var sl = b.sl, a = matArt[sl.mat], c = game.cfg, hp = sl.hp == null ? null : sl.hp / sl.maxHp, rule = sl.shape === 'frame' ? 'evenodd' : 'nonzero';
       ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
+      if (drawEse(sl, hp, b.id)) { ctx.restore(); return; }
       if (sl.mat === 'tv') { drawTv(b, sl, hp); ctx.restore(); return; }
       if (sl.mat === 'cage') { drawCage(sl, hp, m); ctx.restore(); return; }
       if (sl.mat === 'wire') { drawWire(sl, b.id); ctx.restore(); return; }
@@ -3338,7 +3366,7 @@
         if (!seen(b.rx, Math.max(b.sl.w || 0, b.sl.h || 0) * 0.75 + 30)) continue;
         var m = c.materials[b.sl.mat];
         if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { if (b.sl.text) drawBaked(b, m, drawStateBlock); else drawStateBlock(b); continue; }
-        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence') drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
+        if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || (eseIm && ESE[b.sl.mat])) drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
         if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) continue;
         if (matArt[b.sl.mat] && (matArt[b.sl.mat].atlas || matArt[b.sl.mat].tex)) { drawBaked(b, m, function (fb) { drawMatBlock(fb.sl.mat, 0, 0, fb.sl.w, fb.sl.h, 0, fb.sl.hp == null ? null : fb.sl.hp / fb.sl.maxHp, fb.id); }); continue; }
         ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
@@ -3358,7 +3386,7 @@
       // lumi: iga ploki ülespoole jääval küljel lumemüts (pööratud plokil see külg, mis on üleval)
       for (i = 0; i < game.blocks.length; i++) {
         b = game.blocks[i]; if (!seen(b.rx, 110)) continue; var bm2 = c.materials[b.sl.mat];
-        if (!b.sl.w || bm2.frame || b.sl.mat === 'tv' || b.sl.mat === 'speaker' || b.sl.mat === 'sign' || (b.sl.shape && b.sl.shape !== 'rect')) continue;
+        if (!b.sl.w || bm2.frame || b.sl.mat === 'tv' || b.sl.mat === 'wire' || b.sl.mat === 'fence' || b.sl.mat === 'speaker' || b.sl.mat === 'sign' || (b.sl.shape && b.sl.shape !== 'rect')) continue;
         var ang = b.ra + (b.sl.a0 || 0), uy = -Math.cos(ang), ux = -Math.sin(ang);   // maailma "üles" ploki teljestikus: (ux, uy) = R(-a)(0,-1)
         var hw = b.sl.w / 2, hh = b.sl.h / 2, side, len;
         if (Math.abs(uy) >= Math.abs(ux)) { side = uy < 0 ? 0 : 2; len = b.sl.w; } else { side = ux > 0 ? 1 : 3; len = b.sl.h; }

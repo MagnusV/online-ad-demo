@@ -147,7 +147,7 @@
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
     circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
     barrel: ['Tünn', 'Plahvatab purunedes, aga vähem kui lõhkekast. Veereb ja viib naabrid kaasa.'],
-    fuel: ['Kütusetünn', 'Suur plahvatus. Üks tabamus paneb terve ehitise lendama.'],
+    fuel: ['Gaasiballoon', 'Suur plahvatus. Üks tabamus paneb terve ehitise lendama.'],
     fence: ['Elektriaed', 'Kuul kaotab selles peaaegu kogu kiiruse. Raske kuul ja pomm lähevad läbi.'],
     hang: ['Rippuv kivi', 'Köie otsas kivi kiigub. Löö see liikuma ja see purustab kõik teel.'],
     tnt: ['Lõhkekast', 'Plahvatab purunedes ja paneb lähedased kastid kaasa plahvatama.'],
@@ -258,7 +258,7 @@
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
-        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, propArt: BASE + 'img/esemed.webp', airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
         bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, bits: BASE + 'img/ground/puru.webp', bitRects: PURU, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }) },
         slingArt: CFG.slingArt || { body: BASE + 'img/sling-body.webp', wheel: BASE + 'img/sling-wheel.webp', wheel2: BASE + 'img/sling-wheel2.webp', base: BASE + 'img/sling-base.webp', fork: BASE + 'img/sling-fork.webp', arm: BASE + 'img/sling-arm.webp' }, onEvent: onEvent,
@@ -532,7 +532,7 @@
       $('endS').textContent = T('{n} punkti', { n: fmt(d.score) }) + (won && st.best[st.level] > d.stars ? ' (' + T('parim {n} ★', { n: st.best[st.level] }) + ')' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row(T('Vaenlased'), t.targets + ' × ' + fmt(c.scoreTarget)));
-      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi'], ['barrel', 'tünn'], ['fuel', 'kütusetünn'], ['fence', 'elektriaed']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
+      var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi'], ['barrel', 'tünn'], ['fuel', 'gaasiballoon'], ['fence', 'elektriaed']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
       if (t.drone) tl.appendChild(row(T('Alla lastud droon'), '+' + fmt(t.drone)));
