@@ -124,7 +124,7 @@ Oma tegelased saab anda `window.SLING_SHELL.characters` kaudu, siis vaikimisi te
 
 ## Ragulka
 
-Vallutatud tankitorn traktori haakes: püstine kahuritoru on post, harud on keevitatud kahest torust, ühendused sinikollase teibi ja kaabliköidikutega, kett traktori haakesse. Blenderi mudel `art/sling/make-sling.py` (bpy, renderdab `img/sling-back.webp` ja `img/sling-front.webp`), kastid kestas `slingArt`. Haruotsad on samas kohas nagu enne, mehaanika ei muutu. Ilma piltideta joonistatakse puust harud.
+Vallutatud tankitorn traktori haakes, kett ja torudest keevitatud hark sinikollase teibiga. Maalitud lehed on kaustas `art/sling/src/`, lõikab `art/sling/cut.py` (`img/sling-body`, `-wheel`, `-wheel2`, `-base`, `-fork`, `-arm`). Mootoris `slingPic`, `drawTruck` ja `drawChain`, mõõdud `SBOX`. Traktor popsub tühikäigul ja nõksatab lasu ajal, kett on koodis joonistatud. Mehaanika ei muutu. Ilma piltideta joonistatakse puust harud.
 
 ## Ragulka rihm
 
