@@ -1,11 +1,8 @@
 # droonid, potikahur ja last: src/ lehed -> img/drone.webp (üks atlas, 2.5 pikslit ühiku kohta) ja ristkülikud js/sling-shell.js plokki DROON
-import cv2, numpy as np, os, re, json
+import cv2, numpy as np, os, re, json, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from voti import key
 D = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(D, '..', '..'); PX = 2.5
-def key(im):
-    f = im.astype(np.float32); b, g, r = cv2.split(f); m = np.maximum(r, b); a = 1 - np.clip((g - m - 40) / 150, 0, 1)
-    near = cv2.dilate((a < 0.98).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0; d = np.maximum(a, 0.15)
-    r, g, b = r / d, (g - (1 - a) * 255) / d, b / d; g = np.where(near, np.minimum(g, np.maximum(r, b)), g)
-    return np.dstack([b, g, r, a * 255]).clip(0, 255).astype(np.float32)
 CX, CY = [0, .248, .512, .749, 1], [0, .331, .662, 1]
 # nimi: leht, veerg, rida, laius maailma ühikutes
 WANT = {'droon': (1, 0, 0, 112), 'tiivik': (1, 2, 0, 46), 'vineer': (2, 0, 1, 138), 'vrakk': (2, 1, 1, 138), 'kahur': (1, 3, 1, 112), 'arbuus': (2, 0, 2, 62), 'masin': (2, 1, 2, 62), 'pott': (2, 2, 2, 60), 'purk': (1, 3, 2, 46)}
