@@ -18,7 +18,7 @@
     'hit:crate': ['hit:wood', 1.1, 0.9], 'break:crate': ['break:wood', 1.08, 1], 'hit:sign': ['hit:wood', 1.25, 0.7], 'break:sign': ['break:wood', 1.25, 0.7], 'hit:facade': ['hit:wood', 0.8, 0.7], 'break:facade': ['break:wood', 0.85, 0.8],
     'hit:brick': ['hit:stone', 1.12, 0.9], 'break:brick': ['break:stone', 1.12, 1], 'hit:concrete': ['hit:stone', 0.82, 1], 'break:concrete': ['break:stone', 0.8, 1], 'hit:fixed': ['hit:stone', 0.95, 0.8],
     'hit:tv': ['hit:glass', 0.8, 0.9], 'hit:speaker': ['hit:wood', 0.9, 0.8], 'break:speaker': ['break:tv', 0.85, 0.9], 'hit:wire': ['hit:cage', 1.2, 0.6], 'break:wire': ['break:cage', 1.2, 0.7],
-    'target:hit': ['hit:wood', 0.72, 0.7], 'target:medal': ['hit:cage', 1.35, 0.6]
+    'hit:ground': ['hit:stone', 0.78, 0.85], 'hit:body': ['hit:wood', 0.72, 0.7], 'target:hit': ['hit:wood', 0.72, 0.7], 'target:medal': ['hit:cage', 1.35, 0.6]
   };
   var STEADY = { won: 1, lost: 1, 'target:down:boss': 1 };   // meloodiad: kõrgust ei muudeta
   // Vastaste pobin: rütm, vokaalid ja kaashäälikute liik tulevad mulli tekstist, aga suu on kinni ja sõnadest aru ei saa. Kõik sünteesitud, kellegi häält ei jäljendata. Hääl: f põhitoon Hz, form kõneteede suurus,
@@ -224,7 +224,7 @@
     };
 
     SYNTH.star = SYNTH['target:medal'];   // tähe kõlks tulemuse aknas
-    SYNTH['hit:crate'] = SYNTH['hit:wood']; SYNTH['break:crate'] = SYNTH['break:wood'];   // kast kõlab nagu puit
+    SYNTH['hit:ground'] = SYNTH['hit:body'] = SYNTH['hit:stone']; SYNTH['hit:crate'] = SYNTH['hit:wood']; SYNTH['break:crate'] = SYNTH['break:wood'];   // kast kõlab nagu puit
     var spr = null, lastVar = {}, live = 0, pullN = null;
     function sprite(key, k) {
       var al = ALIAS[key], src = al ? al[0] : key, V = SPRITE[src]; if (!spr || !V || !V.length) return false;
@@ -261,7 +261,9 @@
         case 'ability': if (d.ability !== 'bomb') play(SYNTH['ability:' + d.ability] || buffers['ability:' + d.ability] ? 'ability:' + d.ability : 'ability'); break;
         case 'blast': play('blast'); duck(0.35, 0.5); break;
         case 'bonk': play('bonk', d.r > 100 ? 1 : 0.6); break;
-        case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), d.strength / 60); break;
+        // iga põrge kostab: valjus löögi kiiruse järgi (ka maa, mägi ja sein, mis viga ei saa)
+        case 'knock': throttled(known('hit:' + d.mat, 'hit:stone'), 0.22 + d.v / 16); break;
+        case 'hit': throttled(d.kind === 'target' ? (d.type === 'tough' ? 'target:medal' : 'target:hit') : known('hit:' + d.mat, 'hit:stone'), 0.25 + d.strength / 60); break;
         case 'break': throttled(known('break:' + d.mat, 'break:stone'), 1); if (d.mat === 'stone' || d.mat === 'concrete' || d.mat === 'brick') duck(0.6, 0.25); break;
         case 'targetDown': throttled(d.type === 'soldier' || d.who === 'foe-9' ? 'target:down:soldier' : d.who === 'foe-5' ? 'target:down:boss' : 'target:down', 1); break;
         case 'bossPhase': throttled('target:down:boss', 0.8); break;

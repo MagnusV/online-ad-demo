@@ -12,7 +12,7 @@
   // mooduli juurkaust selle skripti aadressi järgi (töötab nii eraldi lehel kui ka demo mangud/ lehel)
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/sling-shell\.js.*$/, '');
   // maa-alused leiud tasemete kaupa: [pilt, x maailmas]
-  var FINDS = { 'Värav': ['mikrofon', 620], 'Klaasmaja': ['valimiskast', 700], 'Puukuur': ['pesumasinad', 640], 'Kivimüür': ['mitra', 760], 'Pommiauk': ['tankitorn', 720], 'Kivilinnus': ['kindral', 660], 'Rippsild': ['metroo', 900], 'Suur kindlus': ['laud', 620], 'Mägi': ['mammut', 700], 'Katused': ['matrjoskad', 740], 'Saar': ['kohver', 820], 'Kaks küngast': ['gaas', 680], 'Kuplid': ['wc', 760], 'Suur linnus': ['punker', 700], 'Teleekraanid': ['baleriinid', 620], 'Puurid': ['mutt', 600], 'Plaanipärane': ['papimaja', 560], 'Raamid': ['karate', 700] };
+  var FINDS = { 'Värav': ['mikrofon', 620], 'Klaasmaja': ['valimiskast', 700], 'Puukuur': ['pesumasinad', 640], 'Kivimüür': ['mitra', 760], 'Pommiauk': ['tankitorn', 720], 'Kivilinnus': ['kindral', 660], 'Suur kindlus': ['laud', 620], 'Mägi': ['mammut', 700], 'Katused': ['matrjoskad', 740], 'Saar': ['kohver', 820], 'Kaks küngast': ['gaas', 680], 'Kuplid': ['wc', 760], 'Suur linnus': ['punker', 700], 'Teleekraanid': ['baleriinid', 620], 'Puurid': ['mutt', 600], 'Plaanipärane': ['papimaja', 560], 'Raamid': ['karate', 700] };
   Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
