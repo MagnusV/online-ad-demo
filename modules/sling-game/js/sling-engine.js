@@ -3617,6 +3617,8 @@
       launch: function (px, py) { return game.launch(px, py); },
       useAbility: function () { return game.useAbility(); },
       callAir: function () { var k = Object.keys(CARGO), i = (levelIndex + airN) % k.length; if (watch) setWatch(false); if (!game.callAir(k[i])) return false; airN++; return true; },
+      // testimiseks (?test=1): kõik vastased korraga maha, ka boss kõigi eludega
+      winNow: function () { if (game.state === 'won' || game.state === 'lost') return; if (watch) setWatch(false); drag = null; pull = null; introT = 0; game.shotsUsed = Math.max(1, game.shotsUsed); game.targets.slice().forEach(function (t) { t.sl.lives = 1; t.sl.inv = 0; t.sl.maxHit = 0; t.sl.shield = null; game.hurt(t, 1e9); }); },
       shake: function (v) { if (!reduced) shake = Math.max(shake, v || 8); },
       sky: function () { return { aa: aa, vin: vin, med: medFly.length, go: startVin }; },
       pause: function (v) { paused = v == null ? !paused : !!v; drag = null; pull = null; return paused; },

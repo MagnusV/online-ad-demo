@@ -225,7 +225,7 @@
     document.body.classList.add('skin-' + SKIN);
     var $ = function (id) { return document.getElementById(id); };
     var BASE_LEVELS = window.SLING_LEVELS;
-    var q = new URLSearchParams(location.search);
+    var q = new URLSearchParams(location.search), TEST = q.get('test') === '1';   // ?test=1: kõik tasemed lahti ja nupp, mis võidab taseme
     var set = readSettings(q.get('s'));
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
@@ -388,7 +388,7 @@
       if (key) hintShown[key] = 1;
       hintTxt = txt; $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
     }
-    function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || q.get('koik') === '1' || set.allLevels === 'jah'; }
+    function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || (q.get('koik') === '1' || TEST) || set.allLevels === 'jah'; }
 
     function buildSelect() {
       var best = api.getState().best, box = $('levels'), tot = 0;
@@ -409,7 +409,7 @@
         box.appendChild(b);
       });
       heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
-      var fb = document.createElement('button'), fo = best[BASE_LEVELS.length - 1] || q.get('koik') === '1'; fb.id = 'finaleB'; fb.disabled = !fo; fb.innerHTML = '<b></b><small></small>'; fb.firstChild.textContent = (fo ? '' : '🔒 ') + T('Luikede järv'); fb.lastChild.textContent = T(fo ? 'Riigitelevisiooni erisaade' : 'Avaneb pärast viimast taset'); fb.onclick = function () { lastWin = null; finale(); }; box.appendChild(fb);
+      var fb = document.createElement('button'), fo = best[BASE_LEVELS.length - 1] || (q.get('koik') === '1' || TEST); fb.id = 'finaleB'; fb.disabled = !fo; fb.innerHTML = '<b></b><small></small>'; fb.firstChild.textContent = (fo ? '' : '🔒 ') + T('Luikede järv'); fb.lastChild.textContent = T(fo ? 'Riigitelevisiooni erisaade' : 'Avaneb pärast viimast taset'); fb.onclick = function () { lastWin = null; finale(); }; box.appendChild(fb);
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
     }
     /* ---------- paneel, luurefoto ja vaatlus ---------- */
@@ -649,11 +649,13 @@
     })();
 
     ['droneH', 'droneD'].forEach(function (id) { $(id).onclick = function () { audio.unlock(); callDrone(); }; });
+    if (TEST) { var wb = document.createElement('button'); wb.id = 'testWin'; wb.textContent = 'Võida'; wb.onclick = function () { if (curTip) { tipQ = []; nextTip(); } api.winNow(); }; document.body.appendChild(wb); }
     ['watchH', 'watchD', 'photo'].forEach(function (id) { $(id).onclick = function () { api.watch(!api.watching); }; });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === 'Escape' || e.key === 'p') { if ($('pause').classList.contains('on')) show(null); else if ($('hud').style.display === 'flex') show('pause'); }
       if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
+      if (TEST && e.key === 'w' && $('hud').style.display === 'flex') $('testWin').click();
       if (e.key === 'd' && $('hud').style.display === 'flex') callDrone();
       if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
     });

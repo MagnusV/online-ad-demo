@@ -307,3 +307,4 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #title::after { top: 46%; height: 60%; background-image: radial-gradient(ellipse 360px 30% at 420px 40%, rgba(246,249,255,.8), rgba(246,249,255,0) 100%), radial-gradient(ellipse 320px 34% at 860px 58%, rgba(246,249,255,.7), rgba(246,249,255,0) 100%); animation: fog 38s linear infinite reverse; }
 @keyframes fog { to { transform: translateX(-1200px); } }
 @media (prefers-reduced-motion: reduce) { #title::before, #title::after { animation: none; } }
+#testWin { position: fixed; left: 10px; top: 46%; z-index: 7; display: none; opacity: .85; background: linear-gradient(#5fae4c, #2f7a2a); } .playing #testWin { display: block; }

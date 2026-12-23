@@ -341,6 +341,10 @@ Pildid: `img/drone.webp`, lõikab `art/drone/cut.py` (kirjutab ka ristkülikud p
 - **Vineerdroon ja potist õhutõrje** (`skyStep`, `startVin`): vaate kiht. Vineerdroon tuleb alates 8. tasemest pärast teist lasku ja kukub ise alla. Kui kuul seda tabab (`vinHit`), saab 2000 punkti ja vrakk plahvatab seal, kuhu kukub (`g.wreckAt`).
 - **Medalid** (`addMedal`): `foe-2` ja `foe-3` saavad iga kaotatud alluva eest medali.
 
+### Testimine lingiga
+
+`?test=1` teeb kõik tasemed lahti ja lisab nupu „Võida“ (klaviatuuril `w`). Ilma selleta pole nuppu näha.
+
 ### Avakuva ja finaal
 
 - Avakuva: logo on üks fail `img/logo.webp`, `applyTexts()` lõikab sellest `clip-path`-iga viis tükki (`.lp`), `logoIn()` ajastab löögid. Animatsioon mängib kord lehe avamisel.
