@@ -3617,6 +3617,7 @@
       launch: function (px, py) { return game.launch(px, py); },
       useAbility: function () { return game.useAbility(); },
       callAir: function () { var k = Object.keys(CARGO), i = (levelIndex + airN) % k.length; if (watch) setWatch(false); if (!game.callAir(k[i])) return false; airN++; return true; },
+      shake: function (v) { if (!reduced) shake = Math.max(shake, v || 8); },
       sky: function () { return { aa: aa, vin: vin, med: medFly.length, go: startVin }; },
       pause: function (v) { paused = v == null ? !paused : !!v; drag = null; pull = null; return paused; },
       isPaused: function () { return paused; },

@@ -203,14 +203,15 @@
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
-        '<div class="acts"><button class="main" id="startB">' + T('Mängi') + '</button></div>' +
+        '<div class="acts"><button class="main" id="startB">' + T('Mängima') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
-      '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button></div></div></div>' +
+      '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button><button id="finaleB">' + T('Finaal') + '</button></div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
+      '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2>' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl><div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
@@ -267,14 +268,17 @@
     }
 
     function applyTexts() {
-      if (set.title === SETTINGS[0].def) { $('ttl').innerHTML = '<img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins" width="438" height="268">'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+      if (set.title === SETTINGS[0].def) { { var lu = BASE + 'img/logo.webp', LP = { d: '20% 0,80% 0,80% 36%,20% 36%', l: '0 20%,20.500% 20%,20.500% 64%,0 64%', r: '79% 20%,100% 20%,100% 64%,79% 64%', a: '20% 33%,80% 33%,80% 64%,20% 64%', k: '0 62%,100% 62%,100% 100%,0 100%' };
+        $('ttl').innerHTML = '<span class="lg"><img src="' + lu + '" alt="Angry Kremlins" width="438" height="268">' + Object.keys(LP).map(function (k) { return '<i class="lp ' + k + '" style="background-image:url(' + lu + ');clip-path:polygon(' + LP[k].replace(/\.500/g, '.5') + ')"></i>'; }).join('') + '</span>'; } } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 
     function show(id) {
-      ['title', 'select', 'pause', 'end', 'settings', 'stats'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
+      ['title', 'select', 'pause', 'end', 'settings', 'stats', 'finale'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
       if (api) api.pause(!!id);
+      if (id !== 'finale' && fin) { fin.stop(); fin = null; }
+      if (id === 'title') logoIn(); else { logoT.forEach(clearTimeout); logoT = []; var lg = document.querySelector('.lg'); if (lg) lg.className = 'lg done'; }
       audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
@@ -282,6 +286,34 @@
       // paus või menüü tutvustuse ajal: pooleli kaart ja ülejäänud järjekord jäävad alles ja tulevad pärast tagasi
       if (id) { if (curTip) { tipQ.unshift(curTip); curTip = null; } $('tip').classList.remove('on'); if (api) api.highlight(null); if (id !== 'pause') tipQ = []; }
       else if (tipQ.length && startPending == null) setTimeout(function () { if (!curTip && !document.querySelector('.screen.on')) nextTip(); }, 300);
+    }
+    // avakuva: logo tükid lendavad kohale ja löövad kokku (css .lp), löögi hetkel rappub maailm ja lendab lumi
+    var logoT = [], logoSeen = false;
+    function logoIn() {
+      var L = $('ttl').querySelector('.lg'), t = $('title'); logoT.forEach(clearTimeout); logoT = []; if (!L) { t.classList.remove('intro'); return; }
+      if (logoSeen || matchMedia('(prefers-reduced-motion: reduce)').matches) { L.className = 'lg done'; t.classList.remove('intro'); return; }
+      logoSeen = true;
+      L.className = 'lg'; t.classList.remove('intro'); void L.offsetWidth; L.classList.add('go'); t.classList.add('intro');
+      function hit(ms, n, y, v) { logoT.push(setTimeout(function () {
+        if (!t.classList.contains('on')) return; if (api) api.shake(v);
+        for (var i = 0; i < n; i++) { var u = document.createElement('u'), a = Math.PI * (i + Math.random()) / n, d = 60 + Math.random() * 90; u.style.top = y + '%'; u.style.left = 8 + 84 * i / n + '%'; L.appendChild(u); u.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'translate(' + -Math.cos(a) * d + 'px,' + (-Math.sin(a) * d * 0.5 + 10) + 'px) scale(1.6)', opacity: 0 }], { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(.1,.7,.4,1)' }).onfinish = function () { this.effect.target.remove(); }; }
+        L.animate([{ transform: 'none' }, { transform: 'translateY(' + v * 0.7 + 'px) scale(1.02,.97)' }, { transform: 'translateY(' + -v * 0.3 + 'px) scale(.995,1.01)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      }, ms)); }
+      hit(420, 12, 92, 12); hit(860, 8, 62, 8); hit(1430, 5, 32, 5);
+      logoT.push(setTimeout(function () { L.className = 'lg done'; }, 2300));
+    }
+    // finaal pärast viimast taset (js/sling-finale.js laaditakse alles siin)
+    var fin = null;
+    function finale() {
+      $('finale').classList.remove('over'); show('finale'); audio.unlock();
+      function go() { if (!$('finale').classList.contains('on')) return; if (fin) fin.stop(); fin = window.SlingFinale.play($('finC'), { base: BASE, t: T, rects: DROON, audio: audio, onEnd: finEnd }); window.__fin = fin; }
+      if (window.SlingFinale) go(); else { var j = document.createElement('script'); j.src = BASE + 'js/sling-finale.js'; j.onload = go; j.onerror = finEnd; document.head.appendChild(j); }
+      report('finale', {});
+    }
+    function finEnd() {
+      var b = api.getState().best, n = 0, m = BASE_LEVELS.length * 3; BASE_LEVELS.forEach(function (l, i) { n += b[i] || 0; });
+      $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks ja remondiraha otsas.'); var t = $('finT'); t.innerHTML = '';
+      t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over');
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
     var tipQ = [], curTip = null;
@@ -376,6 +408,7 @@
         box.appendChild(b);
       });
       heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
+      $('finaleB').style.display = best[BASE_LEVELS.length - 1] ? '' : 'none';
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
     }
     /* ---------- paneel, luurefoto ja vaatlus ---------- */
@@ -513,8 +546,8 @@
       for (var i = 0; i < 3; i++) spans[i].classList.remove('got');
       $('endStars').style.display = won ? 'block' : 'none';
       if (won) for (var k = 0; k < (d.stars || 0); k++) (function (k) { setTimeout(function () { spans[k].classList.add('got'); audio.play('star', 0.8); }, 250 + k * 300); })(k);
-      $('nextB').style.display = won && !last ? '' : 'none';
-      $('againB').className = won && !last ? '' : 'main';
+      $('nextB').style.display = won ? '' : 'none'; $('nextB').textContent = T(last ? 'Finaal' : 'Järgmine');
+      $('againB').className = won ? '' : 'main';
       show('end');
     }
 
@@ -585,7 +618,9 @@
     $('resumeB').onclick = function () { show(null); };
     $('restartB').onclick = $('againB').onclick = function () { api.reset(); show(null); };
     $('toSelect1').onclick = $('toSelect2').onclick = function () { buildSelect(); show('select'); };
-    $('nextB').onclick = function () { api.next(); show(null); };
+    $('nextB').onclick = function () { if (api.getState().level >= BASE_LEVELS.length - 1) { finale(); return; } api.next(); show(null); };
+    $('finC').onclick = function () { if (fin) fin.skip(); };
+    $('finAgain').onclick = finale; $('finaleB').onclick = finale; $('finOk').onclick = function () { buildSelect(); show('select'); };
     $('setB').onclick = function () { buildSettings(); $('setMsg').textContent = ''; show('settings'); };
     $('setDone').onclick = function () { show('title'); };
     $('setReset').onclick = function () { set = readSettings(''); buildSettings(); applySettings(); $('setMsg').textContent = T('Algsed seaded taastatud.'); };

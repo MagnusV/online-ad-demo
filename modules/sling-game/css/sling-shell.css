@@ -263,3 +263,37 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 @keyframes droneIn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes droneBob { 50% { transform: translateY(-3px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .droneOk #hud .droneB, .droneOk #deck .droneB, .droneOk .droneB svg { animation: none; } }
+
+/* ---------- avakuva: logo maailma kohal, ilma kaardita ---------- */
+#title { align-items: stretch; background: radial-gradient(circle at 50% 42%, rgba(20,30,60,0) 30%, rgba(20,22,50,.5)) !important; }
+#title .card { background: none !important; border: 0 !important; box-shadow: none !important; width: 100% !important; max-width: none; max-height: none; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; animation: none !important; overflow: visible; }
+#title .card h1 { margin: 0; line-height: 1; }
+.lg { position: relative; display: block; width: min(560px, 88vw, 82vh); aspect-ratio: 438 / 268; filter: drop-shadow(0 6px 0 rgba(52,25,25,.45)); }
+#title .card h1 .lg img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; filter: none; opacity: 0; }
+.lp { position: absolute; inset: 0; background: center / 100% 100% no-repeat; opacity: 0; will-change: transform; }
+.lg.done .lp { display: none; } #title .card h1 .lg.done img { opacity: 1; }
+.lg.done { animation: lgIdle 5s ease-in-out infinite; }
+.lg u { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); pointer-events: none; }
+.lg.go .k { animation: lgDrop .46s cubic-bezier(.55,0,.9,.5) both; }
+.lg.go .a { animation: lgSling .5s .4s cubic-bezier(.4,.1,.75,.7) both; transform-origin: 50% 48%; }
+.lg.go .l { animation: lgPop .5s .92s cubic-bezier(.3,1.7,.5,1) both; transform-origin: 20% 64%; }
+.lg.go .r { animation: lgPop .5s 1.02s cubic-bezier(.3,1.7,.5,1) both; transform-origin: 80% 64%; }
+.lg.go .d { animation: lgDome .74s 1.16s linear both; transform-origin: 50% 36%; }
+@keyframes lgDrop { from { opacity: 1; transform: translateY(-120vh) scale(1.25); } to { opacity: 1; transform: none; } }
+@keyframes lgSling { from { opacity: 1; transform: translate(-90vw, 26vh) rotate(-70deg) scale(.5); } 60% { transform: translate(-22vw, -14vh) rotate(-22deg) scale(1.05); } to { opacity: 1; transform: none; } }
+@keyframes lgPop { from { opacity: 0; transform: scale(0) rotate(40deg); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes lgDome { 0% { opacity: 1; transform: translateY(-90vh); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 38% { transform: none; animation-timing-function: ease-out; } 41% { transform: scale(1.12,.78); animation-timing-function: ease-out; } 60% { transform: translateY(-9%) scale(.97,1.05); animation-timing-function: ease-in; } 80% { transform: none; } 86% { transform: scale(1.04,.94); } 100% { opacity: 1; transform: none; } }
+@keyframes lgIdle { 50% { transform: translateY(-1.2%) rotate(-.5deg); } }
+#title #sub { color: #fff8e7; font-size: clamp(16px, 2.6vh, 22px); -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 6px 12px 0; }
+#title .rot { color: var(--star-gold) !important; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 2px 0 0; }
+#title #startB { font-size: clamp(28px, 5vh, 38px); min-height: 66px; padding: 0 46px; position: relative; overflow: hidden; }
+#title #startB::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 26%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); transform: skewX(-20deg); animation: shine 4s 2.6s ease-in-out infinite; }
+@keyframes shine { 0% { left: -40%; } 22%, 100% { left: 130%; } }
+#title.intro #sub, #title.intro .rot, #title.intro .acts { animation: riseIn .42s cubic-bezier(.3,1.5,.5,1) both; }
+#title.intro #sub { animation-delay: 1.35s; } #title.intro .rot { animation-delay: 1.4s; } #title.intro .acts { animation-delay: 1.45s; } #title.intro .acts ~ .acts { animation-delay: 1.6s; } #title.intro .langs { animation-delay: 1.72s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(26px) scale(.9); } to { opacity: 1; transform: none; } }
+@media (max-height: 420px) { .lg { width: min(50vh * 1.634, 60vw); } #title #startB { min-height: 50px; font-size: 26px; } #title .acts { margin-top: 5px; } #title #sub { margin-top: 2px; } }
+/* finaal */
+#finale { padding: 0; background: #111; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#finEnd { display: none; position: relative; max-width: min(440px, calc(100% - 24px)); } #finale.over #finEnd { display: block; }
+@media (prefers-reduced-motion: reduce) { .lg.done, #title #startB::after, #title.intro #sub, #title.intro .rot, #title.intro .acts { animation: none; } }

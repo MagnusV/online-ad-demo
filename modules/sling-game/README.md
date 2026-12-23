@@ -341,6 +341,11 @@ Pildid: `img/drone.webp`, lõikab `art/drone/cut.py` (kirjutab ka ristkülikud p
 - **Vineerdroon ja potist õhutõrje** (`skyStep`, `startVin`): vaate kiht. Vineerdroon tuleb alates 8. tasemest pärast teist lasku ja kukub ise alla. Kui kuul seda tabab (`vinHit`), saab 2000 punkti ja vrakk plahvatab seal, kuhu kukub (`g.wreckAt`).
 - **Medalid** (`addMedal`): `foe-2` ja `foe-3` saavad iga kaotatud alluva eest medali.
 
+### Avakuva ja finaal
+
+- Avakuva: logo on üks fail `img/logo.webp`, `applyTexts()` lõikab sellest `clip-path`-iga viis tükki (`.lp`), `logoIn()` ajastab löögid. Animatsioon mängib kord lehe avamisel.
+- Finaal: pärast viimast taset laaditakse `js/sling-finale.js`. Ballett kestab umbes 20 s, puudutus viib lõppu. Ajastus on muusika taktides (`BAR`), muusika on `ballet()` failis `js/sling-audio.js` (Tšaikovski, 1877, sünteesitud). Hiljem avab selle nupp „Finaal“ tasemete valikus.
+
 ## Raskuskõver ja tegelaste mõistatused
 
 `node tools/design.mjs <json> <indeksid>` mõõdab robotiga iga taseme vähima visete arvu ja andestavuse ning kontrollib mõistatust: võtmetegelane asendatakse NAFO-ga ja robot proovib uuesti. Mõistatus kehtib, kui ilma võtmetegelaseta robot ei võida, vajab rohkem viskeid või andestavus langeb vähemalt poole võrra.
