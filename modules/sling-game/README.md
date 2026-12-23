@@ -348,7 +348,7 @@ Pildid: `img/drone.webp`, lõikab `art/drone/cut.py` (kirjutab ka ristkülikud p
 ### Avakuva ja finaal
 
 - Avakuva: logo on üks fail `img/logo.webp`, `applyTexts()` lõikab sellest `clip-path`-iga viis tükki (`.lp`), `logoIn()` ajastab löögid. Animatsioon mängib kord lehe avamisel.
-- Finaal „Luikede järv“: algab ise pärast viimase taseme võitu (`js/sling-finale.js`). Kestab umbes 33 s, puudutus viib lõppu. Vaatused taktides: 0 kuni 4 väikesed luiged (ülemused), 4 kuni 8 meie tegelased, 8 kuni 12 pealik ja droon, 12 kuni 14 ilutulestik. Ajastus on muusika taktides (`BAR`), muusika on `ballet()` failis `js/sling-audio.js` (Tšaikovski, 1877, sünteesitud). Hiljem avab selle suur nupp tasemete valiku lõpus.
+- Finaal „Luikede järv“: algab ise pärast viimase taseme võitu (`js/sling-finale.js`). Varemetes läheb vana teler käima, ülemused tantsivad mustvalgelt, meie tegelased on publik. Kestab umbes 32 s, puudutus viib lõppu. Suure teleri pilt `img/tv-suur.webp` tuleb skriptist `art/props2/teler-suur.py`. Muusika käib taktini 8 teleri kõlarist, siis täies kõlas. Ajastus on muusika taktides (`BAR`), muusika on `ballet()` failis `js/sling-audio.js` (Tšaikovski, 1877, sünteesitud). Hiljem avab selle suur nupp tasemete valiku lõpus.
 
 ## Raskuskõver ja tegelaste mõistatused
 
