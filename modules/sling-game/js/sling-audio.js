@@ -115,7 +115,7 @@
       master.gain.value = muted ? 0 : (opts.volume == null ? 0.7 : opts.volume);
       var lim = ctx.createDynamicsCompressor();   // suur purustus korraga: ei moonuta
       lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 5; lim.attack.value = 0.003; lim.release.value = 0.18;
-      master.connect(lim); lim.connect(ctx.destination);
+      var outG = ctx.createGain(); outG.gain.value = 0.9; master.connect(lim); lim.connect(outG); outG.connect(ctx.destination);   // varu, et tipud ei lõikuks
       var len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
       var seed = 7;
       for (var i = 0; i < len; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }
