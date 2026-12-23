@@ -21,30 +21,49 @@
     'target:hit': ['hit:wood', 0.72, 0.7], 'target:medal': ['hit:cage', 1.35, 0.6]
   };
   var STEADY = { won: 1, lost: 1, 'target:down:boss': 1 };   // meloodiad: kõrgust ei muudeta
-  // Vastaste jutt: väljamõeldud silbid (ühtegi päris sõna ega häält pole), kõik sünteesitud. Hääl: f põhitoon Hz, form kõneteede suurus,
+  // Vastaste pobin: rütm, vokaalid ja kaashäälikute liik tulevad mulli tekstist, aga suu on kinni ja sõnadest aru ei saa. Kõik sünteesitud, kellegi häält ei jäljendata. Hääl: f põhitoon Hz, form kõneteede suurus,
   // rate kiirus, rough kähedus, vib värin, flat ühetoonilisus, long venitus, band raadiokõla, vow lemmikvokaalid
   var VOICE = {
     'foe-1': { f: 205, form: 1.12, rate: 1.2, rough: 0.15 }, 'foe-2': { f: 150, form: 0.98, rate: 0.9, rough: 0.3, vow: 'ouay' }, 'foe-3': { f: 128, form: 0.9, rate: 1, rough: 0.6 },
-    'foe-4': { f: 138, form: 0.95, rate: 0.8, rough: 0.35, vow: 'oyea' }, 'foe-5': { f: 178, form: 1.08, rate: 0.95, rough: 0.1, flat: 0.45 }, 'foe-6': { f: 118, form: 0.88, rate: 0.55, rough: 0.1, flat: 0.25, vib: 1, long: 1, vow: 'ooua' },
-    'foe-7': { f: 135, form: 0.94, rate: 0.95, rough: 0.5 }, 'foe-8': { f: 105, form: 0.86, rate: 0.7, rough: 0.7, flat: 0.5 }, 'foe-9': { f: 262, form: 1.25, rate: 1.25, rough: 0.05 },
+    'foe-4': { f: 138, form: 0.95, rate: 0.8, rough: 0.35, vow: 'oyea' }, 'foe-5': { f: 178, form: 1.08, rate: 0.95, rough: 0.1, flat: 0.45, g: 0.8 }, 'foe-6': { f: 118, form: 0.88, rate: 0.55, rough: 0.1, flat: 0.25, vib: 1, long: 1, vow: 'ooua' },
+    'foe-7': { f: 135, form: 0.94, rate: 0.95, rough: 0.5, g: 0.75 }, 'foe-8': { f: 105, form: 0.86, rate: 0.7, rough: 0.7, flat: 0.5 }, 'foe-9': { f: 262, form: 1.25, rate: 1.25, rough: 0.05, g: 0.62 },
     tv: { f: 225, form: 1.1, rate: 1.15, band: 1, flat: 0.7 }, speaker: { f: 165, form: 1, rate: 0.85, rough: 0.6, band: 1 }
   };
   var VOW = { a: [740, 1180], o: [470, 820], u: [330, 680], i: [300, 2300], y: [340, 1520], e: [520, 1850] };
   // silbi algus: [müra Hz, Q, kestus, valjus, pehme (i-libisemine), r-põrin]
   var CONS = [[2700, 1.6, 0.07, 0.5, 0, 0], [3600, 2, 0.06, 0.45, 1, 0], [1150, 1.3, 0.06, 0.5, 0, 0], [1800, 1, 0.018, 0.7, 0, 0], [500, 1, 0.02, 0.6, 0, 0], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 1], [2700, 1.6, 0.05, 0.4, 0, 1], [0, 0, 0, 0, 0, 0]];
+  var LET = { 'aäая': 'a', 'oõöоё': 'o', 'uüую': 'u', 'iиіїй': 'i', 'yы': 'y', 'eэеє': 'e' }, CLS = [['sšzžcсшщзжцч', 0], ['hfхфгv', 2], ['kgtpdbктпдбґ', 3], ['rр', 6], ['mnlмнл', 5]];
+  function letter(ch) { for (var k in LET) if (k.indexOf(ch) >= 0) return LET[k]; return null; }
+  function onset(ch) { for (var i = 0; i < CLS.length; i++) if (CLS[i][0].indexOf(ch) >= 0) return CLS[i][1]; return 9; }
+  // tekst -> silbid: [aeg s, pikkus s, vokaal, kaashääliku liik, rõhk, lause lõpp (0 | '.' | '!' | '?')]; aeg käib tähtede ilmumise taktis (cps tähte sekundis)
+  function syllables(txt, cps, gap) {
+    var T = txt.toLowerCase(), E = [], i, prev = -9, wordStart = true, on = 9;
+    for (i = 0; i < T.length; i++) {
+      var ch = T.charAt(i), v = letter(ch), t = i / cps;
+      if (/[\s,.!?:;-]/.test(ch)) { if (E.length) { var L = E[E.length - 1]; if (!L[1]) L[1] = Math.max(0.06, t - L[0] - 0.015); if (/[.!?]/.test(ch)) L[5] = ch; else if (ch === ',') L[5] = L[5] || ','; } wordStart = true; on = 9; continue; }
+      if (!v) { on = onset(ch); continue; }
+      if (t - prev < gap && !(wordStart && t - prev > gap * 0.7)) continue;   // liiga tihe: jääb eelmise silbi sisse
+      if (E.length && !E[E.length - 1][1]) E[E.length - 1][1] = Math.max(0.06, t - E[E.length - 1][0] - 0.012);
+      E.push([t, 0, v, on, wordStart ? 1 : 0, 0]); prev = t; wordStart = false; on = 9;
+    }
+    if (E.length && !E[E.length - 1][1]) E[E.length - 1][1] = 0.16;
+    return E;
+  }
   // mood: '' | hit | near | hurt | last | gloat | idle; secs: teksti ilmumise aeg. Tagastab { stop, end }
-  function babble(ac, dest, noise, t0, who, mood, secs, seed) {
+  function babble(ac, dest, noise, t0, who, mood, secs, seed, txt) {
     var V = VOICE[who] || VOICE['foe-9'], sd = (seed || 1) * 7919 % 2147483647 || 1, rnd = function () { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
     var fear = mood === 'last' ? 1.35 : mood === 'hit' || mood === 'hurt' || mood === 'near' || mood === 'fall' ? 1.2 : 1, laugh = mood === 'gloat';
     var out = ac.createGain(), f0 = V.f * fear * (who === 'foe-9' ? 0.88 + rnd() * 0.3 : 1), t = t0, end = t0 + Math.max(0.35, Math.min(1.9, secs)), nodes = [], head = out;
-    if (V.band) { var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.1; out.gain.value = 1.5; out.connect(bp); bp.connect(dest); } else out.connect(dest);
-    var step = (laugh ? 0.13 : V.long ? 0.3 : 0.125) / Math.sqrt(V.rate) / (fear > 1.3 ? 1.15 : 1), n = Math.max(2, Math.round((end - t0) / step)), stress = Math.floor(rnd() * Math.max(1, n - 1)), i = 0, vs = V.vow || 'aoeiyau';
+    if (V.band) { var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.1; out.gain.value = 1.5; out.connect(bp); bp.connect(dest); } else { var lp = ac.createBiquadFilter(), ns0 = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500 * V.form * fear; lp.Q.value = 0.4; ns0.type = 'peaking'; ns0.frequency.value = 270 * V.form; ns0.Q.value = 1; ns0.gain.value = 7; out.gain.value = 0.95 * (V.g || 1) * (fear > 1.3 ? 0.5 : fear > 1 ? 0.85 : 1); out.connect(lp); lp.connect(ns0); ns0.connect(dest); }   // kinnine suu ja ninakõla
+    var step = (laugh ? 0.13 : V.long ? 0.3 : 0.125) / Math.sqrt(V.rate) / (fear > 1.3 ? 1.15 : 1), n = Math.max(2, Math.round((end - t0) / step)), stress = Math.floor(rnd() * Math.max(1, n - 1)), i = 0, SY = txt && !laugh ? syllables(txt, txt.length / secs, (V.long ? 0.27 : 0.12) / Math.sqrt(V.rate)) : null, vs = V.vow || 'aoeiyau';
+    if (SY && SY.length) n = SY.length; else SY = null;
     for (; i < n; i++) {
       var pos = i / Math.max(1, n - 1), word = i % 4 === 3, len = step * (word ? 1.35 : 0.8 + rnd() * 0.35), last = i === n - 1;
       var c = laugh ? CONS[2] : CONS[Math.floor(rnd() * CONS.length)], v = VOW[laugh ? 'a' : last && !V.long && rnd() < 0.5 ? 'i' : vs[Math.floor(rnd() * vs.length)]], fl = V.flat || 1;
+      var S = SY && SY[i]; if (S) { t = t0 + S[0]; len = S[1]; v = VOW[S[2]]; c = CONS[S[3]]; word = false; last = !!S[5] || last; if (S[4] && i % 3 === 0) stress = i; pos = (i % 7) / 6; }
       // kõnemeloodia: rõhk üles, lause lõpus alla; hirmuga üles
-      var up = laugh ? 1.25 - pos * 0.45 : 1 + ((i === stress ? 0.32 : 0) + (rnd() - 0.5) * 0.18 + (fear > 1 ? 0.18 : -0.2) * pos) * fl, f = f0 * up, ct = c[2] * 0.8, tv = t + ct, tvE = t + len * 0.94;
-      if (c[3]) { var ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(); ns.buffer = noise; nf.type = 'bandpass'; nf.frequency.value = c[0] * V.form; nf.Q.value = c[1]; ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(c[3] * 0.32, t + Math.min(0.012, c[2] / 2)); ng.gain.linearRampToValueAtTime(0.0001, t + c[2] + 0.02); ns.connect(nf); nf.connect(ng); ng.connect(head); ns.start(t, rnd() * 0.5, c[2] + 0.04); nodes.push(ns); }
+      var up = laugh ? 1.25 - pos * 0.45 : 1 + ((i === stress ? 0.32 : 0) + (rnd() - 0.5) * 0.18 + (fear > 1 ? 0.18 : -0.2) * pos + (S && S[5] === '?' ? 0.3 : S && S[5] === '!' ? 0.16 : 0)) * fl, f = f0 * up, ct = Math.min(c[2] * 0.8, len * 0.35), tv = t + ct, tvE = t + len * 0.94;
+      if (c[3]) { var ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(); ns.buffer = noise; nf.type = 'bandpass'; nf.frequency.value = c[0] * V.form; nf.Q.value = c[1]; ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(c[3] * 0.2, t + Math.min(0.012, c[2] / 2)); ng.gain.linearRampToValueAtTime(0.0001, t + c[2] + 0.02); ns.connect(nf); nf.connect(ng); ng.connect(head); ns.start(t, rnd() * 0.5, c[2] + 0.04); nodes.push(ns); }
       var o = ac.createOscillator(), o2 = ac.createOscillator(), mix = ac.createGain(), g = ac.createGain(), F1 = ac.createBiquadFilter(), F2 = ac.createBiquadFilter(), g2 = ac.createGain();
       o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f * (last && !laugh ? 1.04 : 0.97), t); o.frequency.linearRampToValueAtTime(f * (last ? (fear > 1 ? 1.18 : 0.8) : 1.03), tvE); o2.frequency.setValueAtTime(f / 2, t); o2.frequency.linearRampToValueAtTime(f * 0.49, tvE);
       mix.gain.value = 0.4 * (V.rough || 0);
@@ -53,7 +72,7 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.0001, tv); g.gain.linearRampToValueAtTime(1, tv + 0.014); g.gain.setValueAtTime(0.9, Math.max(tv + 0.02, tvE - 0.04)); g.gain.linearRampToValueAtTime(0.0001, tvE);
       if (V.vib || c[5] || fear > 1.3) { var lf = ac.createOscillator(), lg = ac.createGain(); lf.frequency.value = c[5] ? 27 : fear > 1.3 ? 11 : 5.5; lg.gain.setValueAtTime(c[5] ? 0.45 : f * 0.035, t); if (c[5]) lg.gain.linearRampToValueAtTime(0, t + 0.09); lf.connect(lg); lg.connect(c[5] ? g.gain : o.frequency); lf.start(t); lf.stop(tvE); nodes.push(lf); }
       o.connect(F1); o.connect(F2); o2.connect(mix); mix.connect(F1); F2.connect(g2); F1.connect(g); g2.connect(g); g.connect(head); o.start(t); o.stop(tvE + 0.01); o2.start(t); o2.stop(tvE + 0.01); nodes.push(o, o2);
-      t += len + (word && !laugh ? 0.05 : 0); if (t > end + 0.25) break;
+      t += len + (word && !laugh ? 0.05 : 0); if (!SY && t > end + 0.25) break; if (t > t0 + 3.2) break;
     }
     return { end: t, stop: function (at) { out.gain.cancelScheduledValues(at); out.gain.setValueAtTime(out.gain.value, at); out.gain.linearRampToValueAtTime(0, at + 0.05); nodes.forEach(function (x) { try { x.stop(at + 0.06); } catch (e) {} }); } };
   }
@@ -228,10 +247,10 @@
 
     // vastase jutt mulli ajal: korraga räägib üks, uus katkestab vana; hukkunu vaikib
     var talking = null, voicesOn = opts.voicesOn !== false, talkBus = null, TALK_GAIN = 0.5;
-    function talk(id, who, mood, secs) {
+    function talk(id, who, mood, secs, txt) {
       if (!ctx || muted || !voicesOn || ctx.state !== 'running') return;
       if (!talkBus) { talkBus = ctx.createGain(); talkBus.gain.value = TALK_GAIN; talkBus.connect(master); }
-      hush(); talking = babble(ctx, talkBus, noise, ctx.currentTime + 0.12, who, mood, secs, Math.floor(Math.random() * 1e6) + 1); talking.id = id;
+      hush(); talking = babble(ctx, talkBus, noise, ctx.currentTime + 0.12, who, mood, secs, Math.floor(Math.random() * 1e6) + 1, txt); talking.id = id;
     }
     function hush(id) { if (!talking || (id != null && talking.id !== id)) return; if (talking.end > ctx.currentTime) talking.stop(ctx.currentTime); talking = null; }
 

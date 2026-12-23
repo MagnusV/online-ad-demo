@@ -921,15 +921,15 @@
     var quips = opts.quips || null, bubbles = [], quipN = {}, lastQuip = -999, hl = null, said = {};
     var TR = opts.t || function (x) { return x; };
     // kõnemull: kind = target | tv | speaker | ours; ctx = olukord (start, near, hit, fall, last, tvdown)
-    var TXT_CPS = 0.62;   // tähte sammu kohta (umbes 37 sekundis): tekst ilmub silmale jälgitavalt, suu liigub samas taktis
+    var TXT_CPS = 0.42;   // tähte sammu kohta (umbes 25 sekundis): tekst ilmub silmale jälgitavalt, suu liigub samas taktis
     function shownN(bb) { return Math.max(0, (bb.t - 7) * TXT_CPS); }
     function onScreen(t) { var p = toScreen(t.position.x, t.position.y); return p.x > 6 && p.x < cw - 6 && p.y > 0 && p.y < ch; }
     function bubble(kind, id, txt, ctx) {
       for (var i = 0; i < bubbles.length; i++) if (bubbles[i].id === id) { if (ctx === 'last') { bubbles.splice(i, 1); break; } return; }
       if (bubbles.length >= 3) bubbles.shift();
       var shout = kind === 'speaker' || ctx === 'last' || kind === 'ours';
-      bubbles.push({ kind: kind, id: id, txt: txt, t: 0, off: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 120, 60 + txt.length * (1 / TXT_CPS + 2.3)), seed: Math.random() * 6.28 });
-      if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : kind, ctx || '', txt.length / TXT_CPS / 60);   // jutt käib tähtede ilmumise taktis
+      bubbles.push({ kind: kind, id: id, txt: txt, t: 0, off: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 120, 60 + txt.length * (1 / TXT_CPS + 1.9)), seed: Math.random() * 6.28 });
+      if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : kind, ctx || '', txt.length / TXT_CPS / 60, txt);   // jutt käib tähtede ilmumise taktis
       lastQuip = game.steps;
     }
     function pick(list, key) { if (!list || !list.length) return null; quipN[key] = (quipN[key] || 0) + 1; return list[(quipN[key] - 1) % list.length]; }
