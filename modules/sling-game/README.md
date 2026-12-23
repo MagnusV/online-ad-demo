@@ -325,12 +325,14 @@ Mõõdetud: tekstuurid ei aeglusta (nõrga telefoni simulatsioonis 53 kuni 55 fp
 
 ### Killud
 
-Purunenud plokk laguneb modelleeritud kildudeks. Mallid on `art/shards/`:
-- `gen.py` teeb Voronoi murru: igale materjalile ruut (100x100) ja pikk (240x60) plokk. Klaas murdub löögipunktist kiirjalt, puit pindudeks piki süüd, kivi nurgelisteks tükkideks. Füüsika kasutab kumerat hulknurka, pildil on sakiline murdeserv.
-- `render-shards.py` (Blender taustal) annab igale tükile paksuse, kaldserva, ploki tekstuuri, kalde ja valguse ülevalt vasakult.
-- `pack.py` paneb tükid atlasesse `img/<materjal>-shards.webp` (2 px ühiku kohta) ja annab andmed, mis on mootoris muutujas `SHARDS`.
+Purunenud plokk laguneb kildudeks, mis arvutatakse löögikohast (`fracture()` mootoris):
 
-Mootor venitab malli ploki mõõtu (külgede suhe 2 või rohkem: pikk mall). Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda. Ilma atlaseta joonistatakse hulknurk materjali värviga.
+- Puit murdub risti ja lõheneb piki kiudu, klaas praguneb löögikoha ümber, kivi laguneb tükkideks, telliskivi vuuke mööda.
+- Sama ploki ja sama löögi killud on alati samad, seega on tase korratav.
+- `cutShards()` lõikab killu pildi ploki enda joonistusest. Eraldi killupilte ei ole. Kaadri kohta lõigatakse kuni kaks plokki.
+- Killud jäävad maha rusuks (kuni 34 tükki).
+
+Killud on ainult visuaalsed (`debrisSolid: false`), mängu tulemust need ei muuda.
 
 ## Raskuskõver ja tegelaste mõistatused
 

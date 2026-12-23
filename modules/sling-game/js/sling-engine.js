@@ -33,8 +33,6 @@
   } else rigLoaded = true;
 
   var W = 1600, H = 900, GROUND_Y = 820, DT = 1000 / 60;
-  // Killumallid (art/shards/gen.py + pack.py): mat -> sq|long -> { w, h, p: [[cx, cy, ox, oy, dw, dh, ax, ay, aw, ah, hulknurk keskpunkti suhtes], ...] }
-  var SHARDS = {"glass":{"sq":{"w":100,"h":100,"p":[[-5.18,-10.1,-12.49,-15.24,23.33,31.0,0,306,47,62,[10.16,-13.41,7.86,9.47,3.57,13.7,-1.31,14.88,-6.7,11.48,-11.67,-9.15]],[24.44,-10.78,-20.44,-17.56,47.0,31.0,49,306,94,62,[24.36,-0.6,24.49,11.0,-19.73,10.14,-17.88,-13.14,-13.66,-17.17]],[31.19,19.96,-32.19,-20.3,51.33,50.33,375,0,103,101,[17.93,-18.37,18.09,29.08,7.37,28.91,-31.34,-14.65,-26.58,-19.17]],[5.47,33.67,-24.47,-28.33,57.33,45.33,211,125,115,91,[32.48,15.69,-22.49,15.46,-11.66,-26.62,-6.44,-27.77]],[-30.29,26.62,-20.71,-25.62,44.0,49.0,0,125,88,98,[12.04,22.25,-18.93,22.47,-18.69,-16.51,16.86,-23.42,22.69,-19.89]],[-32.64,-6.81,-17.36,-17.86,37.67,34.0,277,225,75,68,[14.07,-12.6,18.89,8.37,-16.51,15.44,-16.22,-8.48,7.9,-15.88]],[-36.72,-35.22,-13.28,-15.45,31.0,34.67,213,225,62,69,[-12.47,-13.9,15.94,-13.96,11.62,10.62,-12.57,18.6]],[-7.32,-35.73,-17.01,-14.94,34.0,30.33,145,306,68,61,[-11.84,-13.32,13.41,-13.33,16.15,6.59,11.89,10.48,-9.53,14.67,-15.84,11.4]],[31.35,-34.83,-25.02,-16.84,43.67,40.0,328,125,87,80,[-23.52,-14.5,17.68,-14.47,17.86,22.61,-20.21,5.6]]]},"long":{"w":240,"h":60,"p":[[2.03,0.84,-26.03,-31.17,47.67,60.33,278,0,95,121,[-3.29,-29.64,3.82,-29.66,20.79,7.78,16.22,28.13,4.88,27.98,-24.93,-1.02,-23.64,-7.23]],[93.78,-1.62,-32.78,-28.38,59.33,61.0,157,0,119,122,[-27.48,-27.48,25.31,-27.6,25.4,30.74,-15.52,30.48,-31.88,-15.46]],[49.24,12.87,-31.24,-29.87,59.33,48.0,90,125,119,96,[11.04,-29.42,27.58,16.57,-29.36,16.48,-24.11,-3.62]],[-25.99,19.12,-28.01,-18.79,61.0,31.67,354,225,122,63,[1.59,-18.16,32.02,10.47,-27.51,10.35,-15.38,-10.15]],[-86.07,1.4,-33.93,-31.4,77.33,61.33,0,0,155,123,[-33.0,-30.64,17.43,-30.29,42.5,6.73,30.68,27.72,-32.96,27.89]],[-43.93,-12.66,-23.73,-18.67,45.0,39.0,121,225,90,78,[-23.26,-16.68,-1.7,-16.19,20.01,5.61,18.84,11.77,1.64,19.8]],[-23.37,-22.38,-21.63,-9.29,44.0,24.0,215,306,88,48,[-21.45,-7.23,20.89,-7.22,0.56,14.45]],[34.15,-16.53,-28.82,-14.14,59.33,39.33,0,225,119,79,[-26.99,-13.03,30.28,-12.95,25.48,-1.06,-9.61,24.54]]]}},"wood":{"sq":{"w":100,"h":100,"p":[[-38.61,-4.74,-13.05,-44.92,29.33,99.67,128,0,59,199,[-11.05,-44.11,13.1,-44.1,15.33,-19.95,2.96,53.54,-11.11,53.57]],[-7.75,-26.25,-17.91,-23.42,32.0,67.0,271,0,64,134,[-16.8,-22.75,13.34,-22.78,7.71,41.88,-13.66,0.42]],[15.13,4.14,-15.8,-53.81,32.33,100.0,61,0,65,200,[-8.68,-52.95,7.42,-52.96,15.75,44.74,-10.91,44.68,-14.06,11.79]],[38.39,-3.05,-17.06,-46.62,29.33,100.67,0,0,59,201,[-15.26,-45.81,11.34,-45.78,11.34,51.88,-6.9,51.86]],[-16.24,22.9,-19.76,-47.57,40.0,75.67,189,0,80,151,[19.58,26.09,-18.63,26.17,-6.14,-47.4,15.38,-5.62]]]},"long":{"w":240,"h":60,"p":[[-67.15,-19.88,-53.52,-12.12,114.67,26.0,0,203,229,52,[-51.67,-9.91,55.92,-9.9,59.32,6.37,-51.68,12.86]],[57.69,-20.15,-75.02,-10.52,136.67,24.0,0,412,273,48,[-66.56,-9.63,61.13,-9.65,61.12,10.67,-24.16,9.94,-63.13,6.67]],[-43.71,-0.97,-75.95,-13.03,151.67,25.33,0,257,303,51,[-75.1,8.74,-75.09,-5.71,35.93,-12.03,74.96,-8.6,54.62,10.95]],[70.55,1.48,-59.55,-13.15,110.0,24.67,0,310,220,49,[48.28,-10.55,48.26,9.65,-40.4,10.25,-57.29,8.61,-37.0,-10.71]],[-52.6,19.28,-67.06,-12.28,148.67,24.67,0,361,297,49,[56.52,10.4,-66.21,10.55,-66.21,-11.21,63.49,-8.83,80.4,-7.13]],[68.67,21.22,-64.0,-11.22,115.0,21.0,275,412,230,42,[50.15,-9.7,50.15,8.57,-62.41,8.61,-38.51,-8.91]]]}},"stone":{"sq":{"w":100,"h":100,"p":[[-33.75,-34.66,-16.25,-16.01,45.67,45.67,109,244,91,91,[-15.2,-14.76,27.22,-14.76,27.49,-11.06,-15.58,29.22]],[29.79,-30.99,-34.79,-19.01,56.33,55.67,216,125,113,111,[-34.29,-18.31,19.23,-18.31,19.46,34.63,17.18,34.15,-32.6,-11.78,-33.89,-14.55]],[-25.26,-10.28,-24.74,-35.39,47.67,58.67,0,125,95,117,[-23.92,22.49,-23.62,5.4,19.51,-34.84,20.69,-32.06,12.95,17.15]],[11.06,-7.65,-22.06,-34.68,58.67,58.67,97,125,117,117,[-8.3,22.23,-21.75,14.97,-14.58,-34.52,35.45,11.53]],[-24.79,30.06,-25.21,-22.06,52.67,43.33,202,244,105,87,[21.55,19.04,-24.28,19.18,-24.14,-16.42,12.48,-21.08,26.1,-13.83]],[26.32,29.98,-29.32,-25.64,53.33,46.67,0,244,107,93,[22.83,-24.55,22.92,19.09,-27.83,19.28,-22.79,-13.88,20.58,-24.96]]]},"long":{"w":240,"h":60,"p":[[-98.44,-11.03,-22.56,-20.3,39.67,50.67,331,125,79,101,[-20.69,-18.14,16.17,-18.16,14.78,30.6,-20.38,2.09]],[-56.44,-0.64,-26.56,-30.36,55.67,61.0,167,0,111,122,[-24.33,-28.33,27.91,-28.5,21.44,29.81,-21.51,29.65,-25.67,20.54]],[3.78,2.03,-37.78,-32.03,82.67,61.33,0,0,165,123,[-30.61,-31.2,23.14,-31.09,43.56,27.3,-36.98,27.22]],[54.5,-6.33,-26.84,-24.34,53.67,60.33,280,0,107,121,[-26.03,-22.77,26.29,-22.78,5.53,35.15,-5.92,35.15]],[95.06,2.21,-35.39,-32.21,60.33,60.33,389,0,121,121,[-12.96,-31.12,24.18,-31.28,24.18,26.86,-33.89,27.01]],[-104.68,16.67,-15.99,-26.34,41.67,40.0,309,244,83,80,[25.0,12.75,-14.3,12.7,-14.61,-24.44,20.42,3.77]]]}}};
   // Kokkupõrke kategooriad: 1 maa ja liikumatud, 2 killud, 4 liikuvad kehad. Tahked killud on samuti kategoorias 4.
   var DYN = { category: 4, mask: 1 | 2 | 4 | 8 | 16, group: 0 };
   // Kuulid eraldi kategoorias, et puurid saaksid neid läbi lasta (puur pidurdab, aga ei peata)
@@ -78,11 +76,11 @@
       stone: { density: 0.0030, hp: 135, friction: 0.9, restitution: 0.04, shards: [0.5, 0.5, 4], color: '#9a9fa6', edge: '#666b72' },
       fixed: { fixed: true, friction: 0.9, color: '#5b5f66', edge: '#3d4046' },
       // lõhkekast: nõrk, purunedes plahvatab (blast: raadius, kahju, tõuge; delay sammu, et ahel oleks näha)
-      tnt:   { density: 0.0011, hp: 18, friction: 0.8, restitution: 0.1, shards: [0.5, 0.5, 4], shardArt: 'wood', color: '#b8442e', edge: '#6e2416',
+      tnt:   { density: 0.0011, hp: 18, friction: 0.8, restitution: 0.1, shards: [0.5, 0.5, 4], color: '#b8442e', edge: '#6e2416',
                blast: { r: 165, dmg: 140, push: 15, delay: 8 } },
       // teler: ekraan puruneb kergesti. Töötav teler saadab nõrga kaitselaine: vaenlased raadiuses saavad vähem kahju
       // (shield = kahju kordaja) ja lendav kuul saab väikese tõuke telerist eemale (push px/samm, kahaneb kaugusega)
-      tv:    { density: 0.0014, hp: 16, friction: 0.6, restitution: 0.1, shards: [0.5, 0.5, 4], shardArt: 'glass', sprite: true, color: '#3b3f46', edge: '#1f2226',
+      tv:    { density: 0.0014, hp: 16, friction: 0.6, restitution: 0.1, shards: [0.5, 0.5, 4], sprite: true, color: '#3b3f46', edge: '#1f2226',
                tv: { r: 230, shield: 0.55, push: 0.045, period: 80 } },
       // puur: kuul lendab läbi, aga kaotab kiirust (keep = alles jääv osa, raske kuul kaotab vähem). Puur saab kahju ja puruneb
       // Potjomkini papp: pildiga (opts.materialArt[mat].states/fallen). Silt: kuul lendab läbi, tekst plokilt (text).
@@ -90,20 +88,20 @@
       sign:   { density: 0.0004, hp: 6, friction: 0.6, restitution: 0.05, sprite: true, cage: { keep: 0.9 }, color: '#d9b98a', edge: '#8a6a3c' },
       facade: { density: 0.0006, hp: 10, friction: 0.7, restitution: 0.05, sprite: true, color: '#c9553b', edge: '#7a2c1c' },
       // betoon (punker): kõige tugevam, ainult raske kuul ja plahvatus teevad sellele midagi
-      concrete: { density: 0.0035, hp: 260, friction: 0.9, restitution: 0.02, shards: [0.5, 0.5, 4], shardArt: 'stone', tint: 'rgba(70,85,100,.35)', color: '#7d858d', edge: '#4b5157' },
+      concrete: { density: 0.0035, hp: 260, friction: 0.9, restitution: 0.02, shards: [0.5, 0.5, 4], tint: 'rgba(70,85,100,.35)', color: '#7d858d', edge: '#4b5157' },
       // kast (Magnus Vulpi joonistus): sama füüsika kui puidul, puruneb laudadeks
-      crate: { density: 0.0012, hp: 50, friction: 0.8, restitution: 0.15, bounce: 0.28, shards: [0.5, 0.5, 4], shardArt: 'wood', sprite: true, color: '#c08a4a', edge: '#8a5a26' },
+      crate: { density: 0.0012, hp: 50, friction: 0.8, restitution: 0.15, bounce: 0.28, shards: [0.5, 0.5, 4], sprite: true, color: '#c08a4a', edge: '#8a5a26' },
       // tellis: kivi ja puidu vahel
-      brick: { density: 0.0022, hp: 80, friction: 0.85, restitution: 0.04, shards: [0.5, 0.5, 4], shardArt: 'stone', color: '#b5523a', edge: '#6e2a1c' },
+      brick: { density: 0.0022, hp: 80, friction: 0.85, restitution: 0.04, shards: [0.5, 0.5, 4], color: '#b5523a', edge: '#6e2a1c' },
       // okastraat: kuul lendab läbi, aeglustub ja pöördub allapoole (turn radiaani), pomm ja seeme lähevad takistamata
       wire:  { density: 0.003, hp: 60, friction: 1, restitution: 0, cage: { keep: 0.6, turn: 0.35, exempt: ['bomb', 'split'] }, color: '#4a4f55', edge: '#2a2d31' },
       // valjuhääldi: propagandalaine lükkab lendavat kuuli eemale (tugevam kui teler, kilpi ei anna)
-      speaker: { density: 0.0015, hp: 20, friction: 0.6, restitution: 0.05, shards: [0.5, 0.5, 4], shardArt: 'stone', color: '#5c6168', edge: '#2e3135',
+      speaker: { density: 0.0015, hp: 20, friction: 0.6, restitution: 0.05, shards: [0.5, 0.5, 4], color: '#5c6168', edge: '#2e3135',
                  tv: { r: 210, shield: null, push: 0.14, period: 50 } },
       // tünn: väike plahvatus, veereb kergelt; kütusetünn: suur plahvatus (uus element tasemel 25)
-      barrel: { density: 0.0010, hp: 14, friction: 0.5, restitution: 0.2, shards: [0.5, 0.5, 4], shardArt: 'wood', color: '#c4452c', edge: '#6e2416',
+      barrel: { density: 0.0010, hp: 14, friction: 0.5, restitution: 0.2, shards: [0.5, 0.5, 4], color: '#c4452c', edge: '#6e2416',
                 blast: { r: 120, dmg: 90, push: 11, delay: 6 } },
-      fuel:   { density: 0.0010, hp: 22, friction: 0.5, restitution: 0.15, shards: [0.5, 0.5, 5], shardArt: 'wood', color: '#e0a21a', edge: '#6b4a08',
+      fuel:   { density: 0.0010, hp: 22, friction: 0.5, restitution: 0.15, shards: [0.5, 0.5, 5], color: '#e0a21a', edge: '#6b4a08',
                 blast: { r: 230, dmg: 190, push: 19, delay: 10 } },
       // elektriaed: kuul lendab läbi, aga kaotab suurema osa kiirusest; ainult raske kuul ja pomm lähevad peaaegu takistamata
       fence: { density: 0.0018, hp: 40, friction: 0.8, restitution: 0, cage: { keep: 0.3, exempt: ['heavy', 'bomb'] }, color: '#4a4f55', edge: '#2a2d31' },
@@ -159,6 +157,76 @@
     var n = a.y > b.y ? a : b;
     M.Body.rotate(body, -Math.atan2(n.y - c.y, n.x - c.x) + (n.x < c.x ? Math.PI : 0));
     body.a0 = body.angle;
+  }
+
+  /* ---------- MURDUMINE ----------
+   * fracture(sl, ix, iy, seed) -> kumerad tükid ploki enda teljestikus: [[{x, y, o}], ...], o = serv sellest punktist edasi: 1 ploki välisserv, 0 murdepind.
+   * (ix, iy) on löögi koht. Puit murdub sealt risti ja lõheneb piki süüd, klaas killustub tihedamalt löögi ümber, kivi läheb mõneks kamakaks, tellis vuuke pidi.
+   * Juhuslikkus tuleb ainult seemnest: robot ja mäng saavad alati sama tulemuse. */
+  var BREAK_AS = { wood: 'wood', crate: 'wood', tnt: 'wood', barrel: 'wood', fuel: 'wood', glass: 'glass', tv: 'glass', stone: 'stone', concrete: 'stone', speaker: 'stone', brick: 'brick' };
+  function cutPoly(P, nx, ny, c) {   // jääb pool, kus nx*x + ny*y <= c
+    var out = [], n = P.length;
+    for (var i = 0; i < n; i++) {
+      var a = P[i], b = P[(i + 1) % n], da = nx * a.x + ny * a.y - c, db = nx * b.x + ny * b.y - c;
+      if (da <= 0) { if (db <= 0) out.push({ x: a.x, y: a.y, o: a.o }); else { out.push({ x: a.x, y: a.y, o: a.o }); var t = da / (da - db); out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, o: 0 }); } }
+      else if (db <= 0) { var u = da / (da - db); if (u < 1) out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, o: a.o }); }
+    }
+    return out.length > 2 ? out : null;
+  }
+  function areaOf(P) { var s = 0; for (var i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j].x * P[i].y - P[i].x * P[j].y; return Math.abs(s / 2); }
+  function boxPoly(x0, y0, x1, y1) { return [{ x: x0, y: y0, o: 1 }, { x: x1, y: y0, o: 1 }, { x: x1, y: y1, o: 1 }, { x: x0, y: y1, o: 1 }]; }
+  function splitBy(list, nx, ny, c) { var o = []; list.forEach(function (P) { var a = cutPoly(P, nx, ny, c), b = cutPoly(P, -nx, -ny, -c); if (a) o.push(a); if (b) o.push(b); }); return o; }
+  function voronoi(P, S) {
+    return S.map(function (q, i) { var c = P; for (var j = 0; j < S.length && c; j++) if (j !== i) { var nx = S[j].x - q.x, ny = S[j].y - q.y; if (nx * nx + ny * ny < 1) continue; c = cutPoly(c, nx, ny, (S[j].x * S[j].x + S[j].y * S[j].y - q.x * q.x - q.y * q.y) / 2); } return c; }).filter(Boolean);
+  }
+  function fracture(sl, ix, iy, seed) {
+    var kind = BREAK_AS[sl.mat], w = sl.w, h = sl.h, i, base, sd = (seed * 7919 + 13) >>> 0;
+    function R() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
+    if (!kind) return null;
+    if (sl.shape === 'frame') {   // raam murdub nurkadest ja löödud küljest
+      var t = sl.t, L = [boxPoly(-w / 2, -h / 2, w / 2, -h / 2 + t), boxPoly(-w / 2, h / 2 - t, w / 2, h / 2), boxPoly(-w / 2, -h / 2 + t, -w / 2 + t, h / 2 - t), boxPoly(w / 2 - t, -h / 2 + t, w / 2, h / 2 - t)], o = [];
+      L.forEach(function (P, k) { var u = 0.35 + R() * 0.3, tl = (R() - 0.5) * 0.7; o = o.concat(k < 2 ? splitBy([P], 1, tl, (u - 0.5) * w) : splitBy([P], tl, 1, (u - 0.5) * h)); });
+      return o;
+    }
+    if (sl.shape === 'circle') { base = []; for (i = 0; i < 14; i++) base.push({ x: Math.cos(i / 7 * Math.PI) * w / 2, y: Math.sin(i / 7 * Math.PI) * w / 2, o: 1 }); }
+    else if (sl.verts) base = sl.verts.map(function (v) { return { x: v.x, y: v.y, o: 1 }; });
+    else base = boxPoly(-w / 2, -h / 2, w / 2, h / 2);
+    ix = Math.max(-w / 2, Math.min(w / 2, ix)); iy = Math.max(-h / 2, Math.min(h / 2, iy));
+    var long = w >= h, len = Math.max(w, h), th = Math.min(w, h), ar = areaOf(base), S = [], n;
+    if (kind === 'wood') {
+      var gx = long ? 1 : 0, gy = long ? 0 : 1, at = long ? ix : iy, list;   // süü suund
+      if (len / th >= 1.7) {
+        at = Math.max(-len * 0.27, Math.min(len * 0.27, at + (R() - 0.5) * th * 0.5));
+        var tilt = (R() - 0.5) * 0.7; list = splitBy([base], long ? 1 : tilt, long ? tilt : 1, at);
+        if (len / th > 4.2) { var a2 = at > 0 ? at - len * (0.36 + R() * 0.08) : at + len * (0.36 + R() * 0.08), t2 = (R() - 0.5) * 0.7; list = splitBy(list, long ? 1 : t2, long ? t2 : 1, a2); }
+        // murdekoha kõrvalt rebeneb piki süüd pind lahti
+        var bi = 0, bd = 1e9; list.forEach(function (P, k) { var c = 0; P.forEach(function (v) { c += (long ? v.x : v.y) / P.length; }); if (Math.abs(c - at) < bd) { bd = Math.abs(c - at); bi = k; } });
+        var P0 = list.splice(bi, 1)[0]; list = list.concat(splitBy([P0], long ? (R() - 0.5) * 0.12 : 1, long ? 1 : (R() - 0.5) * 0.12, (R() - 0.5) * th * 0.35));
+        return list;
+      }
+      // kast ja tünn: lauad piki süüd, keskmised murduvad risti
+      n = th > 34 ? 4 : 3; list = [base]; gx = sl.shape === 'onion' || sl.mat === 'barrel' || sl.mat === 'fuel' ? 1 : 0; gy = 1 - gx;
+      for (i = 1; i < n; i++) list = splitBy(list, gx + (R() - 0.5) * 0.1, gy + (R() - 0.5) * 0.1, ((i / n) - 0.5) * (gx ? w : h) + (R() - 0.5) * 3);
+      var out = []; list.forEach(function (P, k) { if (k % 2) out = out.concat(splitBy([P], gx ? (R() - 0.5) * 0.6 : 1, gx ? 1 : (R() - 0.5) * 0.6, (gx ? iy : ix) * 0.6 + (R() - 0.5) * 10)); else out.push(P); });
+      return out;
+    }
+    if (kind === 'brick') {   // kaks rida, nihkes vuugid
+      var rows = th > 40 ? 3 : 2, bl = Math.max(th * 0.95, len / (rows === 3 ? 3 : 4)), res = [], r;
+      for (r = 0; r < rows; r++) {
+        var P1 = cutPoly(base, long ? 0 : 1, long ? 1 : 0, ((r + 1) / rows - 0.5) * th); if (P1) P1 = cutPoly(P1, long ? 0 : -1, long ? -1 : 0, -(r / rows - 0.5) * th); if (!P1) continue;
+        var row = [P1]; for (var q = -len / 2 + bl * (r % 2 ? 0.5 : 1); q < len / 2 - 3; q += bl) row = splitBy(row, long ? 1 : 0.02, long ? 0.02 : 1, q); res = res.concat(row);
+      }
+      return res;
+    }
+    if (kind === 'glass') {   // killud löögi ümber peened, kaugemal suured
+      n = Math.max(5, Math.min(9, Math.round(ar / 330) + 3)); var rm = Math.max(th * 0.55, len * 0.5);
+      for (i = 0; i < n; i++) { var g = i / n, an = i * 2.4 + R() * 0.8, rr = 3 + g * g * rm * 1.25; S.push({ x: Math.max(-w / 2 + 2, Math.min(w / 2 - 2, ix + Math.cos(an) * rr * (long ? 1.25 : 0.7))), y: Math.max(-h / 2 + 2, Math.min(h / 2 - 2, iy + Math.sin(an) * rr * (long ? 0.7 : 1.25))) }); }
+      return voronoi(base, S);
+    }
+    n = Math.max(3, Math.min(6, Math.round(ar / 850) + 2));   // kivi: kamakad, üks väiksem löögi kohas
+    S.push({ x: ix * 0.8, y: iy * 0.8 });
+    for (i = 1; i < n; i++) { var f = (i - 0.5) / (n - 1) - 0.5; S.push(long ? { x: f * w * 0.95 + (R() - 0.5) * w * 0.12, y: (R() - 0.5) * h * 0.75 } : { x: (R() - 0.5) * w * 0.75, y: f * h * 0.95 + (R() - 0.5) * h * 0.12 }); }
+    return voronoi(base, S);
   }
 
   /* ---------- TUUM ---------- */
@@ -235,7 +303,7 @@
       } else body = M.Bodies.rectangle(cx, cy, b.w, b.h, opt);
       if (shape === 'rect' || shape === 'circle') { if (ang) M.Body.setAngle(body, ang); }
       body.sl = { kind: 'block', mat: b.mat || 'wood', shape: shape, text: b.text || null, verts: verts, t: shape === 'frame' ? (b.t || Math.round(Math.min(b.w, b.h) * 0.16)) : 0,
-        w: b.w, h: b.h, hp: mat.fixed ? null : mat.hp * (shape === 'frame' ? 0.8 : 1), maxHp: mat.hp * (shape === 'frame' ? 0.8 : 1) };
+        n: g.blocks.length, w: b.w, h: b.h, hp: mat.fixed ? null : mat.hp * (shape === 'frame' ? 0.8 : 1), maxHp: mat.hp * (shape === 'frame' ? 0.8 : 1) };
       g.blocks.push(body);
       M.Composite.add(world, body);
       if (b.hang) {   // rippuv plokk: köis kinnitub punkti hang {x, y} (taseme koordinaadid), pikkus = kaugus
@@ -299,6 +367,11 @@
         });
       }
     }
+    // viimase löögi koht ploki enda teljestikus ja lööja kiirus: sealt algab murdumine
+    function markHit(x, pt, v) {
+      if (!x.sl || x.sl.kind !== 'block') return; var c = Math.cos(-x.angle), q = Math.sin(-x.angle), dx = pt.x - x.position.x, dy = pt.y - x.position.y;
+      x.sl.ix = dx * c - dy * q; x.sl.iy = dx * q + dy * c; x.sl.iv = v;
+    }
     function hit(x, other, rel) {
       if (!x.sl || x.sl.hp == null || x.sl.dead) return;
       if (x.sl.inv > g.steps) return;
@@ -345,6 +418,7 @@
           emit('knock', { mat: on.sl && on.sl.kind === 'block' ? on.sl.mat : on.sl && on.sl.kind === 'target' ? 'body' : 'ground', v: rel, x: p.collision.supports[0] ? p.collision.supports[0].x : on.position.x });
         }
         if (rel < cfg.minImpact) continue;
+        var hp0 = p.collision.supports[0]; if (hp0) { markHit(a, hp0, vb); markHit(b, hp0, va); }
         hit(a, b, rel); hit(b, a, rel);
       }
     });
@@ -362,33 +436,27 @@
       return true;
     }
 
-    // Modelleeritud killud (SHARDS): murru mall venitatakse ploki mõõtu. Pikk mall (4:1) piklikele plokkidele, ruut muudele.
-    // Iga tükk on kumer hulknurk, mõõtkava ja algnurk jäävad killule meelde, et sprite joonistada samasse kohta.
+    // Tükid saadakse murdumismootorist, igaüks on täpselt oma kujuga keha. Pildi lõikab vaade ploki enda joonistusest (d.sl.src on kõigil ühe ploki tükkidel ühine).
     function shatterModel(body, mat) {
-      var w = body.sl.w, h = body.sl.h, long = Math.max(w, h) / Math.min(w, h) >= 2;
-      var art = mat.shardArt || body.sl.mat, set = SHARDS[art][long ? 'long' : 'sq'], shape = body.sl.shape || 'rect';
-      // rot: malli x-telg läheb ploki y-teljele (pikk mall püstisel plokil, puidu süü ruudus)
-      var rot = long ? h > w : !!(mat.grain && w > h);
-      var sx = (rot ? h : w) / set.w, sy = (rot ? w : h) / set.h, base = body.angle + (rot ? Math.PI / 2 : 0);
-      var ca = Math.cos(base), sa = Math.sin(base), v = M.Body.getVelocity(body), P = body.position;
-      for (var i = 0; i < set.p.length; i++) {
-        var pc = set.p[i], tx = pc[0] * sx, ty = pc[1] * sy;
-        if (pc[4] * sx * pc[5] * sy < 30) continue;   // liiga väike tükk
-        if (shape !== 'rect' && !insideShape(body.sl, rot ? -ty : tx, rot ? tx : ty)) continue;
-        if (g.debris.length >= cfg.debrisMax) { var old = g.debris.shift(); if (old) M.Composite.remove(world, old); }
-        var cx = P.x + tx * ca - ty * sa, cy = P.y + tx * sa + ty * ca, poly = pc[10], vs = [];
-        for (var k = 0; k < poly.length; k += 2) {
-          var px = poly[k] * sx, py = poly[k + 1] * sy;
-          vs.push({ x: cx + px * ca - py * sa, y: cy + px * sa + py * ca });
-        }
-        var d = M.Bodies.fromVertices(cx, cy, [vs], { density: mat.density * cfg.debrisDensity, friction: mat.friction, restitution: 0.2,
+      var sl = body.sl, polys = fracture(sl, sl.ix == null ? 0 : sl.ix, sl.iy == null ? 0 : sl.iy, (sl.n || 0) + 1), base = body.angle, ca = Math.cos(base), sa = Math.sin(base), v = M.Body.getVelocity(body), P = body.position;
+      var src = { mat: sl.mat, id: body.id, sl: sl, polys: [], at: null }, iv = sl.iv || { x: 0, y: 0 }, ix = sl.ix || 0, iy = sl.iy || 0, wood = BREAK_AS[sl.mat] === 'wood', grain = sl.w >= sl.h;
+      for (var i = 0; i < polys.length; i++) {
+        var pl = polys[i], ar = areaOf(pl); if (ar < 34) continue;   // puru teeb vaade osakestena
+        var c = M.Vertices.centre(pl), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, vs = [], k;
+        for (k = 0; k < pl.length; k++) { x0 = Math.min(x0, pl[k].x); x1 = Math.max(x1, pl[k].x); y0 = Math.min(y0, pl[k].y); y1 = Math.max(y1, pl[k].y); }
+        var cx = P.x + c.x * ca - c.y * sa, cy = P.y + c.x * sa + c.y * ca;
+        for (k = 0; k < pl.length; k++) vs.push({ x: P.x + pl[k].x * ca - pl[k].y * sa, y: P.y + pl[k].x * sa + pl[k].y * ca });
+        if (g.debris.length >= cfg.debrisMax) { var old = g.debris.shift(); if (old) { M.Composite.remove(world, old); if (old.isStatic) emit('rubble', { b: old }); } }
+        var d = M.Bodies.fromVertices(cx, cy, [M.Vertices.hull(vs)], { density: mat.density * cfg.debrisDensity, friction: mat.friction, restitution: 0.2,
           collisionFilter: cfg.debrisSolid ? { category: 2, mask: 1 | 2 | 4 } : { category: 2, mask: 1 | 2 } });
         if (!d) continue;
         M.Body.setPosition(d, { x: cx, y: cy });
-        d.sl = { kind: 'debris', mat: body.sl.mat, art: art, shard: pc, sx: sx, sy: sy, a0: base, w: pc[4] * sx, h: pc[5] * sy, life: cfg.debrisLife + i * 5, rest: 0 };
-        var ox = cx - P.x, oy = cy - P.y, ol = Math.sqrt(ox * ox + oy * oy) || 1, push = 1.2 + (i % 3) * 0.5;
-        M.Body.setVelocity(d, { x: v.x + ox / ol * push, y: v.y + oy / ol * push - 1.2 });
-        M.Body.setAngularVelocity(d, ((i % 5) - 2) * 0.03);
+        d.sl = { kind: 'debris', mat: sl.mat, src: src, k: src.polys.length, cx: c.x, cy: c.y, a0: base, w: x1 - x0, h: y1 - y0, life: cfg.debrisLife + i * 5, rest: 0 };
+        src.polys.push(pl);
+        // tükid lendavad löögi kohast eemale: lähedased kiiremini; puidu pooled pöörduvad murdekohast lahti
+        var lx = c.x - ix, ly = c.y - iy, ld = Math.sqrt(lx * lx + ly * ly) || 1, ux = (lx * ca - ly * sa) / ld, uy = (lx * sa + ly * ca) / ld, near = 1 / (1 + ld / 40), push = 1.1 + near * 1.5;
+        M.Body.setVelocity(d, { x: v.x + ux * push + iv.x * 0.1 * near, y: v.y + uy * push + iv.y * 0.1 * near - 1.1 });
+        M.Body.setAngularVelocity(d, wood ? (grain ? lx : ly) / Math.max(sl.w, sl.h) * 0.12 : ((i % 5) - 2) * 0.035);
         g.debris.push(d); M.Composite.add(world, d);
       }
     }
@@ -397,7 +465,7 @@
     function shatter(body) {
       var mat = cfg.materials[body.sl.mat], sh = mat && mat.shards;
       if (!sh || cfg.debrisMax <= 0) return;
-      if (SHARDS[mat.shardArt || body.sl.mat]) return shatterModel(body, mat);
+      if (BREAK_AS[body.sl.mat]) return shatterModel(body, mat);
       var w = body.sl.w, h = body.sl.h, long = w >= h, n = sh[2];
       var pw = Math.max(6, (long ? w : h) * sh[0] / (sh[0] >= 1 ? 1 : 1)), ph = Math.max(5, (long ? h : w) * sh[1]);
       if (sh[0] >= 1) { pw = (long ? w : h); ph = Math.max(5, (long ? h : w) * sh[1]); }   // pinnud: täispikkus, kitsas
@@ -589,6 +657,7 @@
         push *= ck;
         M.Body.setVelocity(o, { x: ov.x + dx / d * push, y: ov.y + dy / d * push - 2 * f * mk });
         M.Body.setAngularVelocity(o, o.angularVelocity + (dx > 0 ? 0.08 : -0.08) * f * mk);
+        markHit(o, pos, { x: dx / d * 6 * f, y: dy / d * 6 * f });
         damage(o, dmg * f * ck * (vs && o.sl.mat && vs[o.sl.mat] != null ? vs[o.sl.mat] : 1));
       }
       emit(ev || 'blast', { x: pos.x, y: pos.y, r: R });
@@ -719,7 +788,7 @@
       }
       for (var di = g.debris.length - 1; di >= 0; di--) {
         var db = g.debris[di];
-        if (--db.sl.life <= 0 || outOfWorld(db)) { M.Composite.remove(world, db); g.debris.splice(di, 1); }
+        if (--db.sl.life <= 0 || outOfWorld(db)) { M.Composite.remove(world, db); g.debris.splice(di, 1); if (db.isStatic) emit('rubble', { b: db }); }   // maas lebavad tükid jäävad pildile rusuks, füüsikat enam ei kuluta
         else if (!db.isStatic) {   // maa peal paigale jäänud kild lakkab füüsikat kulutamast ja hajub aja jooksul. Ploki või teise killu peal lebav ei tohi tarduda: tugi võib alt ära kukkuda ja kild jääks õhku
           var dv = db.velocity; if (dv.x * dv.x + dv.y * dv.y < 0.02 && Math.abs(db.angularVelocity) < 0.01) { if (++db.sl.rest > 20 && onLand[db.id]) M.Body.setStatic(db, true); } else db.sl.rest = 0;
         }
@@ -1240,6 +1309,12 @@
     var fragCache = {};
     function fragImg(kind, col) {
       var key = kind + col; if (fragCache[key]) return fragCache[key];
+      if (col.indexOf('tex:') === 0) {   // tükike materjali enda pildist: 'tex:puit:3'
+        var tp = col.split(':'), at = matArt[tp[1]].atlas, vi = +tp[2], tc = document.createElement('canvas'), tx = tc.getContext('2d'), gl = tp[1] === 'glass'; tc.width = tc.height = 96; tx.translate(48, 48); tx.lineJoin = 'round';
+        var TP = kind === 'splinter' ? [[-40, -3], [-10, -7 - vi], [38, -2], [42, 2], [6, 6 + vi], [-34, 5]] : gl ? [[-6 - vi * 3, -24], [18, 4 + vi * 3], [4, 20], [-16, 10 - vi * 2]] : [[-20, -10 + vi * 3], [-4, -20], [16, -13 + vi * 2], [22, 6], [5, 18], [-17, 13]];
+        tx.beginPath(); TP.forEach(function (q, i) { tx[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); tx.closePath(); tx.save(); tx.clip(); tx.drawImage(at, 60 + vi * 130, 8, 96, 92, -48, -46, 96, 92); tx.fillStyle = gl ? 'rgba(255,255,255,.35)' : 'rgba(255,240,215,.12)'; tx.fillRect(-48, -48, 96, 60); tx.restore();
+        tx.strokeStyle = gl ? '#4f7f97' : '#2e1a12'; tx.lineWidth = gl ? 2.5 : 4; tx.stroke(); return (fragCache[key] = tc);
+      }
       var S = 24, cv = document.createElement('canvas'); cv.width = cv.height = S * 4; var x = cv.getContext('2d'); x.translate(S * 2, S * 2); x.fillStyle = col; x.lineJoin = 'round';
       if (kind === 'chip' || kind === 'chunk') {
         var cr = kind === 'chunk' ? S * 0.9 : S; x.beginPath(); x.moveTo(-cr, -cr * 0.3); x.lineTo(cr * 0.7, -cr * 0.6); x.lineTo(cr, cr * 0.35); x.lineTo(-cr * 0.4, cr * 0.6); x.closePath(); x.fill(); x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 3; x.stroke();
@@ -1254,6 +1329,7 @@
     var MAT_FX = { wood: 'splinter', glass: 'shard', stone: 'chunk', concrete: 'chunk', brick: 'chunk', facade: 'splinter', sign: 'splinter' };
     function matBurst(mat, n, x, y, o) {
       var mc = game.cfg.materials[mat] || {}, k = MAT_FX[mat] || 'chip';
+      o.tex = matArt[mat] && matArt[mat].atlas ? mat : (mat === 'crate' || mat === 'sign') && matArt.wood && matArt.wood.atlas ? 'wood' : mat === 'concrete' && matArt.stone && matArt.stone.atlas ? 'stone' : null;
       o.col = mat === 'glass' ? 'rgba(200,235,250,.9)' : (mc.color || '#b08a5a');
       burst(k, mat === 'glass' ? n * 2 : n, x, y, o);
     }
@@ -1267,7 +1343,7 @@
       for (var i = 0; i < n; i++) {
         var a = (o.a0 != null ? o.a0 : 0) + (o.spread != null ? o.spread : Math.PI * 2) * (i + Math.random() * 0.8) / n, sp = (o.sp || 4) * (0.5 + Math.random() * 0.8);
         parts.push({ k: kind, x: x + (Math.random() - 0.5) * (o.jit || 10), y: y + (Math.random() - 0.5) * (o.jit || 10), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.up || 0),
-          r: (o.r || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4, t: 0, life: (o.life || 40) * (0.7 + Math.random() * 0.6), col: o.col || '#d8cbb8', col2: o.col2 || null });
+          r: (o.r || 8) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4, t: 0, life: (o.life || 40) * (0.7 + Math.random() * 0.6), col: o.tex ? 'tex:' + o.tex + ':' + (i % 4) : o.col || '#d8cbb8', col2: o.col2 || null });
       }
     }
     function stepParts() {
@@ -1276,6 +1352,7 @@
         var q = parts[i], k = q.t / q.life; q.t += (crowd ? 2 : 1) * fxd;   // palju osakesi: vanad hajuvad kiiremini
         if (q.k === 'chip' || q.k === 'splinter' || q.k === 'shard' || q.k === 'chunk') { q.vy += (q.k === 'chunk' ? 0.5 : q.k === 'shard' ? 0.3 : 0.38) * fxd; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
         else if (q.k === 'puff') { var pd = 1 - 0.08 * fxd; q.vx *= pd; q.vy = q.vy * pd - 0.04 * fxd; }
+        else if (q.k === 'bill') { q.vx = q.vx * 0.96 + Math.sin(q.t * 0.09 + q.r) * 0.22; q.vy = Math.min(q.vy * 0.97 + 0.09, 1.35); q.rot = Math.sin(q.t * 0.07 + q.r * 3) * 0.6; if (q.y > GROUND_Y - 4) { q.y = GROUND_Y - 4; q.vx = q.vy = 0; q.fl = 1; } }
         else if (q.k === 'feather') { q.vx = q.vx * 0.95 + Math.sin(q.t * 0.15 + q.rot) * 0.35; q.vy = Math.min(q.vy * 0.95 + 0.06, 1.2); }
         else if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
         q.x += q.vx * fxd; q.y += q.vy * fxd; q.rot += q.vr * fxd;
@@ -1285,6 +1362,8 @@
         if (q.k === 'chip' || q.k === 'chunk' || q.k === 'splinter' || q.k === 'shard') {
           ctx.globalAlpha = q.k === 'shard' ? (k < 0.7 ? 0.9 : (1 - k) / 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(q.rot * 3))) : (k < 0.75 ? 1 : (1 - k) / 0.25);   // klaas vilgub pöörledes
           var fs0 = q.r / 24; ctx.scale(fs0, fs0); ctx.drawImage(fragImg(q.k, q.col), -48, -48);
+        } else if (q.k === 'bill') {   // rahatäht lehvib: laius jääb, kõrgus pöördub
+          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.scale(1, q.fl ? 0.35 : 0.25 + 0.75 * Math.abs(Math.cos(q.t * 0.13 + q.r))); ctx.drawImage(billImg(), -q.r * 1.1, -q.r * 0.6, q.r * 2.2, q.r * 1.2);
         } else if (q.k === 'puff') {
           var pr = q.r * (1 + k * 1.6); ctx.globalAlpha = 0.55 * (1 - k);
           ctx.drawImage(puffImg(q.col), -pr, -pr, pr * 2, pr * 2);
@@ -1299,10 +1378,27 @@
       }
       ctx.globalAlpha = 1;
     }
+    // korruptsioon: riigihanke „betoonist“, tellisest ja kastidest lendab välja raha (iga plokk kas on või ei ole aus, id järgi)
+    var BILL_P = { concrete: 1, facade: 1, brick: 0.45, stone: 0.3, crate: 0.35, tv: 0.5, speaker: 1 }, billCv = null, cashShot = -1;
+    function cash(d) {
+      var P = BILL_P[d.mat]; if (!P || reduced) return; var r = Math.sin((d.id || 1) * 91.7 + game.blocks.length) * 43758.5; if (r - Math.floor(r) > P) return;
+      burst('bill', d.mat === 'concrete' || d.mat === 'facade' ? 7 : 4, d.x, d.y, { sp: 3.4, up: 3.2, r: 10, life: 150, jit: 26 });
+      if (quips && quips.cash && cashShot !== game.shotsUsed && Math.random() < 0.6) {   // lähim elus vastane kommenteerib, kõige rohkem kord lasu kohta
+        var best = null, bd = 420; liveList().forEach(function (t) { var q = Math.hypot(t.position.x - d.x, t.position.y - d.y); if (q < bd && onScreen(t)) { bd = q; best = t; } });
+        if (best) { cashShot = game.shotsUsed; bubble('target', best.id, pick(quips.cash, 'cash'), 'cash'); }
+      }
+    }
+    function billImg() {
+      if (billCv) return billCv; billCv = document.createElement('canvas'); billCv.width = 88; billCv.height = 48; var x = billCv.getContext('2d'); x.lineJoin = 'round';
+      x.fillStyle = '#9dbb84'; x.strokeStyle = '#2f3d26'; x.lineWidth = 4; x.fillRect(4, 4, 80, 40); x.strokeRect(4, 4, 80, 40); x.strokeStyle = '#5f7d4c'; x.lineWidth = 2.5; x.strokeRect(11, 10, 66, 28); x.fillStyle = '#d8e2c2'; x.beginPath(); x.ellipse(44, 24, 12, 11, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+      x.fillStyle = '#5f7d4c'; [[18, 24], [70, 24]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], 3.5, 0, Math.PI * 2); x.fill(); }); return billCv;
+    }
     function aliveTargets() { var n = 0; for (var i = 0; i < game.targets.length; i++) if (!game.targets[i].sl.dead) n++; return n; }
     function onEvent(type, d) {
       // kallid detailid: tolm, killud, suled, sädemed, tabamuse paus, viimane vastane aegluubis
+      if (type === 'rubble') { if (d.b.sl.src && !reduced) (game.rubble || (game.rubble = [])).push({ sl: d.b.sl, x: d.b.position.x, y: d.b.position.y, a: d.b.angle, t: 0 }); return; }
       if (type === 'break') {
+        cash(d);
         matBurst(d.mat, 10, d.x, d.y, { sp: 5, up: 2.5, r: 7, life: 60, jit: 20 });
         burst('puff', 5, d.x, d.y, { sp: 1.6, r: 22, life: 45, col: d.mat === 'glass' ? 'rgba(220,240,255,1)' : 'rgba(225,212,190,1)', jit: 24 });
       }
@@ -1635,7 +1731,6 @@
       load(src.atlas, function (im) { a.atlas = im; dropBakes(); });   // 4 kahjuastet: tala 660x110 ja ruut 110x110, read 116 px sammuga (art/blocks/cut.py)
       load(src.tex, function (im) { a.tex = im; a.pat = null; dropBakes(); });
       load(src.frame, function (im) { a.frame = im; });
-      load(src.shards, function (im) { a.shards = im; });
       (src.states || []).forEach(function (u, i) { load(u, function (im) { a.states = a.states || []; a.states[i] = im; }); });
       load(src.fallen, function (im) { a.fallen = im; });
       (src.cracks || []).forEach(function (u, i) { load(u, function (im) { a.cracks[i] = im; }); });
@@ -1766,18 +1861,54 @@
       ctx.fillStyle = gr; ctx.fillRect(-len / 2 + 2, -e - 7, len - 4, 7); ctx.restore();
     }
 
-    // Modelleeritud kild: atlase sprite (valgus ja kaldserv Blenderist), ilma pildita hulknurk materjali värviga.
-    function drawShard(b, dm) {
-      var pc = b.sl.shard, a = matArt[b.sl.art || b.sl.mat];
-      ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra + b.sl.a0); ctx.scale(b.sl.sx, b.sl.sy);
-      if (a && a.shards) ctx.drawImage(a.shards, pc[6], pc[7], pc[8], pc[9], pc[2], pc[3], pc[4], pc[5]);
-      else {
-        var poly = pc[10]; ctx.beginPath(); ctx.moveTo(poly[0], poly[1]);
-        for (var k = 2; k < poly.length; k += 2) ctx.lineTo(poly[k], poly[k + 1]);
-        ctx.closePath(); ctx.fillStyle = dm.color; ctx.fill();
+    // Murdeserv: puit läheb risti süüd pinnuliseks, kivi ja tellis krobeliseks, klaas jääb sirgeks. Naabertükid saavad sama serva, seega klapivad kokku.
+    function rough(g, A, B, kind, grainX, first) {
+      var dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1, cross = kind === 'wood' && Math.abs(grainX ? dx : dy) / len < 0.6, amp = kind === 'glass' ? 0 : kind === 'wood' ? (cross ? 9 : 0.7) : kind === 'brick' ? 0.8 : 1.5, step = cross ? 2.7 : 6.5;
+      if (first) g.moveTo(A.x, A.y);
+      if (amp && len > step * 1.6) {
+        var fl = A.x + A.y * 1.37 > B.x + B.y * 1.37, a = fl ? B : A, b = fl ? A : B, n = Math.round(len / step), sd = Math.abs(Math.round((a.x + b.x) * 13 + (a.y + b.y) * 29)) + 1, pts = [], nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+        for (var i = 1; i < n; i++) { var q = Math.sin(sd * 12.9 + i * 78.2) * 43758.5, r = q - Math.floor(q), t = (i + (r - 0.5) * 0.9) / n, o = cross ? ((i % 2 ? 1 : -0.75) * amp * (0.08 + r * r * 0.92) + Math.sin(sd + i * 1.1) * 2.2) : (r - 0.5) * 2 * amp; pts.push([a.x + (b.x - a.x) * t + nx * o, a.y + (b.y - a.y) * t + ny * o]); }
+        if (fl) pts.reverse(); for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
       }
+      g.lineTo(B.x, B.y);
+    }
+    var EDGE = { wood: ['#f0d29a', '#3a2417'], glass: ['rgba(255,255,255,.95)', '#35566a'], stone: ['#d3d6da', '#2f2a2c'], brick: ['#e7a183', '#3a1c14'] };
+    // ploki kahjustatud pilt lõigatakse tükkideks üheks väikeseks atlaseks (üks lõuend purunenud ploki kohta)
+    function cutShards(src) {
+      var sl = src.sl, m = game.cfg.materials[sl.mat], kind = BREAK_AS[sl.mat], K = Math.min(2, Math.max(1, s * dpr)), PAD = 13, W0 = sl.w + 24, H0 = sl.h + 24 + (sl.shape === 'onion' ? sl.h * 0.3 : 0), keep = ctx, kr = blockRes, i, k;
+      var full = document.createElement('canvas'); full.width = Math.ceil(W0 * K); full.height = Math.ceil(H0 * K);
+      ctx = full.getContext('2d'); ctx.scale(K, K); ctx.translate(W0 / 2, H0 / 2);
+      var fsl = {}; for (k in sl) fsl[k] = sl[k]; fsl.hp = (sl.maxHp || 1) * 0.3; var fb = { rx: 0, ry: 0, ra: 0, id: src.id, sl: fsl };
+      try {
+        if (m.sprite && matArt[sl.mat] && matArt[sl.mat].states && matArt[sl.mat].states[0]) drawStateBlock(fb);
+        else if ((sl.shape && sl.shape !== 'rect') || !matArt[sl.mat] || !(matArt[sl.mat].atlas || matArt[sl.mat].tex)) drawShapeBlock(fb, m);
+        else drawMatBlock(sl.mat, 0, 0, sl.w, sl.h, 0, 0.3, src.id);
+      } finally { ctx = keep; blockRes = kr; }
+      var cells = [], x = 0, hm = 0; src.polys.forEach(function (P) { var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; P.forEach(function (v) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }); var c = { x0: x0 - PAD, y0: y0 - PAD, w: x1 - x0 + PAD * 2, h: y1 - y0 + PAD * 2, x: x }; x += Math.ceil(c.w * K) + 1; hm = Math.max(hm, Math.ceil(c.h * K)); cells.push(c); });
+      var at = document.createElement('canvas'); at.width = Math.max(1, x); at.height = Math.max(1, hm); var g = at.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
+      var E = EDGE[kind], gX = sl.shape === 'onion' || sl.mat === 'barrel' || sl.mat === 'fuel' ? false : Math.max(sl.w, sl.h) / Math.min(sl.w, sl.h) >= 1.7 ? sl.w >= sl.h : true;
+      src.polys.forEach(function (P, q) {
+        var c = cells[q], n = P.length; g.save(); g.beginPath(); g.rect(c.x, 0, Math.ceil(c.w * K), hm); g.clip(); g.setTransform(K, 0, 0, K, c.x - c.x0 * K, -c.y0 * K);
+        function path(only) { g.beginPath(); for (var j = 0; j < n; j++) { var A = P[j], B = P[(j + 1) % n]; if (only && A.o) continue; if (A.o) { if (!j) g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); } else rough(g, A, B, kind, gX, only || !j); } if (!only) g.closePath(); }
+        g.save(); path(); g.clip(); g.fillStyle = m.edge; g.globalAlpha = kind === 'glass' ? 0 : 1; g.fillRect(c.x0, c.y0, c.w, c.h); g.globalAlpha = 1; g.drawImage(full, -W0 / 2, -H0 / 2, W0, H0);
+        path(true); g.strokeStyle = E[0]; g.lineWidth = kind === 'glass' ? 2.6 : 5; g.globalAlpha = kind === 'glass' ? 0.9 : 0.75; g.stroke(); g.restore();   // hele värske murdepind
+        path(); g.strokeStyle = E[1]; g.lineWidth = kind === 'glass' ? 1.2 : 1.7; g.stroke(); g.restore();
+      });
+      full.width = 0; src.at = at; src.cells = cells; src.K = K;
+    }
+    var cutN = 0;   // korraga lõigatakse kuni kaks plokki kaadri kohta, ülejäänud järgmisel (suur varing ei tee pikka kaadrit)
+    function drawShard(b, dm) {
+      var q = b.sl, src = q.src; if (!src.at) { if (cutN >= 2) return; cutN++; cutShards(src); }
+      var c = src.cells[q.k], K = src.K; ctx.save(); ctx.translate(b.rx == null ? b.x : b.rx, b.ry == null ? b.y : b.ry); ctx.rotate((b.ra == null ? b.a : b.ra) + q.a0);
+      ctx.drawImage(src.at, c.x, 0, Math.ceil(c.w * K), Math.ceil(c.h * K), c.x0 - q.cx, c.y0 - q.cy, Math.ceil(c.w * K) / K, Math.ceil(c.h * K) / K); ctx.restore();
+    }
+    // rusu: maha jäänud tükid jäävad taseme lõpuni lumele, veidi lume sees. Üle 34 tüki: vanimad hajuvad
+    function drawRubble() {
+      var L = game.rubble || (game.rubble = []), i, q; if (!L.length) return; ctx.save(); ctx.globalAlpha = 1;
+      for (i = L.length - 1; i >= 0; i--) { q = L[i]; q.t += fxd; if (i < L.length - 34) q.out = (q.out || 0) + fxd; if (q.out > 40) { L.splice(i, 1); continue; } if (!seen(q.x, 60)) continue; if (q.out) ctx.globalAlpha = 1 - q.out / 40; drawShard(q); ctx.globalAlpha = 1; }
       ctx.restore();
     }
+    function seen(x, r) { return x + r > camX && x - r < camX + cw / s; }   // kas asi on pildis: väljas olevat ei joonistata
 
     // Maastik: muld, servad tumedamad, ülespoole vaatavatel servadel muru
     var hillPat = null;
@@ -2261,6 +2392,7 @@
       ctx.translate(jx, r); ctx.rotate(rot); ctx.scale(1 / (1 + k), 1 + k); ctx.translate(0, -r);
     }
     function ball(kind, key, x, y, r, angle, hpRatio, def, st) {
+      if (!seen(x, r * 3.2) && !noTalk) return;   // pildist väljas: ei joonista ega liiguta
       st = st || { state: 'idle', t: game.steps, hp: hpRatio, look: { x: 1, y: 0 } };
       st.r = r; if (st.tension == null) st.tension = 0;
       ctx.save(); ctx.translate(x, y);
@@ -2936,12 +3068,13 @@
       var px = a.x, py = a.y;
       if (pull || demo) { px += (pull || demo).x; py += (pull || demo).y; }   // demo: õpetuse käsi tõmbab kuuli ja rihma koos
       ctx.lineCap = 'round';
-      if (!noTalk) truckStep(); ctx.save(); if (rigX) ctx.translate(rigX, 0);
+      cutN = 0; if (!noTalk) truckStep(); var near = seen(a.x + rigX, 190) || pull || demo; ctx.save(); if (rigX) ctx.translate(rigX, 0);
       drawTruck();
       if (rigV > 0.3) for (i = 0; i < 6; i++) {   // lumetolm veetava torni taga
         var dq = (-rigX / 90 + i / 6) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.75 * (1 - dq) * Math.min(1, rigV / 2)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(a.x + 78 + dq * 70, GROUND_Y - 2 - Math.sin(dq * Math.PI) * (12 + i * 3), 4 + dq * 11, 0, Math.PI * 2); ctx.fill();
       }
-      if (slingPic('fork')) slingPic('base');   // toru läheb luugi taha torni sisse
+      if (!near) { /* ragulka on kaadrist väljas */ }
+      else if (slingPic('fork')) slingPic('base');   // toru läheb luugi taha torni sisse
       else {
         ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 16;
         ctx.beginPath(); ctx.moveTo(a.x, GROUND_Y); ctx.lineTo(a.x, a.y + 50); ctx.lineTo(a.x + FORK, a.y - 6); ctx.stroke();
@@ -2949,8 +3082,8 @@
       var loaded = game.state === 'aim' && game.current && !loadAnim;
       var sl = slingGeom(loaded && !demoHide, px, py);
       if (!rope) ropeInit();
-      drawStrap(ropePts('B', alpha), STRAP_W); drawStrapEnd(sl.tipB);
-      drawStrapPouch(sl); ctx.restore();
+      if (near) { drawStrap(ropePts('B', alpha), STRAP_W); drawStrapEnd(sl.tipB); drawStrapPouch(sl); } ctx.restore();
+      drawRubble();
 
       for (i = 0; i < game.terrain.length; i++) drawTerrain(game.terrain[i]);
       // telerite kaitselaine: ringid levivad telerist välja
@@ -2980,6 +3113,7 @@
       }
       for (i = 0; i < game.blocks.length; i++) {
         b = game.blocks[i];
+        if (!seen(b.rx, Math.max(b.sl.w || 0, b.sl.h || 0) * 0.75 + 30)) continue;
         var m = c.materials[b.sl.mat];
         if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { if (b.sl.text) drawBaked(b, m, drawStateBlock); else drawStateBlock(b); continue; }
         if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence') drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); continue; }
@@ -2995,13 +3129,13 @@
         ctx.restore();
       }
       for (i = 0; i < game.blocks.length; i++) {   // kontaktvarjud plokkide alla
-        b = game.blocks[i]; var bm3 = c.materials[b.sl.mat];
+        b = game.blocks[i]; if (!seen(b.rx, 90)) continue; var bm3 = c.materials[b.sl.mat];
         if (!b.sl.w || bm3.sprite || bm3.frame || (b.sl.shape && b.sl.shape !== 'rect') || !matArt[b.sl.mat] || b.sl.rope) continue;
         contactShadow(b);
       }
       // lumi: iga ploki ülespoole jääval küljel lumemüts (pööratud plokil see külg, mis on üleval)
       for (i = 0; i < game.blocks.length; i++) {
-        b = game.blocks[i]; var bm2 = c.materials[b.sl.mat];
+        b = game.blocks[i]; if (!seen(b.rx, 110)) continue; var bm2 = c.materials[b.sl.mat];
         if (!b.sl.w || bm2.frame || b.sl.mat === 'tv' || b.sl.mat === 'speaker' || b.sl.mat === 'sign' || (b.sl.shape && b.sl.shape !== 'rect')) continue;
         var ang = b.ra + (b.sl.a0 || 0), uy = -Math.cos(ang), ux = -Math.sin(ang);   // maailma "üles" ploki teljestikus: (ux, uy) = R(-a)(0,-1)
         var hw = b.sl.w / 2, hh = b.sl.h / 2, side, len;
@@ -3021,7 +3155,8 @@
       for (i = 0; i < game.debris.length; i++) {
         b = game.debris[i]; var dm = c.materials[b.sl.mat];
         ctx.globalAlpha = Math.min(1, b.sl.life / 30);
-        if (b.sl.shard) drawShard(b, dm);
+        if (!seen(b.rx, 60)) continue;
+        if (b.sl.src) { if (b.isStatic) ctx.globalAlpha = 1; drawShard(b, dm); }
         else if (!drawMatBlock(b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, null, b.id, true)) {
           ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra);
           ctx.fillStyle = dm.color; ctx.fillRect(-b.sl.w / 2, -b.sl.h / 2, b.sl.w, b.sl.h);
@@ -3075,6 +3210,7 @@
       // lennu ajal on ragulka eesmine haru kuuli taga: muidu kaob pikk tegelane (flamingo pea) hetkeks haru ja kummi taha
       var frontFirst = game.state === 'fly' && !!(game.current && game.current.body);
       function slingFront() {
+        if (!near) return;
         ctx.save(); if (rigX) ctx.translate(rigX, 0);
         drawStrap(ropePts('F', alpha), STRAP_W); drawStrapEnd(sl.tipF);
         if (!slingPic('arm')) { ctx.lineCap = 'round'; ctx.strokeStyle = '#7d532f'; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(a.x, a.y + 50); ctx.lineTo(a.x - FORK, a.y - 6); ctx.stroke(); }

@@ -43,7 +43,7 @@
   }
   // Potjomkini papp: silt ja maalitud müür, kolm olekut (terve, mõranenud, pikali)
   function propsArt(o) {
-    if (o.stone) { o.concrete = { atlas: o.stone.atlas, shards: o.stone.shards }; o.brick = { atlas: BASE + 'img/block-brick.webp', shards: o.stone.shards }; }
+    if (o.stone) { o.concrete = { atlas: o.stone.atlas }; o.brick = { atlas: BASE + 'img/block-brick.webp' }; }
     o.facade = { states: [BASE + 'img/facade-0.webp', BASE + 'img/facade-1.webp'], fallen: BASE + 'img/facade-fallen.webp' };
     o.sign = { states: [0, 1, 2].map(function (i) { return BASE + 'img/sign-' + i + '.webp'; }), fallen: BASE + 'img/sign-fallen.webp' };   // terve, pragunenud, pooleks; pikali
     ['tv', 'crate', 'cage'].forEach(function (m) { o[m] = { states: [0, 1, 2, 3].map(function (i) { return BASE + 'img/' + m + '-' + i + '.webp'; }) }; });   // terve, pragunenud, katki, puru
@@ -51,7 +51,7 @@
   }
   function artFor(mats) {
     var o = {};
-    mats.forEach(function (m) { o[m] = { atlas: BASE + 'img/block-' + m + '.webp', shards: BASE + 'img/' + m + '-shards.webp' }; });
+    mats.forEach(function (m) { o[m] = { atlas: BASE + 'img/block-' + m + '.webp' }; });
     return o;
   }
   var SETTINGS = [
@@ -73,8 +73,9 @@
   // Satiirikiht: vaenlaste vabandused, telerite pealkirjad, valjuhääldi hüüded, riigitelevisiooni pealkiri lõpus
   var QUIPS = {
     target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Seda polnud ette nähtud!', 'Meil on ka teine kindlus!', 'Sanktsioonid on meile kasulikud!', 'Rünnak oli kaitse!'],
-    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon'],
-    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!']
+    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon', 'korruptsioon on kaotatud, kes küsib, see kaob ka', 'valimistulemused on juba valmis', 'jahid kuuluvad vanaemale', 'uus sild avati, silda pole veel', 'tõde ilmub homme, kärbituna'],
+    cash: ['See oli remondiraha!', 'Seda raha te ei näinud!', 'Betoon? Eelarves oli küll.', 'Kes selle siia müüris?', 'Vennapoja firma ehitas.', 'Ausalt teenitud, õhtuti!', 'Pool läks kooskõlastamisele.'],
+    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!', 'RAHA EI OLE, AGA PIDAGE VASTU!', 'KÜSIMUSED ON KEELATUD!', 'PALEE EI OLE KELLEGI OMA!']
   };
   // tegelaste fraasid olukorra järgi (satiir propagandaklišeedest, mitte päris tsitaadid):
   // start = taseme algus, near = kuul lendab lähedalt mööda, hit = tabamus, fall = all olev ehitis kukub, last = jäi viimasena
@@ -104,8 +105,8 @@
     return o;
   }
   var HEADLINES = {
-    won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad'],
-    lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati', 'Riigitelevisioon: tünnid on terved, kõik on kontrolli all']
+    won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad', 'Riigitelevisioon: müüride remondiraha leiti ministri suvilast, süüdi on tuul', 'Riigitelevisioon: betoon osutus papiks, papp osutus kalliks', 'Riigitelevisioon: hanke võitis ainus osaleja, juba kolmandat korda'],
+    lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati', 'Riigitelevisioon: tünnid on terved, kõik on kontrolli all', 'Riigitelevisioon: 146% elanikest toetab kindlust', 'Riigitelevisioon: seif on tühi, sest raha on kindlas kohas']
   };
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
   // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)
@@ -471,7 +472,7 @@
     function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a] ? T({ split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a]) : a; }
 
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
-    function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
 
     function endScreen(won, d) {
       var st = api.getState(), last = st.level >= BASE_LEVELS.length - 1, t = st.tally, c = api.game.cfg;
@@ -485,6 +486,7 @@
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
       if (won && t.shotsLeft) tl.appendChild(row(T('Kuulid alles'), t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
+      if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b}', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
       if (won && st.starTh) tl.appendChild(row(T('Tähed'), '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));
       var h = '', alive = api.game.targets.filter(function (x) { return !x.sl.dead; }).length;
       if (!won) h = KEY_HINTS[curLevel] ? T(KEY_HINTS[curLevel]) : T('Vastaseid jäi alles {n}. Sihi toestavaid poste, siis kukub kogu ehitis.', { n: alive });
