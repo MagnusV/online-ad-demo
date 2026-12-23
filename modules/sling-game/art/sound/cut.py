@@ -44,11 +44,25 @@ for key, (lv, L) in C.items():
     for c in L:
         w = cut(*c, lv); mp[key].append([round(pos / SR, 3), round(len(w) / SR, 3)]); g = np.zeros(int(.12 * SR)); out += [w, g]; pos += len(w) + len(g)
 # vastaste pobin: terved salvestused (hääl: failid) ja kohad, kust saab lõigata (vaikseim hetk kahe silbi vahel)
-B = {'kindral': ['Grumpy_old_general_m_%d' % i for i in (1, 2, 3, 4)]}; bank = {}
+B = {'kindral': ['Grumpy_old_general_m_%d' % i for i in (1, 2, 3, 4)], 'ametnik': ['Bored_middle-aged_cl_%d' % i for i in (1, 2, 3, 4)],
+     'pealik': ['Quiet_dry_nasal_mi_%d' % i for i in (1, 2, 3)], 'preester': ['Deep-voiced_priest_%d' % i for i in (1, 2, 3, 4)],
+     'sodur': ['nervous_young_man_h_%d' % i for i in (1, 2, 3, 4)], 'uudised': ['Excited_news_present_%d' % i for i in (1, 2, 3, 4)]}; bank = {}
+def tihe(w):   # pikad pausid välja: vaikusest jääb alles kuni 0,07 s, liitekohad sulatatakse 10 ms jooksul
+    h = 441; n = len(w) // h; db = 20 * np.log10(np.convolve(np.sqrt((w[:n * h].reshape(n, h) ** 2).mean(1)), np.ones(5) / 5, 'same') + 1e-6); on = db > np.percentile(db, 95) - 21
+    keep = np.zeros(n, bool)
+    for i in np.flatnonzero(on): keep[max(0, i - 3):i + 5] = True
+    E = np.flatnonzero(np.diff(np.r_[0, keep.astype(int), 0])); r = np.zeros(0, np.float32); f = np.linspace(0, 1, h, dtype=np.float32)
+    for x, y in zip(E[::2], E[1::2]):
+        q = w[x * h:y * h].copy()
+        if len(q) < 3 * h: continue
+        if len(r): r[-h:] = r[-h:] * (1 - f) + q[:h] * f; q = q[h:]
+        r = np.r_[r, q]
+    return r
 for name, L in B.items():
     bank[name] = []
     for f in L:
         w = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(D, 'src', f + '.mp3'), '-af', 'highpass=f=75,lowpass=f=7000', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
+        L0 = len(w); w = tihe(w); print(f, '%.2f -> %.2f s' % (L0 / SR, len(w) / SR))
         w *= .1 / np.sqrt((w ** 2).mean()); h = 441; n = len(w) // h; e = np.sqrt((w[:n * h].reshape(n, h) ** 2).mean(1)); sm = np.convolve(e, np.hanning(21) / np.hanning(21).sum(), 'same')   # ühtlane valjus lause ulatuses
         g = np.interp(np.arange(len(w)), np.arange(n) * h, np.clip((.13 / np.maximum(sm, 1e-4)) ** .85, .3, 6)); w = np.tanh(w * g / .8) * .8
         e = np.convolve(np.sqrt((w[:n * h].reshape(n, h) ** 2).mean(1)), np.ones(3) / 3, 'same'); db = 20 * np.log10(e + 1e-5); c = [.03]
@@ -57,7 +71,7 @@ for name, L in B.items():
         c.append(round(len(w) / SR - .04, 2)); bank[name].append([round(pos / SR, 3)] + c); gp = np.zeros(int(.15 * SR)); out += [w, gp]; pos += len(w) + len(gp)
 a = (np.concatenate(out).clip(-1, 1) * 32767).astype(np.int16)
 with wave.open('/tmp/helid.wav', 'wb') as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(a.tobytes())
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/helid.wav', '-c:a', 'libmp3lame', '-b:a', '80k', '-map_metadata', '-1', os.path.join(M, 'snd', 'helid.mp3')], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/helid.wav', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', os.path.join(M, 'snd', 'helid.mp3')], check=True)
 js = os.path.join(M, 'js', 'sling-audio.js'); s = open(js).read()
 s = re.sub(r'/\*<SPRITE>\*/.*?/\*</SPRITE>\*/', lambda m: '/*<SPRITE>*/' + json.dumps(mp, separators=(',', ':')) + '/*</SPRITE>*/', s, flags=re.S); s = re.sub(r'/\*<BANK>\*/.*?/\*</BANK>\*/', lambda m: '/*<BANK>*/' + json.dumps(bank, separators=(',', ':')) + '/*</BANK>*/', s, flags=re.S); open(js, 'w').write(s); print({k: [len(x) - 1 for x in v] for k, v in bank.items()})
 print('%.1f s, %d heli' % (len(a) / SR, sum(map(len, mp.values()))))
