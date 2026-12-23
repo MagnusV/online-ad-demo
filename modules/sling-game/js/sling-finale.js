@@ -3,21 +3,21 @@
  * Aeg käib muusika taktides (BAR s). Tegelased joonistab SlingRig, siin on ainult lava, tütüd ja jalad. */
 (function (root) {
   'use strict';
-  var BEAT = 0.52, BAR = BEAT * 4, INK = '#341919', T0 = 1.5;   // T0: enne muusikat on ekraanil lumesadu
+  var BEAT = 0.52, BAR = BEAT * 4, INK = '#341919', T0 = 3.2, ACT2 = 3.8, END = 14.2;   // T0: enne muusikat katkeb pilt ja tuleb pealkiri. Taktid: 0..4 väikesed luiged, 4..8 meie tegelased, 8..12 pealik ja droon, 12..14 ilutulestik
   function ss(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   function mix(a, b, k) { return a + (b - a) * k; }
   function back(x) { x = Math.max(0, Math.min(1, x)) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; }
   function play(cv, o) {
-    var x = cv.getContext('2d'), T = o.t, dead = false, raf = 0, t0 = 0, W = 0, H = 0, D = 1, R = 30, cx = 0, fl = 0, back0 = null, cur = null, val = null, noise = null, ended = false, conf = [], burstDone = false, last = 0, still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var x = cv.getContext('2d'), T = o.t, dead = false, raf = 0, t0 = 0, W = 0, H = 0, D = 1, R = 30, cx = 0, fl = 0, back0 = null, cur = null, val = null, noise = null, ended = false, conf = [], burstDone = false, last = 0, nar = false, hz = 0, sparks = [], nextFw = 0, still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var city = new Image(), air = new Image(); city.onload = function () { back0 = null; }; city.src = o.base + 'img/bg/linn.webp'; air.src = o.base + 'img/drone.webp';
     var CAST = ['split', 'basic', 'boost', 'heavy', 'bomb'], NEWS = ['Tehnilistel põhjustel näitame balletti.', 'Midagi ei juhtunud.', 'Kindlus lammutati plaanipäraselt.', 'Sild on terve, lihtsalt vee all.', 'Kes riiki juhib, selgub pärast vaheaega.'].map(T).join('     ★     ');
     function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * D)); c.height = Math.max(1, Math.round(h * D)); var g = c.getContext('2d'); g.scale(D, D); return [c, g]; }
     function size() {
       var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(1.5, root.devicePixelRatio || 1); if (w === W && h === H && back0) return; W = w; H = h; D = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
-      cx = W / 2; R = Math.min((W - 44) / 12.2, H / 8.6); fl = Math.min(H - 58, H * 0.5 + R * 2.9); paint();
+      cx = W / 2; nar = W < H * 0.8; R = nar ? Math.min((W - 40) / 7.7, H / 11) : Math.min(W * 0.84 / 12.4, H / 7.6); fl = Math.min(H - 58, H * (nar ? 0.56 : 0.5) + R * (nar ? 2.6 : 2.7)); hz = fl - R * (nar ? 2.3 : 1.5); paint();
     }
     function paint() {   // lava, eesriie ja kardina ülaserv: kord valmis, kaadris ainult drawImage
-      var q = mk(W, H), g = q[1], i, G; back0 = q[0]; var hz = fl - R * 1.5;
+      var q = mk(W, H), g = q[1], i, G; back0 = q[0];
       G = g.createLinearGradient(0, 0, 0, hz); G.addColorStop(0, '#101a3c'); G.addColorStop(1, '#5b6fae'); g.fillStyle = G; g.fillRect(0, 0, W, hz);
       var mr = R * 1.7, my = hz - R * 4.1; G = g.createRadialGradient(cx, my, mr * 0.6, cx, my, mr * 3.2); G.addColorStop(0, 'rgba(255,248,215,.55)'); G.addColorStop(1, 'rgba(255,248,215,0)'); g.fillStyle = G; g.fillRect(0, 0, W, hz); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(cx, my, mr, 0, 7); g.fill(); g.fillStyle = 'rgba(214,200,160,.5)'; [[-.4, -.2, .22], [.3, .3, .3], [.35, -.45, .14]].forEach(function (c) { g.beginPath(); g.arc(cx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, 7); g.fill(); });
       if (city.width) { var ch = R * 5, cw = ch * city.width / city.height; g.globalAlpha = 0.5; for (i = -1; i * cw < W; i++) g.drawImage(city, i * cw + (cx % cw), hz - ch, cw + 1, ch); g.globalAlpha = 1; }
@@ -44,22 +44,45 @@
       return p;
     }
     function smooth(b, i) { var c = pose(b, i), m = Math.floor(b), d = b - m; if ([2, 3, 4, 5].indexOf(m) < 0 || d > 0.16) return c; var q = pose(m - 0.0001, i), k = ss(0, 0.16, d), r = {}; if (m === 4) q.spin = 0; for (var n in c) r[n] = n === 'spin' ? c[n] : mix(q[n], c[n], k); return r; }
+    // meie tegelased: kitsal ekraanil kahes reas, et nad oleksid suured
     function dancer(i, b, n) {
-      var p = smooth(b, i), e = ss(0, 1.7, b - Math.abs(i - 2) * 0.12), side = i < 2 || (i === 2 && 0) ? -1 : 1, home = cx + (i - 2) * R * 2.32, X = mix(cx + side * (W / 2 + R * (2 + Math.abs(i - 2) * 2.2)), home, e), leg = R * 1.05, hip = fl - leg * (1 - p.sq * 0.55) - p.y * R;
-      x.fillStyle = 'rgba(30,12,12,' + (0.32 - p.y * 0.14) + ')'; x.beginPath(); x.ellipse(X, fl + 3, R * (0.85 - p.y * 0.25), R * 0.13, 0, 0, 7); x.fill();
+      var p = smooth(b, i), bk = nar && (i === 0 || i === 4), k = bk ? 0.86 : 1, e = ss(0, 1.7, b - Math.abs(i - 2) * 0.12), side = i < 2 ? -1 : 1, home = cx + (nar ? [-1.32, -2.42, 0, 2.42, 1.32][i] : (i - 2) * 2.32) * R, X = mix(cx + side * (W / 2 + R * (2 + Math.abs(i - 2) * 2.2)), home, e);
+      if (i === 2) { X = cx; var dr = ss(-0.3, 0.2, b); p.y = b < 0.2 ? (1 - dr * dr) * (fl / R + 2) : p.y; if (b >= 0.2 && b < 0.6) p.sq = Math.sin((b - 0.2) / 0.4 * Math.PI) * 0.8; }
+      figure(X, fl - (bk ? R * 1.35 : 0), R * k, 'projectile:' + CAST[i], p, n + i * 37, i, b > 7.1 || (b > 4 && b < 5) ? 'cheer' : 'idle', { x: b > 5.1 && b < 7.6 ? (cx - X) / (W / 2) : 0, y: b > 6.4 && b < 7.6 ? -0.6 : 0 }, i === 2 ? 0.92 : 0.96);
+    }
+    // väikeste luikede tants: neli ülemust käest kinni, kolmas jääb poole takti võrra maha
+    var LITTLE = ['foe-1', 'foe-2', 'foe-3', 'foe-4'], KICK = 3.98;
+    function little(b, t, n) {
+      if (b > KICK + 1.6) return; var r = Math.min(R * (nar ? 0.88 : 1.02), (W - 50) / 9.6), gap = r * 2.36, k = b * 4, inn = ss(0.1, 1.0, b), sway = Math.sin(b * Math.PI / 2) * r * 0.55 * ss(1, 1.3, b), P = [], i, q;
+      for (i = 0; i < 4; i++) {
+        var late = i === 2 && b > 1.9 ? 0.5 : 0, u = k * 2 - late, st = Math.floor(u), f = u - st, up = Math.sin(f * Math.PI), p = { y: 0.13 * up, sq: 0.12 * (1 - up), tilt: 0.05 * Math.sin((k - late) * Math.PI / 2), spin: k * 0.3, a: st % 2 ? 0.75 * up : 0.05, b: st % 2 ? -0.05 : -0.75 * up }, X = cx + (i - 1.5) * gap - (1 - inn) * (W / 2 + gap * 2.4) + sway, Y = 0, a = 0;
+        if (b > KICK) { q = (b - KICK) * BAR; var dir = i < 2 ? -1 : 1; X += dir * q * r * (7 + (i % 3) * 2); Y = -q * r * (15 + i % 2 * 3) + q * q * r * 13; a = dir * q * 7; p.a = 0.9 * Math.sin(q * 20); p.b = -p.a; p.y = 0; }
+        P.push([X, Y, p, a]);
+      }
+      for (i = 0; i < 4; i++) { q = P[i]; var look = { x: Math.floor(b * 2) % 2 ? 0.9 : -0.9, y: 0 }; if (b > 3.55) look = { x: 0, y: -1 };
+        x.save(); if (q[3]) { x.translate(q[0], fl + q[1] - r); x.rotate(q[3]); x.translate(-q[0], -(fl - r)); } figure(q[0], fl, r, 'target:' + LITTLE[i], q[2], n + i * 23, LITTLE[i], b > 3.55 ? 'scared' : 'idle', look, 0.98, !!q[3]); x.restore(); }
+      if (b <= KICK) for (i = 0; i < 3; i++) {   // käed ristis nagu päris etenduses
+        var A = P[i], B = P[i + 1], ay = fl - r * 1.35 - A[2].y * r, by = fl - r * 1.35 - B[2].y * r; [[INK, 0.27], ['#f1b795', 0.15]].forEach(function (c) { x.strokeStyle = c[0]; x.lineWidth = r * c[1]; x.lineCap = 'round'; x.beginPath(); x.moveTo(A[0] + r * 0.82, ay); x.quadraticCurveTo((A[0] + B[0]) / 2, Math.max(ay, by) + r * 0.7, B[0] - r * 0.82, by); x.stroke(); });
+      }
+      say(T('Kommentaare ei ole.'), P[0][0] + r * 0.2, fl - r * 3.35, back(ss(1.5, 1.62, b)) * (1 - ss(2.35, 2.45, b)));
+      say(T('Ma ei tahtnud tulla!'), P[2][0], fl - r * 3.85, back(ss(2.55, 2.67, b)) * (1 - ss(3.4, 3.5, b)));
+    }
+    function figure(X, floor, R, key, p, n, id, state, look, hk, noSh) {
+      var leg = R * 1.05, hip = floor - leg * (1 - p.sq * 0.55) - p.y * R, fl = floor; if (!noSh) {
+      x.fillStyle = 'rgba(30,12,12,' + Math.max(0.05, 0.32 - p.y * 0.1) + ')'; x.beginPath(); x.ellipse(X, fl + 3, Math.max(1, R * (0.85 - p.y * 0.1)), R * 0.13, 0, 0, 7); x.fill(); }
       x.save(); x.translate(X, hip); x.rotate(p.tilt);
       [[-0.2, p.b], [0.2, p.a]].forEach(function (q) {   // jalg: põlv ja roosa baletikinga
         var hx = q[0] * R, len = leg * 0.96, kx = hx + Math.sin(q[1]) * len * 0.5 + (p.sq * 0.35 * R) * (q[0] < 0 ? -1 : 1), ky = Math.cos(q[1]) * len * 0.5 * (1 - p.sq * 0.4), fx = hx + Math.sin(q[1]) * len, fy = Math.cos(q[1]) * len * (1 - p.sq * 0.55), an = Math.atan2(fy - ky, fx - kx);
         x.lineCap = x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = R * 0.24; x.beginPath(); x.moveTo(hx, 0); x.lineTo(kx, ky); x.lineTo(fx, fy); x.stroke(); x.strokeStyle = '#ffe9dc'; x.lineWidth = R * 0.13; x.stroke();
         x.save(); x.translate(fx, fy); x.rotate(an); x.fillStyle = '#f08fae'; x.strokeStyle = INK; x.lineWidth = Math.max(1.5, R * 0.055); x.beginPath(); x.ellipse(-R * 0.05, 0, R * 0.24, R * 0.11, 0, 0, 7); x.fill(); x.stroke(); x.restore();
       });
-      var tw = R * (1.28 + 0.12 * Math.min(1, Math.abs(Math.sin(p.spin))) + p.y * 0.1), lift = p.y * 0.12 - p.sq * 0.05;   // tütü: kaks sakilist kihti, pöördel libisevad voldid
+      var tw = R * (1.28 + 0.12 * Math.min(1, Math.abs(Math.sin(p.spin))) + Math.min(1, p.y) * 0.1), lift = Math.min(1, p.y) * 0.12 - p.sq * 0.05;   // tütü: kaks sakilist kihti, pöördel libisevad voldid
       for (var L = 0; L < 2; L++) { x.beginPath(); for (var j = 0; j <= 26; j++) { var a = j / 26 * Math.PI * 2, rr = 1 + 0.07 * Math.cos(j * Math.PI) - L * 0.2; x.lineTo(Math.cos(a) * tw * rr, -R * 0.1 - L * R * 0.1 + Math.sin(a) * R * (0.3 - L * 0.07 - lift)); } x.closePath(); x.fillStyle = L ? '#ffffff' : '#dfe8fa'; x.fill(); x.lineWidth = Math.max(1.5, R * 0.06); x.strokeStyle = INK; x.stroke(); }
       x.strokeStyle = 'rgba(120,140,190,.6)'; x.lineWidth = Math.max(1, R * 0.035); for (j = 0; j < 9; j++) { a = p.spin + j / 9 * Math.PI * 2; if (Math.sin(a) < -0.1) continue; x.beginPath(); x.moveTo(Math.cos(a) * tw * 0.3, -R * 0.16); x.lineTo(Math.cos(a) * tw * 0.92, -R * 0.1 + Math.sin(a) * R * 0.27); x.stroke(); }
-      x.px = X; x.py = hip - R * 0.95; x.translate(0, -R * 0.95); rig('projectile:' + CAST[i], b > 7.1 || (b > 4 && b < 5) ? 'cheer' : 'idle', R * (i === 2 ? 0.92 : 0.96), 0, n + i * 37, i, { x: b > 5.1 && b < 7.6 ? (cx - X) / (W / 2) : 0, y: b > 6.4 && b < 7.6 ? -0.6 : 0 }); x.restore();
+      x.px = X; x.py = hip - R * 0.95; x.translate(0, -R * 0.95); rig(key, state, R * hk, 0, n, id, look); x.restore();
     }
     function say(txt, X, Y, k) {
-      if (k <= 0.01) return; var fs = Math.max(14, Math.min(20, R * 0.5)); x.font = fs + 'px "AK Display", Rubik, sans-serif'; var w = x.measureText(txt).width + 26, h = fs * 2.1, bx = Math.max(8, Math.min(W - w - 8, X - w / 2)); x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-X, -Y);
+      if (k <= 0.01) return; var fs = Math.max(14, Math.min(20, R * 0.5)); x.font = fs + 'px "AK Display", Rubik, sans-serif'; var w = x.measureText(txt).width + 26, h = fs * 2.1, mg = Math.max(W * 0.07, 26) + 8, bx = Math.max(mg, Math.min(W - w - mg, X - w / 2)); x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-X, -Y);
       x.beginPath(); x.roundRect ? x.roundRect(bx, Y - h - 10, w, h, 12) : x.rect(bx, Y - h - 10, w, h); x.fillStyle = '#fff8e7'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 11); x.lineTo(X, Y); x.lineTo(X + 8, Y - 11); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 10); x.lineTo(X, Y); x.lineTo(X + 8, Y - 10); x.stroke();
       x.fillStyle = '#8e2117'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, bx + w / 2, Y - h / 2 - 9); x.restore(); x.textBaseline = 'alphabetic';
     }
@@ -73,39 +96,54 @@
       if (b > 6 && b < 8.1) { if (up > 0) { x.strokeStyle = '#5a4630'; x.lineWidth = 4; x.beginPath(); x.moveTo(dx, dy + R * 0.9); x.lineTo(X, Y - r * 0.9); x.stroke(); } drone(dx, dy, up > 0 ? 0.12 : 0.16 * (1 - ss(6.4, 6.8, b)), t); }
       say(T('Kus mu pressisekretär on?'), Math.min(X, W - 40), g0 - r - 4, back(ss(5.7, 5.85, b)) * (1 - ss(6.5, 6.62, b)));
     }
+    // ilutulestik linna kohal, löögid taktis
+    function fireworks(b, dt) {
+      if (still) return; if (b > 12 && b < 13.9 && b >= nextFw) { nextFw = Math.max(b, nextFw) + 0.125; var fx = cx + (Math.random() - 0.5) * W * 0.78, fy = H * 0.1 + Math.random() * Math.max(40, hz * 0.5), c = [['#ffd500', '#fff3a0'], ['#3f8ff0', '#bfe0ff'], ['#ff7a5a', '#ffe0c0']][Math.floor(Math.random() * 3)], sp = R * (2.6 + Math.random() * 1.6); for (var i = 0; i < 30; i++) { var a = i / 30 * 6.283, v = sp * (i % 2 ? 1 : 0.62); sparks.push({ x: fx, y: fy, vx: Math.cos(a) * v * 1.5, vy: Math.sin(a) * v * 1.5, t: 0, c: c[i % 2] }); } }
+      x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; for (i = sparks.length - 1; i >= 0; i--) { var q = sparks[i]; q.t += dt; if (q.t > 1.3) { sparks.splice(i, 1); continue; } var k = Math.exp(-2.4 * dt); q.vx *= k; q.vy = q.vy * k + R * 1.1 * dt; q.x += q.vx * dt; q.y += q.vy * dt; x.globalAlpha = Math.min(1, (1.3 - q.t) * 1.6); x.strokeStyle = q.c; x.lineWidth = Math.max(2, R * 0.07); x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x - q.vx * 0.07, q.y - q.vy * 0.07); x.stroke(); } x.restore();
+    }
+    // suur pealkiri: täht tähe haaval, kuldne
+    function title(txt, sub, X, Y, fs, k, out) {
+      if (k <= 0 || out >= 1) return; x.save(); x.globalAlpha = 1 - out; x.font = fs + 'px "AK Display", Rubik, sans-serif'; var w = x.measureText(txt).width, f = Math.min(1, (W - 40) / w); x.translate(X, Y - out * 30); x.scale(f, f); x.textAlign = 'left'; x.lineJoin = 'round'; var px = -w / 2, L = txt.split(''), N = L.length;
+      L.forEach(function (c, i) { var u = Math.max(0, Math.min(1, k * (N + 5) / 5 - i / 5)), cw = x.measureText(c).width; if (u > 0) { x.save(); x.translate(px + cw / 2, (1 - back(u)) * -60); x.scale(back(u), back(u)); x.lineWidth = fs * 0.2; x.strokeStyle = INK; x.strokeText(c, -cw / 2, 0); var G = x.createLinearGradient(0, -fs * 0.7, 0, 0); G.addColorStop(0, '#fff3b0'); G.addColorStop(1, '#f0a92a'); x.fillStyle = G; x.fillText(c, -cw / 2, 0); x.restore(); } px += cw; });
+      if (sub && k >= 0.7) { x.globalAlpha *= ss(0.7, 1, k); x.textAlign = 'center'; x.font = fs * 0.34 + 'px "AK Display", Rubik, sans-serif'; x.lineWidth = fs * 0.1; x.strokeStyle = INK; x.strokeText(sub, 0, fs * 0.62); x.fillStyle = '#fff8e7'; x.fillText(sub, 0, fs * 0.62); } x.restore();
+    }
     function confetti(dt) {
-      if (!burstDone && !still) { burstDone = true; for (var i = 0; i < 120; i++) conf.push({ x: cx + (Math.random() - 0.5) * W, y: -Math.random() * H * 0.9 - 10, v: 90 + Math.random() * 110, a: Math.random() * 6.3, w: 0.6 + Math.random(), c: ['#0057b7', '#ffd500', '#ffd500', '#0057b7', '#fff8e7'][i % 5] }); }
+      if (!burstDone && !still) { burstDone = true; for (var i = 0; i < 170; i++) conf.push({ x: cx + (Math.random() - 0.5) * W, y: -Math.random() * H * 1.6 - 10, v: 90 + Math.random() * 110, a: Math.random() * 6.3, w: 0.6 + Math.random(), c: ['#0057b7', '#ffd500', '#ffd500', '#0057b7', '#fff8e7'][i % 5] }); }
       conf.forEach(function (q) { q.y += q.v * dt; q.a += dt * 4 * q.w; x.save(); x.translate(q.x + Math.sin(q.a) * 18, q.y); x.rotate(q.a); x.scale(1, Math.cos(q.a * 1.7)); x.fillStyle = q.c; x.fillRect(-R * 0.13, -R * 0.08, R * 0.26, R * 0.16); x.restore(); });
     }
     function frame(now) {
       if (dead) return; raf = root.requestAnimationFrame(frame); size(); if (!t0) t0 = last = now; var t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000), n = Math.floor(t * 60), b = (t - T0) / BAR; last = now;
       x.setTransform(D, 0, 0, D, 0, 0);
       if (b < 0) {   // saade katkeb: lumesadu ja teade
-        x.fillStyle = '#111'; x.fillRect(0, 0, W, H); if (still) x.fillRect(0, 0, W, H); else snow(0.55); CAST.forEach(function (k, i) { x.save(); x.globalAlpha = 0; x.translate(-999, -999); x.px = x.py = -999; rig('projectile:' + k, 'idle', R, 0, n, i); x.restore(); }); x.save(); x.globalAlpha = 0; x.translate(-999, -999); rig('target:foe-5', 'idle', R, 0, n, 'boss'); rig('target:foe-1', 'idle', R, 0, n, 'pr'); x.restore();
-        var fs = Math.min(34, W / 13); x.font = fs + 'px "AK Display", Rubik, sans-serif'; x.textAlign = 'center'; var tx = T('Saade katkes plaanipäraselt'), tw = x.measureText(tx).width + 50, tk = back(ss(0.15, 0.5, t)) * Math.min(1, (W - 24) / tw); x.save(); x.translate(cx, H / 2); x.scale(tk, tk); x.fillStyle = '#1d3557'; x.fillRect(-tw / 2, -fs, tw, fs * 2); x.strokeStyle = '#fff8e7'; x.lineWidth = 4; x.strokeRect(-tw / 2, -fs, tw, fs * 2); x.fillStyle = '#fff'; x.fillText(tx, 0, fs * 0.34); x.restore(); return;
+        // mängu pilt hakkab hüplema ja kaob lumesajusse, siis teade, siis kinnine eesriie ja pealkiri
+        x.clearRect(0, 0, W, H); var br = ss(0, 0.7, t); x.fillStyle = 'rgba(17,17,17,' + br * 0.9 + ')'; x.fillRect(0, 0, W, H); if (!still) { snow(0.12 + 0.45 * br); if (t < 0.9) for (var g = 0; g < 5; g++) { x.fillStyle = 'rgba(255,255,255,' + 0.25 * Math.random() + ')'; x.fillRect(0, Math.random() * H, W, 3 + Math.random() * 26); } } CAST.forEach(function (k, i) { x.save(); x.globalAlpha = 0; x.translate(-999, -999); x.px = x.py = -999; rig('projectile:' + k, 'idle', R, 0, n, i); x.restore(); }); x.save(); x.globalAlpha = 0; x.translate(-999, -999); rig('target:foe-5', 'idle', R, 0, n, 'boss'); LITTLE.forEach(function (k) { rig('target:' + k, 'idle', R, 0, n, k); }); x.restore();
+        var fs = Math.min(34, W / 13); x.font = fs + 'px "AK Display", Rubik, sans-serif'; x.textAlign = 'center'; var tx = T('Saade katkes plaanipäraselt'), tw = x.measureText(tx).width + 50, tk = back(ss(0.55, 0.85, t)) * Math.min(1, (W - 24) / tw); x.save(); x.translate(cx, H / 2); x.scale(tk, tk); x.fillStyle = '#1d3557'; x.fillRect(-tw / 2, -fs, tw, fs * 2); x.strokeStyle = '#fff8e7'; x.lineWidth = 4; x.strokeRect(-tw / 2, -fs, tw, fs * 2); x.fillStyle = '#fff'; x.fillText(tx, 0, fs * 0.34); x.restore();
+        var kv = ss(1.75, 2.05, t); if (kv > 0) { x.save(); x.globalAlpha = kv; [0, 1].forEach(function (m) { x.save(); if (m) { x.translate(W, 0); x.scale(-1, 1); } x.drawImage(cur[0], -6, 0, cur[1], H); x.restore(); }); x.drawImage(val[0], 0, 0, W, val[1]); x.restore(); head(b, t); } return;
       }
-      x.drawImage(back0, 0, 0, W, H);
+      // kaamera: kulminatsiooniks aeglaselt lähemale
+      var zm = 1 + 0.03 * ss(4, 9, b) + 0.02 * ss(10, 12, b); x.save(); x.translate(cx, fl); x.scale(zm, zm); x.translate(-cx, -fl);
+      x.drawImage(back0, 0, 0, W, H); fireworks(b, dt);
       x.fillStyle = 'rgba(255,248,215,.55)'; for (var i = 0; i < 9; i++) { var gy = fl - R * (2.25 - i * 0.085), gw = R * (0.5 + 0.35 * Math.sin(t * 1.6 + i * 2.1)) * (1 + i * 0.12); x.fillRect(cx - gw + Math.sin(t + i) * R * 0.2, gy, gw * 2, 2); }
-      x.save(); x.globalCompositeOperation = 'lighter'; [[-1, 0], [1, 2]].forEach(function (q) { var tx0 = cx + q[0] * W * 0.36, ex = b > 5.2 && b < 7.2 ? cx : cx + Math.sin(t * 0.8 + q[1]) * R * 3.4, G = x.createLinearGradient(0, 0, 0, fl); G.addColorStop(0, 'rgba(255,240,190,.24)'); G.addColorStop(1, 'rgba(255,240,190,.04)'); x.fillStyle = G; x.beginPath(); x.moveTo(tx0 - 8, 0); x.lineTo(tx0 + 8, 0); x.lineTo(ex + R * 1.7, fl); x.lineTo(ex - R * 1.7, fl); x.fill(); }); x.restore();
-      for (i = 0; i < 5; i++) if (i !== 2) dancer(i, b, n); dancer(2, b, n);
-      if (b > 3 && b < 5.2) {   // pressisekretär piilub kardina vahelt
-        var pk = back(ss(3.1, 3.35, b)) * (1 - ss(4.85, 5.1, b)), px = W * 0.06 - R * 1.6 + pk * R * 1.5; x.save(); x.translate(px, fl - R * 3.2); x.px = px; x.py = fl - R * 3.2; x.rotate(0.25 * pk); rig('target:foe-1', 'idle', R, 0, n, 'pr', { x: 1, y: 0 }); x.restore(); var sayK = [px + R * 0.6, fl - R * 4.3, back(ss(3.4, 3.55, b)) * (1 - ss(4.75, 4.85, b))];
-      }
-      if (b > 1.9 && b < 3.4) { var dq = (b - 1.9) / 1.5, ddx = mix(-R * 3, W + R * 3, dq), ddy = R * 2.6 + Math.sin(t * 2.4) * R * 0.2; drone(ddx, ddy, 0.12, t); x.save(); x.translate(ddx, ddy + R * 1.25); x.rotate(Math.sin(t * 3) * 0.12); x.translate(0, R * 0.9); pic('pott', 75, 92, R / 80); x.restore(); }
-      boss(b, t, n);
-      if (b > 7.4) confetti(dt);
+      x.save(); x.globalCompositeOperation = 'lighter'; [[-1, 0], [1, 2]].forEach(function (q) { var tx0 = cx + q[0] * W * 0.36, ex = b > 9 && b < 11 ? cx : cx + Math.sin(t * 0.8 + q[1]) * R * 3.4, G = x.createLinearGradient(0, 0, 0, fl); G.addColorStop(0, 'rgba(255,240,190,.24)'); G.addColorStop(1, 'rgba(255,240,190,.04)'); x.fillStyle = G; x.beginPath(); x.moveTo(tx0 - 8, 0); x.lineTo(tx0 + 8, 0); x.lineTo(ex + R * 1.7, fl); x.lineTo(ex - R * 1.7, fl); x.fill(); }); x.restore();
+      var B = b - ACT2; little(b, t, n);
+      if (B > -0.4) { (nar ? [0, 4, 1, 3, 2] : [0, 1, 3, 4, 2]).forEach(function (i) { if (i === 2 || B > 0) dancer(i, B, n); }); if (B > 0.16 && B < 0.5) { var rk = (B - 0.16) / 0.34; x.strokeStyle = 'rgba(255,240,190,' + (1 - rk) + ')'; x.lineWidth = 10 * (1 - rk) + 1; x.beginPath(); x.ellipse(cx, fl, R * (1 + rk * 7), R * (0.3 + rk * 1.4), 0, 0, 7); x.stroke(); } }
+      if (B > 1.9 && B < 3.4) { var dq = (B - 1.9) / 1.5, ddx = mix(-R * 3, W + R * 3, dq), ddy = R * 2.6 + Math.sin(t * 2.4) * R * 0.2; drone(ddx, ddy, 0.12, t); x.save(); x.translate(ddx, ddy + R * 1.25); x.rotate(Math.sin(t * 3) * 0.12); x.translate(0, R * 0.9); pic('pott', 75, 92, R / 80); x.restore(); }
+      boss(B, t, n);
+      if (B > 12.55 - ACT2 && B < 14.3 - ACT2) { var bq = (B - 12.55 + ACT2) / 1.75, bx = mix(-R * 7, W + R * 7, bq), byy = Math.max(R * 1.5, nar ? hz * 0.3 : 0) + Math.sin(t * 2.2) * R * 0.15, bw = R * 3.4, bh = R * 1.25; drone(bx, byy, 0.1, t);   // droon veab üle lava lipu
+        x.strokeStyle = '#5a4630'; x.lineWidth = 3; x.beginPath(); x.moveTo(bx, byy + R * 0.9); x.lineTo(bx - bw / 2, byy + R * 1.5); x.moveTo(bx, byy + R * 0.9); x.lineTo(bx + bw / 2, byy + R * 1.5); x.stroke(); x.beginPath(); for (i = 0; i <= 12; i++) x.lineTo(bx - bw / 2 + bw * i / 12, byy + R * 1.5 + Math.sin(t * 7 - i * 0.7) * R * 0.07); for (i = 12; i >= 0; i--) x.lineTo(bx - bw / 2 + bw * i / 12, byy + R * 1.5 + bh + Math.sin(t * 7 - i * 0.7 - 0.5) * R * 0.1); x.closePath(); x.fillStyle = '#fff8e7'; x.fill(); x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.font = R * 0.85 + 'px "AK Display", Rubik, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#cd3627'; x.fillText(T('Lõpp'), bx, byy + R * 2.42 + Math.sin(t * 7 - 4) * R * 0.07); }
+      if (B > 7.4) confetti(dt); x.restore();
       // eesriie: avaneb alguses, sulgub lõpus; kitsaks surutud kardin lehvib servas
-      var op = b < 8.6 ? ss(0, 1, b) : 1 - ss(8.6, 9.3, b), kw = mix(cur[1], Math.max(W * 0.07, 26), op), sw = Math.sin(t * 1.3) * 3 * op; x.drawImage(cur[0], -6 + sw * 0.4, 0, kw + sw, H); x.save(); x.translate(W + 6 - sw * 0.4, 0); x.scale(-1, 1); x.drawImage(cur[0], 0, 0, kw + sw, H); x.restore(); x.drawImage(val[0], 0, 0, W, val[1]);
-      if (sayK) say(T('Kommentaare ei ole.'), sayK[0], sayK[1], sayK[2]);
+      var op = b < 10 ? ss(0.1, 1, b) : 1 - ss(END - 0.7, END, b), kw = mix(cur[1], Math.max(W * 0.07, 26), op), sw = Math.sin(t * 1.3) * 3 * op; x.drawImage(cur[0], -6 + sw * 0.4, 0, kw + sw, H); x.save(); x.translate(W + 6 - sw * 0.4, 0); x.scale(-1, 1); x.drawImage(cur[0], 0, 0, kw + sw, H); x.restore(); x.drawImage(val[0], 0, 0, W, val[1]);
+      head(b, t);
       // riigiuudiste jooksev riba
       var th = Math.max(30, Math.min(40, H * 0.07)); x.fillStyle = '#1d3557'; x.fillRect(0, H - th, W, th); x.fillStyle = '#fff8e7'; x.fillRect(0, H - th, W, 3); x.font = th * 0.48 + 'px "AK Display", Rubik, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; var nw = x.measureText(NEWS + '     ★     ').width, nxs = -(t * 70) % nw; for (i = 0; i * nw + nxs < W; i++) x.fillText(NEWS + '     ★     ', i * nw + nxs + 110, H - th * 0.32);
       var lb = T('UUDISED'), lw = x.measureText(lb).width + 24; x.fillStyle = '#cd3627'; x.fillRect(0, H - th + 3, lw, th); x.fillStyle = '#fff'; x.fillText(lb, 12, H - th * 0.32);
-      if (b < 0.12 && !still) snow(0.55 * (1 - b / 0.12));
-      if (b > 9.35) end();
+      if (b > END + 0.05) end();
     }
+    function head(b, t) { title(T('Luikede järv').toUpperCase(), T('Riigitelevisiooni erisaade'), cx, H * 0.46, Math.min(110, H * 0.17), Math.min(1, (t - 2.0) / 1.0), ss(0.05, 0.4, b)); }
     function end() { if (ended) return; ended = true; if (o.onEnd) o.onEnd(); }
     size(); raf = root.requestAnimationFrame(frame); if (o.audio && o.audio.ballet) o.audio.ballet(true, T0, BEAT);
-    return { stop: function () { dead = true; root.cancelAnimationFrame(raf); if (o.audio && o.audio.ballet) o.audio.ballet(false); }, skip: function () { if (ended || !t0) return; var b = (last - t0) / 1000; if (b < T0 + BAR * 8.6) { t0 = last - (T0 + BAR * 8.6) * 1000; if (o.audio && o.audio.ballet) o.audio.ballet(false); } }, get ended() { return ended; }, seek: function (b) { t0 = last - (T0 + BAR * b) * 1000; } };
+    return { stop: function () { dead = true; root.cancelAnimationFrame(raf); if (o.audio && o.audio.ballet) o.audio.ballet(false); }, skip: function () { if (ended || !t0) return; var b = (last - t0) / 1000; if (b < T0 + BAR * (END - 0.7)) { t0 = last - (T0 + BAR * (END - 0.7)) * 1000; if (o.audio && o.audio.ballet) o.audio.ballet(false); } }, get ended() { return ended; }, seek: function (b) { t0 = last - (T0 + BAR * b) * 1000; } };
   }
   root.SlingFinale = { play: play };
 })(window);

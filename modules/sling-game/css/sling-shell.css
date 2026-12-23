@@ -294,6 +294,8 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 @keyframes riseIn { from { opacity: 0; transform: translateY(26px) scale(.9); } to { opacity: 1; transform: none; } }
 @media (max-height: 420px) { .lg { width: min(50vh * 1.634, 60vw); } #title #startB { min-height: 50px; font-size: 26px; } #title .acts { margin-top: 5px; } #title #sub { margin-top: 2px; } }
 /* finaal */
-#finale { padding: 0; background: #111; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#finale { padding: 0; background: none; }
+#levels #finaleB { grid-column: 1 / -1; min-height: 92px; margin-top: 10px; background: radial-gradient(circle at 84% 46%, #fff6d8 0 26px, rgba(255,246,216,.35) 27px 40px, rgba(255,246,216,0) 60px), linear-gradient(#17224d, #5b6fae); }
+#levels #finaleB b { font-size: 28px; font-weight: 400; color: var(--star-gold); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; } #levels #finaleB small { color: #fff8e7; font-size: 15px; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #finEnd { display: none; position: relative; max-width: min(440px, calc(100% - 24px)); } #finale.over #finEnd { display: block; }
 @media (prefers-reduced-motion: reduce) { .lg.done, #title #startB::after, #title.intro #sub, #title.intro .rot, #title.intro .acts { animation: none; } }

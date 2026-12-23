@@ -28,7 +28,7 @@ const out=[];
 for(let l=A;l<=B;l++){await p.evaluate(l=>{document.querySelector('#toSelect1').click();},l).catch(()=>{});await p.waitForTimeout(250);await p.evaluate(l=>{document.querySelectorAll('#levels button')[l-1].click();__reset();},l);
   const t0=Date.now();await p.waitForTimeout(700);await p.screenshot({path:`${dir}/${W}-${String(l).padStart(2,'0')}-a.png`});let sh=0,res='?',waits=[];
   while(Date.now()-t0<110000){if(await p.isVisible('#tipB')){await p.click('#tipB').catch(()=>{});await p.waitForTimeout(300);continue;}
-    if(await p.evaluate(()=>document.querySelector('#end').classList.contains('on'))){res=await p.textContent('#endT');break;}
+    if(await p.evaluate(()=>document.querySelector('#end').classList.contains('on')||document.querySelector('#finale').classList.contains('on'))){res=await p.textContent('#endT');break;}
     const st=await p.evaluate(()=>({s:__api.game.state,l:__api.looking,c:!!__api.game.current}));
     if(st.s==='aim'&&!st.l&&st.c){await p.waitForTimeout(500);if(sh===0)await p.screenshot({path:`${dir}/${W}-${String(l).padStart(2,'0')}-b.png`});const q=await aim();if(!q){await p.waitForTimeout(300);continue;}
       const x0=touch?W*.62:q.b.x<20?W*.4:q.b.x,y0=touch?H*.6:q.b.y,ex=x0+q.px*q.k,ey=y0+q.py*q.k,n=sh;

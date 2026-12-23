@@ -256,8 +256,8 @@
       bz.g.gain.setTargetAtTime(v * 0.075, ctx.currentTime, 0.08); bz.o.forEach(function (q) { q[0].frequency.setTargetAtTime(q[1] * p, ctx.currentTime, 0.06); });
     }
     // finaali muusika: Tšaikovski „Luikede järve“ teema (1877, vaba kasutus), kõik toonid sünteesitud. [midi, lööki]
-    var SWAN = [[76, 2], [69, .5], [71, .5], [72, .5], [74, .5], [76, 1.5], [72, .5], [76, 1.5], [72, .5], [76, 1.5], [69, .5], [72, .5], [69, .5], [65, .5], [72, .5], [69, 2.5], [74, .5], [72, .5], [71, .5],
-      [76, 2], [69, .5], [71, .5], [72, .5], [74, .5], [76, 1.5], [72, .5], [76, 1.5], [72, .5], [76, 1.5], [69, .5], [72, .5], [69, .5], [65, .5], [72, .5], [69, 5]], CHORD = [[45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [45, 57, 60, 64], [45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [45, 57, 60, 64], [45, 57, 61, 64]], balN = null;
+    var SWAN = [[76, 2], [69, .5], [71, .5], [72, .5], [74, .5], [76, 1.5], [72, .5], [76, 1.5], [72, .5], [76, 1.5], [69, .5], [72, .5], [69, .5], [65, .5], [72, .5]], SEND = [[69, 2.5], [74, .5], [72, .5], [71, .5]],
+      SCH = [[45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [45, 57, 60, 64]], balN = null;
     function ballet(on, delay, beat) {
       if (balN) { var q = balN; balN = null; q.g.gain.cancelScheduledValues(ctx.currentTime); q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(function () { q.n.forEach(function (o) { try { o.stop(); } catch (e) {} }); }, 1500); }
       if (mus) { mus.out.gain.cancelScheduledValues(ctx.currentTime); mus.out.gain.setTargetAtTime(on ? 0 : musicWanted ? MUS_GAIN : 0, ctx.currentTime, 0.3); }
@@ -269,8 +269,15 @@
         if (vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.4; lg.gain.setValueAtTime(0, at); lg.gain.linearRampToValueAtTime(hz(m) * 0.007, at + 0.35); l.connect(lg); lg.connect(o.frequency); l.start(at); l.stop(at + len + 0.1); B.n.push(l); }
         o.connect(f); f.connect(g); g.connect(B.g); o.start(at); o.stop(at + len + 0.12); B.n.push(o);
       }
-      SWAN.forEach(function (q, i) { var len = q[1] * beat; voice('sawtooth', q[0], t, len, 0.17, 1700, 0.045, 1); if (i > 18) voice('sawtooth', q[0] - 12, t, len, 0.13, 1200, 0.06, 1); t += len; });   // teine kord koos oktaviga: täidlasem
-      CHORD.forEach(function (c, i) { var at = t0 + i * 4 * beat, L = i === 8 ? 5 : 4; voice('triangle', c[0], at, L * beat, 0.3, 500, 0.08); for (var k = 0; k < L * 4; k++) voice('triangle', c[1 + k % 3] + (k % 6 > 2 ? 12 : 0), at + k * beat / 4, beat * 0.3, i < 4 ? 0.06 : 0.085, 2400, 0.008); });
+      function drum(at, k, len) { var n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise; n.loop = true; f.type = len > 0.5 ? 'highpass' : 'lowpass'; f.frequency.value = len > 0.5 ? 5200 : 130; g.gain.setValueAtTime(k, at); g.gain.exponentialRampToValueAtTime(0.0008, at + len); n.connect(f); f.connect(g); g.connect(B.g); n.start(at); n.stop(at + len + 0.05); B.n.push(n); }
+      for (var rep = 0; rep < 3; rep++) {   // 1. oboe, 2. koos keelpillidega, 3. kvart kõrgemal kogu orkester
+        var up = rep === 2 ? 5 : 0, tail = rep === 0 ? SEND : [[69, 4]], bar0 = t0 + rep * 16 * beat; t = bar0;
+        SWAN.concat(tail).forEach(function (q) { var len = q[1] * beat, m = q[0] + up; voice('sawtooth', m, t, len, rep === 2 ? 0.15 : 0.17, rep === 2 ? 2600 : 1700, 0.045, 1); if (rep) voice('sawtooth', m - 12, t, len, 0.13, 1300, 0.06, 1); if (rep === 2) { voice('square', m - 24, t, len, 0.07, 900, 0.05); voice('triangle', m + 12, t, len, 0.07, 4000, 0.05, 1); } t += len; });
+        SCH.forEach(function (c, i) { var at = bar0 + i * 4 * beat; voice('triangle', c[0] + up, at, 4 * beat, rep === 2 ? 0.4 : 0.3, 500, 0.08); if (rep === 2) voice('sawtooth', c[0] + up - 12, at, 4 * beat, 0.16, 420, 0.06); for (var k = 0; k < 16; k++) voice('triangle', c[1 + k % 3] + up + (k % 6 > 2 ? 12 : 0), at + k * beat / 4, beat * 0.3, [0.06, 0.085, 0.1][rep], 2400, 0.008); if (rep === 2) { drum(at, 0.9, 0.4); drum(at + 2 * beat, 0.6, 0.4); drum(at + 3.5 * beat, 0.5, 0.3); } });
+        if (rep === 2) drum(bar0, 0.22, 1.8);
+      }
+      t = t0 + 48 * beat; [38, 50, 57, 62, 66, 69, 74, 78].forEach(function (m, i) { voice(i < 2 ? 'triangle' : 'sawtooth', m, t, 7 * beat, i < 2 ? 0.34 : 0.075, i < 2 ? 500 : 2400, 0.05, i > 4); }); drum(t, 0.28, 2.6); for (k = 0; k < 24; k++) drum(t + k * beat / 4, 0.35 + k * 0.012, 0.2); drum(t + 7 * beat, 1, 0.6);   // lõpp mažooris, timpanid
+      var k;
     }
     function endPull() { if (!pullN) return; var t = ctx.currentTime, p = pullN; pullN = null; p.g.gain.setValueAtTime(p.g.gain.value, t); p.g.gain.linearRampToValueAtTime(0, t + 0.04); p.s.stop(t + 0.05); }
     function play(key, gain) {

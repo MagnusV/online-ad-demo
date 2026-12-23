@@ -205,7 +205,7 @@
       '<div class="screen on" id="title"><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängima') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
-      '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button><button id="finaleB">' + T('Finaal') + '</button></div></div></div>' +
+      '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button>' + '</div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
@@ -303,7 +303,7 @@
       logoT.push(setTimeout(function () { L.className = 'lg done'; }, 2300));
     }
     // finaal pärast viimast taset (js/sling-finale.js laaditakse alles siin)
-    var fin = null;
+    var fin = null, lastWin = null;
     function finale() {
       $('finale').classList.remove('over'); show('finale'); audio.unlock();
       function go() { if (!$('finale').classList.contains('on')) return; if (fin) fin.stop(); fin = window.SlingFinale.play($('finC'), { base: BASE, t: T, rects: DROON, audio: audio, onEnd: finEnd }); window.__fin = fin; }
@@ -313,6 +313,7 @@
     function finEnd() {
       var b = api.getState().best, n = 0, m = BASE_LEVELS.length * 3; BASE_LEVELS.forEach(function (l, i) { n += b[i] || 0; });
       $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks ja remondiraha otsas.'); var t = $('finT'); t.innerHTML = '';
+      if (lastWin) t.appendChild(row(T('Viimane tase'), '★★★'.slice(0, lastWin.stars || 1) + ' ' + fmt(lastWin.score)));
       t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over');
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
@@ -408,7 +409,7 @@
         box.appendChild(b);
       });
       heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
-      $('finaleB').style.display = best[BASE_LEVELS.length - 1] ? '' : 'none';
+      var fb = document.createElement('button'), fo = best[BASE_LEVELS.length - 1] || q.get('koik') === '1'; fb.id = 'finaleB'; fb.disabled = !fo; fb.innerHTML = '<b></b><small></small>'; fb.firstChild.textContent = (fo ? '' : '🔒 ') + T('Luikede järv'); fb.lastChild.textContent = T(fo ? 'Riigitelevisiooni erisaade' : 'Avaneb pärast viimast taset'); fb.onclick = function () { lastWin = null; finale(); }; box.appendChild(fb);
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
     }
     /* ---------- paneel, luurefoto ja vaatlus ---------- */
@@ -514,7 +515,7 @@
         var won = type === 'won', L = lv(curLevel);
         if (won) { stats.wins++; L.wins++; L.best = Math.max(L.best, d.score); } else { stats.losses++; L.losses++; }
         saveStats(); report(won ? 'win' : 'loss', { level: curLevel + 1, score: d.score, stars: d.stars || 0 });
-        setTimeout(function () { endScreen(won, d); }, 1700);   // enne kaarti suumib kaamera välja kogu maailmale
+        setTimeout(function () { if (won && curLevel >= BASE_LEVELS.length - 1) { lastWin = d; finale(); } else endScreen(won, d); }, won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
     function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }
@@ -546,8 +547,8 @@
       for (var i = 0; i < 3; i++) spans[i].classList.remove('got');
       $('endStars').style.display = won ? 'block' : 'none';
       if (won) for (var k = 0; k < (d.stars || 0); k++) (function (k) { setTimeout(function () { spans[k].classList.add('got'); audio.play('star', 0.8); }, 250 + k * 300); })(k);
-      $('nextB').style.display = won ? '' : 'none'; $('nextB').textContent = T(last ? 'Finaal' : 'Järgmine');
-      $('againB').className = won ? '' : 'main';
+      $('nextB').style.display = won && !last ? '' : 'none'; $('nextB').textContent = T('Järgmine');
+      $('againB').className = won && !last ? '' : 'main';
       show('end');
     }
 
@@ -618,9 +619,9 @@
     $('resumeB').onclick = function () { show(null); };
     $('restartB').onclick = $('againB').onclick = function () { api.reset(); show(null); };
     $('toSelect1').onclick = $('toSelect2').onclick = function () { buildSelect(); show('select'); };
-    $('nextB').onclick = function () { if (api.getState().level >= BASE_LEVELS.length - 1) { finale(); return; } api.next(); show(null); };
+    $('nextB').onclick = function () { api.next(); show(null); };
     $('finC').onclick = function () { if (fin) fin.skip(); };
-    $('finAgain').onclick = finale; $('finaleB').onclick = finale; $('finOk').onclick = function () { buildSelect(); show('select'); };
+    $('finAgain').onclick = finale; $('finOk').onclick = function () { buildSelect(); show('select'); };
     $('setB').onclick = function () { buildSettings(); $('setMsg').textContent = ''; show('settings'); };
     $('setDone').onclick = function () { show('title'); };
     $('setReset').onclick = function () { set = readSettings(''); buildSettings(); applySettings(); $('setMsg').textContent = T('Algsed seaded taastatud.'); };
