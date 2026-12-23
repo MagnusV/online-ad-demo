@@ -1933,7 +1933,8 @@
     function darkLines(im) {
       if (lineArt && lineArt.has(im)) return lineArt.get(im);
       var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var g = c.getContext('2d'); g.drawImage(im, 0, 0);
-      var d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+      var d; try { d = g.getImageData(0, 0, c.width, c.height); } catch (e) { c.width = c.height = 1; if (lineArt) lineArt.set(im, c); return c; }   // kettalt avatud leht (file://) ei luba piksleid lugeda: jääb ilma tumedate joonteta
+      var p = d.data;
       for (var i = 0; i < p.length; i += 4) { var L = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; p[i + 3] = L < 70 ? p[i + 3] : L < 105 ? p[i + 3] * (105 - L) / 35 : 0; }
       g.putImageData(d, 0, 0); if (lineArt) lineArt.set(im, c); return c;
     }
