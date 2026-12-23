@@ -6,12 +6,14 @@
   'use strict';
   var BEAT = 0.52, BAR = BEAT * 4, INK = '#341919', T0 = 3.2, ON = 2.3, LIFT = 8, FAR = 10.7, BOOM = 11.25, END = 13.5;
   var TV = { w: 608, h: 705, x0: 72, x1: 432, y0: 298, y1: 594, ax: 303, ay: 185 };   // teleri pilt: ekraan ja antenni jalg
+  // tantsija osad atlases: [x, y, w, h, ülemine liigend x, y, alumine liigend x, y], kirjutab art/ballet/cut.py
+  var KEHA = /*<KEHA>*/{"keha":[0,0,134,172,69.3,16.4,69.3,163.4],"kasi":[138,0,45,126,18.0,14.1,19.5,72.6],"reis":[187,0,51,123,24.6,17.1,26.1,99.6],"saar":[242,0,41,119,26.7,20.7,22.8,109.2],"olavars":[287,0,47,118,24.3,18.0,18.3,100.5],"kinga":[338,0,47,117,20.4,11.4,18.0,113.4],"tutuyles":[0,176,243,107,121.8,34.0,121.8,82.3],"saabas":[247,176,109,106,39.9,17.4,39.9,102.0],"tutu":[0,287,251,102,126.4,19.7,126.4,76.4],"pael":[255,287,117,101,61.2,29.9,61.2,71.3],"kaed":[376,287,104,94,19.2,20.4,85.8,19.8]}/*</KEHA>*/;
   function ss(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   function mix(a, b, k) { return a + (b - a) * k; }
   function back(x) { x = Math.max(0, Math.min(1, x)) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; }
   function play(cv, o) {
     var X0 = cv.getContext('2d'), x = X0, T = o.t, dead = false, raf = 0, t0 = 0, W = 0, H = 0, D = 1, R = 30, cx = 0, fl = 0, nar = false, G = 0, last = 0, noise = null, ended = false, sky = null, land = null, tvBack = null, scr = document.createElement('canvas'), sx = scr.getContext('2d'), SW = 480, SH = Math.round(480 * (TV.y1 - TV.y0) / (TV.x1 - TV.x0)), tw = 0, tx = 0, ty = 0, boomed = false, clicked = false, puffs = [], chunks = [], cap = 1, quake = 0, evn = 0, still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var im = {}; [['city', 'bg/linn'], ['air', 'drone'], ['tv', 'tv-suur'], ['brick', 'block-brick'], ['stone', 'block-stone'], ['wood', 'block-wood']].forEach(function (q) { var i = im[q[0]] = new Image(); i.onload = function () { sky = null; }; i.src = o.base + 'img/' + q[1] + '.webp'; }); var air = im.air;
+    var im = {}; [['city', 'bg/linn'], ['air', 'drone'], ['tv', 'tv-suur'], ['keha', 'ballett'], ['brick', 'block-brick'], ['stone', 'block-stone'], ['wood', 'block-wood']].forEach(function (q) { var i = im[q[0]] = new Image(); i.onload = function () { sky = null; }; i.src = o.base + 'img/' + q[1] + '.webp'; }); var air = im.air;
     var CAST = ['split', 'basic', 'boost', 'heavy', 'bomb'], LITTLE = ['foe-1', 'foe-2', 'foe-3', 'foe-4'], NEWS = ['Tehnilistel põhjustel näitame balletti.', 'Midagi ei juhtunud.', 'Kindlus lammutati plaanipäraselt.', 'Sild on terve, lihtsalt vee all.', 'Kes riiki juhib, selgub pärast vaheaega.'].map(T).join('   ★   ') + '   ★   ', FL = []; for (var fi = 0; fi < 70; fi++) FL.push([Math.random(), Math.random(), 0.4 + Math.random() * 0.8, Math.random() * 6]);
     function mk(w, h, d) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d)); var g = c.getContext('2d'); g.scale(d, d); return [c, g]; }
     function size() {
@@ -33,19 +35,34 @@
     }
     function snow(a) { x.globalAlpha = a; var z = 2.4 * 160, ox = -Math.random() * z, oy = -Math.random() * z; for (var i = 0; i * z + ox < W; i++) for (var j = 0; j * z + oy < H; j++) x.drawImage(noise, i * z + ox, j * z + oy, z + 1, z + 1); x.globalAlpha = 1; }
     function rig(key, st, r, ang, n, id, look) { if (root.SlingRig) root.SlingRig.draw(x, key, { state: st, t: n, hp: 1, r: r, tension: 0, look: look || { x: 0, y: 0 }, id: 'fin' + id }, x.px, x.py, ang, n); }
-    function figure(X, floor, R, key, p, n, id, state, look, hk, noSh) {
-      var leg = R * 1.05, hip = floor - leg * (1 - p.sq * 0.55) - p.y * R + (p.down || 0) * R * 0.55, fl = floor, tl = (p.tl || 0) * R; if (!noSh) {
-      x.fillStyle = 'rgba(30,12,12,' + Math.max(0.05, 0.32 - p.y * 0.1) + ')'; x.beginPath(); x.ellipse(X, fl + 3, Math.max(1, R * (0.85 - p.y * 0.1)), R * 0.13, 0, 0, 7); x.fill(); }
-      x.save(); x.translate(X, hip); x.rotate(p.tilt);
-      [[-0.2, p.b], [0.2, p.a]].forEach(function (q) {   // jalg: põlv ja roosa baletikinga
-        var hx = q[0] * R, len = leg * 0.96, kx = hx + Math.sin(q[1]) * len * 0.5 + (p.sq * 0.35 * R) * (q[0] < 0 ? -1 : 1), ky = Math.cos(q[1]) * len * 0.5 * (1 - p.sq * 0.4), fx = hx + Math.sin(q[1]) * len, fy = Math.cos(q[1]) * len * (1 - p.sq * 0.55), an = Math.atan2(fy - ky, fx - kx);
-        x.lineCap = x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = R * 0.24; x.beginPath(); x.moveTo(hx, 0); x.lineTo(kx, ky); x.lineTo(fx, fy); x.stroke(); x.strokeStyle = '#ffe9dc'; x.lineWidth = R * 0.13; x.stroke();
-        x.save(); x.translate(fx, fy); x.rotate(an); x.fillStyle = '#f08fae'; x.strokeStyle = INK; x.lineWidth = Math.max(1.5, R * 0.055); x.beginPath(); x.ellipse(-R * 0.05, 0, R * 0.24, R * 0.11, 0, 0, 7); x.fill(); x.stroke(); x.restore();
+    /* Paberist tantsija: osad on ühendatud liigendites, põlved ja küünarnukid arvutab kahe lüli valem. Mõõdud on pea raadiuses r.
+     * p = step() tulemus; F = tugi maas. Tagastab õlgade asukoha, et käed saaks ridade vahel ühendada. */
+    var UL = 0.85, LL = 0.87, SH_ = 0.62, AU = 0.66, AF = 0.62, HIP = 2.38;
+    function part(k, X, Y, a, s0, sy, flip) { var q = KEHA[k]; x.save(); x.translate(X, Y); x.rotate(a); x.scale(flip ? -s0 : s0, sy == null ? s0 : sy); x.drawImage(im.keha, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); x.restore(); }
+    function limb(k, A, B, th, flip) {   // osa venib täpselt kahe liigendi vahele, paksus jääb samaks
+      var q = KEHA[k], dx = q[6] - q[4], dy = q[7] - q[5], L = Math.hypot(dx, dy), d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 0.01, a0 = Math.atan2(dy, dx) - Math.PI / 2; if (flip) a0 = -a0;
+      part(k, A[0], A[1], Math.atan2(B[1] - A[1], B[0] - A[0]) - Math.PI / 2 - a0, th, d / L, flip);
+    }
+    function joint(A, B, l1, l2, side) { var dx = B[0] - A[0], dy = B[1] - A[1], d = Math.max(0.01, Math.min(l1 + l2 - 0.01, Math.hypot(dx, dy))), a = Math.atan2(dy, dx), c = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); return [[A[0] + Math.cos(a + side * c) * l1, A[1] + Math.sin(a + side * c) * l1], [A[0] + Math.cos(a) * d, A[1] + Math.sin(a) * d]]; }
+    function dancer(X, F, r, key, p, n, id, state, look) {
+      var boots = id === 'foe-3', dn = p.down || 0, hy = F - r * (HIP * (1 - 0.2 * p.sq) + p.y) + dn * r * (HIP - 0.95), LS = r * 0.0105, fl0 = Math.max(p.fl || 0, dn);
+      x.fillStyle = 'rgba(20,20,20,' + Math.max(0.08, 0.38 - p.y * 0.2) + ')'; x.beginPath(); x.ellipse(X + dn * r * 0.9, F + 2, r * (1.0 + dn * 0.9), r * 0.13, 0, 0, 7); x.fill();
+      x.save(); x.translate(X, hy); x.rotate(p.tilt);
+      var ank = HIP * (1 - 0.2 * p.sq) - SH_;   // hüppeliigese kõrgus puusast seistes
+      [[-1, p.b], [1, p.a]].forEach(function (q) {
+        var s1 = q[0], up = Math.min(1, Math.abs(q[1])), H = [s1 * 0.24 * r, 0.12 * r], stand = [s1 * (0.2 + 0.22 * p.sq), ank], pass = [s1 * 0.02, ank * 0.62], g = ss(0, 1, up), T0_ = [mix(stand[0], pass[0], g), mix(stand[1], pass[1], g)], ang = q[1], T1 = [s1 * 0.24 + Math.sin(ang) * (UL + LL) * 0.96, 0.12 + Math.cos(ang) * (UL + LL) * 0.96];
+        var T_ = [mix(T0_[0], T1[0], fl0) * r, mix(T0_[1], T1[1], fl0) * r], K = joint(H, T_, UL * r, LL * r, -s1), kn = K[0], an = K[1], sa = Math.atan2(an[1] - kn[1], an[0] - kn[0]) - Math.PI / 2;
+        limb('reis', H, kn, LS * 0.92, s1 < 0); if (!boots) limb('saar', kn, an, LS * 0.92, s1 < 0);
+        var fa = mix(0, sa * 0.8, Math.max(g, fl0)); if (boots) { limb('saar', kn, an, LS * 0.92, s1 < 0); part('saabas', an[0], an[1] - r * 0.06, fa, LS * 0.8, null, s1 < 0); } else part('kinga', an[0], an[1] - r * 0.02, fa, LS * 0.72, null, s1 < 0);
       });
-      var tw = R * (1.28 + 0.12 * Math.min(1, Math.abs(Math.sin(p.spin))) + Math.min(1, p.y) * 0.1), lift = Math.min(1, p.y) * 0.12 - p.sq * 0.05;   // tütü: kaks sakilist kihti, pöördel libisevad voldid
-      for (var L = 0; L < 2; L++) { x.beginPath(); for (var j = 0; j <= 26; j++) { var a = j / 26 * Math.PI * 2, rr = 1 + 0.07 * Math.cos(j * Math.PI) - L * 0.2; x.lineTo(Math.cos(a) * tw * rr, -R * 0.1 - L * R * 0.1 + Math.sin(a) * R * (0.3 - L * 0.07 - lift) + tl * Math.abs(Math.cos(a)) * (1 + L * 0.3)); } x.closePath(); x.fillStyle = L ? '#ffffff' : '#dfe8fa'; x.fill(); x.lineWidth = Math.max(1.5, R * 0.06); x.strokeStyle = INK; x.stroke(); }
-      x.strokeStyle = 'rgba(120,140,190,.6)'; x.lineWidth = Math.max(1, R * 0.035); for (j = 0; j < 9; j++) { a = p.spin + j / 9 * Math.PI * 2; if (Math.sin(a) < -0.1) continue; x.beginPath(); x.moveTo(Math.cos(a) * tw * 0.3, -R * 0.16); x.lineTo(Math.cos(a) * tw * 0.92, -R * 0.1 + Math.sin(a) * R * 0.27); x.stroke(); }
-      x.px = X; x.py = hip - R * 0.95; x.translate(0, -R * 0.95); x.rotate(p.hd || 0); rig(key, state, R * hk, 0, n, id, look); x.restore();
+      var ts = r * 0.0112, tl = p.tl || 0; part(p.tu ? 'tutuyles' : 'tutu', 0, -r * 0.2, 0, ts, ts * (1 + tl), id === 'foe-2' || id === 'foe-4');
+      var bs = r * 0.0103, br = 1 + 0.015 * Math.sin(n * 0.07 + X); part('keha', 0, -r * 1.42 + p.sq * r * 0.05, 0, bs * (2 - br), bs * br, id === 'foe-1' || id === 'foe-3');
+      var c = Math.cos(p.tilt), z = Math.sin(p.tilt); function world(ax, ay) { return [X + ax * c - ay * z, hy + ax * z + ay * c]; }
+      var out = { l: world(-0.42 * r, -r * 1.12), r: world(0.42 * r, -r * 1.12), head: function () { x.save(); x.translate(X, hy); x.rotate(p.tilt); x.translate(0, -r * 1.52); x.rotate(p.hd || 0); x.translate(0, -r * 0.72); x.px = X; x.py = hy - r * 2.2; rig(key, state, r, 0, n, id, look); if (id !== 'foe-3') part('pael', -r * 0.02, -r * 1.05, 0, r * 0.0142); x.restore(); } };
+      x.restore(); return out;
+    }
+    function arm(S, T_, r, side, free) {   // õlast randmeni; free = lahtine käsi labaga
+      var K = joint(S, T_, AU * r, AF * r, side), LS = r * 0.0098; if (free) limb('kasi', K[0], K[1], LS, side > 0); else { var q = KEHA.kasi, keep = q[3]; q[3] = q[7] + 6; limb('kasi', K[0], K[1], LS, side > 0); q[3] = keep; } limb('olavars', S, K[0], LS, side > 0); return K[1];
     }
     function say(txt, X, Y, k) {
       if (k <= 0.01) return; var fs = Math.max(14, Math.min(20, R * 0.5)); x.font = fs + 'px "AK Display", Rubik, sans-serif'; var w = x.measureText(txt).width + 26, h = fs * 2.1, mg = 8, bx = Math.max(mg, Math.min(W - w - mg, X - w / 2)); x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-X, -Y);
@@ -66,17 +83,23 @@
       if (i === 1) [2.38, 2.63, 2.88].forEach(function (z) { var d = (b - z) * BAR; p.x -= d > -0.12 && d < 0.3 ? 0.12 * Math.sin((d + 0.12) / 0.42 * Math.PI) : 0; p.hd += d > -0.1 && d < 0.4 ? 0.12 * Math.sin((d + 0.1) / 0.5 * Math.PI) : 0; });
       if (b > 3) {   // kiirendab, komistab (3.42) ja võtab teised kaasa
         var t0 = 3.42 + Math.abs(i - 2) * 0.075, d2 = Math.max(0, (b - t0) * BAR), dir = 1, fall = Math.min(1, d2 * d2 * 5.2), bounce = d2 > 0.44 ? Math.exp(-(d2 - 0.44) * 6) * Math.abs(Math.sin((d2 - 0.44) * 11)) * 0.18 : 0;
-        if (i === 2 && b < t0) { var h = ss(3.05, 3.25, b) * (1 - ss(3.3, 3.42, b)); p.y += h * 0.7; p.a += h * 0.6; p.b -= h * 0.6; p.sq = ss(3.0, 3.06, b) * (1 - ss(3.08, 3.14, b)) * 0.7; }
-        if (d2 > 0) { var c = ss(0, 0.22, d2); p.y = mix(p.y, 0.25 * Math.sin(Math.min(1, d2 / 0.44) * Math.PI), c); p.sq *= 1 - c; p.tilt = mix(p.tilt, dir * (1.05 * fall - bounce), c); p.a = mix(p.a, 1.1 * Math.sin(d2 * 13) * Math.exp(-d2 * 1.4) + 0.35, c); p.b = mix(p.b, -0.5 + 0.9 * Math.sin(d2 * 13 + 1.4) * Math.exp(-d2 * 1.4), c); p.x += dir * fall * 0.35; p.hd = 0.25 * Math.sin(d2 * 9) * Math.exp(-d2 * 2); p.tl = 0.3 * Math.exp(-d2 * 3); p.down = fall; }
+        if (i === 2 && b < t0) { var h = ss(3.05, 3.25, b) * (1 - ss(3.3, 3.42, b)); p.y += h * 0.7; p.a += h * 0.6; p.b -= h * 0.6; p.sq = ss(3.0, 3.06, b) * (1 - ss(3.08, 3.14, b)) * 0.7; p.fl = h; p.a = mix(p.a, 1.25, h); p.b = mix(p.b, -1.25, h); p.tu = b > 3.26; }
+        if (d2 > 0) { var c = ss(0, 0.22, d2); p.y = mix(p.y, 0.25 * Math.sin(Math.min(1, d2 / 0.44) * Math.PI), c); p.sq *= 1 - c; p.tilt = mix(p.tilt, dir * (1.32 * fall - bounce), c); p.a = mix(p.a, 1.1 * Math.sin(d2 * 13) * Math.exp(-d2 * 1.4) + 0.35, c); p.b = mix(p.b, -0.5 + 0.9 * Math.sin(d2 * 13 + 1.4) * Math.exp(-d2 * 1.4), c); p.x += dir * fall * 0.35; p.hd = 0.25 * Math.sin(d2 * 9) * Math.exp(-d2 * 2); p.tl = 0.3 * Math.exp(-d2 * 3); p.down = fall; p.tu = true; }
       } return p;
     }
     function little(b, n) {
-      var r = SW / 10.6, gap = r * 2.36, inn = 1 - Math.pow(1 - Math.min(1, b / 0.98), 2.2), sway = Math.sin((b - 1) * Math.PI / 2) * r * 0.45 * ss(1, 1.3, b), P = [], i, q;
-      for (i = 0; i < 4; i++) { q = step(b, i); P.push([cx + (i - 1.5) * gap - (1 - inn) * (W / 2 + gap * 2.4) + sway + q.x * r, q]); }
+      if (!im.keha.width || !KEHA.keha) return;
+      var r = SW / 12.2, gap = r * 2.72, inn = 1 - Math.pow(1 - Math.min(1, b / 0.98), 2.2), sway = Math.sin((b - 1) * Math.PI / 2) * r * 0.4 * ss(1, 1.3, b), P = [], D0 = [], i, q;
+      for (i = 0; i < 4; i++) { q = step(b, i); P.push([cx + (i - 1.5) * gap - (1 - inn) * (W / 2 + gap * 2.4) + sway + q.x * r - r * 2.3 * ss(3.44, 3.72, b), q]); }
       for (i = 0; i < 4; i++) { q = P[i]; var beat = Math.floor(b * 4 + 0.12), look = { x: beat % 2 ? 0.95 : -0.95, y: 0 }; if (b > 2.3 && b < 3.1 && i !== 2) look = { x: i < 2 ? 0.9 : -0.9, y: 0.25 }; if (i === 2 && b > 2.2 && b < 3.4) look = { x: Math.sin(b * 30) * 0.8, y: 0.6 };
-        figure(q[0], fl, r, 'target:' + LITTLE[i], q[1], n + i * 23, LITTLE[i], q[1].down > 0 || (i === 2 && b > 3.2) ? 'scared' : 'idle', look, 0.98); }
-      function hand(q, s) { var p = q[1], hx = s * r * 0.82, hy = -r * 0.32, c = Math.cos(p.tilt), z = Math.sin(p.tilt), hip = fl - r * 1.05 * (1 - p.sq * 0.55) - p.y * r + (p.down || 0) * r * 0.55; return [q[0] + hx * c - hy * z, hip + hx * z + hy * c]; }
-      for (i = 0; i < 3; i++) { var A = hand(P[i], 1), B = hand(P[i + 1], -1), pull = Math.min(1, Math.max(0, Math.hypot(B[0] - A[0], B[1] - A[1]) / (r * 1.1) - 0.4)); [[INK, 0.27], ['#f1b795', 0.15]].forEach(function (c) { x.strokeStyle = c[0]; x.lineWidth = r * c[1]; x.lineCap = 'round'; x.beginPath(); x.moveTo(A[0], A[1]); x.quadraticCurveTo((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + r * 0.75 * (1 - pull), B[0], B[1]); x.stroke(); }); }
+        D0.push(dancer(q[0], fl, r, 'target:' + LITTLE[i], q[1], n + i * 23, LITTLE[i], q[1].down > 0 || (i === 2 && b > 3.2) ? 'scared' : 'idle', look)); }
+      // äärmised käed: balletipoos, kukkudes vehivad
+      var e0 = P[0][1], e3 = P[3][1], fk = Math.sin(b * 4 * Math.PI) * 0.12; arm(D0[0].l, [D0[0].l[0] - r * (1.05 - 0.3 * (e0.down || 0)), D0[0].l[1] - r * (0.35 + fk - (e0.down || 0) * 0.9)], r, -1, true); arm(D0[3].r, [D0[3].r[0] + r * (1.05 - 0.2 * (e3.down || 0)), D0[3].r[1] - r * (0.35 + fk - (e3.down || 0) * 0.8)], r, 1, true);
+      for (i = 0; i < 3; i++) {   // naabrid hoiavad käest; kui vahe läheb liiga suureks, lähevad käed lahti
+        var A = D0[i].r, B = D0[i + 1].l, mx = (A[0] + B[0]) / 2, d = Math.hypot(B[0] - A[0], B[1] - A[1]), slack = Math.max(0.12, 0.95 - d / r * 0.36), my = (A[1] + B[1]) / 2 + r * slack, wx = 0.24 * r, wy = 0.2 * r; if (d > r * 2.75) { arm(A, [mx, my], r, 1, true); arm(B, [mx, my], r, -1, true); continue; }
+        arm(A, [mx - wx, my - wy], r, 1, false); arm(B, [mx + wx, my - wy], r, -1, false); var k = KEHA.kaed, ks = r * 0.0072; x.drawImage(im.keha, k[0], k[1], k[2], k[3], mx - (k[4] + k[6]) / 2 * ks, my - wy - k[5] * ks, k[2] * ks, k[3] * ks);
+      }
+      for (i = 0; i < 4; i++) D0[i].head();
     }
     // ekraani sisu omal lõuendil: joonistatakse värviliselt, siis võetakse värv välja ning lisatakse read ja müra
     function screen(b, t, n) {
@@ -88,7 +111,7 @@
         if (b < 4.5) { x.drawImage(tvBack, 0, 0, W, H); if (b > 0) little(Math.min(b, 4.05), n); }
         else { x.fillStyle = '#6a6a6a'; x.fillRect(-20, 0, W + 40, H); x.fillStyle = '#7e7e7e'; for (var i = 0; i < 7; i++) x.fillRect(i * 80 - 10, 0, 34, H); var r = H * 0.34, sh = b > LIFT ? Math.sin(t * 9) * 10 : 0; x.save(); x.translate(cx + sh, H * 0.5); x.px = cx; x.py = H * 0.5; rig('target:foe-5', b > 7.72 ? 'scared' : 'idle', r, b > LIFT ? Math.sin(t * 7) * 0.12 : 0, n, 'boss', { x: b > 6.9 ? (b > 7.6 ? 0 : -0.8) : 0, y: b > 6.9 ? -0.9 : 0 }); x.restore(); }
         var th = 50; x.fillStyle = '#1c1c1c'; x.fillRect(-20, H - th, W + 40, th); x.font = '21px "AK Display", Rubik, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; var nw = x.measureText(NEWS).width, nx = -(t * 78) % nw; for (i = 0; i * nw + nx < W; i++) x.fillText(NEWS, i * nw + nx, H - 22); x.restore();
-        x.globalCompositeOperation = 'saturation'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.65; x.drawImage(scr, 0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+        x.globalCompositeOperation = 'saturation'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#dedede'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.5; x.drawImage(scr, 0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
         if (!still) snow(on < 1 ? 0.7 * (1 - ss(0.5, 1, on)) + 0.08 : b > 4.03 && b < 4.95 ? 0.93 : b > 7.6 ? 0.22 : 0.08);
         x.fillStyle = 'rgba(0,0,0,.16)'; for (i = 0; i < H; i += 5) x.fillRect(0, i, W, 2); var ry = (t * 90) % (H * 1.6) - H * 0.3, L = x.createLinearGradient(0, ry, 0, ry + 70); L.addColorStop(0, 'rgba(255,255,255,0)'); L.addColorStop(0.5, 'rgba(255,255,255,.12)'); L.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = L; x.fillRect(0, ry, W, 70); x.fillStyle = 'rgba(120,170,190,.14)'; x.fillRect(0, 0, W, H);
       }
