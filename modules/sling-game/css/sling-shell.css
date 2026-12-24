@@ -5,9 +5,9 @@
 @font-face { font-family: "Rubik"; src: url(../fonts/Rubik-700.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: "Rubik"; src: url(../fonts/Rubik-900.woff2) format("woff2"); font-weight: 800 900; font-display: swap; }
 /* CVI 2: multikastiil nagu võtmepildil (img/keyart.webp): paks tumepruun kontuur, kreemjas paber, punane kuni oranž, kuldsed kuplid, suvine põld */
-:root { --kremlin-red:#cd3627; --flame:#ed6044; --kremlin-red-deep:#8e2117; --outline:#341919; --cream:#fff8e7; --paper:#f6ecd2; --sky:#b5dbec; --grass:#79a83f; --wheat:#ecce6d; --dome-gold:#f3c13a; --wood:#9a6d42; --state-tv:#1d3557; --news-red:#ff8a80; --propaganda-yellow:#ffd54a;
+:root { --kremlin-red:#cd3627; --flame:#ed6044; --kremlin-red-deep:#8e2117; --outline:#341919; --edge:#5a3423; --cream:#fff8e7; --paper:#f6ecd2; --sky:#b5dbec; --grass:#79a83f; --wheat:#ecce6d; --dome-gold:#f3c13a; --wood:#9a6d42; --state-tv:#1d3557; --news-red:#ff8a80; --propaganda-yellow:#ffd54a;
   --snow:var(--cream); --frost:var(--paper); --ice-line:#e2d3ad; --ink:#2a1a12; --ink-muted:#5d4a3c; --star-gold:#fee259; --gold-text:#8a5a00; --ua-blue:#0057b7; --ua-yellow:#ffd500; --overlay:rgba(36,26,20,.55);
-  --radius-sm:10px; --radius-md:14px; --radius-lg:20px; --radius-pill:999px; --line:3px; --drop:0 4px 0 var(--outline); --shadow-card:0 6px 0 var(--outline), 0 14px 30px rgba(52,25,25,.35);
+  --radius-sm:10px; --radius-md:14px; --radius-lg:20px; --radius-pill:999px; --line:2px; --shadow-card:0 6px 0 var(--edge), 0 14px 30px rgba(74,40,26,.35);
   --font-display:"AK Display","Rubik",system-ui,sans-serif; --font-sans:"Rubik",system-ui,sans-serif; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #1e2124; font-family: var(--font-sans); font-weight: 500; overflow: hidden; color: var(--ink); -webkit-tap-highlight-color: transparent; }
@@ -92,45 +92,45 @@
 #langs { margin-top: 6px; gap: 4px; }
 #langs button { min-height: 44px; padding: 0 10px; font-size: 12px; opacity: .6; }
 #langs button.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--kremlin-red); }
-#hud > .box:first-of-type { min-width: 0; overflow: hidden; }
+#hud > .box:first-of-type { min-width: 0; overflow-x: clip; overflow-y: visible; }
 #hud #score { flex-shrink: 0; }
 #shots { flex-shrink: 0; padding: 4px; margin: 0 -4px; } /* ruum ringidele: varem lõikas serv need ära */
 @media (max-width: 420px) { #lvlName { max-width: 30vw; } #shots i:nth-child(n+5) { display: none; } }
 
 /* ---------- CVI 2: multikastiil ---------- */
-button { border: var(--line) solid var(--outline); box-shadow: var(--drop); background: var(--cream); color: var(--ink); transition: transform .08s, box-shadow .08s; }
-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--outline); }
-button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 22px; letter-spacing: .5px; text-shadow: 0 2px 0 var(--outline), 1px 0 0 var(--outline), -1px 0 0 var(--outline), 0 -1px 0 var(--outline); }
+button { border: var(--line) solid var(--edge); box-shadow: 0 3px 0 var(--edge); background: var(--cream); color: var(--ink); transition: transform .08s, box-shadow .08s; }
+button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 22px; letter-spacing: .5px; text-shadow: 0 2px 0 var(--edge), 1px 0 0 var(--edge), -1px 0 0 var(--edge), 0 -1px 0 var(--edge); }
 button.main:active { background: linear-gradient(var(--kremlin-red), var(--kremlin-red-deep)); }
 .card button:not(.main) { background: var(--cream); }
-.card { background: var(--cream); border: var(--line) solid var(--outline); box-shadow: var(--shadow-card); border-radius: var(--radius-lg); padding: 22px 22px 22px; }
-.card h2 { color: var(--kremlin-red); font-size: 30px; text-shadow: 0 2px 0 rgba(52,25,25,.25); }
+.card { background: var(--cream); border: var(--line) solid var(--edge); box-shadow: var(--shadow-card); border-radius: var(--radius-lg); padding: 22px 22px 22px; }
+.card h2 { color: var(--kremlin-red); font-size: 30px; text-shadow: 0 2px 0 rgba(74,40,26,.25); }
 .card h1 { margin: -6px 0 4px; }
-.card h1 img { width: min(340px, 100%); filter: drop-shadow(0 4px 0 rgba(52,25,25,.35)); }
+.card h1 img { width: min(340px, 100%); filter: drop-shadow(0 4px 0 rgba(74,40,26,.35)); }
 /* nahad: talv (praegune) näitab avaekraanil talvist maailma, suvi (tulevikus, body.skin-summer) võtmepilti */
 #title { background: radial-gradient(circle at 50% 35%, rgba(36,26,20,.15), rgba(36,26,20,.6)); }
 body.skin-summer #title { background: linear-gradient(rgba(36,26,20,.15), rgba(36,26,20,.45)), url(../img/keyart.webp) 62% 50% / cover no-repeat; }
 #title .card { background: rgba(255,248,231,.94); }
-#hud .box, #hud button { background: var(--cream); border: var(--line) solid var(--outline); box-shadow: 0 3px 0 var(--outline); }
+#hud .box, #hud button { background: var(--cream); border: var(--line) solid var(--edge); box-shadow: 0 3px 0 var(--edge); }
 #hud .box { min-height: 40px; }
 #scoreN { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
-#sbar { background: rgba(52,25,25,.18); } #sbar u { background: linear-gradient(90deg, var(--dome-gold), var(--star-gold)); } #sbar em { background: var(--outline); }
-#shots i { box-shadow: 0 0 0 2px var(--outline); background-color: var(--paper); }
-#shots i.now { box-shadow: 0 0 0 2px var(--kremlin-red), 0 0 0 4px var(--outline); }
-#levels button { background: var(--paper); border-width: 2px; box-shadow: 0 3px 0 var(--outline); }
+#sbar { background: rgba(74,40,26,.18); } #sbar u { background: linear-gradient(90deg, var(--dome-gold), var(--star-gold)); } #sbar em { background: var(--edge); }
+#shots i { box-shadow: 0 0 0 1.5px var(--edge); background-color: var(--paper); }
+#shots i.now { box-shadow: 0 0 0 2px var(--kremlin-red), 0 0 0 3.5px var(--edge); }
+#levels button { background: var(--paper); border-width: 2px; box-shadow: 0 3px 0 var(--edge); }
 #levels button:disabled { opacity: .55; }
-#levels button .st { color: var(--dome-gold); -webkit-text-stroke: 1px var(--outline); font-size: 15px; }
+#levels button .st { color: var(--dome-gold); -webkit-text-stroke: 1px var(--edge); font-size: 15px; }
 #levels .chap { border-bottom: 3px dashed var(--ice-line); }
 #levels .chap b { color: var(--kremlin-red); font-size: 18px; }
-.stars span { color: var(--paper); -webkit-text-stroke: 2px var(--outline); font-size: 46px; }
-.stars span.got { color: var(--star-gold); -webkit-text-stroke: 2px var(--outline); }
-#tip { background: var(--cream); border: var(--line) solid var(--outline); box-shadow: var(--shadow-card); }
+.stars span { color: var(--paper); -webkit-text-stroke: 1.4px var(--edge); font-size: 46px; }
+.stars span.got { color: var(--star-gold); -webkit-text-stroke: 1.4px var(--edge); }
+#tip { background: var(--cream); border: var(--line) solid var(--edge); box-shadow: var(--shadow-card); }
 #tip b { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: var(--kremlin-red); }
 #tip i { border-radius: 50%; }
-.card p.news, .news { border: 2px solid var(--outline); }
-#hint { background: var(--outline); border: 2px solid var(--cream); }
-#langs button { border-width: 2px; box-shadow: 0 2px 0 var(--outline); opacity: .75; }
-#langs button.on { opacity: 1; background: var(--wheat); box-shadow: 0 2px 0 var(--outline); }
+.card p.news, .news { border: 2px solid var(--edge); }
+#hint { background: var(--edge); border: 2px solid var(--cream); }
+#langs button { border-width: 2px; box-shadow: 0 2px 0 var(--edge); opacity: .75; }
+#langs button.on { opacity: 1; background: var(--wheat); box-shadow: 0 2px 0 var(--edge); }
 .tally div { border-bottom: 2px dotted var(--ice-line); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 
@@ -145,13 +145,13 @@ body.skin-summer #title { background: linear-gradient(rgba(36,26,20,.15), rgba(3
 .port.hasPhoto.playing #photo { display: block; }
 .port.hasPhoto.playing.aiming #photo { opacity: 1; pointer-events: auto; }
 /* tõmmet saab alustada ka paneeli pealt: ainult nupp võtab puudutuse endale */
-#deck { left: 0; right: 0; bottom: 0; pointer-events: none; padding: 10px 12px max(8px, env(safe-area-inset-bottom)); background: var(--cream); border-top: var(--line) solid var(--outline); }
+#deck { left: 0; right: 0; bottom: 0; pointer-events: none; padding: 10px 12px max(8px, env(safe-area-inset-bottom)); background: var(--cream); border-top: var(--line) solid var(--edge); }
 #deck button { pointer-events: auto; }
 .port.playing #deck { display: block; }
-.playing.watch:not(.port) #deck { display: block; left: 50%; right: auto; bottom: 10px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); padding: 8px 14px; border: var(--line) solid var(--outline); border-radius: var(--radius-md); }
+.playing.watch:not(.port) #deck { display: block; left: 50%; right: auto; bottom: 10px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); padding: 8px 14px; border: var(--line) solid var(--edge); border-radius: var(--radius-md); }
 .playing.watch:not(.port) #deck .dRow { display: none; }
 .dRow { display: flex; align-items: center; gap: 8px; height: 48px; }
-.dRow i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--paper) no-repeat; box-shadow: 0 0 0 2px var(--outline); }
+.dRow i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--paper) no-repeat; box-shadow: 0 0 0 1.5px var(--edge); }
 #dNow { width: 44px; height: 44px; box-shadow: 0 0 0 3px var(--kremlin-red); }
 #dName { font-family: var(--font-display); font-weight: 400; font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dNext { display: flex; gap: 6px; flex: 1; min-width: 0; padding: 3px; overflow: hidden; }
@@ -170,23 +170,23 @@ button, #lvlName, #scoreN, .left, #dName, #dTip, #hint, #tip b, #tip p, .card h2
 .card > p.note, #setFields { font-family: var(--font-sans); font-weight: 700; letter-spacing: 0; color: var(--txt) !important; }
 #dTip { font-size: 16px; } #tip p { font-size: 16px; }
 /* valge täht tumeda kontuuriga */
-button, .card button:not(.main), button.main, #hud button, #lvlName, #scoreN, .left { color: #fff; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; text-shadow: 0 2px 0 var(--outline); font-size: 18px; }
+button, .card button:not(.main), button.main, #hud button, #lvlName, #scoreN, .left { color: #fff; -webkit-text-stroke: 2.5px var(--edge); paint-order: stroke fill; text-shadow: 0 1.5px 0 var(--edge); font-size: 18px; }
 button.main { font-size: 24px; }
 button, .card button:not(.main) { background: linear-gradient(var(--blue1), var(--blue2)); }
 button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #hud #pauseB, #hud > .box:first-of-type { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #hud .watchB, #deck .watchB { background: linear-gradient(var(--blue1), var(--blue2)); }
 .watch .watchB { background: linear-gradient(var(--star-gold), #e09a1e) !important; }
-.watchB svg { stroke: #fff; filter: drop-shadow(0 0 1px var(--outline)) drop-shadow(0 1px 0 var(--outline)); }
+.watchB svg { stroke: #fff; filter: drop-shadow(0 0 1px var(--edge)) drop-shadow(0 1px 0 var(--edge)); }
 #hud #score { background: linear-gradient(var(--star-gold), #e9a92a); } #scoreN { font-size: 22px; }
-#sbar { background: rgba(52,25,25,.35); } #sbar u { background: #fff8e7; }
-.card h2 { font-size: 34px; color: var(--flame); -webkit-text-stroke: 6px var(--outline); paint-order: stroke fill; text-shadow: 0 3px 0 var(--outline); letter-spacing: 1px; }
+#sbar { background: rgba(74,40,26,.35); } #sbar u { background: #fff8e7; }
+.card h2 { font-size: 34px; color: var(--flame); -webkit-text-stroke: 3.5px var(--edge); paint-order: stroke fill; text-shadow: 0 2px 0 var(--edge); letter-spacing: 1px; }
 #dName { font-size: 21px; color: var(--kremlin-red); }
-#endS { font-size: 26px; color: var(--star-gold); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; }
+#endS { font-size: 26px; color: var(--star-gold); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; }
 .tally { font-size: 16px; } .tally dd { font-weight: 400; color: var(--kremlin-red); }
 #levels button { background: linear-gradient(#fff8e7, var(--wheat)); font-size: 24px; } #levels button small { font-size: 13px; color: var(--txt); -webkit-text-stroke: 0; text-shadow: none; letter-spacing: 0; }
 #levels button .st { text-shadow: none; }
-#langs button { font-size: 14px; -webkit-text-stroke-width: 3px; } #langs button.on { background: linear-gradient(var(--star-gold), #e09a1e); }
+#langs button { font-size: 14px; -webkit-text-stroke-width: 2px; } #langs button.on { background: linear-gradient(var(--star-gold), #e09a1e); }
 #hint { font-size: 16px; }
 /* lõpuaken: nupud on alati näha, külili kaks veergu */
 #end .acts { position: sticky; bottom: -22px; margin: 10px -22px -22px; padding: 8px 12px 14px; background: linear-gradient(rgba(255,248,231,0), var(--cream) 30%); }
@@ -207,27 +207,27 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 :lang(ru) #levels button small, :lang(uk) #levels button small { font-size: 10.5px; }
 
 /* ---------- UI mängu materjalidest: puulauad, lumi, mullane maa ---------- */
-:root { --plank:url(../img/wood-tex.webp); --snowcap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H120V6C112 12 104 5 95 8S78 13 68 8 50 5 42 9 22 13 13 8 4 6 0 6Z' fill='%23c3dbec'/%3E%3Cpath d='M0 0H120V4C112 10 104 3 95 6S78 11 68 6 50 3 42 7 22 11 13 6 4 4 0 4Z' fill='%23fff'/%3E%3C/svg%3E"); }
-#hud .box, #hud > .box:first-of-type, #hud #score { background: var(--snowcap) top left / 120px 14px repeat-x, linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; box-shadow: inset 0 0 0 2px rgba(255,235,200,.28), 0 3px 0 var(--outline); padding-top: 3px; }
-#hud #pauseB, #hud .watchB, button.main { background: var(--snowcap) top left / 120px 12px repeat-x, linear-gradient(var(--c1), var(--c2)); padding-top: 4px; }
+:root { --plank:url(../img/wood-tex.webp); --snowcap:url(../img/lumi-kaart.webp); }
+#hud .box, #hud > .box:first-of-type, #hud #score { background: linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; box-shadow: inset 0 0 0 2px rgba(255,235,200,.28), 0 3px 0 var(--edge); padding-top: 3px; }
+#hud #pauseB, #hud .watchB, button.main { background: linear-gradient(var(--c1), var(--c2)); padding-top: 6px; }
 #hud #pauseB, button.main { --c1: var(--flame); --c2: var(--kremlin-red); } #hud .watchB { --c1: var(--blue1); --c2: var(--blue2); }
-#sbar { background: rgba(52,25,25,.6); } #sbar u { background: var(--star-gold); } #sbar em { background: #fff8e7; }
+#sbar { background: rgba(74,40,26,.6); } #sbar u { background: var(--star-gold); } #sbar em { background: #fff8e7; }
 /* kaart: paber puuraamis, lumi peal */
-.card, #tip, #photo { border: 9px solid transparent; background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; box-shadow: inset 0 0 0 3px var(--outline), 0 0 0 3px var(--outline), 0 8px 0 3px var(--outline), 0 18px 30px rgba(52,25,25,.4); }
-.card, #tip { background: var(--snowcap) top left / 160px 19px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
-#title .card { background: var(--snowcap) top left / 160px 19px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
-#photo { border-width: 6px; padding: 0; box-shadow: inset 0 0 0 3px var(--outline), 0 0 0 3px var(--outline), 0 5px 0 3px var(--outline); left: 13px; right: 13px; } #photo canvas { border-radius: 5px; border: 2px solid var(--outline); box-sizing: border-box; }
-#levels button { background: linear-gradient(rgba(255,226,170,.35), rgba(120,66,24,.35)), var(--plank) center / 128px; } #levels button small { color: #fff8e7; -webkit-text-stroke: 3px var(--outline); paint-order: stroke fill; }
+.card, #tip, #photo { border: 9px solid transparent; background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; box-shadow: inset 0 -1.5px 0 var(--edge), inset 1.5px 0 0 var(--edge), inset -1.5px 0 0 var(--edge), 0 0 0 1.5px var(--edge), 0 6px 0 2px var(--edge), 0 18px 30px rgba(74,40,26,.4); }
+.card, #tip { background: var(--snowcap) top left / 200px 30px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+#title .card { background: var(--snowcap) top left / 200px 30px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+#photo { border-width: 6px; padding: 0; box-shadow: inset 0 0 0 1.5px var(--edge), 0 0 0 1.5px var(--edge), 0 4px 0 2px var(--edge); left: 13px; right: 13px; } #photo canvas { border-radius: 5px; border: 2px solid var(--edge); box-sizing: border-box; }
+#levels button { background: linear-gradient(rgba(255,226,170,.35), rgba(120,66,24,.35)), var(--plank) center / 128px; } #levels button small { color: #fff8e7; -webkit-text-stroke: 2px var(--edge); paint-order: stroke fill; }
 /* püstine paneel: tekst on otse mänguaegse mulla peal, mitte eraldi kastis */
 .port #deck { background: linear-gradient(rgba(40,22,16,0), rgba(40,22,16,.72) 26%); border: 0; padding-top: 14px; }
-#dName, .port #dTip { color: #fff8e7; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; } #dName { color: var(--star-gold); }
+#dName, .port #dTip { color: #fff8e7; -webkit-text-stroke: 2.5px var(--edge); paint-order: stroke fill; } #dName { color: var(--star-gold); }
 .port #dTip { margin-top: 4px; line-height: 1.2; }
-.port #deck .dRow i { background-color: #e9d3a6; } #dNow { box-shadow: 0 0 0 3px var(--star-gold), 0 0 0 6px var(--outline); }
-.playing.watch:not(.port) #deck { background: var(--snowcap) top left / 120px 14px repeat-x, linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; text-align: center; padding-top: 12px; }
-.playing.watch:not(.port) #dTip { color: #fff8e7; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 0; }
+.port #deck .dRow i { background-color: #e9d3a6; } #dNow { box-shadow: 0 0 0 3px var(--star-gold), 0 0 0 4.5px var(--edge); }
+.playing.watch:not(.port) #deck { background: linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; text-align: center; padding-top: 12px; }
+.playing.watch:not(.port) #dTip { color: #fff8e7; -webkit-text-stroke: 2.5px var(--edge); paint-order: stroke fill; margin: 0; }
 /* tutvustuskaart: stseen, pealkiri ja sisse hüppamine */
-#tipC { display: none; width: 100%; height: 132px; border: 3px solid var(--outline); border-radius: 10px; margin-bottom: 8px; box-sizing: border-box; }
-#tip { padding: 20px 12px 10px; } #tip b { font-size: 25px; color: var(--flame); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; margin-bottom: 2px; } #tip p { margin-bottom: 8px; line-height: 1.25; }
+#tipC { display: none; width: 100%; height: 132px; border: 2px solid var(--edge); border-radius: 10px; margin-bottom: 8px; box-sizing: border-box; }
+#tip { padding: 20px 12px 10px; } #tip b { font-size: 25px; color: var(--flame); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; margin-bottom: 2px; } #tip p { margin-bottom: 8px; line-height: 1.25; }
 #tip.on { animation: tipin .42s cubic-bezier(.2,1.5,.4,1); } .screen.on .card { animation: cardin .36s cubic-bezier(.2,1.4,.4,1); }
 @keyframes tipin { from { transform: translateX(-50%) translateY(60px) scale(.7) rotate(-3deg); opacity: 0; } } @keyframes cardin { from { transform: translateY(26px) scale(.86); opacity: 0; } }
 @media (max-height: 500px) and (orientation: landscape) { #tip { display: none; width: min(620px, calc(100% - 24px)); bottom: 10px; text-align: left; } #tip.on { display: grid; grid-template-columns: auto 1fr auto; column-gap: 14px; align-items: center; } #tipC { grid-row: 1 / 3; width: 250px; height: 104px; margin: 0; } #tip b { grid-column: 2; } #tip p { grid-column: 2; margin: 0; font-size: 14px; } #tip button { grid-column: 3; grid-row: 1 / 3; } .card { padding-top: 16px; } #end .card { padding-top: 16px; } }
@@ -235,7 +235,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 /* väike püstine telefon: lõpuaken mahub kerimata */
 @media (max-height: 700px) and (orientation: portrait) { #end .card { padding: 14px 16px 16px; } #end .stars { margin: 0; line-height: 1.1; } #end .stars span { font-size: 38px; } #end h2 { font-size: 28px; margin: 0; } #endS { margin: 0 0 4px; font-size: 22px; } #end .endH { font-size: 14px; line-height: 1.2; margin: 0; } #end .tally { font-size: 14px; margin-top: 4px; } #end .tally div { padding: 3px 0; } #end .acts { bottom: -16px; margin: 6px -16px -16px; padding: 6px 8px 10px; } #end .news { padding: 4px 8px; margin-bottom: 4px; } }
 /* seaded ja statistika samas stiilis */
-#setFields input[type=text], #setFields select { border: 3px solid var(--outline); background: #fffdf6; color: var(--txt); font-weight: 700; }
+#setFields input[type=text], #setFields select { border: 2px solid var(--edge); background: #fffdf6; color: var(--txt); font-weight: 700; }
 #setFields input[type=range] { accent-color: var(--kremlin-red); } #setFields label b { color: var(--kremlin-red); }
 .lvtab { color: var(--txt); font-weight: 700; } .lvtab th { font-family: var(--font-display); font-weight: 400; color: var(--kremlin-red); } .lvtab th, .lvtab td { border-bottom: 2px dotted var(--ice-line); }
 /* paneel: järjekord jääb alati näha, nimi annab ruumi */
@@ -247,7 +247,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 }
 .port #dName { font-size: 19px; } :lang(ru) .port #dName, :lang(uk) .port #dName, :lang(ru).port #dName { font-size: 16px; }
 /* vihje telefon külili keerata: tühjas taevas luurefoto all, puudutust ei püüa */
-#turn { position: fixed; left: 14px; right: 14px; width: fit-content; margin: 0 auto; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(52,25,25,.82); color: var(--cream); font: 400 15px/1.2 var(--font-display); letter-spacing: .3px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility .25s; }
+#turn { position: fixed; left: 14px; right: 14px; width: fit-content; margin: 0 auto; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(74,40,26,.82); color: var(--cream); font: 400 15px/1.2 var(--font-display); letter-spacing: .3px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility .25s; }
 .playing #turn.on { opacity: 1; visibility: visible; }
 #turn svg { flex: none; width: 30px; height: 30px; fill: none; stroke: var(--star-gold); stroke-width: 2.6; stroke-linecap: round; }
 #turn.on svg { animation: turnPhone 2.4s ease-in-out infinite; }
@@ -268,27 +268,27 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #title { align-items: stretch; background: radial-gradient(circle at 50% 42%, rgba(20,30,60,0) 30%, rgba(20,22,50,.5)) !important; }
 #title .card { background: none !important; border: 0 !important; box-shadow: none !important; width: 100% !important; max-width: none; max-height: none; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; animation: none !important; overflow: visible; }
 #title .card h1 { margin: 0; line-height: 1; }
-.lg { position: relative; display: block; width: min(560px, 88vw, 82vh); aspect-ratio: 438 / 268; filter: drop-shadow(0 6px 0 rgba(52,25,25,.45)); }
+.lg { position: relative; display: block; width: min(620px, 94vw, 92vh); aspect-ratio: 516 / 282; filter: drop-shadow(0 4px 3px rgba(74,40,26,.35)); }
 #title .card h1 .lg img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; filter: none; opacity: 0; }
 .lp { position: absolute; background-repeat: no-repeat; opacity: 0; will-change: transform; }
-.lp.l { transform-origin: 82% 96%; } .lp.r { transform-origin: 18% 96%; } .lp.d { transform-origin: 50% 100%; } .lp[class*=' k'] { transform-origin: 50% 92%; }
+.lp.l { transform-origin: 82% 96%; } .lp.r { transform-origin: 18% 96%; } .lp.d { transform-origin: 50% 100%; } .lp.two { transform-origin: 46% 96%; } .lp[class*=' k'] { transform-origin: 50% 92%; }
 .lg.done .lp { display: none; } #title .card h1 .lg.done img { opacity: 1; }
 .lg.done { animation: lgIdle 5s ease-in-out infinite; }
 .lg u { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); pointer-events: none; }
 @keyframes lgIdle { 50% { transform: translateY(-1.2%) rotate(-.5deg); } }
-#title #sub { color: #fff8e7; font-size: clamp(16px, 2.6vh, 22px); -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 6px 12px 0; }
-#title .rot { color: var(--star-gold) !important; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; margin: 2px 0 0; }
-#title #startB { font-size: clamp(28px, 5vh, 38px); min-height: 66px; padding: 0 46px; position: relative; overflow: hidden; }
-#title #startB::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 26%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); transform: skewX(-20deg); animation: shine 4s 2.6s ease-in-out infinite; }
-@keyframes shine { 0% { left: -40%; } 22%, 100% { left: 130%; } }
+#title #sub { color: #6b2718; font-size: clamp(16px, 2.6vh, 22px); text-shadow: 0 0 10px rgba(255,255,255,.9), 0 0 3px rgba(255,255,255,.7); margin: 6px 12px 0; }
+#title .rot { color: #2c5f8d !important; text-shadow: 0 0 10px rgba(255,255,255,.9), 0 0 3px rgba(255,255,255,.7); margin: 2px 0 0; }
+#title #startB { font-size: clamp(28px, 5vh, 38px); min-height: 68px; margin-top: 14px; padding-top: 12px !important; padding: 0 46px; position: relative; }
+#title #startB::after { content: ''; position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 60%) 150% 0 / 300% 100% no-repeat; pointer-events: none; animation: shine 4.4s 3.4s ease-in-out infinite; }
+@keyframes shine { 0% { background-position: 150% 0; } 24%, 100% { background-position: -50% 0; } }
 #title.intro #sub, #title.intro .rot, #title.intro .acts { animation: riseIn .42s cubic-bezier(.3,1.5,.5,1) both; }
 #title.intro #sub { animation-delay: 1.35s; } #title.intro .rot { animation-delay: 1.4s; } #title.intro .acts { animation-delay: 1.45s; } #title.intro .acts ~ .acts { animation-delay: 1.6s; } #title.intro .langs { animation-delay: 1.72s; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(26px) scale(.9); } to { opacity: 1; transform: none; } }
-@media (max-height: 420px) { .lg { width: min(50vh * 1.634, 60vw); } #title #startB { min-height: 50px; font-size: 26px; } #title .acts { margin-top: 5px; } #title #sub { margin-top: 2px; } }
+@media (max-height: 420px) { .lg { width: min(46vh * 1.83, 64vw); } #title #startB { min-height: 50px; font-size: 26px; margin-top: 12px; padding-top: 9px !important; } #title .acts { margin-top: 4px; } #title #sub { margin-top: 2px; } }
 /* finaal */
 #finale { padding: 0; background: none; }
 #levels #finaleB { grid-column: 1 / -1; min-height: 92px; margin-top: 10px; background: radial-gradient(circle at 84% 46%, #fff6d8 0 26px, rgba(255,246,216,.35) 27px 40px, rgba(255,246,216,0) 60px), linear-gradient(#17224d, #5b6fae); }
-#levels #finaleB b { font-size: 28px; font-weight: 400; color: var(--star-gold); -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; } #levels #finaleB small { color: #fff8e7; font-size: 15px; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#levels #finaleB b { font-size: 28px; font-weight: 400; color: var(--star-gold); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; } #levels #finaleB small { color: #fff8e7; font-size: 15px; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #finEnd { display: none; position: relative; max-width: min(440px, calc(100% - 24px)); } #finale.over #finEnd { display: block; }
 @media (prefers-reduced-motion: reduce) { .lg.done, #title #startB::after, #title.intro #sub, #title.intro .rot, #title.intro .acts { animation: none; } }
 /* avakuva taust: maailm jääb udusse, logo ja nupud tõusevad ette; kaks udukihti triivivad eri kiirusega (ainult transform) */
@@ -302,3 +302,22 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #testWin { position: fixed; left: 10px; top: 46%; z-index: 7; display: none; opacity: .85; background: linear-gradient(#5fae4c, #2f7a2a); } .playing #testWin { display: block; }
 /* iOS: topeltpuudutus nupul või kaardil ei suumi lehte */
 button, .card, .screen, #tip, #hud, #deck, #photo, select, label { touch-action: manipulation; }
+
+/* ---------- õhuke äär nupu enda värvi tumedamas toonis (mitte must) ja päris lumehang ---------- */
+button, .card button:not(.main), #hud .watchB, #deck .watchB { --edge:#174a78; }
+button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a; }
+#hud .droneB, #deck .droneB, .watch #hud .watchB, #langs button.on, #endS, .stars, #levels button .st, #levels #finaleB b { --edge:#8a560f; }
+#hud .box, #hud > .box:first-of-type, #hud #score, #levels button { --edge:#55311c; }
+#photo { --edge:#55311c; } #levels #finaleB { --edge:#1a2550; } #levels #finaleB b { --edge:#3b2a4a; }
+/* hang istub nupu peal: 9 px üle serva, otsad ümarad, keskosa kordub (img/lumi-nupp.webp, art/lumi/lumi.py) */
+#hud button, #hud .box, button.main, #turn { position: relative; } #turn { position: fixed; }
+#hud button::before, #hud .box::before, button.main::before { content: ''; position: absolute; left: -5px; right: -5px; top: -14px; height: 30px; box-sizing: border-box; border-style: solid; border-width: 30px 26.5px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 30px 26.5px 0 / 0 round; pointer-events: none; z-index: 1; }
+#hud button::before, #hud .box::before { left: -4px; right: -4px; top: -9px; height: 21px; border-width: 21px 18.5px 0; border-image-width: 21px 18.5px 0; }
+#title #startB::before { left: -7px; right: -7px; top: -19px; height: 38px; border-width: 38px 33.5px 0; border-image-width: 38px 33.5px 0; }
+@media (max-height: 420px) { #title #startB::before { top: -17px; height: 30px; border-width: 30px 26.5px 0; border-image-width: 30px 26.5px 0; } }
+#hud button::before, #hud #score::before { border-image-source: url(../img/lumi-vaike.webp); }
+#hud > .box:first-of-type::before { left: 0; right: 0; }
+#hud .watchB::before, #hud #score::before { transform: scaleX(-1); }
+#hud { top: max(12px, env(safe-area-inset-top)); }
+#endS { color: #f5b321; } .acts button.main { margin-top: 8px; } #title .acts button.main { margin-top: 14px; }
+@media (max-height: 420px) { .acts button.main { margin-top: 4px; } #title .acts button.main { margin-top: 12px; } }

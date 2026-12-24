@@ -74,6 +74,13 @@ for (const [n, ls] of [['best = {}', { 'angry-kremlins:best': '{}' }], ['best = 
   const v = await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')));
   ok(v.sc === 2 && v.lv[0].wins === 2 && v.lv[0].best === 0, '7: vana punktisüsteemi rekord läheb nulli, võidud jäävad'); await p.close();
 }
+/* nimi ja välimus */
+for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
+  const p = await page('', w, h); await p.waitForFunction(() => document.querySelector('.lg.done'), null, { timeout: 9000 });
+  const r = await p.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), l = q('.lg'), s = q('#startB'), t = q('#langs'); return { ti: document.title, two: !!document.querySelector('.lp.two'), l: [l.left, l.top, l.right], bot: t.bottom, sub: q('#sub').bottom, s: s.top, sn: getComputedStyle(document.querySelector('#startB'), '::before').borderImageSource }; });
+  ok(r.ti === 'Angry Kremlins 2' && r.two && /lumi-nupp/.test(r.sn), `${w}x${h}: nimi, number 2 logos ja lumi nupul`);
+  ok(r.l[0] >= 0 && r.l[1] >= 0 && r.l[2] <= w && r.bot <= h && r.s >= r.sub, `${w}x${h}: avakuva mahub (logo ${r.l.map(Math.round)}, all ${Math.round(r.bot)})`); await p.close();
+}
 /* C: lihv */
 {
   let p = await page('', 1180, 740, { 'angry-kremlins:best': '[3,2]', 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{}}' });

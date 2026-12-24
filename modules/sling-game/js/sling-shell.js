@@ -23,7 +23,7 @@
   Object.keys(FINDS).forEach(function (k) { FINDS[k][0] = BASE + 'img/ground/' + FINDS[k][0] + '.webp'; });
   var PURU = /*<PURU>*/[[0,0,95,77],[95,0,100,72],[195,0,110,77],[305,0,113,78],[418,0,112,93],[530,0,87,64],[617,0,75,51],[692,0,72,59],[764,0,114,95],[878,0,88,73],[966,0,78,70],[1044,0,73,78],[1117,0,61,80],[1178,0,167,145]]/*</PURU>*/;
   // droonide atlas: ristkülikud kirjutab art/drone/cut.py
-  var LOGO = /*<LOGO>*/{"aw":1100,"ah":772,"w":1139,"h":697,"p":{"d":[523,0,186,298,478,6],"l":[0,0,256,315,6,164],"r":[262,0,255,313,879,164],"a0":[0,561,159,211,223,248],"a1":[635,561,156,198,366,254],"a2":[488,561,141,202,509,250],"a3":[165,561,148,205,637,251],"a4":[319,561,163,205,758,250],"k0":[715,0,179,245,12,445],"k1":[102,321,175,228,159,447],"k2":[468,321,140,218,315,446],"k3":[743,321,201,214,445,446],"k4":[614,321,123,216,639,446],"k5":[0,321,96,234,741,431],"k6":[283,321,179,226,821,448],"k7":[900,0,149,242,977,446]}}/*</LOGO>*/;   // avakuva logo tükid, kirjutab art/logo/cut.py
+  var LOGO = /*<LOGO>*/{"aw":1100,"ah":853,"w":1342,"h":733,"p":{"d":[779,0,186,298,478,6],"l":[256,0,256,315,6,164],"r":[518,0,255,313,879,164],"a0":[207,639,159,211,223,248],"a1":[842,639,156,198,366,254],"a2":[695,639,141,202,509,250],"a3":[372,639,148,205,637,251],"a4":[526,639,163,205,758,250],"k0":[0,388,179,245,12,445],"k1":[442,388,175,228,159,447],"k2":[808,388,140,218,315,446],"k3":[0,639,201,214,445,446],"k4":[954,388,123,216,639,446],"k5":[340,388,96,234,741,431],"k6":[623,388,179,226,821,448],"k7":[185,388,149,242,977,446],"two":[0,0,250,382,1090,349]}}/*</LOGO>*/;   // avakuva logo tükid, kirjutab art/logo/cut.py
   var DROON = /*<DROON>*/{"kahur":[0,0,280,228],"vrakk":[284,0,345,195],"vineer":[0,232,345,192],"masin":[349,232,155,189],"pott":[508,232,150,185],"purk":[662,232,115,173],"droon":[0,428,280,159],"arbuus":[284,428,155,131],"tiivik":[443,428,115,13]}/*</DROON>*/;
   // Kuulide tegelased (img/char-<kuul>.webp): iga olek üks rida, kaader 256, tegelase ring on 1/1.6 kaadrist
   function charsFor() {
@@ -58,7 +58,7 @@
     return o;
   }
   var SETTINGS = [
-    { key: 'title', label: 'Pealkiri', type: 'text', max: 26, def: 'Angry Kremlins' },
+    { key: 'title', label: 'Pealkiri', type: 'text', max: 26, def: 'Angry Kremlins 2' },
     { key: 'subtitle', label: 'Avaekraani tekst', type: 'text', max: 60, def: 'Tõmba ragulkat, lase lahti ja lõhu kindlus.' },
     { key: 'winText', label: 'Võidu tekst', type: 'text', max: 30, def: 'Tase läbitud' },
     { key: 'gravity', label: 'Gravitatsioon', type: 'range', min: 0.4, max: 1.2, step: 0.1, def: 0.7 },
@@ -321,7 +321,7 @@
 
     function applyTexts() {
       if (set.title === SETTINGS[0].def) { var Lg = LOGO, pc = function (v) { return (v * 100).toFixed(3) + '%'; };   // iga tükk on oma kast, taust ühest atlasest
-        $('ttl').innerHTML = '<span class="lg"><img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins" width="' + Lg.w + '" height="' + Lg.h + '">' + Object.keys(Lg.p).map(function (k) { var r = Lg.p[k]; return '<i class="lp ' + k + '" style="background-image:url(' + BASE + 'img/logo-osad.webp);left:' + pc(r[4] / Lg.w) + ';top:' + pc(r[5] / Lg.h) + ';width:' + pc(r[2] / Lg.w) + ';height:' + pc(r[3] / Lg.h) + ';background-size:' + pc(Lg.aw / r[2]) + ' ' + pc(Lg.ah / r[3]) + ';background-position:' + pc(r[0] / Math.max(1, Lg.aw - r[2])) + ' ' + pc(r[1] / Math.max(1, Lg.ah - r[3])) + '"></i>'; }).join('') + '</span>'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+        $('ttl').innerHTML = '<span class="lg"><img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins 2" width="' + Lg.w + '" height="' + Lg.h + '">' + Object.keys(Lg.p).map(function (k) { var r = Lg.p[k]; return '<i class="lp ' + k + '" style="background-image:url(' + BASE + 'img/logo-osad.webp);left:' + pc(r[4] / Lg.w) + ';top:' + pc(r[5] / Lg.h) + ';width:' + pc(r[2] / Lg.w) + ';height:' + pc(r[3] / Lg.h) + ';background-size:' + pc(Lg.aw / r[2]) + ' ' + pc(Lg.ah / r[3]) + ';background-position:' + pc(r[0] / Math.max(1, Lg.aw - r[2])) + ' ' + pc(r[1] / Math.max(1, Lg.ah - r[3])) + '"></i>'; }).join('') + '</span>'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 
@@ -341,7 +341,7 @@
       else if (tipQ.length && startPending == null) setTimeout(function () { if (!curTip && !document.querySelector('.screen.on')) nextTip(); }, 300);
     }
     /* Avakuva: KREMLINS laotakse tähthaaval müüriks, kuppel tõuseb uhkelt selle tagant, ragulkad tulistavad sõna ANGRY kohale
-     * (A ja N vasakult, Y ja R paremalt) ning viimane täht G lööb kupli õhku. Liikumised arvutatakse ja antakse brauserile võtmekaadritena (ainult transform). */
+     * (A ja N vasakult, Y ja R paremalt), viimane täht G lööb kupli õhku ja lõpuks põrutab kuldne 2 paremalt müüri otsa: löök jookseb tähthaaval läbi terve sõna. Liikumised arvutatakse ja antakse brauserile võtmekaadritena (ainult transform). */
     var logoT = [], logoSeen = false;
     function logoIn() {
       var L = $('ttl').querySelector('.lg'), t = $('title'); logoT.forEach(clearTimeout); logoT = []; if (!L) { t.classList.remove('intro'); return; }
@@ -377,10 +377,21 @@
       SH.forEach(function (q, i) {
         var k = q[0], m = mid(k), f = mid(q[1]), sg = q[1] === 'l' ? 1 : -1, big = k === 'a2', x0 = f[0] - m[0], y0 = f[1] - h * 0.13 - m[1], F = GF, arc = h * (big ? 0.62 : 0.46);
         run(k, q[2], 0.95, function (s) { var u = Math.min(1, s / F), z = s - F, g = 0.3 + 0.7 * Math.min(1, u * 1.15); if (z < 0) return { o: s > 0.005 ? 1 : 0, x: x0 * (1 - u), y: y0 * (1 - u) - arc * 4 * u * (1 - u) * (1 - u * 0.35), r: -sg * 300 * (1 - u), sx: g * (big ? 1 + 0.35 * Math.sin(u * Math.PI) : 1), sy: g * (big ? 1 + 0.35 * Math.sin(u * Math.PI) : 1) }; return { x: ring(z, sg * w * 0.008, 9, 26), y: ring(z, h * 0.025, 9, 22), r: ring(z, sg * 5, 8, 22), sx: 1 + ring(z, 0.17, 10, 24), sy: 1 - ring(z, 0.2, 10, 24) }; });
-        hit(q[2] + F, function () { puff(m[0], m[1] + h * 0.12, big ? 12 : 5, big ? 110 : 56); var c = Math.round((m[0] / w) * 8 - 0.5); for (var e = -2; e < 3; e++) jolt('k' + (c + e), (big ? 9 : 6) / (1 + Math.abs(e)), e * 1.5 * (big ? 1.6 : 1)); if (big) ['a0', 'a1', 'a3', 'a4'].forEach(function (n, o) { jolt(n, 5, (o < 2 ? -3 : 3)); }); }, big ? 12 : 5);
+        hit(q[2] + F, function () { puff(m[0], m[1] + h * 0.12, big ? 12 : 5, big ? 110 : 56); var c = Math.round((m[0] / (w * 1140 / LOGO.w)) * 8 - 0.5); for (var e = -2; e < 3; e++) jolt('k' + (c + e), (big ? 9 : 6) / (1 + Math.abs(e)), e * 1.5 * (big ? 1.6 : 1)); if (big) ['a0', 'a1', 'a3', 'a4'].forEach(function (n, o) { jolt(n, 5, (o < 2 ? -3 : 3)); }); }, big ? 12 : 5);
       });
-      hit(up + 0.5, function () { puff(w / 2, h * 0.36, 7, 60); ['a1', 'a2', 'a3'].forEach(function (n, o) { jolt(n, 6, (o - 1) * 2); }); }, 7);
-      logoT.push(setTimeout(function () { L.className = 'lg done'; }, 3750));
+      hit(up + 0.5, function () { puff(mid('d')[0], h * 0.36, 7, 60); ['a1', 'a2', 'a3'].forEach(function (n, o) { jolt(n, 6, (o - 1) * 2); }); }, 7);
+      // 6. number 2: tuleb hooga paremalt, põrkab vastu sõna, vajub ja jääb seisma; löögilaine liigub S-ist K-ni
+      var N0 = 3.3, NF = 0.36, m2 = mid('two'), X2 = Math.max(w * 0.7, (innerWidth + w) / 2 - m2[0] + w * 0.12);
+      run('two', N0, 1.35, function (s) {
+        var u = Math.min(1, s / NF), z = s - NF; if (z < 0) return { o: s > 0.01 ? 1 : 0, x: X2 * (1 - Math.pow(u, 1.35)), y: -h * 0.5 * 4 * u * (1 - u) * (1 - u * 0.4) - h * 0.1 * (1 - u), r: 150 * (1 - u), sx: 1 + 0.12 * u, sy: 1 - 0.08 * u };
+        return { x: w * 0.035 * Math.exp(-z * 6) * Math.sin(z * 13), y: -h * 0.06 * Math.exp(-z * 6) * Math.abs(Math.sin(z * 13)), r: 12 * Math.exp(-z * 5) * Math.sin(z * 13), sx: 1 + 0.12 * Math.exp(-z * 22) - ring(z, 0.16, 8, 22), sy: 1 - 0.08 * Math.exp(-z * 22) + ring(z, 0.18, 8, 22) };
+      });
+      hit(N0 + NF, function () {
+        puff(m2[0] - w * 0.05, h * 0.95, 9, 80); puff(m2[0] - w * 0.07, m2[1], 5, 60);
+        for (var e = 7; e >= 0; e--) E['k' + e].animate([{ transform: 'none' }, { transform: 'translateX(' + (-w * 0.016 * (0.45 + e / 13)).toFixed(1) + 'px) rotate(' + (-5 * (0.45 + e / 13)).toFixed(1) + 'deg)', offset: 0.22, easing: 'ease-in-out' }, { transform: 'translateX(' + (w * 0.004).toFixed(1) + 'px) rotate(1.6deg)', offset: 0.6, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 460, delay: (7 - e) * 34, composite: 'add', easing: 'cubic-bezier(.2,.8,.4,1)' });
+        ['a4', 'a3', 'a2', 'a1', 'a0'].forEach(function (n, o) { setTimeout(function () { jolt(n, 4, -2); }, 60 + o * 45); });
+      }, 12);
+      logoT.push(setTimeout(function () { L.className = 'lg done'; }, 4650));
     }
     // finaal pärast viimast taset (js/sling-finale.js laaditakse alles siin)
     var fin = null, lastWin = null;

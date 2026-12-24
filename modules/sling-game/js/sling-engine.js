@@ -1268,7 +1268,7 @@
         ctx.save(); ctx.globalAlpha = Math.max(0, oe);
         if (Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002 || Math.abs(shake) > 0.05 || Math.abs(rot) > 0.0005) { ctx.translate(tipX + shake, tipY); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-tipX, -tipY); }
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.save(); ctx.translate(2, 3); bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, Math.min(T, 20) * 0.2); ctx.fill(); ctx.restore();
-        ctx.fillStyle = bg; ctx.strokeStyle = '#341919'; ctx.lineWidth = 6; ctx.lineJoin = 'round';   // kontuur enne, täide peale: saba ja keha sulavad kokku
+        ctx.fillStyle = bg; ctx.strokeStyle = '#5a3423'; ctx.lineWidth = 3.6; ctx.lineJoin = 'round';   // kontuur enne, täide peale: saba ja keha sulavad kokku
         bubblePath(bx, by, bw, bh, tx, tipX, tipY, bb.shout, Math.min(T, 20) * 0.2); ctx.stroke(); ctx.fill();
         // tekst ilmub täht-tähelt: täht kukub ülalt, paisub üle ja vajub paika; hüüdes käib pärast tekstist üks laine läbi
         ctx.font = o.font; var shown = reduced ? 1e9 : shownN(bb), used = 0, total = pre.length + bb.txt.length;
@@ -1329,7 +1329,7 @@
       var z = reduced ? 1 : 1 - Math.exp(-age / 5) * Math.cos(age * 0.45), fs = size || 26;
       ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = fs + 'px "AK Display", Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var w = ctx.measureText(txt).width / 2 + 10; x = Math.max(w, Math.min(cw - w, x)); ctx.translate(x, y); ctx.rotate(-0.05); ctx.scale(z, z);
-      ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.34; ctx.strokeStyle = '#341919'; ctx.strokeText(txt, 0, 2); ctx.fillStyle = '#fee259'; ctx.fillText(txt, 0, 0); ctx.restore();
+      ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.2; ctx.strokeStyle = '#5a3423'; ctx.strokeText(txt, 0, 2); ctx.fillStyle = '#fee259'; ctx.fillText(txt, 0, 0); ctx.restore();
     }
     // käsi: nimetissõrm ots on punktis (x, y), press 0..1 = sõrm vajutab
     function drawHand(x, y, press, al) {
@@ -3566,9 +3566,9 @@
         ctx.globalAlpha = Math.max(0, Math.min(1, (54 - t.t) / 14)); ctx.fillStyle = t.big ? '#fee259' : '#fff8e7';
         ctx.font = (t.big ? '36px' : '30px') + ' "AK Display", Rubik, system-ui, sans-serif';
         if (t.dx == null) placeFloat(t);
-        ctx.lineWidth = 8; ctx.strokeStyle = '#341919'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 5; ctx.strokeStyle = '#5a3423'; ctx.lineJoin = 'round';
         ctx.strokeText(t.txt, t.x + t.dx, t.py - up); ctx.fillText(t.txt, t.x + t.dx, t.py - up);
-        if (t.sub) { ctx.lineWidth = 6; ctx.font = '24px "AK Display", Rubik, system-ui, sans-serif'; ctx.strokeText(t.sub, t.x + t.dx, t.py + 28 - up); ctx.fillText(t.sub, t.x + t.dx, t.py + 28 - up); }
+        if (t.sub) { ctx.lineWidth = 4; ctx.font = '24px "AK Display", Rubik, system-ui, sans-serif'; ctx.strokeText(t.sub, t.x + t.dx, t.py + 28 - up); ctx.fillText(t.sub, t.x + t.dx, t.py + 28 - up); }
         if (t.t > 54) floats.splice(i, 1);
       }
       ctx.globalAlpha = 1;
