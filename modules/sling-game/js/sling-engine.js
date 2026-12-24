@@ -1035,7 +1035,7 @@
     var images = {};
     var audio = opts.audio || null;
     var best = [];
-    if (opts.storageKey) { try { best = JSON.parse(root.localStorage.getItem(opts.storageKey) || '[]') || []; } catch (e) { best = []; } }
+    if (opts.storageKey) { try { best = JSON.parse(root.localStorage.getItem(opts.storageKey) || '[]'); } catch (e) { best = []; } if (!Array.isArray(best)) best = []; best = best.map(function (v) { return Math.max(0, Math.min(3, Math.floor(+v) || 0)); }); }
     function saveBest(stars) {
       if (!(stars > (best[levelIndex] || 0))) return;
       best[levelIndex] = stars;
@@ -1864,27 +1864,29 @@
       watch = v; watchDx = 0; lookT = 0; drag = null; pull = null; onEvent('watch', { on: v });
     }
 
+    function capture(e) { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }
     function down(e) {
       if (!game) return;
+      if (drag && drag.id !== e.pointerId) { e.preventDefault(); return; }   // teine sõrm ei sega käimasolevat tõmmet
       var p = toWorld(e), a = game.anchor;
       if (audio) audio.unlock();
       if (paused) return;
       if (introT) { introT = 0; e.preventDefault(); return; }
-      if (watch) { drag = { mode: 'watch', x: e.clientX, x0: watchDx, moved: false }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      if (watch) { drag = { id: e.pointerId, mode: 'watch', x: e.clientX, x0: watchDx, moved: false }; capture(e); e.preventDefault(); return; }
       if (game.useAbility()) { e.preventDefault(); return; }
       if (game.air) { game.dropAir(); e.preventDefault(); return; }
-      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      capture(e);
       var grab = Math.max(110, 70 / s);   // vähemalt 70 px sõrme ümber ragulka (kaamerat sõrmega ei liigutata, see raamib ise)
       if (game.state === 'aim' && !loadAnim && (e.pointerType === 'touch' || lookT > 0 || Math.abs(camV.x) > 60 || cw < ch * 0.8 || (Math.abs(p.x - a.x) < grab && Math.abs(p.y - a.y) < grab))) {
         // puuteekraanil algab tõmme ükskõik kust; vasaku serva lähedal piisab täistõmbeks lühemast liigutusest
         var room = e.clientX - canvas.getBoundingClientRect().left - 14;
-        drag = { mode: 'aim', x: e.clientX, y: e.clientY, f: Math.max(50, Math.min(finger, room)) }; lookT = 0; pull = { x: 0, y: 0 };
+        drag = { id: e.pointerId, mode: 'aim', x: e.clientX, y: e.clientY, f: Math.max(50, Math.min(finger, room)) }; lookT = 0; pull = { x: 0, y: 0 };
         onEvent('pull', {});
       }
       e.preventDefault();
     }
     function move(e) {
-      if (!drag) return;
+      if (!drag || drag.id !== e.pointerId) return;
       if (drag.mode === 'watch') {   // vaatluses liigutab sõrm kaamerat, puudutus ilma liikumiseta lõpetab
         var mx = e.clientX - drag.x; if (Math.abs(mx) > 8) drag.moved = true;
         if (drag.moved) watchDx = Math.max(-1100, Math.min(400, drag.x0 - mx / s));
@@ -1895,8 +1897,11 @@
         pull = game.clampPull((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
       }
     }
+    // süsteem võttis puudutuse ära (teade, žest, akna vahetus): tõmme kaob ilma lasuta
+    function cancel(e) { if (!drag || drag.id !== e.pointerId) return; drag = null; pull = null; if (audio && audio.endPull) audio.endPull(); }
     function up(e) {
-      if (drag && drag.mode === 'watch') { var tap = !drag.moved && e.type !== 'pointercancel'; drag = null; if (tap) setWatch(false); return; }
+      if (!drag || drag.id !== e.pointerId) return;
+      if (drag.mode === 'watch') { var tap = !drag.moved; drag = null; if (tap) setWatch(false); return; }
       if (drag && drag.mode === 'aim' && pull) {
         if (Math.sqrt(pull.x * pull.x + pull.y * pull.y) > 22 && game.launch(pull.x, pull.y)) {
           lastTrail = trail; trail = [];
@@ -1910,7 +1915,8 @@
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointercancel', cancel);
+    canvas.addEventListener('lostpointercapture', cancel);   // pärast tavalist tõstmist on drag juba tühi
 
     function updateCam() {
       if (introT && !(introT > 34 && !foesReady() && performance.now() - loadAt < 2500)) introT = Math.max(0, introT - fxd);
@@ -3674,7 +3680,7 @@
       get bubbles() { return bubbles.map(function (b) { return { kind: b.kind, id: b.id, txt: b.txt, t: b.t, life: b.life, box: b.box, ctx: b.ctx }; }); },
       get watching() { return watch; },
       get looking() { return looking(); },
-      get dragging() { return !!drag; },
+      get dragging() { return !!drag; }, get pull() { return pull; }, get loading() { return !!loadAnim; },
       tapHint: function (l) { tapNew = {}; (l || []).forEach(function (t) { tapNew[t] = 1; }); },
       tutor: function (v) { tutor = !!v; idleT = 0; },
       tick: function (n) { for (var i = 0; i < (n || 1); i++) { snapshot(); game.step(); bandStep(); ropeStep(); } setRender(1); updateCam(); draw(); },

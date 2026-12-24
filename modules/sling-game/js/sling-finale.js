@@ -230,8 +230,16 @@ q(3, 'Viimati sai pärast seda riik otsa.', 1.25, 2.3); q(2, 'Ühel jalal? Amat�
       if (!still) for (var m = 0; m < 8; m++) { var u2 = (t * 0.22 + m / 8) % 1; puff(tx + tw * 0.2 + Math.sin(u2 * 6 + m) * tw * 0.05 + u2 * tw * 0.16, G - tw * 0.75 - u2 * tw * 0.85, tw * (0.03 + u2 * 0.1), 0.42 * (1 - u2) * Math.min(1, u2 * 7) * 1.4, '60,54,80'); }
       if (b > 12.75 && b < 13.6 && !still) { x.fillStyle = 'rgba(190,230,255,' + (0.18 + 0.16 * Math.sin(t * 43) * Math.sin(t * 13)) + ')'; x.beginPath(); x.ellipse(tx - tw * 0.1, G - tw * 0.32, tw * 0.23, tw * 0.17, 0.2, 0, 7); x.fill(); }
     }
+    // pilt käib heli kella järgi: kui heli või kaadrid vahepeal seisid (peidetud vahekaart, kõne), on nad pärast jälle koos
+    var aT = null, hidAt = 0;
+    function follow(now) {
+      if (aT == null || !o.audio || !o.audio.time || o.audio.state() !== 'running') return; var e = (o.audio.time() - aT) - (now - t0) / 1000, a = Math.abs(e);
+      if (a > 0.25) { t0 -= e * 1000; last = now; } else if (a > 0.03) t0 -= e * 60;
+    }
+    function vis() { var n = performance.now(); if (document.hidden) hidAt = n; else if (hidAt) { if (t0) { t0 += n - hidAt; last += n - hidAt; } hidAt = 0; } }
+    document.addEventListener('visibilitychange', vis);
     function frame(now) {
-      if (dead) return; raf = root.requestAnimationFrame(frame); size(); if (!t0) t0 = last = now; var t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000), n = Math.floor(t * 60), b = (t - T0) / BAR, i, L; last = now; x = X0; x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1;
+      if (dead) return; raf = root.requestAnimationFrame(frame); size(); if (!t0) t0 = last = now; follow(now); var t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000), n = Math.floor(t * 60), b = (t - T0) / BAR, i, L; last = now; x = X0; x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1;
       if (t < 0.7) { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(16,18,40,' + ss(0, 0.65, t) + ')'; x.fillRect(0, 0, W, H); x.save(); x.globalAlpha = 0; x.translate(-999, -999); x.px = x.py = -999; LITTLE.concat('foe-5').forEach(function (k) { rig('target:' + k, 'idle', R, 0, n, k === 'foe-5' ? 'boss' : k); }); CAST.forEach(function (k, i) { rig('projectile:' + k, 'idle', R, 0, n, i); }); x.restore(); return; }
       if (t > ON && !clicked) { clicked = true; if (o.audio) o.audio.play('ui:main', 0.8); }
       var p = pos(b, t), gone = b > BOOM; if (!gone) screen(b, t, n);
@@ -258,8 +266,8 @@ q(3, 'Viimati sai pärast seda riik otsa.', 1.25, 2.3); q(2, 'Ühel jalal? Amat�
       if (b > END) end();
     }
     function end() { if (ended) return; ended = true; if (o.audio && o.audio.buzz) o.audio.buzz(0, 1); if (o.onEnd) o.onEnd(); }
-    size(); raf = root.requestAnimationFrame(frame); if (o.audio && o.audio.ballet) o.audio.ballet(true, T0, BEAT, o.base + 'snd/finaal.mp3');
-    return { stop: function () { dead = true; root.cancelAnimationFrame(raf); if (o.audio && o.audio.ballet) { o.audio.ballet(false); o.audio.buzz(0, 1); } }, skip: function () { if (ended || !t0) return; if ((last - t0) / 1000 < T0 + BAR * (END - 0.6)) { t0 = last - (T0 + BAR * (END - 0.6)) * 1000; if (o.audio && o.audio.ballet) o.audio.ballet(false); } }, get ended() { return ended; }, seek: function (b) { t0 = last - (T0 + BAR * b) * 1000; } };
+    size(); raf = root.requestAnimationFrame(frame); if (o.audio && o.audio.ballet) { o.audio.ballet(true, T0, BEAT, o.base + 'snd/finaal.mp3'); if (o.audio.time && o.audio.state() !== 'none') aT = o.audio.time(); }
+    return { stop: function () { dead = true; document.removeEventListener('visibilitychange', vis); root.cancelAnimationFrame(raf); if (o.audio && o.audio.ballet) { o.audio.ballet(false); o.audio.buzz(0, 1); } }, skip: function () { if (ended || !t0) return; aT = null; if ((last - t0) / 1000 < T0 + BAR * (END - 0.6)) { t0 = last - (T0 + BAR * (END - 0.6)) * 1000; if (o.audio && o.audio.ballet) o.audio.ballet(false); } }, get ended() { return ended; }, get time() { return t0 ? (last - t0) / 1000 : 0; }, seek: function (b) { aT = null; t0 = last - (T0 + BAR * b) * 1000; } };
   }
   root.SlingFinale = { play: play };
 })(window);

@@ -273,11 +273,20 @@
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
     var audio = SlingAudio.create({ sounds: CFG.sounds || {}, sprite: CFG.sprite === false ? null : (CFG.sprite || BASE + 'snd/helid.mp3'), music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei', voicesOn: set.voices !== 'ei' });
+    window.__audio = audio;
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
     function blankStats() { return { starts: 0, wins: 0, losses: 0, shots: 0, abilities: 0, timeMs: 0, lv: {} }; }
-    try { stats = JSON.parse(localStorage.getItem(SKEY)) || blankStats(); } catch (e) { stats = blankStats(); }
+    // rikutud või vana kujuga salvestus ei tohi mängu peatada: iga väli kontrollitakse eraldi, muidu tühi vaikeväärtus
+    function obj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+    function cleanStats(v) {
+      var o = blankStats(); if (!obj(v)) return o;
+      ['starts', 'wins', 'losses', 'shots', 'abilities', 'timeMs'].forEach(function (k) { if (isFinite(v[k]) && v[k] !== null) o[k] = +v[k]; });
+      if (obj(v.lv)) Object.keys(v.lv).forEach(function (i) { var l = v.lv[i]; if (obj(l)) o.lv[i] = { starts: +l.starts || 0, wins: +l.wins || 0, losses: +l.losses || 0, best: +l.best || 0 }; });
+      return o;
+    }
+    try { stats = cleanStats(JSON.parse(localStorage.getItem(SKEY))); } catch (e) { stats = blankStats(); }
     var saveT = 0;
     function saveStats() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(SKEY, JSON.stringify(stats)); } catch (e) {} }, 300); }
     function lv(i) { return stats.lv[i] || (stats.lv[i] = { starts: 0, wins: 0, losses: 0, best: 0 }); }
@@ -320,6 +329,7 @@
       ['title', 'select', 'pause', 'end', 'settings', 'stats', 'finale'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
       if (api) api.pause(!!id);
+      if (id && id !== 'pause') endDrop(); else if (!id && endP) endArm(700);
       if (id !== 'finale' && fin) { fin.stop(); fin = null; }
       if (id === 'title') logoIn(); else { logoT.forEach(clearTimeout); logoT = []; var lg = document.querySelector('.lg'); if (lg) lg.className = 'lg done'; }
       audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
@@ -388,7 +398,7 @@
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
     var tipQ = [], curTip = null;
-    function seenTips() { try { return JSON.parse(localStorage.getItem('angry-kremlins:seen') || '[]'); } catch (e) { return []; } }
+    function seenTips() { try { var v = JSON.parse(localStorage.getItem('angry-kremlins:seen') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
     function showTips() {
       if (set.tips === 'ei' || q.get('intro') === '0' || !api) return;
       var L = BASE_LEVELS[curLevel], seen = seenTips(), found = {};
@@ -564,7 +574,17 @@
     }
     function play(i) { api.loadLevel(i); show(null); }
 
+    /* Lõpukaart või finaal tuleb viitega. Uus tase või menüü tühistab selle; paus lükkab edasi, kuni mängija jätkab. */
+    var endT = 0, endP = null;
+    function endArm(ms) { clearTimeout(endT); endT = setTimeout(endFire, ms); }
+    function endDrop() { clearTimeout(endT); endT = 0; endP = null; }
+    function endFire() {
+      var p = endP; if (!p) return; if (!api || api.game.state !== (p.won ? 'won' : 'lost') || curLevel !== p.lv) { endDrop(); return; }
+      if (document.querySelector('.screen.on')) return;   // paus on lahti: show(null) käivitab uuesti
+      endDrop(); if (p.won && p.lv >= BASE_LEVELS.length - 1) { lastWin = p.d; finale(); } else endScreen(p.won, p.d);
+    }
     function onEvent(type, d) {
+      if (type === 'load') endDrop();
       (window.__ev = window.__ev || []).push(type);
       if (type === 'load') {
         curLevel = d.level;
@@ -585,7 +605,7 @@
         var won = type === 'won', L = lv(curLevel);
         if (won) { stats.wins++; L.wins++; L.best = Math.max(L.best, d.score); } else { stats.losses++; L.losses++; }
         saveStats(); report(won ? 'win' : 'loss', { level: curLevel + 1, score: d.score, stars: d.stars || 0 });
-        setTimeout(function () { if (won && curLevel >= BASE_LEVELS.length - 1) { lastWin = d; finale(); } else endScreen(won, d); }, won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
+        endP = { won: won, d: d, lv: curLevel }; endArm(won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
     function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }
@@ -729,7 +749,7 @@
       if (e.key === 'd' && $('hud').style.display === 'flex') callDrone();
       if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
     });
-    document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); audio.hidden(document.hidden); });
 
     var hudQ = null;
     setInterval(function () {

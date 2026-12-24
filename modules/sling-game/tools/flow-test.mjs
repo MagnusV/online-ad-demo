@@ -16,15 +16,15 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640]]) {
   const locked = await p.evaluate(() => [...document.querySelectorAll('#levels button')].map(b => b.disabled));
   ok(locked[0] === false && locked.slice(1).every(Boolean), `${w}x${h}: ainult esimene tase lahti`);
   await p.click('#levels button:nth-of-type(1)');
-  ok(!(await on(p, 'select')) && !(await p.evaluate(() => window.__api.isPaused())), `${w}x${h}: tase käib`);
-  // intro: kaamera alguses paremal, siis tagasi
-  await p.waitForTimeout(250);
+  // tutvustuskaart tuleb 400 ms pärast ja paneb mängu ise seisma: aeglases masinas võib see juba ees olla, seega loeb kas mäng käib või kaart on ees
+  ok(await p.evaluate(() => !document.querySelector('.screen.on') && (!window.__api.isPaused() || document.getElementById('tip').classList.contains('on'))), `${w}x${h}: tase käib`);
+  // paus enne kaarte või nende ajal: järjekord jääb alles
   await p.click('#pauseB');
   ok(await on(p, 'pause') && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: paus`);
   await p.click('#resumeB');
   ok(!(await on(p, 'pause')), `${w}x${h}: jätka`);
   // tegelase tutvustus: esimesel tasemel NAFO, mäng ootab Selge vajutust
-  await p.waitForTimeout(700);
+  await p.waitForFunction(() => document.getElementById('tip').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
   const tipT = await p.evaluate(() => document.getElementById('tip').classList.contains('on') ? document.getElementById('tipT').textContent : '');
   ok(tipT === 'Peatükk 1: Kremli müür' && await p.evaluate(() => window.__api.isPaused()), `${w}x${h}: peatüki avakaart (${tipT})`);
   await p.click('#tipB'); await p.waitForTimeout(150);

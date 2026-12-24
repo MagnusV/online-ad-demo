@@ -105,7 +105,8 @@
     opts = opts || {};
     var AC = root.AudioContext || root.webkitAudioContext;
     var ctx = null, master = null, buffers = {}, noise = null, lastHit = {};
-    var muted = false, mus = null;
+    var muted = false, mus = null, away = false;
+    function wake() { if (ctx && !away && ctx.state !== 'running' && ctx.state !== 'closed') { var r = ctx.resume(); if (r && r.catch) r.catch(function () {}); } }
     try { muted = root.localStorage.getItem('sling:muted') === '1'; } catch (e) {}
 
     function init() {
@@ -329,10 +330,15 @@
 
     return {
       onEvent: onEvent, engine: engine, buzz: buzz, ballet: ballet, play: play, talk: talk, hush: hush, voices: function (on) { voicesOn = !!on; if (!on && ctx) hush(); },
-      unlock: function () { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
+      unlock: function () { init(); wake(); },
+      endPull: function () { if (ctx) endPull(); },
+      // peidetud vahekaart: kogu heli seisab (ka ette planeeritud finaalimuusika) ja jätkub samast kohast
+      hidden: function (h) { away = !!h; if (!ctx) return; if (away) { if (ctx.state === 'running') ctx.suspend(); } else if (!muted || balN) wake(); },
+      state: function () { return ctx ? ctx.state : 'none'; }, time: function () { return ctx ? ctx.currentTime : 0; },
       setMuted: function (m) {
         muted = !!m;
         try { root.localStorage.setItem('sling:muted', muted ? '1' : '0'); } catch (e) {}
+        if (!muted && ctx) wake();
         if (master) master.gain.value = muted ? 0 : (opts.volume == null ? 0.7 : opts.volume);
       },
       isMuted: function () { return muted; },
