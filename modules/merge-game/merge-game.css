@@ -106,3 +106,4 @@
 .mg-cart:focus, .mg-cart:focus-visible { outline: none; }
 .is-windr .mg-cart { transform: rotate(.9deg); } .is-windl .mg-cart { transform: rotate(-.9deg); } .mg-cart { transition: transform .5s ease; }
 @media (prefers-reduced-motion: reduce) { .is-windr .mg-cart, .is-windl .mg-cart { transform: none; } }
+.mg-cart canvas.mg-bendc { inset: auto; left: 0; bottom: 0; width: 100%; height: auto; }

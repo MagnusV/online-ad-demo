@@ -1,5 +1,14 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/kabe", "destination": "/mangud/kabe" }
+  ],
   "redirects": [
     {
       "source": "/mangud",
@@ -23,6 +32,19 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/kabe",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
+    },
     {
       "source": "/",
       "headers": [

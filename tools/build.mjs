@@ -96,7 +96,9 @@ out('tv.html', page({ title: `Telerirežiim | ${NAME}`, desc: 'Näidised mängiv
 <script>document.addEventListener('DOMContentLoaded',function(){AdModules.TvMode.mount(document.getElementById('tv-host'),{title:'${NAME}',items:${JSON.stringify(tvItems)}});});</script>` }));
 
 // Jagatud link avab kesta; ?ainult=mang (QR-kood ja raam) näitab ainult mängu.
-const toShell = slug => `<script>if(!/[?&]ainult=mang/.test(location.search)&&top===self)location.replace('../naidised'+(/\\.html$/.test(location.pathname)?'.html':'')+'?n=${slug}'+location.search.replace('?','&')+location.hash)</script>\n`;
+// ALONE: mäng avaneb oma aadressil eraldi, ilma näidiste lehele suunamata.
+const ALONE = ['kabe'];
+const toShell = slug => ALONE.includes(slug) ? '' : `<script>if(!/[?&]ainult=mang/.test(location.search)&&top===self)location.replace('../naidised'+(/\\.html$/.test(location.pathname)?'.html':'')+'?n=${slug}'+location.search.replace('?','&')+location.hash)</script>\n`;
 // Oma kestaga mängud (standalone = mooduli kaust): leht laeb mooduli enda kesta, mitte modules/game raami.
 for (const g of GAMES.filter(x => x.standalone)) {
   const f = p => `${g.standalone}/${p}?v=${V}`;
