@@ -183,6 +183,7 @@
       'pull': function (k) { tone('triangle', 180, 260, 0.18, 0.15 * k); },
       'launch': function (k) { burst(900, 0.7, 0.25, 0.35 * k, 'highpass'); tone('sine', 420, 140, 0.2, 0.2 * k); },
       'ability': function (k) { tone('square', 500, 1200, 0.12, 0.12 * k); },
+      'fin:vile': function (k) { var t = ctx.currentTime; [[2100, 540, 0.13], [2126, 549, 0.05]].forEach(function (q) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[1], t + 0.99); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(q[2] * k, t + 0.9); g.gain.linearRampToValueAtTime(0.0001, t + 0.99); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1); }); },   // kukkuva arbuusi vile: valjeneb ja lõpeb pauguga
       'blast': function (k) { burst(140, 0.6, 0.9, 1 * k, 'lowpass'); tone('sine', 90, 30, 0.6, 0.6 * k); },
       'hit:wood': function (k) { burst(600, 4, 0.08, 0.5 * k); tone('triangle', 220, 160, 0.08, 0.15 * k); },
       'hit:glass': function (k) { tone('sine', 2400, 2200, 0.12, 0.15 * k); tone('sine', 3300, 3100, 0.1, 0.08 * k); },

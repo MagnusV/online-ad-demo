@@ -271,7 +271,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 .lg { position: relative; display: block; width: min(620px, 94vw, 82vh); aspect-ratio: 516 / 325; filter: drop-shadow(0 4px 3px rgba(74,40,26,.35)); }
 #title .card h1 .lg img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; filter: none; opacity: 0; }
 .lp { position: absolute; background-repeat: no-repeat; opacity: 0; will-change: transform; }
-.lp.l { transform-origin: 82% 96%; } .lp.r { transform-origin: 18% 96%; } .lp.d, .lp.t, .lp.wa, .lp.wb, .lp.wc { transform-origin: 50% 100%; } .lg > b { position: absolute; border-radius: 3px; background: linear-gradient(#e8714c 30%, #b53a26 31%); box-shadow: 0 0 0 1.5px #5a1a14; pointer-events: none; } .lp.two { transform-origin: 46% 96%; } .lp[class*=' k'] { transform-origin: 50% 92%; }
+.lp.l { transform-origin: 82% 96%; } .lp.r { transform-origin: 18% 96%; } .lp.d, .lp.t, .lp.wa, .lp.wb, .lp.wc { transform-origin: 50% 100%; } .lg .br { position: absolute; border-radius: 3px; background: linear-gradient(#e8714c 30%, #b53a26 31%); box-shadow: 0 0 0 1.5px #5a1a14; pointer-events: none; } .lp.two { transform-origin: 46% 96%; } .lp[class*=' k'] { transform-origin: 50% 92%; }
 .lg.done .lp { display: none; } #title .card h1 .lg.done img { opacity: 1; }
 .lg.done { animation: lgIdle 5s ease-in-out infinite; }
 .lg u { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); pointer-events: none; }

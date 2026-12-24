@@ -398,6 +398,7 @@
     'Ühel jalal? Amatöörid.': ['On one leg? Amateurs.', 'На одной ноге? Любители.', 'На одній нозі? Аматори.'],
     'Miks mu kindral balletiseelikus on?': ['Why is my general in a tutu?', 'Почему мой генерал в пачке?', 'Чому мій генерал у пачці?'],
     'Vau. Väga plaan. Palju kontroll.': ['Wow. Such plan. Much control.', 'Вау. Очень план. Много контроль.', 'Вау. Дуже план. Багато контроль.'],
+    'Näete? Läks minema.': ['See? It left.', 'Видите? Улетел.', 'Бачите? Полетів.'],
     'Õhutõrje töötab plaanipäraselt!': ['Air defence is working as planned!', 'ПВО работает по плану!', 'ППО працює за планом!'],
     'Ma lahkun omal soovil!': ['I am leaving voluntarily!', 'Я ухожу по собственному желанию!', 'Я йду за власним бажанням!'],
     'See polnud mina.': ['That was not me.', 'Это не я.', 'Це не я.'],

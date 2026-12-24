@@ -10,9 +10,10 @@
   var LINES = /*<LINES>*/[
     ['heavy', 'Viimati sai pärast seda riik otsa.', 1.25, 2.3, 0.836, 0.52, 0.84, 0.514],
     ['boost', 'Ühel jalal? Amatöörid.', 4.2, 5.05, -0.013, 0.364, -0.013, 0.364],
-    ['tv', 'Kõik on plaanipärane!', 5.15, 5.75, 0.493, 0.358, 0.493, 0.358],
-    ['tv', 'Miks mu kindral balletiseelikus on?', 5.82, 6.6, 0.493, 0.358, 0.486, 0.503],
-    ['tv', 'Õhutõrje töötab plaanipäraselt!', 6.95, 7.8, 0.485, 0.536, 0.485, 0.536],
+    ['tv', 'Kõik on plaanipärane!', 5.1, 5.56, 0.493, 0.358, 0.493, 0.36],
+    ['tv', 'Miks mu kindral balletiseelikus on?', 5.62, 6.3, 0.493, 0.367, 0.485, 0.532],
+    ['tv', 'Õhutõrje töötab plaanipäraselt!', 6.38, 7.05, 0.485, 0.536, 0.485, 0.536],
+    ['tv', 'Näete? Läks minema.', 7.14, 7.76, 0.485, 0.536, 0.485, 0.536],
     ['bomb', 'See polnud mina.', 8.5, 9.0, 0.83, 0.652, 0.83, 0.643],
     ['tv', 'Kõik on plaanipärane!', 9.02, 9.5, 0.456, 0.548, 0.456, 0.537],
     ['split', 'Vabandust, see on mu nõbu.', 10.62, 11.4, 0.261, 0.587, 0.26, 0.587],
@@ -59,7 +60,7 @@
       fr.x = X; fr.y = Y; fr.w = w; fr.h = h; mv.style.transform = 'translate3d(' + X.toFixed(2) + 'px,' + Y.toFixed(2) + 'px,0) scale(' + (w / 1920).toFixed(5) + ')';
     }
     function snd(k, g) { if (o.audio) o.audio.play(k, g); }
-    var EV = [[(2.3 - T0) / BAR, function () { snd('ui:main', 0.8); }], [7.84, function () { snd('hit:cage', 0.5); }], [8, function () { snd('blast', 1); snd('hit:tv', 1); snd('hit:stone', 0.9); }], [8.22, function () { snd('hit:crate', 0.35); }], [8.42, function () { snd('hit:ground', 0.4); }],
+    var EV = [[(2.3 - T0) / BAR, function () { snd('ui:main', 0.8); }], [7.52, function () { snd('fin:vile', 1); }], [8, function () { snd('blast', 1); snd('hit:tv', 1); snd('hit:stone', 0.9); }], [8.22, function () { snd('hit:crate', 0.35); }], [8.42, function () { snd('hit:ground', 0.4); }],
       [9.55, function () { snd('launch', 0.6); }], [10.05, function () { snd('hit:crate', 0.5); }], [10.12, function () { snd('launch', 0.7); }], [10.5, function () { snd('hit:crate', 1); snd('hit:tv', 0.35); }], [10.55, function () { snd('blast', 0.16); }], [10.95, function () { snd('blast', 0.14); }], [(TE + 0.35 - T0) / BAR, function () { snd('ui:main', 0.7); }]];
     function talk(b) {
       for (var i = 0, on = -1; i < LINES.length; i++) if (b >= LINES[i][2] && b < LINES[i][3]) on = i;
@@ -91,7 +92,7 @@
       if (t < TE && !looped) { slave(V.a, t); if (t > TE - 3 && V.b.readyState < 1) V.b.load(); }
       else if (!looped) { looped = true; var p = V.b.play(); if (p && p.catch) p.catch(function () {}); var show = function () { V.b.style.opacity = 1; setTimeout(function () { V.a.pause(); }, 120); }; if (V.b.requestVideoFrameCallback) V.b.requestVideoFrameCallback(show); else V.b.addEventListener('timeupdate', show, { once: true }); setTimeout(show, 1500); }
       while (evn < EV.length && b >= EV[evn][0]) { if (b < EV[evn][0] + 0.4) EV[evn][1](); evn++; }
-      if (o.audio && o.audio.buzz && !ended) o.audio.buzz(b < 6.1 || b > 9 ? 0 : 0.6 * ss(6.1, 7.1, b) * (1 - ss(8.3, 9, b)), 1.15 + 0.35 * ss(8.25, 8.8, b) - 0.12 * ss(6.8, 7.2, b));
+      if (o.audio && o.audio.buzz && !ended) o.audio.buzz(b < 5.65 || b > 7.75 ? 0 : 0.6 * ss(5.65, 6.4, b) * (1 - ss(7.12, 7.7, b)), 1.15 - 0.12 * ss(6.2, 6.5, b) + 0.4 * ss(7.0, 7.3, b));
       talk(b); if (b > endB) end();
     }
     function still(now) { t0 = last = now - (TE + 5) * 1000; looped = true; evn = EV.length; V.b.poster = o.base + 'film/lopp.webp'; V.b.style.opacity = 1; endB = 0; }   // film ei tule (võrk, säästurežiim): lõpupilt ja kokkuvõte

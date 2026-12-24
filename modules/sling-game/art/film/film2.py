@@ -1,7 +1,7 @@
 import os,sys; TX=sys.argv[1]; from core import *
 TE=1727/60; BAR=2.08; T0=3.2
 def bt(b): return T0+b*BAR
-tB=bt(8.0); tREL=tB-.31
+tB=bt(8.0); tREL=bt(7.62); tUP=bt(7.02)
 O=cv2.resize(cv2.imread(U+'fe059cdd-image.jpg'),(W,H),interpolation=cv2.INTER_AREA).astype(np.float32); I=cv2.resize(cv2.imread(U+'5bdd1e45-image.jpg'),(W,H),interpolation=cv2.INTER_AREA).astype(np.float32)
 D=I-O; bx=(PX>1020)&(PX<1465)&(PY>740)&(PY<1078); m=((D.mean(2)>55)&bx).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((15,15))); cn,_c=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); cn=max(cn,key=cv2.contourArea); m=cv2.drawContours(np.zeros_like(m),[cv2.convexHull(cn)],-1,1,-1); MI=cv2.GaussianBlur(cv2.erode(m,np.ones((3,3))).astype(np.float32),(0,0),1.4)[...,None]
 bbx=np.array(cv2.boundingRect(cn))/S; print('ekraan',bbx.round(),file=sys.stderr); DS=cv2.GaussianBlur(np.clip(D,0,90)*(1-MI),(0,0),2)*(ss(560,700,PY)*np.exp(-((PX-1250)/620)**2))[...,None]
@@ -57,10 +57,10 @@ def lump(seed):
     im=np.dstack([col*al[...,None],al*255]).astype(np.float32); r=96*.77*KS*1.1/384; z=max(8,round(384*r)); return dict(im=cv2.resize(im,(z,z),interpolation=cv2.INTER_AREA),r=z/96,x0=0,y0=0,k=.77)
 LM=[lump(k) for k in range(5)]
 # ---------- drooni teekond ja lasti pendel (ette arvutatud, 240 Hz)
-N=240*34; dt=1/240; tt=np.arange(N)*dt; tin,tar=bt(6.15),bt(7.2)
+N=240*34; dt=1/240; tt=np.arange(N)*dt; tin,tar=bt(5.72),bt(6.45)
 def path(t):
     u=np.clip((t-tin)/(tar-tin),0,1); e=1-(1-u)**3; x=2950+(1300-2950)*e; y=-190+(150+190)*(1-(1-u)**2.4); x=x-46*np.sin((t-tar)*4.2)*np.exp(-(t-tar)*2.2)*(t>tar); w=np.clip((t-tin)*2,0,1); y=y+7*np.sin(t*3.1)*w+4*np.sin(t*5.3+1)*w; x=x+6*np.sin(t*2.3)*w
-    e=np.clip(t-tREL,0,None); y=y-30*(1-np.exp(-e*9))+26*(1-np.exp(-e*2.5)); e=np.clip(t-(tB+.55),0,None); return x+e*e*760,y-e*e*210
+    e=max(0,t-tUP); y=y+22*np.sin(np.clip(e/.26,0,1)*np.pi)-(900*max(0,e-.16)**2.1); return x+30*max(0,e-.16)**2,y
 XY=np.array([path(q) for q in tt]); vx=np.gradient(XY[:,0],dt); ax_=cv2.GaussianBlur(np.gradient(vx,dt).astype(np.float32)[None],(0,0),10)[0]; th=np.zeros(N); w=0
 for k in range(1,N):
     Lr=235 if tt[k]<tREL else 140; w+=(-(2600/Lr)*np.sin(th[k-1])-.42*ax_[k]/Lr*np.cos(th[k-1])-1.7*w)*dt; th[k]=th[k-1]+w*dt
@@ -74,7 +74,7 @@ def rotor(t):
         return x,y
     return fx
 def drone(f,t):
-    if t<tin or t>tB+3.2: return
+    if t<tin or t>tREL: return
     def lay(k,part):
         q=t+k/60*.6; x,y=at(XY,q); a=at(tilt,q); s=at(th,q); c,z=np.cos(a),np.sin(a)
         if part=='b': return stamp(DRONE,x,y,505,640,a,fx=rotor(t))
@@ -83,11 +83,19 @@ def drone(f,t):
         return stamp(MELON,rx-np.sin(s)*122+3,ry+np.cos(s)*122,1478,425,s*1.15)
     sp=abs(at(vx,t)); sub=1 if sp<260 else 7
     for part in (('m',) if t<tREL else ())+('r','b'): put(f,lay(0,part)) if sub==1 else blurred(f,lambda k:lay(k,part),sub)
-def melon(f,t):
-    if not tREL<=t<tB: return
+_s=((O.min(2)>150)&(PY>598)&(PY<735)&(PX>960)&(PX<1660)&(O[...,0]>=O[...,2]-6)).astype(np.uint8); SNOWM=cv2.GaussianBlur(cv2.morphologyEx(_s,cv2.MORPH_CLOSE,np.ones((9,9))).astype(np.float32),(0,0),1.2)
+def melon(f,t):   # arbuus tuleb kõrgelt: enne kasvav vari lumel, siis sööst
+    q0=tB-t
+    if not 0<q0<=.62: return
+    k=1-float(ss(.03,.62,q0)); f*=1-(SNOWM*.55*k**1.3*np.exp(-((PX-1300)/(190-80*k))**2-((PY-652)/(34-8*k))**2))[...,None]*np.float32([.72,.92,1.05])
+    if q0>.42: return
     def fn(k):
-        q=max(0,t+k/60*.7-tREL); x,y=at(XY,tREL); s=at(th,tREL); x0,y0=x-np.sin(s)*122+3,y+62+np.cos(s)*122; return stamp(MELON,x0+(1300-x0)*q/.31,y0+172*(q/.31)**2+0,1478,425,s*1.15*(1-q/.31)+.25*q/.31)
-    blurred(f,fn,9)
+        q=max(0,q0-k/60*.8); return stamp(MELON,1300+20*q,490-(2850*q-.5*2600*q*q),1287,748,.25-3.0*q,1.0,.94)
+    yc=490-(2850*q0-1300*q0*q0); xc=1300+20*q0; ly=np.zeros((H//2,W//2),np.float32)   # kiirusjooned arbuusi taga: ühtlased kiilud, hajuvad üles
+    for dx,l,w,a in((-84,300,9,.55),(-52,430,13,.8),(-14,540,10,.7),(24,470,14,.85),(58,390,10,.65),(88,260,8,.5)):
+        v=np.zeros_like(ly); P_=np.float32([[xc+dx-w/2,yc-40],[xc+dx+w/2,yc-40],[xc+dx*.72,yc-40-l]])*S/2*16; cv2.fillPoly(v,[P_.astype(np.int32)],float(a),cv2.LINE_AA,4); ly=np.maximum(ly,v*np.clip(1-(yc-40-PY[::2,::2][:H//2,:W//2])/l,0,1)**.8)
+    ly=cv2.resize(cv2.GaussianBlur(ly,(0,0),.8*KS),(W,H))[...,None]; f[:]=f*(1-ly)+np.float32([255,250,244])*ly
+    blurred(f,fn,14)
 # ---------- pauk
 rb=np.random.default_rng(12); PC=rb.random((34,6)); PL=rb.random((58,7)); PD=rb.random((70,6)); PP=rb.random((44,6)); G_=2300
 def boom(f,t):
@@ -118,13 +126,13 @@ LF=(bt(9.55),bt(10.05)); LN=(bt(10.12),bt(10.5)); SEAT=dict(seeme=(27,0),nafo=(-
 def turn(t,t0): u=float(ss(t0,t0+.34,t)); v=-np.cos(u*np.pi); return np.sign(v)*max(.12,abs(v)) if u<1 else 1
 def mpose(t):
     tl=t-TE+6.6; b=(t-T0)/BAR; k=(t-T0)/.52; on=float(ss(T0-.4,T0+.6,t)*(1-ss(tB-.9,tB-.3,t))); P={}; bs=np.sin(np.pi*k); bd=abs(np.sin(np.pi*k)); lau=float(ss(bt(3.95),bt(4.1),t)*(1-ss(bt(4.6),bt(4.95),t)))
-    upl=float(ss(bt(6.45),bt(6.9),t)*(1-ss(tB,tB+.2,t))); go=float(ss(bt(10.45),bt(10.6),t)*(1-ss(TE-1.0,TE-.5,t)))
+    upl=float(ss(bt(6.0),bt(6.45),t)*(1-ss(tB,tB+.2,t)))*(1+.5*float(ss(bt(7.1),bt(7.5),t))); go=float(ss(bt(10.45),bt(10.6),t)*(1-ss(TE-1.0,TE-.5,t)))
     for j,nm in enumerate(('seeme','nafo','flamingo','traktorist','bavovna')):
         dx,h0=SEAT[nm]; sh=tB+.03+.02*j; w=dict(seeme=1,nafo=.8,flamingo=.7,traktorist=.7,bavovna=1)[nm]; ph=(j%2)*2-1
-        hop=hopc(t,sh,.40+.03*j,58+8*j)+lau*24*abs(np.sin(t*9.5+j))+go*34*w*bd*(1 if nm not in('flamingo','nafo') else .35)
-        P[nm]=dict(dx=dx,hop=hop,base=h0,sq=.03*w*on*(1-bd)+ring(t,sh+.40+.03*j,.13,8,22)*(t>sh)-.05*upl+.05*lau*np.sin(t*19+j)+go*.05*(1-bd),rot=(.05*w*on*bs*ph+.02*per(tl,2,j*.2)*(1-on)-.05*ph*lau*np.sin(t*9.5+j)-(.10*np.sin(np.clip((t-sh)/.4,0,1)*np.pi)*(1 if dx<0 or nm=='seeme' else -1))+go*.06*bs*ph),br=.012*per(tl,4,j*.21),blink=blinkf(t,[1.1+.37*j,5.2+.9*j,9.1+.6*j,13.0+.7*j,tB+.02,tB+.10,bt(9.0)+.3*j,26.4+.31*j]))
+        hop=hopc(t,sh,.46+.03*j,92+10*j)+lau*24*abs(np.sin(t*9.5+j))+go*34*w*bd*(1 if nm not in('flamingo','nafo') else .35)
+        P[nm]=dict(dx=dx,hop=hop,base=h0,sq=.03*w*on*(1-bd)+ring(t,sh+.46+.03*j,.16,8,22)*(t>sh)-.05*upl+.05*lau*np.sin(t*19+j)+go*.05*(1-bd),rot=(.05*w*on*bs*ph+.02*per(tl,2,j*.2)*(1-on)-.05*ph*lau*np.sin(t*9.5+j)-(.10*np.sin(np.clip((t-sh)/.4,0,1)*np.pi)*(1 if dx<0 or nm=='seeme' else -1))+go*.06*bs*ph),br=.012*per(tl,4,j*.21),blink=blinkf(t,[1.1+.37*j,5.2+.9*j,9.1+.6*j,13.0+.7*j,tB+.02,tB+.10,bt(9.0)+.3*j,26.4+.31*j]))
         if nm in('traktorist','bavovna'): P[nm]['flip']=turn(t,tB+.75+.12*(nm=='bavovna'))
-    F=P['flamingo']; F.update(neck=.05*per(tl,2,.15)+.03*per(tl,3,.6)+.10*on*np.sin(np.pi*k/2)-.10*upl+.10*lau*np.sin(t*9)+ring(t,tB+.03,-.3,3.2,10),scarf=9*per(tl,3,.2)+5*per(tl,5,.7)+ring(t,tB+.05,46,2,11)+22*np.sin(t*21)*float(ss(bt(6.9),bt(7.3),t)*(1-ss(tB+.7,tB+1.4,t)))*.5,leg=5*per(tl,2,.5),bob=6*per(tl,4,.05))
+    F=P['flamingo']; F.update(neck=.05*per(tl,2,.15)+.03*per(tl,3,.6)+.10*on*np.sin(np.pi*k/2)-.10*upl+.10*lau*np.sin(t*9)+ring(t,tB+.03,-.3,3.2,10),scarf=9*per(tl,3,.2)+5*per(tl,5,.7)+ring(t,tB+.05,46,2,11)+22*np.sin(t*21)*float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.45),t)))*.5,leg=5*per(tl,2,.5),bob=6*per(tl,4,.05))
     # flamingo tiibadega teleri otsa
     a,z=LF; F['sq']+=pre(t,a,.34,.17)
     if t>=z: F.update(dx=0,base=0); F['sq']+=ring(t,z,.15,8,20); F['neck']+=ring(t,z,.22,4.5,12); F['scarf']+=ring(t,z,-34,3,12)
@@ -142,7 +150,7 @@ def mpose(t):
                 if kk in('fly','flip','spin'): continue
                 P[nm][kk]=P[nm].get(kk,0)*(1-m)+L[nm].get(kk,0)*m
     return P
-def mq(t): return ring(t,tB+.04,.052,6,24)+ring(t,LF[1],.016,9,25)+ring(t,LN[1],.034,8,25)+(.0025*np.sin(t*75)*float(ss(bt(8.85),bt(8.92),t)*(1-ss(bt(9.45),bt(9.55),t))))
+def mq(t): return ring(t,tB+.04,.085,5.5,23)+ring(t,LF[1],.016,9,25)+ring(t,LN[1],.034,8,25)+(.0025*np.sin(t*75)*float(ss(bt(8.85),bt(8.92),t)*(1-ss(bt(9.45),bt(9.55),t))))
 def bq(t): return (.0035*abs(np.sin(np.pi*(t-T0)/.52))*float(ss(T0,T0+.5,t)*(1-ss(bt(4),bt(4.2),t))))+.012*ring(t,2.35,1,9,30)
 def spos(nm,p): c=CH[nm]['q']; fx,fy=FOOT[nm]; return c[0]*fx+c[1]+p['dx'],c[0]*fy+c[2]-p['base']
 def mchars(f,t,q):
@@ -171,13 +179,13 @@ def mchars(f,t,q):
 HI=cv2.getPerspectiveTransform(np.float32([[0,0],[960,0],[960,790],[0,790]]),np.float32([[bbx[0]-4,bbx[1]-8],[bbx[0]+bbx[2]+4,bbx[1]-8],[bbx[0]+bbx[2]+4,bbx[1]+bbx[3]+8],[bbx[0]-4,bbx[1]+bbx[3]+8]])*S)
 BM=[(bt(10.55),610,300,1.0,1),(bt(10.95),1990,330,1.05,0)]+[(a-6.6+TE,b,c,d,e) for a,b,c,d,e in BUR]; BMP=[np.random.default_rng(40+k).random((150,4)) for k in range(2)]+BP
 def warpmap(q,t):
-    tl=t-TE+6.6; mxp=gx.copy(); h=np.clip(1110-PY,0,470); myp=gy-(q*h*TVW*S).astype(np.float32); fl=FWIN*(FH**1.25)*S; wash=1+1.1*float(ss(bt(6.9),bt(7.3),t)*(1-ss(tB+.7,tB+1.4,t)))
+    tl=t-TE+6.6; mxp=gx.copy(); h=np.clip(1110-PY,0,470); myp=gy-(q*h*TVW*S).astype(np.float32); fl=FWIN*(FH**1.25)*S; wash=1+1.1*float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.45),t)))+1.3*float(ss(tB,tB+.05,t)*(1-ss(tB+.2,tB+1.1,t)))
     if t>=tB: mxp-=((ring(t,LF[1],20,4.2,24)+ring(t,LN[1],26,4.2,24)+3*per(tl,4,.2))*ANT*S)
     mxp-=(fl*wash*(13*np.sin(PY*.030+tau*11*tl/T)+8*np.sin(PY*.055+tau*17*tl/T+1))).astype(np.float32); myp-=(fl*(15*np.sin(tau*9*tl/T+PX*.02)+10*np.sin(tau*14*tl/T+PX*.045+2))).astype(np.float32); return mxp.astype(np.float32),myp.astype(np.float32)
 def mcam(t):
-    tl=t-TE+6.6; cx,cy,z,ox,oy=1288,724.5,1.0,0,0; k=float(ss(1.2,6.4,t))*(1-float(ss(bt(5.9),bt(6.9),t))); z=1.012+.36*k; cx+= (1262-1288)*k; cy+=(890-724)*k; k2=float(ss(bt(6.0),bt(7.0),t)*(1-ss(bt(8.5),bt(9.6),t))); cy-=30*k2
+    tl=t-TE+6.6; cx,cy,z,ox,oy=1288,724.5,1.0,0,0; k=float(ss(1.2,6.4,t))*(1-float(ss(bt(5.5),bt(6.4),t))); z=1.012+.36*k; cx+= (1262-1288)*k; cy+=(890-724)*k; k2=float(ss(bt(5.6),bt(6.4),t)*(1-ss(bt(8.5),bt(9.6),t))); cy-=30*k2
     e=t-tB-.02; 
-    if e>0: ox+=30*np.exp(-e*4.6)*np.sin(e*61); oy+=34*np.exp(-e*4.6)*np.sin(e*47+1); z+=.05*np.exp(-e*7)
+    if e>0: ox+=40*np.exp(-e*4.6)*np.sin(e*61); oy+=52*np.exp(-e*4.6)*np.sin(e*47+1); z+=.05*np.exp(-e*7)
     ox+=ring(t,LN[1],5,7,44); oy+=ring(t,LN[1],10,7,40)+ring(t,LF[1],4,8,40); m=float(ss(bt(9.6),TE,t)); L=loopcam(tl); return [a*(1-m)+b*m for a,b in zip((cx,cy,z,ox,oy),L)]
 def main(t):
     tl=t-TE+6.6; pre_=t<tB+.035
@@ -199,7 +207,7 @@ def main(t):
     drone(f,t); melon(f,t); f=embers(f,tl); f=boom(f,t)
     e=t-LN[1]
     if 0<e<1.1: rr=np.random.default_rng(8).random((34,4)); k=1-np.exp(-e*5); pf=puffs(f,[(1540+(1 if p[0]>.5 else -1)*(70+190*p[1]*k),690-60*p[2]*k+70*e*e,(10+26*k)*(.6+p[3]*.6),.5*(1-e/1.1)**2) for p in rr]); f=f*(1-pf)+np.float32([250,243,236])*pf
-    g=float(ss(bt(6.95),bt(7.35),t)*(1-ss(tB+.75,tB+1.5,t)))
+    g=float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.5),t)))
     if g>0:   # propellerituul: lumetolm maapinnal
         rr=np.random.default_rng(3).random((40,5)); L=[]
         for p in rr: u=(t*(.9+p[0]*.6)+p[1])%1; sd=1 if p[2]>.5 else -1; L.append((1300+sd*(120+900*u),1120+190*p[3]-30*np.sin(u*np.pi),(16+46*u)*(.6+p[4]*.6),.34*g*np.sin(u*np.pi)))
