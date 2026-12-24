@@ -125,7 +125,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   p = await page('?tase=1'); await p.waitForTimeout(1200); for (let i = 0; i < 3 && await p.evaluate(() => document.getElementById('tip').classList.contains('on')); i++) { await p.click('#tipB'); await p.waitForTimeout(250); }
   ok(await p.evaluate(() => { const h = document.getElementById('hint'); return h.offsetHeight > 0 && h.textContent.length > 20; }), '12: tasemel 1 on lauaarvutis tekstijuhis näha'); await p.click('#pauseB'); await p.click('#resumeB');
   ok(await p.evaluate(() => document.getElementById('hint').offsetHeight > 0), '12: juhis tuleb pärast pausi tagasi');
-  const s0 = await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts); await p.keyboard.press('r'); await p.waitForTimeout(500);
+  const s0 = await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts); await p.keyboard.press('r'); await p.waitForFunction(s0 => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts > s0, s0, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts) === s0 + 1, '15: R läheb statistikasse'); await p.close();
   p = await page('', 390, 780); const small = await p.evaluate(() => [...document.querySelectorAll('#langs button, #title button')].filter(e => e.offsetHeight && e.offsetHeight < 44).map(e => e.textContent)); await p.click('#setB');
   const sm2 = await p.evaluate(() => [...document.querySelectorAll('#setFields input, #setFields select, #settings button')].filter(e => e.offsetHeight && e.offsetHeight < 44).length); ok(!small.length && !sm2, `13: puutealad vähemalt 44 px (${small.join(',')} ${sm2})`);
