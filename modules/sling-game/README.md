@@ -450,3 +450,5 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 - Lumi teleril (`snowCut`, `snowOff`, `lumps`): pragunenud müts, kihi libisemine kalde ja hõõrdumise järgi, serval klompideks, maas pihu ja hanged.
 - Lõpupilt: `POSE` (kes kuhu hüppab), `moon`, `plank`/`hung` (laud LÕPP katkise ekraani ees), `room(paremal, all)` jätab kokkuvõtte kaardile ruumi.
 - Märgid plaatidel (`MARK`, `marked` mootoris): dünamiidikastil šabloonikiri TNT, tünnil leek. Katkisel olekul lõpeb märk plaadi rebendiga.
+- Lõpupildi elu: `knock`/`stomp` (teler koputab, NAFO trambib vait), `wave` (rõõmulaine), `salute` (saluut), `brz` (kaamera). Kordub, kuni mängija lahkub; `prefers-reduced-motion` korral seisab.
+- Avalugu: tükid kihis `.lw`, mis algab ekraani keskel; number 2 lükkab selle oma kohale (`SH0`). Lennul on kolm hääbuvat koopiat (`run(..., fly)`), lõpus valgusriba (`.shine`). Kestus 5 s.

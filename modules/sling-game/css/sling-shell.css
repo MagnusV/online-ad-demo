@@ -335,3 +335,9 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 #finEnd { width: min(380px, 42vw); }
 @media (max-aspect-ratio: 4/5) { #finale.over { align-items: center; justify-content: flex-end; padding: 0 0 max(16px, env(safe-area-inset-bottom)); } #finale .cap { margin-right: 0; } #finEnd { width: min(440px, calc(100% - 24px)); padding: 16px 16px 14px; } #finEnd .acts { margin-top: 8px; } #finEnd p { margin-bottom: 4px; } }
 @media (max-aspect-ratio: 4/5) { #finEnd .acts { flex-wrap: nowrap; } #finEnd .acts button { padding: 0 14px; min-width: 0; } #finEnd > p { font-size: 15px; } }
+/* avalugu: sõna oma kihis, kiiruse jäljed, sädemed ja valgusriba */
+.lw { position: absolute; inset: 0; } .lp.gh { z-index: 0; }
+.lg s { position: absolute; width: 22px; height: 5px; margin: -2.5px -11px; border-radius: 3px; pointer-events: none; }
+.shine { position: absolute; inset: 0; opacity: 0; pointer-events: none; -webkit-mask: url(../img/logo.webp) 0 0 / 100% 100% no-repeat; mask: url(../img/logo.webp) 0 0 / 100% 100% no-repeat; background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.75) 50%, rgba(255,255,255,0) 58%) 140% 0 / 280% 100% no-repeat; }
+.lg.glint .shine { opacity: 1; animation: glint .75s cubic-bezier(.4,0,.5,1) both; }
+@keyframes glint { from { background-position: 140% 0; } to { background-position: -40% 0; } }
