@@ -247,9 +247,9 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 
 ## Punktid ja tähed
 
-- Vaenlane 5000, plokk materjali järgi (klaas 100, puit 300, kivi 500), iga alles jäänud kuul 10 000.
+- Vaenlane 5000, plokk materjali järgi (klaas 100, puit 300, kivi 500), iga alles jäänud kuul 5000.
 - Kombo: plokid, mis purunevad üksteise järel (1,5 s jooksul), saavad kordaja 1,25, 1,5 ... kuni 2. Vaenlastele kombo ei kehti.
-- Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Redaktoris pakub robot sama nupuga "Pane tähed".
+- Tähed: `stars: [1, kaks, kolm]` igal tasemel. `node tools/stars.mjs <tasemed.json>` arvutab need roboti parima tulemuse järgi (75% ja 92%) ja kirjutab `js/levels.js`. Mängu 26 taseme piirid tulevad täpsemast allikast: `tools/tavamangija.mjs` + `tools/tahed.mjs` -> `tools/tahepiirid.mjs` (2 tähte umbes pool võitudest, 3 tähte parim viiendik). Redaktoris pakub robot sama nupuga "Pane tähed".
 - Lõpuaken näitab, kust punktid tulid (vaenlased, plokid materjalide kaupa, kombo, alles jäänud kuulid, tähtede piirid).
 
 ## Tasemed (26)
@@ -394,14 +394,14 @@ Mängu ühtne visuaalne identiteet on design systemis „Angry Kremlins“ (clau
 
 ## Boss
 
-Tase 26 lõpeb Putiniga (`type: 'boss'`, `who: 'foe-5'`): raadius 32, elu 26, üks tabamus võtab kõige rohkem 65%, **kolm elu**. Elu kaotamisel:
+Tase 26 lõpeb Putiniga (`type: 'boss'`, `who: 'foe-5'`): raadius 32, elu 26, üks tabamus võtab kõige rohkem 65%, **neli elu** (`lives: 4`). Elu kaotamisel:
 
 - on ta 70 sammu puutumatu (vilgub), pea kohal südamed ja elu riba;
-- ütleb oma lause (`LINES['foe-5'].phase1/phase2`), kaamera rappub, lühike aegluup;
-- propaganda ehitab 24 sammu pärast tema kõrvale juurde (`cfg.bossRebuild`): 1. kord teler ja puitsein, 2. kord betoonsein ja valjuhääldi. Plokid kukuvad oma veerus kõige kõrgema asja peale, maandumine ei lõhu midagi (60 sammu);
-- mängija saab kohe ühe kuuli lisaks (1. kord raske, 2. kord pomm).
+- ütleb oma lause (`LINES['foe-5'].phase1/phase2/phase3`), kaamera rappub, lühike aegluup;
+- propaganda ehitab 24 sammu pärast tema kõrvale juurde (`cfg.bossRebuild`): 1. kord teler ja puitsein, 2. kord betoonsein ja valjuhääldi, 3. kord kaks papist fassaadi. Plokid kukuvad oma veerus kõige kõrgema asja peale, maandumine ei lõhu midagi (60 sammu);
+- mängija saab kohe ühe kuuli lisaks (1. kord raske, 2. kord pomm, 3. kord NAFO).
 
-Tase lõpeb alles siis, kui ümberehitus on tehtud. Robot võidab baaskuulidega (4/4, andestavus ~31%), lisakuulid on inimesele varuks. Test: `node tools/boss-test.mjs`. Uudised lõpus: „president on täiesti terve ja puhkab plaanipäraselt“.
+Tase lõpeb alles siis, kui ümberehitus on tehtud. Robot kasutab ka lisakuule (järjekord tuleb mängust) ja võidab seitsmendaga, mudelmängija võidab 66%. Test: `node tools/boss-test.mjs`. Uudised lõpus: „president on täiesti terve ja puhkab plaanipäraselt“.
 
 ## Sujuvus
 

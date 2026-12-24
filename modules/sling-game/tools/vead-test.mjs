@@ -64,6 +64,16 @@ for (const [n, ls] of [['best = {}', { 'angry-kremlins:best': '{}' }], ['best = 
   const k = errs.length, p = await page('', 1180, 740, ls); await p.click('#startB'); const s = await scr(p); await p.click('#levels button:nth-of-type(1)'); await p.waitForTimeout(700);
   ok(s === 'select' && await scr(p) === '' && errs.length === k, `5: ${n}: mäng käivitub ${errs.slice(k).join(' | ')}`); await p.close();
 }
+/* B: raskus ja punktid */
+{
+  const p = await page('?tase=26', 1180, 740, { 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{"0":{"starts":3,"wins":2,"losses":1,"best":55000}}}' });
+  const q = await p.evaluate(() => ({ sl: Sling.DEFAULTS.scoreShotLeft, rb: Sling.DEFAULTS.bossRebuild.length, lives: SLING_LEVELS[25].targets.find(t => t.type === 'boss').lives, bad: SLING_LEVELS.filter(l => !(l.stars[1] > l.targets.length * Sling.DEFAULTS.scoreTarget && l.stars[2] > l.stars[1])).map(l => l.name) }));
+  ok(q.sl === 5000 && !q.bad.length, `7: kuul 5000, piirid kasvavad ja pelgast võidust ei piisa (${q.bad.join(',')})`);
+  ok(q.lives === 4 && q.rb === q.lives - 1, `6: bossil ${q.lives} elu, ümberehitusi ${q.rb}`);
+  await p.waitForTimeout(500); await p.evaluate(() => window.__api.launch(-60, 10)); await p.waitForTimeout(700);
+  const v = await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')));
+  ok(v.sc === 2 && v.lv[0].wins === 2 && v.lv[0].best === 0, '7: vana punktisüsteemi rekord läheb nulli, võidud jäävad'); await p.close();
+}
 /* C: lihv */
 {
   let p = await page('', 1180, 740, { 'angry-kremlins:best': '[3,2]', 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{}}' });

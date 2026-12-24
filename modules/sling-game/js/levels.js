@@ -16,7 +16,7 @@
     {
       name: 'Värav',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 26000, 32000],
+      stars: [1, 19500, 21500],
       terrain: [
         { pts: [[1002, 0], [1050, 40], [1290, 40], [1338, 0]] }
       ],
@@ -34,7 +34,7 @@
     {
       name: 'Kõrge torn',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 28000, 34000],
+      stars: [1, 17500, 22000],
       terrain: [
         { pts: [[963, 0], [1060, 110], [1240, 110], [1337, 0]] }
       ],
@@ -54,8 +54,8 @@
     },
     {
       name: 'Klaasmaja',
-      shots: ['split', 'split', 'basic'],
-      stars: [1, 31000, 39000],
+      shots: ['split', 'split', 'basic', 'basic'],
+      stars: [1, 25000, 28000],
       terrain: [
         { pts: [[934, 0], [1010, 80], [1500, 80], [1576, 0]] }
       ],
@@ -80,7 +80,7 @@
     {
       name: 'Puukuur',
       shots: ['boost', 'boost', 'basic', 'basic'],
-      stars: [1, 35000, 43000],
+      stars: [1, 21000, 23000],
       terrain: [
         { pts: [[907, 0], [1025, 140], [1175, 140], [1293, 0]] },
         { pts: [[1238, 0], [1300, 60], [1520, 60], [1582, 0]] }
@@ -102,7 +102,7 @@
     {
       name: 'Kivimüür',
       shots: ['heavy', 'heavy', 'basic', 'heavy'],
-      stars: [1, 27000, 33000],
+      stars: [1, 20000, 22500],
       terrain: [
         { pts: [[1018, 0], [1080, 60], [1250, 60], [1312, 0]] },
         { pts: [[1193, 0], [1290, 110], [1510, 110], [1607, 0]] }
@@ -122,7 +122,7 @@
     {
       name: 'Pommiauk',
       shots: ['basic', 'bomb', 'bomb'],
-      stars: [1, 20000, 25000],
+      stars: [1, 16000, 18000],
       terrain: [
         { pts: [[1033, 0], [1130, 110], [1370, 110], [1467, 0]] },
         { pts: [[1374, 0], [1450, 80], [1550, 80], [1626, 0]] }
@@ -142,7 +142,7 @@
     {
       name: 'Kaks torni',
       shots: ['boost', 'heavy', 'bomb', 'basic', 'basic'],
-      stars: [1, 34000, 41000],
+      stars: [1, 28500, 33500],
       terrain: [
         { pts: [[774, 0], [850, 80], [1050, 80], [1126, 0]] },
         { pts: [[1002, 0], [1120, 140], [1200, 140], [1318, 0]] },
@@ -175,7 +175,7 @@
     {
       name: 'Kivilinnus',
       shots: ['bomb', 'boost', 'bomb', 'split', 'heavy'],
-      stars: [1, 30000, 36000],
+      stars: [1, 22000, 26500],
       terrain: [
         { pts: [[917, 0], [1035, 140], [1305, 140], [1423, 0]] },
         { pts: [[1378, 0], [1440, 60], [1540, 60], [1602, 0]] }
@@ -200,7 +200,7 @@
     {
       name: 'Rippsild',
       shots: ['split', 'basic', 'heavy', 'boost', 'boost'],
-      stars: [1, 27000, 33000],
+      stars: [1, 16000, 21000],
       terrain: [
         { pts: [[978, 0], [1040, 60], [1460, 60], [1522, 0]] }
       ],
@@ -223,7 +223,7 @@
     {
       name: 'Suur kindlus',
       shots: ['split', 'heavy', 'bomb', 'boost', 'heavy', 'basic'],
-      stars: [1, 63000, 78000],
+      stars: [1, 42500, 50500],
       terrain: [
         { pts: [[778, 0], [875, 110], [1025, 110], [1122, 0]] },
         { pts: [[1029, 0], [1105, 80], [1295, 80], [1371, 0]] },
@@ -259,7 +259,7 @@
     {
       name: 'Mägi',
       shots: ['basic', 'basic', 'basic'],
-      stars: [1, 20000, 24000],
+      stars: [1, 16500, 20000],
       terrain: [
         { pts: [[880, 0], [990, 110], [1290, 110], [1400, 0]] }
       ],
@@ -283,7 +283,7 @@
     {
       name: 'Lõhkekast',
       shots: ['basic', 'basic'],
-      stars: [1, 21000, 26000],
+      stars: [1, 17500, 21500],
       terrain: [
         { pts: [[747, 0], [865, 140], [1300, 140], [1418, 0]] }
       ],
@@ -307,7 +307,7 @@
     {
       name: 'Rahn',
       shots: ['basic', 'heavy', 'basic'],
-      stars: [1, 20000, 25000],
+      stars: [1, 17000, 21000],
       terrain: [
         { pts: [[800, 0], [800, 150], [960, 150], [1150, 0]] }
       ],
@@ -328,8 +328,8 @@
     },
     {
       name: 'Katused',
-      shots: ['split', 'boost', 'basic'],
-      stars: [1, 21000, 26000],
+      shots: ['split', 'boost', 'basic', 'basic'],
+      stars: [1, 20500, 22500],
       terrain: [
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
       ],
@@ -353,7 +353,7 @@
     {
       name: 'Raamid',
       shots: ['split', 'basic', 'heavy', 'basic'],
-      stars: [1, 31000, 38000],
+      stars: [1, 23000, 27500],
       terrain: [
         { pts: [[929, 0], [1005, 80], [1155, 80], [1231, 0]] },
         { pts: [[1067, 0], [1185, 140], [1415, 140], [1533, 0]] }
@@ -377,8 +377,8 @@
     },
     {
       name: 'Saar',
-      shots: ['bomb', 'boost', 'bomb', 'basic'],
-      stars: [1, 32000, 40000],
+      shots: ['bomb', 'boost', 'bomb', 'basic', 'bomb'],
+      stars: [1, 27500, 32500],
       terrain: [
         { pts: [[1060, 170], [1240, 170], [1270, 215], [1030, 215]] }
       ],
@@ -404,7 +404,7 @@
     {
       name: 'Ahel',
       shots: ['basic', 'bomb', 'basic', 'basic'],
-      stars: [1, 41000, 50000],
+      stars: [1, 30500, 35000],
       terrain: [
         { pts: [[883, 0], [945, 60], [1512, 60], [1574, 0]] }
       ],
@@ -433,7 +433,7 @@
     {
       name: 'Kaks küngast',
       shots: ['heavy', 'boost', 'split', 'basic'],
-      stars: [1, 29000, 36000],
+      stars: [1, 21500, 23500],
       terrain: [
         { pts: [[840, 0], [920, 90], [1040, 90], [1110, 0]] },
         { pts: [[1250, 0], [1320, 130], [1450, 130], [1520, 0]] }
@@ -457,7 +457,7 @@
     {
       name: 'Kuplid',
       shots: ['split', 'bomb', 'heavy'],
-      stars: [1, 26000, 33000],
+      stars: [1, 23000, 28000],
       terrain: [
         { pts: [[1000, 0], [1000, 60], [1400, 60], [1400, 0]] }
       ],
@@ -483,7 +483,7 @@
     {
       name: 'Suur linnus',
       shots: ['heavy', 'bomb', 'heavy', 'split', 'boost'],
-      stars: [1, 53000, 65000],
+      stars: [1, 38500, 47000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -517,7 +517,7 @@
     {
       name: 'Teleekraanid',
       shots: ['basic', 'split', 'heavy', 'basic', 'basic'],
-      stars: [1, 37000, 45000],
+      stars: [1, 22500, 28000],
       terrain: [
         { pts: [[793, 0], [855, 60], [1565, 60], [1627, 0]] }
       ],
@@ -545,7 +545,7 @@
     {
       name: 'Puurid',
       shots: ['heavy', 'basic', 'boost'],
-      stars: [1, 20000, 25000],
+      stars: [1, 17000, 23500],
       terrain: [
         { pts: [[758, 0], [855, 110], [1125, 110], [1222, 0]] },
         { pts: [[1084, 0], [1160, 80], [1525, 80], [1601, 0]] }
@@ -571,7 +571,7 @@
     {
       name: 'Plaanipärane',
       shots: ['basic', 'split', 'bomb', 'heavy'],
-      stars: [1, 39000, 48000],
+      stars: [1, 25500, 30500],
       terrain: [
         { pts: [[709, 0], [785, 80], [1605, 80], [1681, 0]] }
       ],
@@ -604,8 +604,8 @@
     },
     {
       name: 'Punker',
-      shots: ['heavy', 'bomb', 'basic', 'heavy', 'bomb'],
-      stars: [1, 37000, 46000],
+      shots: ['heavy', 'bomb', 'basic', 'heavy', 'bomb', 'basic'],
+      stars: [1, 23000, 28500],
       terrain: [
         { pts: [[702, 0], [820, 140], [980, 140], [1098, 0]] },
         { pts: [[978, 0], [1040, 60], [1490, 60], [1552, 0]] }
@@ -632,7 +632,7 @@
     {
       name: 'Kõnepult',
       shots: ['heavy', 'basic', 'split', 'bomb', 'basic'],
-      stars: [1, 42000, 51000],
+      stars: [1, 30500, 38000],
       terrain: [
         { pts: [[893, 0], [955, 60], [1610, 60], [1672, 0]] }
       ],
@@ -660,8 +660,8 @@
     },
     {
       name: 'Sild',
-      shots: ['boost', 'split', 'bomb', 'heavy', 'heavy'],
-      stars: [1, 36000, 44000],
+      shots: ['boost', 'split', 'bomb', 'heavy'],
+      stars: [1, 29000, 35500],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni edasise teatamiseni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
@@ -683,7 +683,7 @@
       ],
       targets: [
         { x: 1200, y: 202, type: 'soldier', who: 'foe-9' },
-        { x: 1200, y: 328, type: 'boss', who: 'foe-5' },
+        { x: 1200, y: 328, type: 'boss', lives: 4, who: 'foe-5' },
         { x: 985, y: 192, type: 'tough', who: 'foe-3' },
         { x: 1300, y: 202, type: 'soldier', who: 'foe-9' }
       ]

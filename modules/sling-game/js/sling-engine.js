@@ -55,7 +55,7 @@
     minImpact: 3, graceSteps: 60,
     // Punktid: plokk materjali järgi, vaenlane, iga alles jäänud kuul. Kombo: purunemised kuni comboWindow
     // sammu järjest tõstavad kordajat comboStep võrra (x1, x1.25, x1.5 ...).
-    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150, concrete: 600, brick: 400, wire: 100, speaker: 500, barrel: 250, fuel: 450, fence: 200 }, scoreTarget: 5000, scoreShotLeft: 10000,
+    scoreMat: { glass: 100, wood: 300, stone: 500, tnt: 200, tv: 400, cage: 300, sign: 50, facade: 150, concrete: 600, brick: 400, wire: 100, speaker: 500, barrel: 250, fuel: 450, fence: 200 }, scoreTarget: 5000, scoreShotLeft: 5000,
     comboWindow: 90, comboStep: 0.25, comboMax: 2,   // kombo kehtib ainult plokkidele, kordaja kuni 2
     foeOrder: null, foeTough: null,   // foeTough: sitke sihtmärk (kindral)
                   // tegelased sihtmärkidele (who), kui tasemel pole: kõrgeim saab esimese, järgmised kordamööda
@@ -138,9 +138,10 @@
       boss: { r: 32, density: 0.0016, hp: 26, lives: 3, maxHit: 0.65, color: '#7a2b2b' }
     },
     bossInv: 70,                  // samme puutumatust pärast elu kaotust
-    bossRebuild: [                // mida propaganda ehitab pärast 1. ja 2. elu kaotust (dx boss suhtes) ja milline kuul lisandub
+    bossRebuild: [                // mida propaganda ehitab pärast 1., 2. ja 3. elu kaotust (dx boss suhtes) ja milline kuul lisandub
       { shot: 'heavy', blocks: [{ dx: 74, w: 52, h: 40, mat: 'tv' }, { dx: -62, w: 24, h: 100, mat: 'wood' }] },
-      { shot: 'bomb', blocks: [{ dx: -66, w: 30, h: 110, mat: 'concrete' }, { dx: 82, w: 60, h: 70, mat: 'speaker' }] }
+      { shot: 'bomb', blocks: [{ dx: -66, w: 30, h: 110, mat: 'concrete' }, { dx: 82, w: 60, h: 70, mat: 'speaker' }] },
+      { shot: 'basic', blocks: [{ dx: -70, w: 44, h: 96, mat: 'facade' }, { dx: 70, w: 44, h: 96, mat: 'facade' }] }   // 4. elu: raha on otsas, müür on nüüd papist
     ]
   };
 

@@ -49,15 +49,18 @@
     for (i = 0; i < shots.length; i++) total += PULLS.length * (defs[shots[i]] && defs[shots[i]].ability ? (defs[shots[i]].robotSteps || ABIL_STEPS).length : 1);
     var res = { stable: stable(level), won: false, shots: shots.length, seq: [] };
     var seq = [];
-    for (var shot = 0; shot < shots.length && !res.won; shot++) {
-      var steps = defs[shots[shot]] && defs[shots[shot]].ability ? (defs[shots[shot]].robotSteps || ABIL_STEPS) : [null], best = null;
+    for (var shot = 0; !res.won; shot++) {
+      // boss annab elu kaotades kuuli juurde: järjekord tuleb mängust, mitte taseme algusest
+      var now = play(level, seq); if (now.state !== 'aim' || !now.current) break;
+      var kind = now.current.type;
+      var steps = defs[kind] && defs[kind].ability ? (defs[kind].robotSteps || ABIL_STEPS) : [null], best = null;
       for (i = 0; i < PULLS.length; i++) for (var j = 0; j < steps.length; j++) {
         var v = [Math.round(PULLS[i][0] * 10) / 10, Math.round(PULLS[i][1] * 10) / 10, steps[j]];
         var g = play(level, seq.concat([v]));
         var val = g.score + (g.state === 'won' ? 1e6 : 0);
         if (!best || val > best.val) best = { val: val, v: v, state: g.state };
         done++;
-        if (opts.onProgress && done % 25 === 0) opts.onProgress(done, total);
+        if (opts.onProgress && done % 25 === 0) opts.onProgress(Math.min(done, total), total);
       }
       seq.push(best.v); res.won = best.state === 'won';
     }

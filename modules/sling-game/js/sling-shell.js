@@ -93,7 +93,7 @@
     'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Kastid olid eile täis, vist läksid puhkusele.', 'Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel. Alates eilsest.'], idle: ['Kus on labidad?', 'Aruande järgi me võidame.'], aim: ['Kaevuge sisse!'], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: ['Kaevik päästis!'], hurt: ['Varud said otsa.'], gloat: ['Paraad toimub ikka!']},
     'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on ülekaal, päriselu lihtsalt ei vasta Excelile.', 'Plaan on salastatud.', 'Kaardil näeb kõik hea välja.'], aim: ['Õhutõrje, ärgake!'], down: ['Kaotused on lubatud piires.', 'Kandke ta aruandesse.'], miss: ['Minu taktika töötab!'], hurt: ['Medalid ei aidanud.'], gloat: ['Andke mulle uus medal!']},
     'foe-4': { start: ['Meie pole kunagi kedagi rünnanud.'], near: ['Need lendavad asjad on ajalooline arusaamatus.', 'Oleme läbirääkimisteks valmis.'], hit: ['See on lääne provokatsioon!'], fall: ['Oleme läbirääkimisteks valmis.'], last: ['Kõik on NATO süü!'], idle: ['Me oleme alati rahu eest.', 'Lääs ei kuula meid.'], aim: ['See on agressioon!'], down: ['See on lääne vandenõu!', 'Nõuame selgitust!'], miss: ['Diplomaatia võitis.'], hurt: ['Nõuan erakorralist koosolekut!'], gloat: ['Ajalugu õigustab meid.']},
-    'foe-5': { start: ['Kõik on graafikus, joonistame seda lihtsalt kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
+    'foe-5': { start: ['Kõik on graafikus, joonistame seda lihtsalt kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], phase3: ['Raha sai otsa. Tooge pappi!', 'Papist müür on ka müür!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
     'foe-6': { start: ['Õnnistan tanke!'], near: ['Taeva tahe.'], hit: ['See tuleb sul pihil üles!'], fall: ['Taeva tahe.'], last: ['Palvetage minu eest!'], idle: ['Annetused on teretulnud.', 'Kell on kallis, aga õnnistatud.'], aim: ['Müür on õnnistatud, aga ma seisan igaks juhuks tagapool.', 'Taevas, hoia mind!'], down: ['Palvetame tema eest.'], miss: ['Ime! Puhas ime!'], hurt: ['Mu kallis kell!'], gloat: ['Taevas on meie poolel!']},
     'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Mu nõukogu tasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.', 'Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'], idle: ['Toru on alati avatud.', 'Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: ['Sõprus kaitseb.'], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
     'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: ['Tule ainult!', 'Ma põiklen!'], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
@@ -204,7 +204,7 @@
     speaker: ['Valjuhääldi', 'Propagandalaine lükkab kuuli eemale. Võta see esimesena maha.'],
     tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.'],
     soldier: ['Sõdur', 'Väike ja nõrk, kukub ühest tabamusest. Ülemused peidavad end tema taha.'],
-    boss: ['Boss', 'Tal on kolm elu. Iga kord, kui elu kaob, ehitab propaganda tema ümber midagi juurde ja sina saad ühe kuuli lisaks.']
+    boss: ['Boss', 'Tal on neli elu. Iga kord, kui elu kaob, ehitab propaganda tema ümber midagi juurde ja sina saad ühe kuuli lisaks.']
   };
   if (window.GAME_SETTINGS) window.GAME_SETTINGS.sling = SETTINGS;
 
@@ -277,13 +277,13 @@
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
-    function blankStats() { return { starts: 0, wins: 0, losses: 0, shots: 0, abilities: 0, timeMs: 0, lv: {} }; }
+    function blankStats() { return { sc: 2, starts: 0, wins: 0, losses: 0, shots: 0, abilities: 0, timeMs: 0, lv: {} }; }
     // rikutud või vana kujuga salvestus ei tohi mängu peatada: iga väli kontrollitakse eraldi, muidu tühi vaikeväärtus
     function obj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
     function cleanStats(v) {
       var o = blankStats(); if (!obj(v)) return o;
       ['starts', 'wins', 'losses', 'shots', 'abilities', 'timeMs'].forEach(function (k) { if (isFinite(v[k]) && v[k] !== null) o[k] = +v[k]; });
-      if (obj(v.lv)) Object.keys(v.lv).forEach(function (i) { var l = v.lv[i]; if (obj(l)) o.lv[i] = { starts: +l.starts || 0, wins: +l.wins || 0, losses: +l.losses || 0, best: +l.best || 0 }; });
+      if (obj(v.lv)) Object.keys(v.lv).forEach(function (i) { var l = v.lv[i]; if (obj(l)) o.lv[i] = { starts: +l.starts || 0, wins: +l.wins || 0, losses: +l.losses || 0, best: v.sc === 2 ? +l.best || 0 : 0 }; });   // sc: punktisüsteemi versioon, vana süsteemi rekord ei ole võrreldav
       return o;
     }
     try { stats = cleanStats(JSON.parse(localStorage.getItem(SKEY))); } catch (e) { stats = blankStats(); }
