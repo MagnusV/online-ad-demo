@@ -323,7 +323,7 @@
       var r = t.r || def.r;
       var body = M.Bodies.circle(t.x, GROUND_Y - t.y, r, { density: def.density, friction: 0.6, restitution: 0.2, frictionAir: cfg.airFriction, collisionFilter: DYN });
       flatBottom(body);
-      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp, maxHit: def.maxHit || 0, lives: def.lives || 1, maxLives: def.lives || 1 };
+      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp, maxHit: def.maxHit || 0, lives: t.lives || def.lives || 1, maxLives: t.lives || def.lives || 1 };
       g.targets.push(body);
       M.Composite.add(world, body);
     });
@@ -1782,7 +1782,7 @@
       // püsti: lennu ajal ja hetk pärast lasku lähivaade (umbes 620 ühikut laiusesse), kogu laius ainult sihtimiseks
       // kuni kuul on alles ragulkas või selle taga, seisab kaamera sihtimise kaadris: muidu sõidab see kuuli eest ära
       var early = fl && cur.body.position.x < a.x + 50 && cur.body.velocity.x > 0;
-      var shot = !over && introT <= 40 && !drag && !early && (game.state === 'fly' || game.state === 'settle' || lookT > 0);
+      var shot = !over && introT <= 40 && !pulling() && !early && (game.state === 'fly' || game.state === 'settle' || lookT > 0);
       if (!shot) held = null;
       if (narrow && shot && nearX < 1e9) return closeup(fl ? cur.body : null, nearX);
       function inView(x) {
@@ -1864,6 +1864,18 @@
       watch = v; watchDx = 0; lookT = 0; drag = null; pull = null; onEvent('watch', { on: v });
     }
 
+    // ootel vajutus muutub tõmbeks; kumm venib sõrmeni mõne kaadriga, mitte hüppega
+    function waitStep() {
+      if (!drag) return;
+      if (drag.mode === 'wait' && game.state === 'aim' && !loadAnim && !watch && !game.air) {
+        var a = game.anchor, r = canvas.getBoundingClientRect(), px = camX + (drag.x - r.left) / s, near = Math.abs(px - a.x) < Math.max(110, 70 / s) * 1.5;
+        if (!drag.touch && !near && cw >= ch * 0.8) { drag = null; return; }
+        drag.mode = 'aim'; drag.f = Math.max(50, Math.min(finger, drag.x - r.left - 14)); drag.soft = 0; lookT = 0; pull = { x: 0, y: 0 }; onEvent('pull', {});
+      }
+      if (drag.mode === 'aim' && drag.soft != null) { drag.soft = Math.min(1, drag.soft + 0.09); pullTo(drag.cx, drag.cy); if (drag.soft === 1) drag.soft = null; }
+    }
+    function pullTo(x, y) { var k = game.cfg.maxPull / (drag.f || finger) * (drag.soft == null ? 1 : 1 - Math.pow(1 - drag.soft, 2)); pull = game.clampPull((x - drag.x) * k, (y - drag.y) * k); }
+    function pulling() { return !!drag && drag.mode !== 'wait'; }
     function capture(e) { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }
     function down(e) {
       if (!game) return;
@@ -1882,7 +1894,7 @@
         var room = e.clientX - canvas.getBoundingClientRect().left - 14;
         drag = { id: e.pointerId, mode: 'aim', x: e.clientX, y: e.clientY, f: Math.max(50, Math.min(finger, room)) }; lookT = 0; pull = { x: 0, y: 0 };
         onEvent('pull', {});
-      }
+      } else if ((game.state === 'aim' && loadAnim) || game.state === 'settle') drag = { id: e.pointerId, mode: 'wait', touch: e.pointerType === 'touch', x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY };   // kuul alles hüppab ragulkasse: tõmme algab kohe, kui ta kohal on
       e.preventDefault();
     }
     function move(e) {
@@ -1891,10 +1903,10 @@
         var mx = e.clientX - drag.x; if (Math.abs(mx) > 8) drag.moved = true;
         if (drag.moved) watchDx = Math.max(-1100, Math.min(400, drag.x0 - mx / s));
       }
+      if (drag.mode === 'wait') { drag.cx = e.clientX; drag.cy = e.clientY; }
       if (drag.mode === 'aim') {
         // tõmme loetakse sõrme liikumisest ekraanil: täistõmme = finger px igas ekraanisuuruses
-        var k = game.cfg.maxPull / (drag.f || finger);
-        pull = game.clampPull((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+        drag.cx = e.clientX; drag.cy = e.clientY; pullTo(e.clientX, e.clientY);
       }
     }
     // süsteem võttis puudutuse ära (teade, žest, akna vahetus): tõmme kaob ilma lasuta
@@ -1903,6 +1915,7 @@
       if (!drag || drag.id !== e.pointerId) return;
       if (drag.mode === 'watch') { var tap = !drag.moved; drag = null; if (tap) setWatch(false); return; }
       if (drag && drag.mode === 'aim' && pull) {
+        if (drag.soft != null) { drag.soft = null; pullTo(e.clientX, e.clientY); }
         if (Math.sqrt(pull.x * pull.x + pull.y * pull.y) > 22 && game.launch(pull.x, pull.y)) {
           lastTrail = trail; trail = [];
           var pl = Math.sqrt(pull.x * pull.x + pull.y * pull.y);
@@ -1922,7 +1935,7 @@
       if (introT && !(introT > 34 && !foesReady() && performance.now() - loadAt < 2500)) introT = Math.max(0, introT - fxd);
       if (watch && game.state !== 'aim') setWatch(false);
       // pärast lasku jääb püstine kaamera hetkeks kindlusele, et tulemust oleks näha
-      if (game.state === 'fly') lookShot = 1; else if (game.state === 'settle') lookT = 50; else if (lookShot) { lookShot = 0; lookT = game.state === 'aim' && !drag ? 50 : 0; } else if (lookT > 0) lookT = Math.max(0, lookT - fxd);
+      if (game.state === 'fly') lookShot = 1; else if (game.state === 'settle') lookT = 50; else if (lookShot) { lookShot = 0; lookT = game.state === 'aim' && !pulling() ? 50 : 0; } else if (lookT > 0) lookT = Math.max(0, lookT - fxd);
       var f = framing();
       if (!isFinite(f.s + f.x + f.b)) return;   // vigane raam ei tohi pilti kaotada
       if (!isFinite(s + camX + camB)) camSnap = true;
@@ -3626,6 +3639,7 @@
       }
     }
 
+    var ffK = 1;
     function frame(now) {
       if (destroyed) return;
       raf = root.requestAnimationFrame(frame);
@@ -3637,12 +3651,14 @@
       if (hitStop > 0) { hitStop--; dt = 0; } else if (slowMo > 0) { slowMo--; dt *= 0.3; }
       var tc = game.state === 'fly' && game.current, tn = tc && tc.body && !tc.used && !tc.exploded && !tc.hitAt && tapNew[tc.type] && tc.def.ability && (tc.def.ability === 'bomb' ? game.bombReach(tc.def.blastR * 0.6, true) : tc.body.position.x > game.anchor.x + 220);   // pommil alles vastase kõrval
       if (tn) { if (!tapOn) tapOn = Math.max(1, game.steps); if (!reduced) dt *= 0.4; } else tapOn = false;   // uue oskuse esimene lend aegluubis
-      acc += dt;
+      // kuul on töö teinud ja oodatakse ainult tükkide rahunemist: simulatsioon käib kaks korda kiiremini (samad sammud, sama tulemus)
+      var gc = game.current, wait = game.targets.length && !game.blasts.length && !game.bossQ.length && ((game.state === 'settle' && game.settleT > 20) || (game.state === 'fly' && gc && gc.hitAt && game.steps - gc.hitAt > 60 && (gc.used || !gc.def.ability)));
+      ffK += ((wait ? 2 : 1) - ffK) * (wait ? 0.12 : 0.4); acc += dt * ffK;
       var n = 0;
       if (paused) acc = 0;
       while (acc >= DT && n < 3) {   // aeglasel seadmel mäng aeglustub, mitte ei tee kaadris kuni 5 sammu (kiirenev spiraal)
         if (game.state === 'aim' && !drag) idleT++; else idleT = 0;
-        snapshot(); game.step(); demoStep(); bandStep(); ropeStep(); charStep(); quipTick(); skyStep(); acc -= DT; n++;
+        snapshot(); game.step(); demoStep(); bandStep(); ropeStep(); charStep(); quipTick(); skyStep(); waitStep(); acc -= DT; n++;
         var cb = game.state === 'fly' && game.current && game.current.body;
         if (cb && !game.current.exploded && game.steps % 3 === 0 && !(trail.length && Math.abs(trail[trail.length - 1].x - cb.position.x) < 2 && Math.abs(trail[trail.length - 1].y - cb.position.y) < 2)) trail.push({ x: cb.position.x, y: cb.position.y });
       }
@@ -3680,7 +3696,7 @@
       get bubbles() { return bubbles.map(function (b) { return { kind: b.kind, id: b.id, txt: b.txt, t: b.t, life: b.life, box: b.box, ctx: b.ctx }; }); },
       get watching() { return watch; },
       get looking() { return looking(); },
-      get dragging() { return !!drag; }, get pull() { return pull; }, get loading() { return !!loadAnim; },
+      get dragging() { return !!drag && drag.mode !== 'wait'; }, get pull() { return pull; }, get loading() { return !!loadAnim; },
       tapHint: function (l) { tapNew = {}; (l || []).forEach(function (t) { tapNew[t] = 1; }); },
       tutor: function (v) { tutor = !!v; idleT = 0; },
       tick: function (n) { for (var i = 0; i < (n || 1); i++) { snapshot(); game.step(); bandStep(); ropeStep(); } setRender(1); updateCam(); draw(); },

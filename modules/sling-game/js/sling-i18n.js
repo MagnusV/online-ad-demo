@@ -34,6 +34,7 @@
     'Kopeeri link': ['Copy link', 'Копировать ссылку', 'Копіювати посилання'],
     'Valmis': ['Done', 'Готово', 'Готово'],
     'Selle brauseri andmed, kuhugi ei saadeta.': ['Data from this browser only, nothing is sent anywhere.', 'Данные только этого браузера, никуда не отправляются.', 'Дані лише цього браузера, нікуди не надсилаються.'],
+    'Jah, nulli': ['Yes, reset', 'Да, обнулить', 'Так, обнулити'], 'Nullin statistika ja tutvustused? Teenitud tähed jäävad alles.': ['Reset statistics and introductions? Your stars are kept.', 'Обнулить статистику и подсказки? Звёзды останутся.', 'Обнулити статистику й підказки? Зірки залишаться.'], 'Nullitud. Tähed on alles.': ['Done. Your stars are safe.', 'Готово. Звёзды на месте.', 'Готово. Зірки на місці.'],
     'Nulli': ['Reset', 'Обнулить', 'Обнулити'],
     'Algsed seaded taastatud.': ['Default settings restored.', 'Настройки по умолчанию восстановлены.', 'Початкові налаштування відновлено.'],
     'Link kopeeritud.': ['Link copied.', 'Ссылка скопирована.', 'Посилання скопійовано.'],

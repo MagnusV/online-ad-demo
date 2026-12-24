@@ -260,7 +260,7 @@
         '<div class="acts"><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
       '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Selle brauseri andmed, kuhugi ei saadeta.') + '</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
-        '<div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
+        '<p class="note" id="statMsg"></p><div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
 
     var CFG = window.SLING_SHELL || {};
     // nahk: praegu talv; ?skin=summer või SLING_SHELL.skin = 'summer' lülitab suvise avaekraani (maailm on veel talvine)
@@ -335,7 +335,7 @@
       audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
-      if (id) $('hint').style.display = 'none';
+      if (id) $('hint').style.display = 'none'; else if (hintTxt) $('hint').style.display = 'block';   // juhis tuleb pärast menüüd ja pausi tagasi
       // paus või menüü tutvustuse ajal: pooleli kaart ja ülejäänud järjekord jäävad alles ja tulevad pärast tagasi
       if (id) { if (curTip) { tipQ.unshift(curTip); curTip = null; } $('tip').classList.remove('on'); if (api) api.highlight(null); if (id !== 'pause') tipQ = []; }
       else if (tipQ.length && startPending == null) setTimeout(function () { if (!curTip && !document.querySelector('.screen.on')) nextTip(); }, 300);
@@ -412,6 +412,7 @@
       if (CHAPTERS[ci].at === curLevel && seen.indexOf('chapter:' + ci) < 0) chq.push({ k: 'chapter:' + ci, ch: ci, at: [] });
       tipQ = chq.concat(chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; }))
         .concat(Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; }));
+      tipQ = tipQ.slice(0, 2);   // kõige rohkem kaks kaarti korraga; ülejäänud jäävad nägemata nimekirja ja tulevad järgmisel korral
       if (!document.querySelector('.screen.on')) nextTip();   // paus lahti: kaardid tulevad pärast jätkamist
     }
     function nextTip() {
@@ -719,9 +720,14 @@
       var u = shareUrl();
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { $('setMsg').textContent = T('Link kopeeritud.'); }, function () { $('setMsg').textContent = u; });
     };
-    $('statB').onclick = function () { buildStats(); show('stats'); };
+    $('statB').onclick = function () { buildStats(); statAsk(false); show('stats'); };
     $('statDone').onclick = function () { show('title'); };
-    $('statReset').onclick = function () { stats = blankStats(); saveStats(); buildStats(); try { localStorage.removeItem('angry-kremlins:seen'); } catch (e) {} };
+    var rstT = 0;
+    function statAsk(on, msg) { clearTimeout(rstT); $('statReset').textContent = T(on ? 'Jah, nulli' : 'Nulli'); $('statReset').dataset.ask = on ? '1' : ''; $('statMsg').textContent = msg ? T(msg) : ''; if (on) rstT = setTimeout(function () { statAsk(false); }, 6000); }
+    $('statReset').onclick = function () {
+      if (!this.dataset.ask) { statAsk(true, 'Nullin statistika ja tutvustused? Teenitud tähed jäävad alles.'); return; }
+      stats = blankStats(); saveStats(); buildStats(); try { localStorage.removeItem('angry-kremlins:seen'); } catch (e) {} statAsk(false, 'Nullitud. Tähed on alles.');
+    };
     $('tipB').onclick = function () { nextTip(); };
     function muteLabel() { var m = audio.isMuted(); $('muteB').textContent = m ? '🔇' : '🔊'; $('muteB2').textContent = T(m ? 'Heli sisse' : 'Heli välja'); }
     $('muteB').onclick = $('muteB2').onclick = function () { audio.unlock(); audio.setMuted(!audio.isMuted()); muteLabel(); };
@@ -747,7 +753,7 @@
       if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
       if (TEST && e.key === 'w' && $('hud').style.display === 'flex') $('testWin').click();
       if (e.key === 'd' && $('hud').style.display === 'flex') callDrone();
-      if (e.key === 'r' && $('hud').style.display === 'flex') api.reset();
+      if (e.key === 'r' && $('hud').style.display === 'flex') $('restartB').click();   // sama tee mis nupul: läheb statistikasse
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden && $('hud').style.display === 'flex') show('pause'); audio.hidden(document.hidden); });
 

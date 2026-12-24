@@ -71,11 +71,12 @@
     function arm(S, T_, r, side, free) {   // õlast randmeni; free = lahtine käsi labaga
       var K = joint(S, T_, AU * r, AF * r, side), LS = r * 0.0098; if (free) limb('kasi', K[0], K[1], LS, side > 0); else { var q = KEHA.kasi, keep = q[3]; q[3] = q[7] + 6; limb('kasi', K[0], K[1], LS, side > 0); q[3] = keep; } limb('olavars', S, K[0], LS, side > 0); return K[1];
     }
-    function say(txt, X, Y, k) {
+    function say(txt, X, Y, k, side) {
       if (k <= 0.01) return; var fs = Math.max(14, Math.min(20, R * 0.5)); x.font = fs + 'px "AK Display", Rubik, sans-serif'; var L = [txt], mg = 8, i;
-      if (x.measureText(txt).width > Math.min(W * 0.62, fs * 15)) { var ws = txt.split(' '), bestD = 1e9; for (i = 1; i < ws.length; i++) { var a0 = ws.slice(0, i).join(' '), b0 = ws.slice(i).join(' '), dd = Math.max(x.measureText(a0).width, x.measureText(b0).width) - (/[.?!]$/.test(a0) ? fs * 2 : 0); if (dd < bestD) { bestD = dd; L = [a0, b0]; } } }
+      if (x.measureText(txt).width > (side ? fs * 10 : Math.min(W * 0.62, fs * 15))) { var ws = txt.split(' '), bestD = 1e9; for (i = 1; i < ws.length; i++) { var a0 = ws.slice(0, i).join(' '), b0 = ws.slice(i).join(' '), dd = Math.max(x.measureText(a0).width, x.measureText(b0).width) - (/[.?!]$/.test(a0) ? fs * 2 : 0); if (dd < bestD) { bestD = dd; L = [a0, b0]; } } }
       var w = Math.max.apply(null, L.map(function (q) { return x.measureText(q).width; })) + 26, h = fs * (0.9 + 1.2 * L.length), bx = Math.max(mg, Math.min(W - w - mg, X - w / 2)); X = Math.max(bx + 20, Math.min(bx + w - 20, X)); x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-X, -Y);
-      x.beginPath(); x.roundRect ? x.roundRect(bx, Y - h - 10, w, h, 12) : x.rect(bx, Y - h - 10, w, h); x.fillStyle = '#fff8e7'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 11); x.lineTo(X, Y); x.lineTo(X + 8, Y - 11); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 10); x.lineTo(X, Y); x.lineTo(X + 8, Y - 10); x.stroke();
+      if (side) { bx = X + 13; Y += h / 2 + 10; x.beginPath(); x.roundRect ? x.roundRect(bx, Y - h - 10, w, h, 12) : x.rect(bx, Y - h - 10, w, h); x.fillStyle = '#fff8e7'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fill(); var my = Y - h / 2 - 10; x.beginPath(); x.moveTo(bx + 1, my - 8); x.lineTo(X, my); x.lineTo(bx + 1, my + 8); x.fill(); x.beginPath(); x.moveTo(bx, my - 8); x.lineTo(X, my); x.lineTo(bx, my + 8); x.stroke(); } else {
+      x.beginPath(); x.roundRect ? x.roundRect(bx, Y - h - 10, w, h, 12) : x.rect(bx, Y - h - 10, w, h); x.fillStyle = '#fff8e7'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 11); x.lineTo(X, Y); x.lineTo(X + 8, Y - 11); x.fill(); x.beginPath(); x.moveTo(X - 8, Y - 10); x.lineTo(X, Y); x.lineTo(X + 8, Y - 10); x.stroke(); }
       x.fillStyle = '#8e2117'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (i = 0; i < L.length; i++) x.fillText(L[i], bx + w / 2, Y - h / 2 - 9 + (i - (L.length - 1) / 2) * fs * 1.2); x.restore(); x.textBaseline = 'alphabetic';
     }
     function pic(k, ax, ay, s) { var r = o.rects[k]; if (air.width && r) x.drawImage(air, r[0], r[1], r[2], r[3], -ax * s, -ay * s, r[2] * s, r[3] * s); }
@@ -143,12 +144,20 @@
       x = X0; W = keep[0]; H = keep[1]; R = keep[2]; cx = keep[3]; fl = keep[4];
     }
     function tvPath() { var m = 26; x.beginPath(); x.moveTo(TV.x0 + m, TV.y0 + 6); x.quadraticCurveTo((TV.x0 + TV.x1) / 2, TV.y0 - 6, TV.x1 - m, TV.y0 + 6); x.quadraticCurveTo(TV.x1 - 2, TV.y0 + 8, TV.x1 - 2, TV.y0 + m + 8); x.quadraticCurveTo(TV.x1 + 6, (TV.y0 + TV.y1) / 2, TV.x1 - 2, TV.y1 - m - 6); x.quadraticCurveTo(TV.x1 - 4, TV.y1 - 6, TV.x1 - m - 4, TV.y1 - 6); x.quadraticCurveTo((TV.x0 + TV.x1) / 2, TV.y1 + 6, TV.x0 + m, TV.y1 - 6); x.quadraticCurveTo(TV.x0 + 3, TV.y1 - 8, TV.x0 + 2, TV.y1 - m - 6); x.quadraticCurveTo(TV.x0 - 6, (TV.y0 + TV.y1) / 2, TV.x0 + 2, TV.y0 + m + 8); x.quadraticCurveTo(TV.x0 + 2, TV.y0 + 8, TV.x0 + m, TV.y0 + 6); x.closePath(); }
-    // teleri ja drooni asend tuleb füüsikast (js/sling-lift.js): V on koopunkt silmapiiri kohal, sügavus kahandab kõike selle poole
-    var LS0 = 6.2, LT = null, CUT = LIFT + 0.5, OFF = LIFT + 0.2;
-    function lift() { if (LT) return LT; LT = root.SlingLift.make([(POST[0] - tx) / tw + 0.125, (POST[1] - ty) / tw - 0.345 + (TV.h - TV.ay) / TV.w]); CUT = LS0 + LT.cut / BAR; OFF = LS0 + LT.lift / BAR; EV[0][0] = LS0 + LT.taut / BAR; EV[1][0] = LS0 + LT.thump / BAR; EV[2][0] = CUT; FAR = LS0 + LT.drop / BAR; return LT; }
+    // teleri ja drooni asend tuleb failist js/sling-lift.js: lavastatud lennutee, teler ripub selle küljes füüsikaga
+    var LS0 = 6.2, LT = null, CUT = LIFT + 0.8, OFF = LIFT + 0.4;
+    function lift() {
+      if (LT) return LT; var oy = ty - (TV.h - TV.ay) * tw / TV.w; LT = root.SlingLift.make({ sock: [(POST[0] - tx) / tw + 0.125, (POST[1] - oy) / tw - 0.345], moon: [(W * (nar ? 0.26 : 0.2) - tx) / tw, (H * 0.19 - oy) / tw], left: -Math.min(1.1, Math.max(0.3, W / 2 / tw - (nar ? 0.3 : 0.47))) });
+      CUT = LS0 + LT.cut / BAR; OFF = LS0 + LT.lift / BAR; EV[0][0] = LS0 + LT.taut / BAR; EV[1][0] = LS0 + LT.thump / BAR; EV[2][0] = CUT; FAR = LS0 + LT.drop / BAR; return LT;
+    }
     function pos(b) {
-      var s = tw / TV.w, oy = ty - (TV.h - TV.ay) * s, p = { s: s, x: tx, y: oy, a: 0, k: 1 }; if (b < LS0) return p; var q = lift().at((b - LS0) * BAR), k = 1 / (1 + q[6]), vx = nar ? W * 0.16 : W * 0.8, vy = G - tw * 0.6;
-      p.k = k; p.s = s * k; p.x = vx + (tx + q[3] * tw - vx) * k; p.y = vy + (oy + q[4] * tw - vy) * k; p.a = q[5]; p.dx = vx + (tx + q[0] * tw - vx) * k; p.dy = vy + (oy + q[1] * tw - vy) * k; p.da = q[2]; return p;
+      var s = tw / TV.w, oy = ty - (TV.h - TV.ay) * s, p = { s: s, x: tx, y: oy, a: 0, k: 1 }; if (b < LS0) return p; var q = lift().at((b - LS0) * BAR);
+      p.k = q.k; p.s = s * q.k; p.x = tx + q.x * tw; p.y = oy + q.y * tw; p.a = q.a; p.dx = tx + q.dx * tw; p.dy = oy + q.dy * tw; p.da = q.da; return p;
+    }
+    // propellerite tuul: kui tugevalt droon rusudele puhub (0..1)
+    function wash(b) { if (b < LS0 || b > CUT + 0.6) return 0; var s0 = (b - LS0) * BAR; return ss(0.9, 1.7, s0) * (1 - ss(5.5, 6.3, s0)) * (0.45 + 0.55 * lift().work(s0)); }
+    function gust(b, t) {   // lumi kihutab teleri alt kahele poole laiali
+      var v = still ? 0 : wash(b); if (v < 0.03) return; for (var i = 0; i < 30; i++) { var u = (t * (0.75 + (i * 37 % 11) * 0.05) + i * 0.137) % 1, sd = i % 2 ? 1 : -1, e = 1 - Math.pow(1 - u, 1.7), X = tx + sd * tw * (0.3 + e * 1.05), Y = G + tw * (0.02 + (i * 53 % 17) * 0.011) - Math.sin(u * 3) * tw * 0.05 * (i % 3); puff(X, Y, tw * (0.018 + 0.05 * u) * (1 + i % 3 * 0.3), v * 0.5 * Math.min(1, u * 6) * (1 - u), '248,251,255'); }
     }
     function tele(p) {
       x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.scale(p.s, p.s); if (p.sq) { x.translate(0, TV.h - TV.ay); x.scale(1 + p.sq, 1 - p.sq); x.translate(0, TV.ay - TV.h); } x.translate(-TV.ax, -TV.ay); if (im.tv.width) x.drawImage(im.tv, 0, 0); tvPath(); x.save(); x.clip(); x.drawImage(scr, TV.x0 - 6, TV.y0 - 6, TV.x1 - TV.x0 + 12, TV.y1 - TV.y0 + 12); var L = x.createLinearGradient(TV.x0, TV.y0, TV.x1, TV.y1); L.addColorStop(0, 'rgba(255,255,255,.3)'); L.addColorStop(0.28, 'rgba(255,255,255,.05)'); L.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = L; x.fillRect(TV.x0 - 6, TV.y0 - 6, 400, 330); x.restore(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
@@ -170,10 +179,10 @@
     var EV = [[7.76, function () { clump(16, tx, ty - tw * 0.86, tw * 0.9, -H * 0.05, tw * 0.02, '#f8fbff'); if (o.audio) o.audio.play('hit:cage', 0.5); }], [8.05, function () { clump(22, tx, G - tw * 0.06, tw * 1.3, -H * 0.32, tw * 0.018, '#f8fbff'); quake = 1; if (o.audio) o.audio.play('hit:stone', 0.8); }], [CUT, function () { var X = POST[0] + tw * 0.125, Y = POST[1] - tw * 0.345; clump(16, X, Y, tw * 0.5, -H * 0.4, tw * 0.008, '#ffd85a'); clump(8, X, Y, tw * 0.4, -H * 0.3, tw * 0.007, '#ffffff'); if (o.audio) o.audio.play('hit:tv', 0.8); }],
       [BOOM + 0.2, function () { quake = 0.8; clump(34, cx, fl + R * 0.4, W, -H * 0.17, R * 0.07, '#ffffff'); if (o.audio) o.audio.play('blast', 0.5); }], [HIT, function () { quake = 1.3; clump(40, tx, G, tw * 1.7, -H * 0.42, tw * 0.022, '#f8fbff'); clump(14, tx, G - tw * 0.3, tw * 0.8, -H * 0.4, tw * 0.009, '#ffd85a'); if (o.audio) { o.audio.play('hit:tv', 1); o.audio.play('hit:stone', 0.9); } }], [DROP, function () { var q = signAt(); if (q.off) return; quake = 0.5; clump(18, q.X, q.Y - q.h * 0.86, q.w, -H * 0.2, q.w * 0.035, '#f8fbff'); if (o.audio) o.audio.play('hit:crate', 1); }]];
     function carrier(b, t, p) {
-      if (b < LS0 || b > 13 || p.dx == null) return; var k = p.k, Rk = tw * 0.13 * k, on = b > LS0 + 2.75 / BAR && b < FAR, keep = R, hx = p.dx - Math.sin(p.da) * Rk * 0.9, hy = p.dy + Math.cos(p.da) * Rk * 0.9;
+      if (b < LS0 || b > 13 || p.dx == null) return; var k = p.k, Rk = tw * 0.13 * k, on = b > LS0 + 2.72 / BAR && b < FAR, keep = R, hx = p.dx - Math.sin(p.da) * Rk * 0.9, hy = p.dy + Math.cos(p.da) * Rk * 0.9;
       if (on) { var len = tw * 0.12 * k, dd = Math.hypot(p.x - hx, p.y - hy), sag = Math.max(0, len - dd) * 0.9; x.strokeStyle = INK; x.lineCap = 'round'; [[INK, 6.5], ['#8a6a44', 3]].forEach(function (c) { x.strokeStyle = c[0]; x.lineWidth = Math.max(0.8, c[1] * k * tw / 420); x.beginPath(); x.moveTo(hx, hy); x.quadraticCurveTo((hx + p.x) / 2 + sag, (hy + p.y) / 2 + sag * 0.4, p.x, p.y); x.stroke(); }); }
       R = Rk; drone(p.dx, p.dy, p.da, t); R = keep;
-      if (o.audio && o.audio.buzz) { var s0 = (b - LS0) * BAR, work = ss(3.0, 3.1, s0) * (1 - ss(3.36, 3.5, s0)) + ss(3.95, 4.3, s0) * (1 - ss(5.6, 7, s0)); o.audio.buzz(Math.max(0, Math.min(1, ss(0, 1.1, s0) * k * 1.1)) * 0.85, 1.35 + 0.55 * work); }
+      if (o.audio && o.audio.buzz) { var s0 = (b - LS0) * BAR; o.audio.buzz(Math.min(1, ss(0, 0.8, s0) * k * 1.1) * 0.85, 1.35 + 0.6 * lift().work(s0) + 0.1 * p.da); }
     }
     // publik: istuvad lumes ja vaatavad telerit; seeme ja droon juba teavad, mis tuleb
     function crowd(b, t, n, p) {
@@ -181,25 +190,27 @@
       if (!nar) { kul(x, 'pink', cx - tw * 0.56 - R * 2.25, fl + R * 0.75, R * 5, 0.5, 1, 0.07); kul(x, 'pink', cx + tw * 0.56 + R * 2.48, fl + R * 0.75, R * 5.2, 0.5, 1, 0.07); }
       CAST.forEach(function (k, i) {
         var X = nar ? cx + L[i] * R : L[i] < 0 ? cx - tw * 0.56 - R * (1.15 + (2 - i) * 2.2) : cx + tw * 0.56 + R * (1.3 + (i - 3) * 2.35), Y = fl + (nar ? (i % 2 ? R * 0.35 : 0) : [R * 0.7, -R * 0.98, -R * 1.12, -R * 1.0, -R * 1.14][i]), joy = b > BOOM + 0.34 && b < HIT - 0.1 || b > DROP + 0.12 && b < DROP + 0.5, jolt = Math.max(0, (b - (b > HIT ? HIT : BOOM + 0.2)) * BAR), hop = joy && !still ? Math.abs(Math.sin((b * 4 + i * 0.3) * Math.PI)) * R * 0.55 : 0, dx = p.x - X, dy = sy - (Y - R), d = Math.hypot(dx, dy) || 1, look = { x: dx / d, y: dy / d }, sit = 0; if (b > 0.9 && b < 4.05) { look.x += 0.32 * Math.sin((b * 4 - i * 0.12) * Math.PI); sit = 0.05 * Math.sin((b * 4 - i * 0.12) * Math.PI); } if (b > HIT - 0.12 && b < HIT + 0.5) hop = 0; hop += b > BOOM + 0.2 && !joy || b > HIT && b < HIT + 0.3 ? Math.sin(Math.min(1, jolt / 0.29) * Math.PI) * R * 0.5 : 0;
-        if (i === 0 && b > 10.2 && b < 11.2) look = { x: 0.75, y: 0.7 };   // seeme vaatab tuutut
+        if (i === 0 && b > 10.42 && b < 11.3) look = { x: 0.75, y: 0.7 };   // seeme vaatab tuutut
         if (b > 4.1 && b < 4.3 || b > 7.4 && b < 7.6) look = { x: i % 2 ? -0.9 : 0.9, y: 0 };   // vaatavad korraks üksteisele otsa
-        x.fillStyle = 'rgba(60,70,120,.28)'; x.beginPath(); x.ellipse(X, Y + 2, R * (nar || !i ? 0.95 : 0.7), R * (nar || !i ? 0.17 : 0.1), 0, 0, 7); x.fill(); x.save(); x.translate(X, Y - R - hop); x.px = X; x.py = Y - R - hop; x.rotate(sit); rig('projectile:' + k, joy ? 'cheer' : 'idle', R * 0.96, 0, n + i * 37, i, look); x.restore(); pos0.push([X, Y - R * 2.05]);
+        x.fillStyle = 'rgba(60,70,120,.28)'; x.beginPath(); x.ellipse(X, Y + 2, R * (nar || !i ? 0.95 : 0.7), R * (nar || !i ? 0.17 : 0.1), 0, 0, 7); x.fill(); x.save(); x.translate(X, Y - R - hop); x.px = X; x.py = Y - R - hop; x.rotate(sit); var dk = b > CUT && b < CUT + 1.4 ? Math.exp(-Math.pow((p.x - X) / (tw * 0.42), 2)) * ss(0.45, 0.7, p.k) * ss(CUT, CUT + 0.12, b) : 0; if (dk > 0.01) { x.translate(0, R * 0.3 * dk); x.scale(1 + 0.12 * dk, 1 - 0.3 * dk); }   // kükitab
+        rig('projectile:' + k, joy ? 'cheer' : 'idle', R * 0.96, 0, n + i * 37, i, look); x.restore(); pos0.push([X, Y - R * 2.05]);
       });
       // söögid: arbuusiviil kahaneb, seemnetuutu on täpselt seemne kõrval
       var bite = ss(5.5, 5.56, b) * (1 - ss(5.56, 5.75, b)), S = nar ? [[-4.1, 1.95], [-1.9, 2.3], [0.5, 2.1]] : null, f0 = nar ? null : [pos0[1][0] + R * 1.15, fl + R * 0.95], c0 = nar ? [cx + S[0][0] * R, fl + S[0][1] * R] : [pos0[0][0] + R * 1.12, fl + R * 0.95], m0 = nar ? [cx + S[1][0] * R, fl + S[1][1] * R] : f0, j0 = nar ? [cx + S[2][0] * R, fl + S[2][1] * R] : [pos0[3][0] + R * 1.2, fl + R * 0.95];
       kul(x, 'tuutu', c0[0], c0[1], R * 0.72, 0.5, 1); kul(x, b < 5.53 ? 'arbuus' : 'arbuus1', m0[0], m0[1], R * 1.25 * (1 + 0.14 * bite), 0.5, 1, -0.05 * bite); kul(x, 'purk', j0[0], j0[1], R * 0.8, 0.5, 1);
       function q(i, txt, a, z) { var f = pos0[i]; say(T(txt), f[0], f[1] - (i === 2 ? R * 0.75 : i === 0 || i === 3 ? R * 0.3 : 0), back(ss(a, a + 0.13, b)) * (1 - ss(z - 0.1, z, b))); }
-q(3, 'Viimati sai pärast seda riik otsa.', 1.25, 2.3); q(2, 'Ühel jalal? Amatöörid.', 4.2, 5.05); q(1, 'Vau. Väga plaan. Palju kontroll.', 6.7, 7.55); q(0, 'Vabandust, see on mu nõbu.', 10.3, 11.2); q(4, 'See polnud mina.', 11.6, 12.2);
+q(3, 'Viimati sai pärast seda riik otsa.', 1.25, 2.3); q(2, 'Ühel jalal? Amatöörid.', 4.2, 5.05); q(1, 'Vau. Väga plaan. Palju kontroll.', 6.7, 7.55); q(0, 'Vabandust, see on mu nõbu.', 10.5, 11.3); q(4, 'See polnud mina.', 11.6, 12.2);
       q(0, 'Kas homme tuleb kordus?', 14.45, 15.2); q(3, 'Telekat ei ole enam.', 15.2, 15.85);
     }
     // lõke: 36 kaadri pikkune korduv leek (art/props3/leek.py) halgude taga, kuma ja tõusvad sädemed
     var glow = null, LK = [], EMB = []; for (var ei = 0; ei < 14; ei++) EMB.push([Math.random(), Math.random(), 0.5 + Math.random() * 0.8, Math.random() * 6]);
     function flame(i, w) { var h = Math.round(w * 1.35), c = LK[i]; if (c && c.width === w) return c; c = LK[i] = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im.leek, i % 9 * 200, Math.floor(i / 9) * 270, 200, 270, 0, 0, w, h); return c; }
-    function fire(X, Y, w, t) {
+    function fire(X, Y, w, t, v) {
       if (!im.ku.width || !im.leek.width) return; var r = KU.tuli, h = w * r[3] / r[2], fw = w * 0.84, fh = fw * 1.35, i;
       if (!glow) { glow = document.createElement('canvas'); glow.width = glow.height = 96; var gg = glow.getContext('2d'), g = gg.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,70,1)'); g.addColorStop(1, 'rgba(255,150,60,0)'); gg.fillStyle = g; gg.fillRect(0, 0, 96, 96); }
       x.globalAlpha = 0.42 + 0.05 * Math.sin(t * 9) + 0.04 * Math.sin(t * 14.3); x.drawImage(glow, X - w * 1.9, Y - h * 0.4 - w * 1.3, w * 3.8, w * 2.6); x.globalAlpha = 1;
-      x.drawImage(flame(still ? 4 : Math.floor(t * 24) % 36, Math.max(24, Math.round(fw * D))), X - fw / 2 + w * 0.01, Y - h * 0.1 - fh, fw, fh); kul(x, 'tuli', X, Y, w, 0.5, 1);
+      x.save(); if (v) { x.translate(X, Y - h * 0.1); x.transform(1, 0, v * (0.34 * Math.sin(t * 12.7) + 0.2 * Math.sin(t * 20.3)), 1 - 0.28 * v, 0, 0); x.translate(-X, h * 0.1 - Y); }
+      x.drawImage(flame(still ? 4 : Math.floor(t * 24) % 36, Math.max(24, Math.round(fw * D))), X - fw / 2 + w * 0.01, Y - h * 0.1 - fh, fw, fh); x.restore(); kul(x, 'tuli', X, Y, w, 0.5, 1);
       if (!still) EMB.forEach(function (e) { var u = (t * 0.42 * e[2] + e[1]) % 1; x.globalAlpha = Math.min(1, u * 6) * (1 - u) * 0.95; x.fillStyle = u < 0.45 ? '#ffd76a' : '#ff8a3a'; x.beginPath(); x.arc(X + (e[0] - 0.5) * w * 0.55 + Math.sin(u * 7 + e[3]) * w * 0.1, Y - h * 0.45 - u * w * 1.5, w * 0.013 * (1.5 - u), 0, 7); x.fill(); }); x.globalAlpha = 1;
     }
     var soft = {}; function puff(X, Y, r, a, col) { var c = soft[col]; if (!c) { c = soft[col] = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(' + col + ',1)'); q.addColorStop(0.45, 'rgba(' + col + ',.62)'); q.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } x.globalAlpha = Math.max(0, Math.min(1, a)); x.drawImage(c, X - r * 1.7, Y - r * 1.7, r * 3.4, r * 3.4); x.globalAlpha = 1; }
@@ -245,21 +256,22 @@ q(3, 'Viimati sai pärast seda riik otsa.', 1.25, 2.3); q(2, 'Ühel jalal? Amat�
       var p = pos(b, t), gone = b > BOOM; if (!gone) screen(b, t, n);
       // kaamera: sõidab teleri ligi, kui seal midagi toimub, ja publiku juurde tagasi, kui keegi räägib
       var zk = ss(0.05, 0.8, b) - ss(1.3, 1.65, b) + ss(2.1, 2.5, b) - ss(4.02, 4.35, b) + ss(4.98, 5.4, b) - ss(6.4, 6.85, b), Z = 1 + (nar ? 0.28 : 0.2) * zk, zx = p.x - tw * 0.08, zy = G - tw * (nar ? 0.45 : 0.42); x.save(); quake *= Math.exp(-dt * 6); x.translate(mix(zx, nar ? cx : zx, zk), (still ? 0 : quake * Math.sin(t * 55) * H * 0.012) + mix(zy, H * (nar ? 0.42 : 0.55), zk)); x.scale(Z, Z); x.translate(-zx, -zy);
-      camY = H * (0.05 * ss(6.4, 7.0, b) + 0.13 * ss(OFF - 0.12, OFF + 0.45, b)) * (1 - ss(CUT + 0.7, CUT + 1.9, b)); if (camY > 0) { x.translate(0, camY); x.fillStyle = '#232c5c'; x.fillRect(-W, -H * 0.5, W * 3, H * 0.5 + 1); }   // kaamera tõuseb drooniga kaasa
-      x.drawImage(sky, 0, 0, W, H); x.fillStyle = '#fff6d8'; x.globalAlpha = 0.9; x.beginPath(); x.arc(W * (nar ? 0.24 : 0.17), H * 0.17, Math.min(W, H) * 0.055, 0, 7); x.fill(); x.globalAlpha = 1;
-      var behind = b > CUT + 0.75; if (behind && !gone) { tele(p); } if (behind) { if (!gone) cable(b, t, p); carrier(b, t, p); }
+      camY = H * (0.13 * ss(6.25, 6.85, b) + 0.04 * ss(OFF - 0.3, OFF + 0.35, b)) * (1 - ss(CUT + 0.35, CUT + 1.3, b)); if (camY > 0) { x.translate(0, camY); x.fillStyle = '#232c5c'; x.fillRect(-W, -H * 0.5, W * 3, H * 0.5 + 1); }   // kaamera tõuseb drooniga kaasa
+      x.drawImage(sky, 0, 0, W, H); x.fillStyle = '#fff6d8'; x.globalAlpha = 0.9; x.beginPath(); x.arc(W * (nar ? 0.26 : 0.2), H * 0.19, Math.min(W, H) * 0.078, 0, 7); x.fill(); x.globalAlpha = 1;
+      var behind = p.k < 0.6; if (behind && !gone) { tele(p); } if (behind) { if (!gone) cable(b, t, p); carrier(b, t, p); }
       if (gone && b < BOOM + 1) { var k = b - BOOM, bx = p.x, by = G - H * 0.16, g0 = x.createRadialGradient(bx, by, 0, bx, by, H * 0.5); g0.addColorStop(0, 'rgba(255,214,120,' + 0.95 * Math.exp(-k * 5) + ')'); g0.addColorStop(1, 'rgba(255,170,90,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, G); if (!boomed) { boomed = true; for (i = 0; i < 16; i++) puffs.push([bx + (Math.random() - 0.5) * H * 0.1, by, (Math.random() - 0.5) * H * 0.12, -H * (0.08 + Math.random() * 0.2), 0, 0.5 + Math.random()]); } }
       for (i = puffs.length - 1; i >= 0; i--) { var f = puffs[i]; f[4] += dt; f[0] += f[2] * dt; f[1] += f[3] * dt; f[2] *= 1 - dt * 1.2; f[3] *= 1 - dt * 1.4; var a = Math.max(0, 0.4 - f[4] * 0.1); if (a <= 0) { puffs.splice(i, 1); continue; } puff(f[0], f[1], H * 0.02 * f[5] * (1 + f[4] * 1.4), a * 1.3, '70,60,92'); }
       while (evn < EV.length && b >= EV[evn][0]) { if (b < EV[evn][0] + 0.4) EV[evn][1](); evn++; } cap = Math.max(0, 1 - Math.max(0, b - 7.78) / 0.3);
       x.drawImage(land, 0, 0, W, H);
       [[-0.95, 0.9], [1.45, 0.6], [-2.1, 0.7]].forEach(function (c, j) { for (var m = 0; m < 7; m++) { var u = (t * 0.09 + m / 7 + j * 0.21) % 1; puff(tx + c[0] * tw * 0.75 + u * u * tw * 0.35 + Math.sin(u * 7 + j) * 5, G - tw * 0.1 - u * H * 0.42, tw * (0.025 + u * 0.09) * c[1], 0.3 * (1 - u) * Math.min(1, u * 8) * 1.3, '78,72,104'); } });
-      if (t > ON + 0.2 && b < OFF + 1.2) { var gl = (0.2 + 0.05 * Math.sin(t * 17) + 0.04 * Math.sin(t * 7.3)) * (1 - ss(OFF, OFF + 1.2, b)); x.save(); x.globalCompositeOperation = 'lighter'; L = x.createRadialGradient(cx, G, tw * 0.05, cx, G, tw * 1.1); L.addColorStop(0, 'rgba(190,225,255,' + gl + ')'); L.addColorStop(1, 'rgba(190,225,255,0)'); x.fillStyle = L; x.fillRect(0, G - tw * 1.1, W, H); x.restore(); }
-      if (!behind) { cable(b, t, p); tele(p); } if (!nar) board(b); wreck(b, t); drawChunks(dt);
-      crowd(b, t, n, b > HIT - 0.24 ? { x: tx, y: G - tw * 0.4, s: 0 } : gone ? { x: p.x, y: G - H * 0.16, s: 0 } : p); if (nar) { board(b); fire(cx - R * 2.6, Math.min(H - 14, fl + R * 6), R * 3.2, t); } else fire(cx, Math.min(H - 8, fl + R * 1.45), R * 2.3, t); sign2(b, t);
+      if (t > ON + 0.2 && b < CUT + 1) { var gl = (0.2 + 0.05 * Math.sin(t * 17) + 0.04 * Math.sin(t * 7.3)) * (1 - ss(OFF, CUT + 1, b)); x.save(); x.globalCompositeOperation = 'lighter'; L = x.createRadialGradient(cx, G, tw * 0.05, cx, G, tw * 1.1); L.addColorStop(0, 'rgba(190,225,255,' + gl + ')'); L.addColorStop(1, 'rgba(190,225,255,0)'); x.fillStyle = L; x.fillRect(0, G - tw * 1.1, W, H); x.restore(); }
+      if (!behind) { cable(b, t, p); tele(p); } if (!nar) board(b); wreck(b, t); gust(b, t); drawChunks(dt);
+      crowd(b, t, n, b > HIT - 0.24 ? { x: tx, y: G - tw * 0.4, s: 0 } : gone ? { x: p.x, y: G - H * 0.16, s: 0 } : p); if (nar) { board(b); fire(cx - R * 2.6, Math.min(H - 14, fl + R * 6), R * 3.2, t, wash(b)); } else fire(cx, Math.min(H - 8, fl + R * 1.45), R * 2.3, t, wash(b)); sign2(b, t);
       if (!behind) carrier(b, t, p);
       x.restore();
+      function tvSide(txt, a, z) { if (nar && p.k > 0.6) return tvSay(txt, a, z); var c = Math.cos(p.a), v = Math.sin(p.a), ox = 330 * p.s, oy = 230 * p.s; say(T(txt), p.x + ox * c - oy * v, p.y + camY + ox * v + oy * c, back(ss(a, a + 0.13, b)) * (1 - ss(z - 0.1, z, b)), true); }   // suumi siis ei ole
       function tvSay(txt, a, z) { say(T(txt), mix(zx, nar ? cx : zx, zk) + (p.x - tw * 0.08 - zx) * Z, mix(zy, H * (nar ? 0.42 : 0.55), zk) + (p.y + camY + (TV.y0 - TV.ay) * p.s + 8 - zy) * Z, back(ss(a, a + 0.13, b)) * (1 - ss(z - 0.1, z, b))); }
-      tvSay('Kõik on plaanipärane!', 5.15, 5.75); tvSay('Miks mu kindral balletiseelikus on?', 5.82, 6.6); tvSay('Pange maha! See on riigi vara!', LIFT + 0.12, LIFT + 1.1); tvSay('Ma lahkun omal soovil!', LIFT + 1.2, LIFT + 2.2);
+      tvSay('Kõik on plaanipärane!', 5.15, 5.75); tvSay('Miks mu kindral balletiseelikus on?', 5.82, 6.6); tvSide('Pange maha! See on riigi vara!', LIFT + 0.08, CUT + 0.2); tvSide('Ma lahkun omal soovil!', 9.5, 10.16);
       if (b > 12.7) say(T('Kõik on plaanipärane!'), tx - tw * 0.05, G - tw * 0.62, back(ss(12.75, 12.88, b)) * (1 - ss(13.55, 13.65, b))); if (b > 15.8) say(T('On küll!'), tx - tw * 0.05, G - tw * 0.62, back(ss(15.85, 15.96, b)));
       x.fillStyle = '#fff'; FL.forEach(function (q) { var y = ((q[1] + t * 0.05 * q[2]) % 1) * H; x.globalAlpha = 0.8; x.beginPath(); x.arc(((q[0] + Math.sin(t * 0.5 + q[3]) * 0.015 + 1) % 1) * W, y, 1.3 + q[2] * 1.9, 0, 7); x.fill(); }); x.globalAlpha = 1;
       if (t < 1.6) { x.fillStyle = 'rgba(16,18,40,' + (1 - ss(0.7, 1.6, t)) + ')'; x.fillRect(0, 0, W, H); }

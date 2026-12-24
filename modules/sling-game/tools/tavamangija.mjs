@@ -1,11 +1,12 @@
-// node tools/tavamangija.mjs [tasemed komaga] [mänge] [levels.json] : kui tihti võidab tavaline mängija (sihib elusat vastast väikese veaga,
+// node tools/tavamangija.mjs [tasemed komaga] [mänge] [levels.json või -] [tulemus.json] : kui tihti võidab tavaline mängija (sihib elusat vastast väikese veaga,
+// Neljas argument: fail, kuhu iga mängu tulemus ja punktide koosseis salvestatakse (tools/tahed.mjs arvutab sellest tähepiirid).
 // kasutab oskust umbes õigel hetkel, õpib möödalasust). Näitab raskust, mida täiuslik robot ei näita. Siht: 1. peatükk üle 60%, hiljem üle 30%.
 import { createRequire } from 'module';
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 const require = createRequire(import.meta.url); globalThis.Matter = require('matter-js');
-const Sling = require('../js/sling-engine.js'), L = process.argv[4] ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : require('../js/levels.js');
+const Sling = require('../js/sling-engine.js'), L = process.argv[4] && process.argv[4] !== '-' ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : require('../js/levels.js');
 const only = process.argv[2] && process.argv[2] !== '-' ? process.argv[2].split(',').map(n => n - 1) : L.map((_, i) => i), N = +(process.argv[3] || 16);
-let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15;
+let sd = 11; const OUT = process.argv[5] ? {} : null; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15;
 function plan(g) {
   const T = g.targets.filter(t => !t.sl.dead), t = T[Math.floor(rnd() * Math.min(3, T.length))], c = [], type = g.current.type;
   const over = type === 'boost' ? 130 : 0;   // flamingo lendab üle ja muneb
@@ -30,7 +31,9 @@ function play(l) {
       g.step();
     }
   }
-  return { win: g.state === 'won', left: g.targets.length, stars: g.getState().stars, used };
+  const st = g.getState(), y = st.tally, won = g.state === 'won', left = won ? y.shotsLeft : 0;
+  return { win: won, left: g.targets.length, stars: st.stars, used, sl: left, tg: y.targets, blk: st.score - y.targets * g.cfg.scoreTarget - left * g.cfg.scoreShotLeft, score: st.score };
 }
-for (const li of only) { let w = 0, left = 0, st = 0; for (let k = 0; k < N; k++) { const r = play(L[li]); w += r.win; if (!r.win) left += r.left; else st += r.stars; }
+for (const li of only) { sd = 11 + li * 7919; let w = 0, left = 0, st = 0; for (let k = 0; k < N; k++) { const r = play(L[li]); if (OUT) (OUT[li] = OUT[li] || []).push(r); w += r.win; if (!r.win) left += r.left; else st += r.stars; }
   console.log(`tase ${li + 1} ${L[li].name}: võite ${Math.round(w / N * 100)}%  tähti võidul ${(st / Math.max(1, w)).toFixed(1)}  kaotusel alles ${(left / Math.max(1, N - w)).toFixed(1)}/${L[li].targets.length}  kuule ${L[li].shots.length}`); }
+if (OUT) writeFileSync(process.argv[5], JSON.stringify(OUT));

@@ -64,5 +64,28 @@ for (const [n, ls] of [['best = {}', { 'angry-kremlins:best': '{}' }], ['best = 
   const k = errs.length, p = await page('', 1180, 740, ls); await p.click('#startB'); const s = await scr(p); await p.click('#levels button:nth-of-type(1)'); await p.waitForTimeout(700);
   ok(s === 'select' && await scr(p) === '' && errs.length === k, `5: ${n}: mäng käivitub ${errs.slice(k).join(' | ')}`); await p.close();
 }
+/* C: lihv */
+{
+  let p = await page('', 1180, 740, { 'angry-kremlins:best': '[3,2]', 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{}}' });
+  await p.click('#statB'); await p.click('#statReset'); const st = () => p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts);
+  ok(await st() === 9 && /Tähed|tähed/.test(await p.innerText('#statMsg')), '8: Nulli küsib enne kinnitust ja ütleb, et tähed jäävad');
+  await p.click('#statReset'); await p.waitForTimeout(500); ok(await st() === 0 && await p.evaluate(() => localStorage.getItem('angry-kremlins:best')) === '[3,2]', '8: teine vajutus nullib, tähed alles'); await p.close();
+  p = await page('?tase=26'); let n = 0; for (let i = 0; i < 12; i++) { await p.waitForTimeout(i ? 250 : 1200); if (!await p.evaluate(() => document.getElementById('tip').classList.contains('on'))) break; n++; await p.click('#tipB'); }
+  ok(n === 2, `11: puhtas brauseris tasemel 26 kaks kaarti (${n})`); await p.keyboard.press('r'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => document.getElementById('tip').classList.contains('on')), '11: ülejäänud tulevad järgmisel korral'); await p.close();
+  p = await page('?tase=1'); await p.waitForTimeout(1200); for (let i = 0; i < 3 && await p.evaluate(() => document.getElementById('tip').classList.contains('on')); i++) { await p.click('#tipB'); await p.waitForTimeout(250); }
+  ok(await p.evaluate(() => { const h = document.getElementById('hint'); return h.offsetHeight > 0 && h.textContent.length > 20; }), '12: tasemel 1 on lauaarvutis tekstijuhis näha'); await p.click('#pauseB'); await p.click('#resumeB');
+  ok(await p.evaluate(() => document.getElementById('hint').offsetHeight > 0), '12: juhis tuleb pärast pausi tagasi');
+  const s0 = await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts); await p.keyboard.press('r'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('angry-kremlins:stats')).starts) === s0 + 1, '15: R läheb statistikasse'); await p.close();
+  p = await page('', 390, 780); const small = await p.evaluate(() => [...document.querySelectorAll('#langs button, #title button')].filter(e => e.offsetHeight && e.offsetHeight < 44).map(e => e.textContent)); await p.click('#setB');
+  const sm2 = await p.evaluate(() => [...document.querySelectorAll('#setFields input, #setFields select, #settings button')].filter(e => e.offsetHeight && e.offsetHeight < 44).length); ok(!small.length && !sm2, `13: puutealad vähemalt 44 px (${small.join(',')} ${sm2})`);
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('startB')).touchAction) === 'manipulation', '17: touch-action manipulation'); await p.close();
+  // 9: vajutus kuuli hüppe ajal jääb meelde
+  p = await page('?tase=5&intro=0', 844, 390); await p.waitForTimeout(800); const ev = (type, x, y) => p.evaluate(([type, x, y]) => document.querySelector('#game canvas').dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), [type, x, y]);
+  await p.evaluate(() => __api.launch(-60, 10)); await p.waitForFunction(() => __api.loading, null, { timeout: 15000, polling: 'raf' }); await ev('pointerdown', 400, 200); await ev('pointermove', 350, 215);
+  ok(await p.evaluate(() => !__api.pull), '9: kuul veel hüppab, tõmmet pole'); await p.waitForFunction(() => __api.pull && __api.pull.x < -40, null, { timeout: 4000 }).catch(() => {});
+  ok(await p.evaluate(() => !!__api.pull && __api.pull.x < -40), '9: tõmme algab ise, kui kuul on ragulkas'); await ev('pointerup', 350, 215); await p.waitForTimeout(80); ok(await p.evaluate(() => __api.game.shotsUsed) === 2, '9: lahti lastes läheb lend käima'); await p.close();
+}
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);
