@@ -2305,7 +2305,30 @@
      * Nihe: katkise pildi laius terve suhtes ja keskkoha nihe laiuse suhtes; alus jääb paika. */
     var ESE = /*<ESE>*/{"fuel":[0,0,150,255],"fuel1":[154,0,152,251],"speaker1":[310,0,190,233],"speaker":[504,0,190,231],"fence":[0,259,330,208],"fenceR":[334,259,92,206],"fenceL":[430,259,103,191],"barrel1":[537,259,130,185],"barrel":[0,471,120,184],"tnt1":[124,471,152,142],"tnt":[280,471,140,138],"wire":[424,471,260,97],"wire1":[0,659,262,89]}/*</ESE>*/, eseIm = null, ESE1 = { barrel: [1.08, -0.01], tnt: [1.085, 0], fuel: [1.03, 0.01], speaker: [1, 0] };
     if (opts.propArt && typeof Image !== 'undefined') { var ei = new Image(); ei.onload = function () { eseIm = ei; }; ei.src = opts.propArt; }
-    function eseAt(k, X, Y, w, h, u0, u1) { var r = ESE[k]; u0 = u0 || 0; u1 = u1 || 1; ctx.drawImage(eseIm, r[0] + r[2] * u0, r[1], r[2] * (u1 - u0), r[3], X, Y, w, h); }
+    /* Märgid plaatidel (pildil on plaadid tühjad): värv seotakse plaadiga korrutamisega, naelad jäävad peale, katkisel lõpeb märk plaadi rebendiga. Valmis pilt küpsetatakse korra.
+     * c = plaadi keskkoht, a = kalle, p = plaadi serv (atlase tüki pikslites), n = naelad. */
+    var MARK = {
+      tnt: { c: [70, 67], a: -0.075, p: [[31, 47], [107, 41], [110, 84], [34, 92]], n: [[37, 52, 3.4], [102, 47, 3.4], [105, 79, 3.4], [40, 86, 3.4]] },
+      tnt1: { c: [71, 76], a: -0.11, p: [[35, 64], [70, 58], [76, 63], [105, 50], [110, 68], [93, 73], [88, 82], [108, 81], [106, 88], [88, 90], [40, 98]], n: [[42, 69, 3], [43, 91, 3], [103, 56, 3]] },
+      barrel: { c: [59, 102], a: 0, p: null, r: [20, 20], n: [[59, 86, 2.4], [59, 118, 2.4], [43, 102, 2.4], [75, 102, 2.4]] },
+      barrel1: { c: [70, 103], a: -0.12, p: [[50, 90], [66, 82], [86, 84], [92, 96], [76, 99], [80, 106], [72, 122], [58, 120], [50, 108]], r: [18, 20], n: [] }
+    }, markC = {};
+    function marked(k) {
+      if (markC[k]) return markC[k]; var r = ESE[k], M = MARK[k], K = 2, c = document.createElement('canvas'), t = document.createElement('canvas'), g, u, i; c.width = t.width = r[2] * K; c.height = t.height = r[3] * K; g = c.getContext('2d'); u = t.getContext('2d');
+      function put(q) { q.drawImage(eseIm, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); } g.scale(K, K); u.scale(K, K); g.imageSmoothingQuality = 'high'; put(g);
+      u.save(); u.beginPath(); if (M.p) { M.p.forEach(function (q, m) { u[m ? 'lineTo' : 'moveTo'](q[0], q[1]); }); u.closePath(); } else u.arc(M.c[0], M.c[1], M.r[0], 0, 7); u.clip(); u.translate(M.c[0], M.c[1]); u.rotate(M.a);
+      if (M.r) {   // leek: välimine keel ja tühi süda
+        u.scale(M.r[0] / 20, M.r[1] / 20); u.fillStyle = '#5b1208'; u.beginPath(); u.moveTo(1, -15); u.bezierCurveTo(3, -8, 11, -4, 10.5, 4.5); u.bezierCurveTo(10, 11, 5, 14, 0, 14); u.bezierCurveTo(-6, 14, -10.5, 10.5, -10.5, 4); u.bezierCurveTo(-10.5, -1, -7, -3.5, -6.5, -8); u.bezierCurveTo(-4.5, -6.5, -3.6, -4.6, -3.4, -2.6); u.bezierCurveTo(-0.6, -5.5, 1, -10, 1, -15); u.fill();
+        u.globalCompositeOperation = 'destination-out'; u.beginPath(); u.moveTo(1.2, 0.5); u.bezierCurveTo(2, 4, 5, 5, 4.6, 8.4); u.bezierCurveTo(4.2, 11, 2, 12, 0, 12); u.bezierCurveTo(-3, 12, -4.8, 10, -4.6, 7.4); u.bezierCurveTo(-4.4, 4.6, 0.4, 4, 1.2, 0.5); u.fill();
+      } else {   // šabloonikiri: sildadega T N T, joonistatud kujunditena (ei sõltu kirja laadimisest)
+        u.fillStyle = '#6b1509'; [-22, 0, 22].forEach(function (x0, m) { u.save(); u.translate(x0, 0); u.beginPath(); if (m === 1) { [[-9.5, 14.5], [-9.5, -14.5], [-3.6, -14.5], [3.8, 1.5], [3.8, -14.5], [9.5, -14.5], [9.5, 14.5], [3.6, 14.5], [-3.8, -1.5], [-3.8, 14.5]].forEach(function (q, e) { u[e ? 'lineTo' : 'moveTo'](q[0], q[1]); }); u.closePath(); } else { u.rect(-9.5, -14.5, 19, 7); u.rect(-3.3, -6.4, 6.6, 20.9); } u.fill(); u.restore(); });
+        u.globalCompositeOperation = 'destination-out';
+      }
+      for (i = 0; i < (M.r ? 20 : 12); i++) { var a = Math.sin(i * 91.7) * 43758.5453, b = Math.sin(i * 37.1 + 2) * 24634.63; a -= Math.floor(a); b -= Math.floor(b); u.globalAlpha = 0.25 + 0.5 * b; u.beginPath(); u.ellipse((a - 0.5) * 62, (b - 0.5) * 30, 0.6 + 2.6 * (1 - a) * b, 0.35 + 0.4 * a, 0, 0, 7); u.fill(); }   // kulumine
+      u.restore(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.92; g.drawImage(t, 0, 0); g.restore();
+      M.n.forEach(function (q) { g.save(); g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.clip(); put(g); g.restore(); }); return (markC[k] = c);
+    }
+    function eseAt(k, X, Y, w, h, u0, u1) { var r = ESE[k], lb = MARK[k] && marked(k); if (lb) { ctx.drawImage(lb, X, Y, w, h); return; } u0 = u0 || 0; u1 = u1 || 1; ctx.drawImage(eseIm, r[0] + r[2] * u0, r[1], r[2] * (u1 - u0), r[3], X, Y, w, h); }
     function drawEse(sl, hp, id) {
       var k = sl.mat, w = sl.w, h = sl.h, bad = hp != null && hp < 0.55, i, n, q; if (!eseIm || (sl.shape && sl.shape !== 'rect') || !(ESE[k])) return false;
       if (k === 'wire') {   // rullid kattuvad veidi, iga teine peegelpildis
@@ -2323,9 +2346,6 @@
       }
       var r0 = ESE[k], r1 = ESE[k + '1'], d = ESE1[k];
       if (bad) { var w1 = w * d[0], h1 = w1 * r1[3] / r1[2] * (h / w) / (r0[3] / r0[2]); eseAt(k + '1', -w1 / 2 + d[1] * w, h / 2 - h1, w1, h1); } else eseAt(k, -w / 2, -h / 2, w, h);
-      if (k === 'tnt' || k === 'barrel') {   // kiri plaadil: sildid jäävad pildil tühjaks, et mõõt ja keel ei loeks
-        var fs = k === 'tnt' ? w * 0.27 : w * 0.3; ctx.save(); if (k === 'tnt') ctx.rotate(-0.09); else ctx.translate(0, h * (bad ? 0.02 : 0.055)); ctx.fillStyle = '#7d2616'; ctx.font = '900 ' + fs + 'px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k === 'tnt' ? 'TNT' : '!', 0, fs * 0.05); ctx.restore();
-      }
       return true;
     }
     var barrelSpr = {};

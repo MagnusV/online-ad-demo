@@ -449,3 +449,4 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 - Sildikiri: `Sling.paintSign(g, tekst, laudade kastid, seeme, värv)`. Read jagatakse laudade järgi, iga rida täidab oma laua, laudade vahed ja naelapead jäävad kirja peale. Sildid küpsetatakse uuesti, kui kiri on laaditud. Sama kasutab finaal (`painted`).
 - Lumi teleril (`snowCut`, `snowOff`, `lumps`): pragunenud müts, kihi libisemine kalde ja hõõrdumise järgi, serval klompideks, maas pihu ja hanged.
 - Lõpupilt: `POSE` (kes kuhu hüppab), `moon`, `plank`/`hung` (laud LÕPP katkise ekraani ees), `room(paremal, all)` jätab kokkuvõtte kaardile ruumi.
+- Märgid plaatidel (`MARK`, `marked` mootoris): dünamiidikastil šabloonikiri TNT, tünnil leek. Katkisel olekul lõpeb märk plaadi rebendiga.
