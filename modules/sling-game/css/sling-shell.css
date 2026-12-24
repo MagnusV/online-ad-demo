@@ -329,3 +329,9 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 .screen.on .cap { transform-origin: 50% calc(var(--ch, 0px) / 2); animation: cardin .36s cubic-bezier(.2,1.4,.4,1); } #finale:not(.over) .cap { display: none; }
 @media (max-height: 500px) and (orientation: landscape) { .screen { padding-top: 17px; } .cap::before { top: -14px; height: 34px; border-width: 34px 30px 0; border-image-width: 34px 30px 0; } #title.screen { padding-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { .screen.on .cap { animation: none; } }
+/* finaali kokkuvõte pildi kõrval (külili paremal, püsti all): pealkiri LÕPP on pildis laua peal */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#finale.over { align-items: flex-end; padding: 0 max(18px, env(safe-area-inset-right)) 0 0; } #finale .cap { margin-right: -10px; }
+#finEnd { width: min(380px, 42vw); }
+@media (max-aspect-ratio: 4/5) { #finale.over { align-items: center; justify-content: flex-end; padding: 0 0 max(16px, env(safe-area-inset-bottom)); } #finale .cap { margin-right: 0; } #finEnd { width: min(440px, calc(100% - 24px)); padding: 16px 16px 14px; } #finEnd .acts { margin-top: 8px; } #finEnd p { margin-bottom: 4px; } }
+@media (max-aspect-ratio: 4/5) { #finEnd .acts { flex-wrap: nowrap; } #finEnd .acts button { padding: 0 14px; min-width: 0; } #finEnd > p { font-size: 15px; } }

@@ -1295,7 +1295,7 @@
       ctx.globalAlpha = 1;
     }
     // kiri jõudis kohale alles nüüd: mullide mõõdud arvutatakse uuesti
-    if (root.document && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { bubbles.forEach(function (b) { b.lay = null; }); });
+    if (root.document && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { bakeC = {}; bubbles.forEach(function (b) { b.lay = null; }); });
     Object.keys(opts.effects || {}).forEach(function (k) { var im = new Image(); im.onload = function () { bmp(im, function (b) { fxImg[k] = b; }); }; im.src = opts.effects[k]; });
     /* Algõpetus: käsi võtab kuulist kinni, tõmbab taha ja alla, punktid näitavad lendu, käsi laseb lahti.
      * Sees esimesel tasemel kuni esimese viseteni (api.tutor(true)) ja igal tasemel, kui sihtimisel 8 s midagi ei juhtu. */
@@ -2362,7 +2362,7 @@
     /* Magnus Vulpi lehtedelt lõigatud esemed (art/props2/cut.py): pildi mõõdud, keha (füüsika ristkülik) ja sildi laud pildi pikslites.
      * Keha laius = ploki laius, alus = ploki põhi; antennid ja jalad ulatuvad välja. Olekud elu järgi: terve, pragunenud, katki, (kast ja teler) puru. */
     var PROP = {
-      sign: { w: 795, h: 635, body: [110, 30, 685, 605], board: [110, 67, 685, 412], halves: [[0.891, -0.171, 113.5, 0.171, 0.891, -26.3], [0.88, -0.149, 129.9, 0.149, 0.88, 2.9]] },   // pooled naelte järgi
+      sign: { w: 795, h: 635, body: [110, 30, 685, 605], board: [110, 67, 685, 412], rows: [[140, 82, 655, 164], [140, 184, 655, 292], [140, 312, 655, 396]], nails: [[196, 99, 15], [594, 99, 15], [196, 374, 15], [594, 374, 15]], halves: [[0.891, -0.171, 113.5, 0.171, 0.891, -26.3], [0.88, -0.149, 129.9, 0.149, 0.88, 2.9]] },   // pooled naelte järgi
       tv: { w: 645, h: 740, body: [30, 218, 615, 710], screen: [105, 327, 432, 596] },
       crate: { w: 564, h: 564, body: [12, 12, 552, 552] },
       cage: { w: 551, h: 602, body: [12, 12, 539, 590], floor: [70, 452, 482, 548] }   // põrand jääb tegelase taha, trellid ette
@@ -2401,31 +2401,9 @@
       if (t % 60 < 8) { ctx.fillStyle = 'rgba(255,255,255,.35)'; for (var i = 0; i < 6; i++) { var y = r[1] + ((i * 53 + t * 29) % h); ctx.fillRect(r[0], y, w, 3 + (i % 2) * 3); } }
       ctx.restore();
     }
-    /* Tekst on laua peale maalitud: tähed veidi viltu ja eri kõrgusel, värv imbub puusse (korrutamine), servad kulunud, mõnel tähel nõre.
-     * Laudade vahed ja praod jooksevad tekstist üle; katkisel sildil liigub kumbki pool teksti oma lauapoolega. Küpsetatakse (drawBaked). */
+    // tekst maalitakse laudade järgi (paintSign); katkisel sildil liigub kumbki pool teksti oma lauapoolega. Küpsetatakse (drawBaked).
     function signPaint(txt, P, si, im, seed) {
-      var B = P.board, bx0 = B[0] + 78, bx1 = B[2] - 78, by0 = B[1] + 48, by1 = B[3] - 44, bw = bx1 - bx0, bh = by1 - by0;
-      var rnd = function (i) { var s = Math.sin(seed * 7.13 + i * 91.7) * 43758.5453; return s - Math.floor(s); };
-      var words = txt.split(' '), best = null, keep = ctx, T = document.createElement('canvas'); T.width = P.w; T.height = P.h; var g = T.getContext('2d');
-      for (var nl = 1; nl <= Math.min(3, words.length); nl++) {   // jagame ridadeks, valime suurima mahtuva kirja
-        var per = Math.ceil(words.length / nl), L = []; for (var q = 0; q < words.length; q += per) L.push(words.slice(q, q + per).join(' '));
-        g.font = '900 100px Rubik, system-ui, sans-serif'; var wm = Math.max.apply(null, L.map(function (l) { return g.measureText(l).width; }));
-        var fs = Math.min(100 * bw / wm, bh / (L.length * 1.12), 96); if (!best || fs > best.fs * 1.08) best = { fs: fs, L: L };
-      }
-      var fs = best.fs, L = best.L, cy0 = (by0 + by1) / 2 - (L.length - 1) * fs * 1.04 / 2, ci = 0;
-      g.font = '900 ' + fs + 'px Rubik, system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#3a2212';
-      for (var li = 0; li < L.length; li++) {
-        var ln = L[li], x = (bx0 + bx1) / 2 - g.measureText(ln).width / 2, y = cy0 + li * fs * 1.04 + (rnd(li + 40) - 0.5) * fs * 0.06, tilt = (rnd(li + 60) - 0.5) * 0.04;
-        for (var j = 0; j < ln.length; j++, ci++) {
-          var ch = ln.charAt(j), cw = g.measureText(ch).width;
-          g.save(); g.translate(x + cw / 2, y + (x - bx0) * tilt + (rnd(ci) - 0.5) * fs * 0.07); g.rotate((rnd(ci + 9) - 0.5) * 0.09); g.fillText(ch, -cw / 2, 0);
-          if (ch !== ' ' && rnd(ci + 17) < 0.12) { g.beginPath(); g.ellipse((rnd(ci + 3) - 0.5) * cw * 0.5, fs * 0.42 + fs * 0.1 * rnd(ci + 5), fs * 0.035, fs * (0.06 + 0.1 * rnd(ci + 7)), 0, 0, Math.PI * 2); g.fill(); }   // nõre
-          g.restore(); x += cw;
-        }
-      }
-      g.globalCompositeOperation = 'destination-out';   // kulunud värv
-      for (var d = 0; d < 140; d++) { g.globalAlpha = 0.35 + 0.65 * rnd(d + 200); g.beginPath(); g.arc(bx0 + rnd(d + 300) * bw, by0 + rnd(d + 400) * bh, fs * (0.01 + 0.03 * rnd(d + 500)), 0, Math.PI * 2); g.fill(); }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      var B = P.board, keep = ctx, T = document.createElement('canvas'); T.width = P.w; T.height = P.h; paintSign(T.getContext('2d'), txt, P.rows, seed, '#33190b');
       ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.86;
       if (si === 2 && P.halves) {   // katkine: tekst lõigatakse murdekohast pooleks, pooled liiguvad oma laudadega
         var mx = (B[0] + B[2]) / 2;
@@ -2437,6 +2415,7 @@
       } else ctx.drawImage(T, 0, 0);
       ctx.restore();
       ctx.drawImage(darkLines(im), 0, 0, P.w, P.h);   // laudade vahed ja praod üle teksti
+      if (si < 2) P.nails.forEach(function (n) { ctx.save(); ctx.beginPath(); ctx.arc(n[0], n[1], n[2], 0, 7); ctx.clip(); ctx.drawImage(im, 0, 0, P.w, P.h); ctx.restore(); });   // naelapead jäävad värvi peale
       T.width = 0;
     }
     // Teler: korpus, värelev ekraan diktori siluetiga, antennid. Praod ekraanil elu järgi.
@@ -3732,6 +3711,30 @@
   }
   var Sling = { W: W, H: H, GROUND_Y: GROUND_Y, DEFAULTS: DEFAULTS, createGame: createGame, mount: mount, onionVerts: onionVerts };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sling;
+  /* Käsitsi maalitud sildikiri. rows = laudade kastid [x0, y0, x1, y1] ülalt alla: iga rida istub oma laual (või kahel kõrvuti laual), täidab selle laiuse ja kõrguse.
+   * Suurtähed, kerge käevärin, pintsli kuiv lõpp ja kulumine piki puusüüd. Joonistab ainult värvi (läbipaistval lõuendil), puidu külge seob selle kutsuja korrutamisega. */
+  function paintSign(g, txt, rows, seed, col) {
+    var rnd = function (i) { var s = Math.sin((seed + 1) * 7.13 + i * 91.7) * 43758.5453; return s - Math.floor(s); }, F = 'px "AK Display", Rubik, system-ui, sans-serif', words = String(txt).toUpperCase().split(' '), N = rows.length, best = null;
+    g.font = '100' + F; function wid(l) { return g.measureText(l).width / 100; }
+    function fit(l, r) { var hi = /[ÕÄÖÜŠŽЙЁЇ]/.test(l) ? 1.0 : 1.2, h = (r[3] - r[1]) * hi, w = r[2] - r[0], k = wid(l), fs = Math.min(h, w / k / 0.8); return { l: l, r: r, k: k, fs: fs, sx: Math.max(0.8, Math.min(1.16, w / (k * fs))), acc: hi === 1 }; }
+    // kõik viisid jagada sõnad ridadeks ja lauad ridade vahel: võidab see, kus väikseim rida on kõige suurem
+    (function go(wi, ri, L) {
+      if (wi === words.length) { if (!L.length) return; var mn = 1e9, sum = 0; L.forEach(function (q) { mn = Math.min(mn, q.fs * q.sx); sum += q.fs * q.sx; }); var sc = mn * 3 + sum / L.length; if (!best || sc > best.sc) best = { sc: sc, L: L }; return; }
+      if (ri >= N) return;
+      for (var a = 1; wi + a <= words.length; a++) for (var c = 1; ri + c <= N; c++) { var q = rows[ri], z = rows[ri + c - 1]; go(wi + a, ri + c, L.concat([fit(words.slice(wi, wi + a).join(' '), [q[0], q[1], z[2], z[3]])])); }
+      go(wi, ri + 1, L);
+    })(0, 0, []);
+    if (!best) return; var ci = 0; g.fillStyle = col; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    best.L.forEach(function (q, li) {
+      var fs = q.fs * 0.96, sx = q.sx, x = (q.r[0] + q.r[2]) / 2 - q.k * fs * sx / 2, y = (q.r[1] + q.r[3]) / 2 + fs * (q.acc ? 0.44 : 0.35); g.font = fs + F;
+      for (var j = 0; j < q.l.length; j++, ci++) { var ch = q.l.charAt(j), cw = g.measureText(ch).width; g.save(); g.translate(x + cw * sx / 2, y + (rnd(ci) - 0.5) * fs * 0.035); g.rotate((rnd(ci + 9) - 0.5) * 0.045); g.scale(sx * (1 + (rnd(ci + 5) - 0.5) * 0.05), 1 + (rnd(ci + 6) - 0.5) * 0.04); g.fillText(ch, -cw / 2, 0); g.restore(); x += cw * sx; }
+      // kulumine: õhukesed kriipsud piki puusüüd ja kuiv pintsel tähe alumises osas
+      g.save(); g.globalCompositeOperation = 'destination-out'; var w = q.r[2] - q.r[0], h = q.r[3] - q.r[1];
+      for (var d = 0; d < 26; d++) { var k = d + li * 60; g.globalAlpha = 0.25 + 0.6 * rnd(k + 200); g.beginPath(); g.ellipse(q.r[0] + rnd(k + 300) * w, q.r[1] + rnd(k + 400) * h, w * (0.01 + 0.035 * rnd(k + 500)), Math.max(0.4, h * (0.004 + 0.008 * rnd(k + 600))), (rnd(k + 700) - 0.5) * 0.06, 0, 7); g.fill(); }
+      g.restore();
+    });
+  }
+  Sling.paintSign = paintSign;
   root.Sling = Sling;
   // online_ad moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }
   if (root.AdModules || typeof window !== 'undefined') { root.AdModules = root.AdModules || {}; root.AdModules.SlingGame = { mount: mount }; }

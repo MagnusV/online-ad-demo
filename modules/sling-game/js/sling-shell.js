@@ -254,7 +254,7 @@
       '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
-      '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2>' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl><div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
+      '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2 class="sr">' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl><div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
@@ -404,11 +404,13 @@
       if (window.SlingFinale) go(); else { ['sling-lift', 'sling-finale'].forEach(function (n, i) { var j = document.createElement('script'); j.async = false; j.src = BASE + 'js/' + n + '.js'; if (i) j.onload = go; j.onerror = finEnd; document.head.appendChild(j); }); }
       report('finale', {});
     }
+    function finRoom() { var c = $('finEnd'); if (fin && fin.room && c.offsetWidth) { if (innerWidth >= innerHeight * 0.8) fin.room(c.offsetWidth + 24, 0); else fin.room(0, c.offsetHeight + 30); } }   // kaamera jätab kaardile ruumi
+    addEventListener('resize', function () { setTimeout(finRoom, 60); });
     function finEnd() {
       var b = api.getState().best, n = 0, m = BASE_LEVELS.length * 3; BASE_LEVELS.forEach(function (l, i) { n += b[i] || 0; });
       $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks ja remondiraha otsas.'); var t = $('finT'); t.innerHTML = '';
       if (lastWin) t.appendChild(row(T('Viimane tase'), '★★★'.slice(0, lastWin.stars || 1) + ' ' + fmt(lastWin.score)));
-      t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over');
+      t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over'); capFit($('finale')); finRoom();
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
     var tipQ = [], curTip = null;

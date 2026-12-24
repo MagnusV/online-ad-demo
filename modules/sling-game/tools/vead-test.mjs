@@ -87,6 +87,20 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const r = await p.evaluate(() => { const c = document.querySelector('#select .card').getBoundingClientRect(), q = document.querySelector('#select .cap').getBoundingClientRect(); return [q.width - c.width, q.left - c.left, q.top - c.top, c.top, c.bottom].map(Math.round); });
   ok(r[0] === 20 && r[1] === -10 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
 }
+// finaal: kokkuvõte pildi kõrval, mitte plakati peal; sildi kiri mahub laudadele igas keeles
+for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
+  const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && window.__fin.time > 1, null, { timeout: 15000 });
+  await p.evaluate(() => window.__fin.skip()); await p.waitForFunction(() => document.querySelector('#finale').classList.contains('over'), null, { timeout: 9000 }); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { const c = document.querySelector('#finEnd').getBoundingClientRect(); return [c.left / innerWidth, c.top / innerHeight, c.right / innerWidth, c.bottom / innerHeight].map(v => +v.toFixed(2)); });
+  ok((w > h ? r[0] >= 0.5 : r[1] >= 0.5) && r[2] <= 1 && r[3] <= 1, `${w}x${h}: finaali kaart jätab pildi vabaks (${r})`); await p.close();
+}
+{
+  const p = await page('?tase=12'); await p.waitForTimeout(500);
+  const bad = await p.evaluate(() => { const out = [], rows = [[140, 82, 655, 164], [140, 184, 655, 292], [140, 312, 655, 396]]; ['KÕIK ON PLAANIPÄRANE!', '3 PÄEVA KIJEVIS?', 'SILD ON TERVE!', 'EVERYTHING IS GOING ACCORDING TO PLAN!', 'ВСЁ ИДЁТ ПО ПЛАНУ!', 'ВСЕ ЗА ПЛАНОМ!'].forEach(t => {
+    const c = document.createElement('canvas'); c.width = 795; c.height = 635; const g = c.getContext('2d'); Sling.paintSign(g, t, rows, 3, '#000'); const d = g.getImageData(0, 0, 795, 635).data; let x0 = 999, x1 = 0, y0 = 999, y1 = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { const x = (i >> 2) % 795, y = Math.floor((i >> 2) / 795); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x0 < 114 || x1 > 681 || y0 < 68 || y1 > 411 || x1 - x0 < 300) out.push([t, x0, y0, x1, y1]); }); return out; });
+  ok(!bad.length, 'sildi kiri mahub laudadele ' + JSON.stringify(bad)); await p.close();
+}
 /* C: lihv */
 {
   let p = await page('', 1180, 740, { 'angry-kremlins:best': '[3,2]', 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{}}' });
