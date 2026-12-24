@@ -87,6 +87,13 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const r = await p.evaluate(() => { const c = document.querySelector('#select .card').getBoundingClientRect(), q = document.querySelector('#select .cap').getBoundingClientRect(); return [q.width - c.width, q.left - c.left, q.top - c.top, c.top, c.bottom].map(Math.round); });
   ok(r[0] === 20 && r[1] === -10 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
 }
+// finaali film: mängib heli kellaga koos, jutumull tuleb, lõpukaader on iga keele jaoks olemas; peatükkide taustad laevad
+{
+  const p = await page('?test=1'), bad = []; p.on('response', r => { if (r.status() >= 400 && /film|bg\//.test(r.url())) bad.push(r.url()); }); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && __fin.time > 3, null, { timeout: 25000 });
+  const v = await p.evaluate(() => [__fin.time, __fin.film.a.currentTime, __fin.film.a.videoWidth, __fin.film.b.loop]); ok(Math.abs(v[0] - v[1]) < 0.35 && v[2] >= 960 && v[3], 'finaal: film käib kella järgi (' + v.map(String) + ')');
+  await p.waitForFunction(() => __fin.time > 6.4, null, { timeout: 15000 }); ok(await p.evaluate(() => { const c = document.getElementById('finC'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 40) if (d[i]) return true; return false; }), 'finaal: jutumull on filmi peal');
+  const f = await p.evaluate(() => Promise.all(['et', 'en', 'ru', 'uk'].flatMap(l => ['mp4', 'webm'].map(e => 'film/lopp-' + l + '.' + e)).concat('film/lopp.webp', 'film/finaal.webm', ...['ohtu', 'virmalised', 'torm'].flatMap(n => ['img/bg/taevas-' + n + '.webp', 'img/bg/linn-' + n + '.webp'])).map(u => fetch(u, { method: 'HEAD' }).then(r => r.ok ? '' : u)))); ok(!f.join('') && !bad.length, 'finaal ja taustad: failid olemas ' + f.join('') + bad); await p.close();
+}
 // finaal: kokkuvõte pildi kõrval, mitte plakati peal; sildi kiri mahub laudadele igas keeles
 for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && window.__fin.time > 1, null, { timeout: 15000 });

@@ -3035,8 +3035,17 @@
     var bgImg = {}, bgN = 0, BA = opts.bgArt || {};
     ['sky', 'city', 'ground', 'hill', 'bits'].concat((BA.clouds || []).map(function (u, i) { return i; })).forEach(function (k) {
       var u = typeof k === 'number' ? BA.clouds[k] : BA[k]; if (!u) return;
-      var im = new Image(); im.onload = function () { bmp(im, function (b) { bgImg[k] = b; if (k === 'sky') skyCv = null; bgBake = null; bgKey = null; }); }; im.src = u;
+      var im = new Image(); im.onload = function () { bmp(im, function (b) { if ((k === 'sky' || k === 'city') && bgSet.city) return; bgImg[k] = b; if (k === 'sky') skyCv = null; bgBake = null; bgKey = null; }); }; im.src = u;
     });
+    // peatüki taust (BA.sets: [{ at: mitmendast tasemest, sky, city, cloud: pilvede tugevus, tint: maapinna toon, wind }]): pildid vahetuvad korraga, kui mõlemad on laetud
+    var bgSet = {}, bgWant = null, bgGot = {};
+    function setFor(lv) {
+      var S = { at: 0 }; (BA.sets || []).forEach(function (q) { if (lv >= q.at) S = q; }); if (bgWant === S.at) return; bgWant = S.at;
+      var src = { sky: S.sky || BA.sky, city: S.city || BA.city }; if (!src.sky || !src.city || (!S.sky && !bgSet.city)) return;
+      function use(o) { if (bgWant !== S.at) return; bgSet = S; bgImg.sky = o.sky; bgImg.city = o.city; skyCv = null; bgBake = null; bgKey = null; }
+      if (bgGot[S.at]) { use(bgGot[S.at]); return; }
+      var o = {}; ['sky', 'city'].forEach(function (k) { var im = new Image(); im.onload = function () { bmp(im, function (b) { o[k] = b; if (o.sky && o.city) { bgGot = {}; bgGot[S.at] = o; use(o); } }); }; im.src = src[k]; });
+    }
     // maa all: üks suurem leid taseme kohta (BA.finds: { 'taseme nimi': [pilt, x, sügavus, kalle, peegeldus] }) ja selle ümber laiali luud, medalid, kuld (BA.bits). Pildis 2 pikslit ühiku kohta
     var GW = 708, GH = 392, find = { nm: null, im: null, bits: [] };   // maapinna korduse mõõt maailmas (img/ground/maa.webp)
     function findFor() {
@@ -3196,7 +3205,7 @@
         return bgLayer(Math.max(1, Math.round(ce.width * ck)), Math.max(1, Math.round(ce.height * ck)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(ce, 0, 0, w, h); });
       });
       var GT = BG.grass; o.G = bgLayer(Math.ceil(GT.width * k), Math.max(1, Math.ceil(GT.height * k)), function (x) { x.imageSmoothingQuality = 'high'; x.drawImage(GT, 0, 0, GT.width * k, GT.height * k); });
-      if (bgImg.ground) { o.ground = tileBake(bgImg.ground, GW, GH, k); return o; }
+      if (bgImg.ground) { o.ground = tileBake(bgImg.ground, GW, GH, k); if (bgSet.tint) { var gx2 = o.ground.getContext('2d'); gx2.setTransform(1, 0, 0, 1, 0, 0); gx2.globalCompositeOperation = 'source-atop'; gx2.fillStyle = bgSet.tint; gx2.fillRect(0, 0, o.ground.width, o.ground.height); gx2.globalCompositeOperation = 'source-over'; } return o; }
       o.soil = bgLayer(Math.max(1, Math.round(BG.soil.width * k)), Math.max(1, Math.round(BG.soil.height * k)), function (x, w, h) { x.imageSmoothingQuality = 'high'; x.drawImage(BG.soil, 0, 0, w, h); });
       return o;
     }
@@ -3218,7 +3227,7 @@
       X.setTransform(k, 0, 0, k, -camX * k, (ch - camB * s) * R);
       X.fillStyle = 'rgba(255,255,255,.85)';   // pilved: kerge parallaks ja aeglane triiv
       if (bgBake.C[0] && bgBake.C[1] && bgBake.C[2]) {
-        X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 0.92;
+        X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = bgSet.cloud == null ? 0.92 : bgSet.cloud;
         for (i = 0; i < 6; i++) {   // kuus pilve 4200 ühikul: ei kattu, sest vahed on võrdsed ja kiirus sama
           var ci2 = bgBake.C[i % 3], px2 = ((i * 700 + (i % 2) * 140 + now * 7 + camX * 0.85) % 4200 + 4200) % 4200 - 1100 + camX * 0.15;
           var cdx = (px2 - camX) * k; if (cdx > bw || cdx + ci2.width * zr < 0) continue;
@@ -3231,7 +3240,7 @@
       }
       X.setTransform(1, 0, 0, 1, 0, 0);
       bgLayers().forEach(function (Ly, li) { tileRow(X, bgBake.L[li], Ly[0].width, camX * (1 - Ly[1]), GROUND_Y - Ly[0].height + 2, vx0, vx1, k, oy0); });
-      findFor();
+      setFor(levelIndex); findFor();
       if (bgBake.ground) {   // maapind pildina: lumi ja muld ühes ribas, all ühtlane tume põhi, leid mulla sees
         var gty = (GROUND_Y - 2) * k + oy0, gbt = Math.floor(gty + GH * k) - 1;
         X.fillStyle = '#3d2618'; if (gbt < bh) X.fillRect(0, gbt, bw, bh - gbt);
@@ -3284,7 +3293,7 @@
         x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c;
       });
       var F = BG.flakes, area = cw * ch / 873000, n = front ? Math.max(6, Math.min(16, Math.round(area * 14))) : Math.max(80, Math.min(F.length, Math.round(area * 170)));
-      var gyS = ch - (camB - GROUND_Y) * s, span = cw + 60, hs = ch + 60, wind = now * 9 + Math.sin(now * 0.23) * 45 + Math.sin(now * 0.61) * 14;   // ühtlane tuul ja puhangud
+      var gyS = ch - (camB - GROUND_Y) * s, span = cw + 60, hs = ch + 60, wind = now * 9 * (bgSet.wind || 1) + Math.sin(now * 0.23) * 45 + Math.sin(now * 0.61) * 14;   // ühtlane tuul ja puhangud
       ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = front ? 0.65 : 0.9;
       for (var i = 0; i < n; i++) {
         var fl = F[i], z = front ? 1.8 + fl.z : fl.z, r = front ? 5 + fl.z * 4 : 1.5 + z * 2.8;

@@ -1,0 +1,4 @@
+tv/
+seg/
+*.txt
+__pycache__/
