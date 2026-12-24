@@ -189,7 +189,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 #langs button { font-size: 14px; -webkit-text-stroke-width: 2px; } #langs button.on { background: linear-gradient(var(--star-gold), #e09a1e); }
 #hint { font-size: 16px; }
 /* lõpuaken: nupud on alati näha, külili kaks veergu */
-#end .acts { position: sticky; bottom: -22px; margin: 10px -22px -22px; padding: 8px 12px 14px; background: linear-gradient(rgba(255,248,231,0), var(--cream) 30%); }
+#end .acts { position: sticky; bottom: -20px; margin: 10px -20px -20px; padding: 8px 10px 12px; border-radius: 0 0 9px 9px; background: linear-gradient(rgba(255,248,231,0), var(--cream) 30%); }
 @media (max-height: 500px) and (orientation: landscape) {
   .screen { padding: 6px max(8px, var(--sar, 0px)) 6px max(8px, var(--sal, 0px)); }
   .card h2 { font-size: 28px; margin: 0 0 2px; }
@@ -207,15 +207,15 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 :lang(ru) #levels button small, :lang(uk) #levels button small { font-size: 10.5px; }
 
 /* ---------- UI mängu materjalidest: puulauad, lumi, mullane maa ---------- */
-:root { --plank:url(../img/wood-tex.webp); --snowcap:url(../img/lumi-kaart.webp); }
+:root { --plank:url(../img/wood-tex.webp); }
 #hud .box, #hud > .box:first-of-type, #hud #score { background: linear-gradient(rgba(255,214,150,.15), rgba(90,45,15,.55)), var(--plank) center / 128px; box-shadow: inset 0 0 0 2px rgba(255,235,200,.28), 0 3px 0 var(--edge); padding-top: 3px; }
 #hud #pauseB, #hud .watchB, button.main { background: linear-gradient(var(--c1), var(--c2)); padding-top: 6px; }
 #hud #pauseB, button.main { --c1: var(--flame); --c2: var(--kremlin-red); } #hud .watchB { --c1: var(--blue1); --c2: var(--blue2); }
 #sbar { background: rgba(74,40,26,.6); } #sbar u { background: var(--star-gold); } #sbar em { background: #fff8e7; }
 /* kaart: paber puuraamis, lumi peal */
-.card, #tip, #photo { border: 9px solid transparent; background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; box-shadow: inset 0 -1.5px 0 var(--edge), inset 1.5px 0 0 var(--edge), inset -1.5px 0 0 var(--edge), 0 0 0 1.5px var(--edge), 0 6px 0 2px var(--edge), 0 18px 30px rgba(74,40,26,.4); }
-.card, #tip { background: var(--snowcap) top left / 200px 30px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
-#title .card { background: var(--snowcap) top left / 200px 30px repeat-x border-box, linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+.card, #tip, #photo { border: 9px solid transparent; background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; box-shadow: inset 0 0 0 1.5px var(--edge), 0 0 0 1.5px var(--edge), 0 6px 0 2px var(--edge), 0 18px 30px rgba(74,40,26,.4); }
+.card, #tip { background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
+#title .card { background: linear-gradient(var(--cream), #f7ead0) padding-box, linear-gradient(rgba(255,220,160,.1), rgba(90,45,15,.45)) border-box, var(--plank) center / 160px border-box; }
 #photo { border-width: 6px; padding: 0; box-shadow: inset 0 0 0 1.5px var(--edge), 0 0 0 1.5px var(--edge), 0 4px 0 2px var(--edge); left: 13px; right: 13px; } #photo canvas { border-radius: 5px; border: 2px solid var(--edge); box-sizing: border-box; }
 #levels button { background: linear-gradient(rgba(255,226,170,.35), rgba(120,66,24,.35)), var(--plank) center / 128px; } #levels button small { color: #fff8e7; -webkit-text-stroke: 2px var(--edge); paint-order: stroke fill; }
 /* püstine paneel: tekst on otse mänguaegse mulla peal, mitte eraldi kastis */
@@ -233,7 +233,7 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 @media (max-height: 500px) and (orientation: landscape) { #tip { display: none; width: min(620px, calc(100% - 24px)); bottom: 10px; text-align: left; } #tip.on { display: grid; grid-template-columns: auto 1fr auto; column-gap: 14px; align-items: center; } #tipC { grid-row: 1 / 3; width: 250px; height: 104px; margin: 0; } #tip b { grid-column: 2; } #tip p { grid-column: 2; margin: 0; font-size: 14px; } #tip button { grid-column: 3; grid-row: 1 / 3; } .card { padding-top: 16px; } #end .card { padding-top: 16px; } }
 @media (prefers-reduced-motion: reduce) { #tip.on, .screen.on .card { animation: none; } }
 /* väike püstine telefon: lõpuaken mahub kerimata */
-@media (max-height: 700px) and (orientation: portrait) { #end .card { padding: 14px 16px 16px; } #end .stars { margin: 0; line-height: 1.1; } #end .stars span { font-size: 38px; } #end h2 { font-size: 28px; margin: 0; } #endS { margin: 0 0 4px; font-size: 22px; } #end .endH { font-size: 14px; line-height: 1.2; margin: 0; } #end .tally { font-size: 14px; margin-top: 4px; } #end .tally div { padding: 3px 0; } #end .acts { bottom: -16px; margin: 6px -16px -16px; padding: 6px 8px 10px; } #end .news { padding: 4px 8px; margin-bottom: 4px; } }
+@media (max-height: 700px) and (orientation: portrait) { #end .card { padding: 14px 16px 16px; } #end .stars { margin: 0; line-height: 1.1; } #end .stars span { font-size: 38px; } #end h2 { font-size: 28px; margin: 0; } #endS { margin: 0 0 4px; font-size: 22px; } #end .endH { font-size: 14px; line-height: 1.2; margin: 0; } #end .tally { font-size: 14px; margin-top: 4px; } #end .tally div { padding: 3px 0; } #end .acts { bottom: -14px; margin: 6px -14px -14px; padding: 6px 6px 8px; } #end .news { padding: 4px 8px; margin-bottom: 4px; } }
 /* seaded ja statistika samas stiilis */
 #setFields input[type=text], #setFields select { border: 2px solid var(--edge); background: #fffdf6; color: var(--txt); font-weight: 700; }
 #setFields input[type=range] { accent-color: var(--kremlin-red); } #setFields label b { color: var(--kremlin-red); }
@@ -321,3 +321,11 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 #hud { top: max(12px, env(safe-area-inset-top)); }
 #endS { color: #f5b321; } .acts button.main { margin-top: 8px; } #title .acts button.main { margin-top: 14px; }
 @media (max-height: 420px) { .acts button.main { margin-top: 4px; } #title .acts button.main { margin-top: 12px; } }
+/* kaardi hang: eraldi element kaardi ees (kaart ise kerib ja lõikaks üle serva ulatuva lume maha); laiuse ja kõrguse annab js (capFit) */
+.screen { flex-direction: column; padding-top: max(20px, env(safe-area-inset-top)); }
+.cap { flex: none; position: relative; z-index: 2; width: calc(var(--cw, 0px) + 20px); height: 0; pointer-events: none; }
+.cap::before, #tip::before { content: ''; position: absolute; left: 0; right: 0; top: -17px; height: 42px; box-sizing: border-box; border-style: solid; border-width: 42px 37px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 42px 37px 0 / 0 round; pointer-events: none; }
+#tip::before { left: -19px; right: -19px; top: -26px; }
+.screen.on .cap { transform-origin: 50% calc(var(--ch, 0px) / 2); animation: cardin .36s cubic-bezier(.2,1.4,.4,1); } #finale:not(.over) .cap { display: none; }
+@media (max-height: 500px) and (orientation: landscape) { .screen { padding-top: 17px; } .cap::before { top: -14px; height: 34px; border-width: 34px 30px 0; border-image-width: 34px 30px 0; } #title.screen { padding-top: 6px; } }
+@media (prefers-reduced-motion: reduce) { .screen.on .cap { animation: none; } }

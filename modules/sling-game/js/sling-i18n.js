@@ -187,7 +187,7 @@
     'Parim saade üldse.': ['Best show ever.', 'Лучшая передача.', 'Найкраща передача.'],
     'Pange maha! See on riigi vara!': ['Put me down! This is state property!', 'Поставьте! Это госимущество!', 'Поставте! Це держмайно!'],
     'Remondiraha': ['Repair budget', 'Деньги на ремонт', 'Гроші на ремонт'],
-    'eraldati {a} mln, kohale jõudis {b}': ['{a} million granted, {b} arrived', 'выделили {a} млн, дошло {b}', 'виділили {a} млн, дійшло {b}'],
+    'eraldati {a} mln, kohale jõudis {b} rubla': ['{a} million granted, {b} roubles arrived', 'выделили {a} млн, дошло {b} руб.', 'виділили {a} млн, дійшло {b} руб.'],
     'UUDISED': ['NEWS', 'НОВОСТИ', 'НОВИНИ'],
     'Peatükk {n}: {m}': ['Chapter {n}: {m}', 'Глава {n}: {m}', 'Розділ {n}: {m}'],
     /* peatükid */

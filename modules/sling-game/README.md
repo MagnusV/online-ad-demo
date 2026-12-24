@@ -441,5 +441,5 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 ## Äär, lumi ja logo number (24.12)
 
 - Äär ei ole must: iga nupp ja paneel võtab muutujast `--edge` oma tooni tumedama värvi (sinine, punane, kuldne, puit), joon on 2 px ja kirja kontuur 2 kuni 3,5 px. Mustjas `--outline` jääb ainult värvitabelisse.
-- Lumi on pilt, mis istub nupu peal (`::before`, `border-image`): `img/lumi-nupp.webp`, väikestel nuppudel `img/lumi-vaike.webp`, kaartidel `img/lumi-kaart.webp`. Arvutab `art/lumi/lumi.py`.
+- Lumi on pilt, mis istub nupu peal (`::before`, `border-image`): `img/lumi-nupp.webp`, väikestel nuppudel `img/lumi-vaike.webp`. Kaardil on hang eraldi element `.cap` kaardi ees, sest kaart kerib ja lõikaks selle maha; mõõdud annab `capFit` failis `js/sling-shell.js`. Arvutab `art/lumi/lumi.py`.
 - Logo number 2: `kaks()` failis `art/logo/cut.py`, tükk `two`. Avaloos põrutab see viimasena vastu sõna KREMLINS (`logoIn`, 3,3 kuni 4,65 s).

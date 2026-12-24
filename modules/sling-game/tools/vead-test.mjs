@@ -81,6 +81,12 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(r.ti === 'Angry Kremlins 2' && r.two && /lumi-nupp/.test(r.sn), `${w}x${h}: nimi, number 2 logos ja lumi nupul`);
   ok(r.l[0] >= 0 && r.l[1] >= 0 && r.l[2] <= w && r.bot <= h && r.s >= r.sub, `${w}x${h}: avakuva mahub (logo ${r.l.map(Math.round)}, all ${Math.round(r.bot)})`); await p.close();
 }
+// kaardi hang: kaardi laiune, istub ülaservas, mahub ekraanile ega kao kerides
+for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
+  const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('#select .card').scrollTop = 200; });
+  const r = await p.evaluate(() => { const c = document.querySelector('#select .card').getBoundingClientRect(), q = document.querySelector('#select .cap').getBoundingClientRect(); return [q.width - c.width, q.left - c.left, q.top - c.top, c.top, c.bottom].map(Math.round); });
+  ok(r[0] === 20 && r[1] === -10 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
+}
 /* C: lihv */
 {
   let p = await page('', 1180, 740, { 'angry-kremlins:best': '[3,2]', 'angry-kremlins:stats': '{"starts":9,"wins":4,"lv":{}}' });

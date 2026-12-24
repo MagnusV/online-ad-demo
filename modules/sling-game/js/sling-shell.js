@@ -267,6 +267,9 @@
     var SKIN = new URLSearchParams(location.search).get('skin') || CFG.skin || 'winter';
     document.body.classList.add('skin-' + SKIN);
     var $ = function (id) { return document.getElementById(id); };
+    // lumehang iga kaardi ees: mõõdud kaardi järgi, ka siis, kui sisu või ekraan muutub
+    function capFit(s) { var c = s.querySelector('.card'); if (c.offsetWidth) { s.style.setProperty('--cw', c.offsetWidth + 'px'); s.style.setProperty('--ch', c.offsetHeight + 'px'); } }
+    [].forEach.call(document.querySelectorAll('.screen:not(#title)'), function (s) { var c = s.querySelector('.card'), i = document.createElement('i'); i.className = 'cap'; s.insertBefore(i, c); if (window.ResizeObserver) new ResizeObserver(function () { capFit(s); }).observe(c); });
     var BASE_LEVELS = window.SLING_LEVELS;
     var q = new URLSearchParams(location.search), TEST = q.get('test') === '1';   // ?test=1: kõik tasemed lahti ja nupp, mis võidab taseme
     var set = readSettings(q.get('s'));
@@ -328,7 +331,7 @@
     function show(id) {
       ['title', 'select', 'pause', 'end', 'settings', 'stats', 'finale'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
-      if (api) api.pause(!!id);
+      if (id && id !== 'title') capFit($(id)); if (api) api.pause(!!id);
       if (id && id !== 'pause') endDrop(); else if (!id && endP) endArm(700);
       if (id !== 'finale' && fin) { fin.stop(); fin = null; }
       if (id === 'title') logoIn(); else { logoT.forEach(clearTimeout); logoT = []; var lg = document.querySelector('.lg'); if (lg) lg.className = 'lg done'; }
@@ -639,7 +642,7 @@
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
       if (t.drone) tl.appendChild(row(T('Alla lastud droon'), '+' + fmt(t.drone)));
       if (won && t.shotsLeft) tl.appendChild(row(T('Kuulid alles'), t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
-      if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b}', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
+      if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b} rubla', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
       if (won && st.starTh) tl.appendChild(row(T('Tähed'), '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));
       var h = '', alive = api.game.targets.filter(function (x) { return !x.sl.dead; }).length;
       if (!won) h = KEY_HINTS[curLevel] ? T(KEY_HINTS[curLevel]) : T('Vastaseid jäi alles {n}. Sihi toestavaid poste, siis kukub kogu ehitis.', { n: alive });

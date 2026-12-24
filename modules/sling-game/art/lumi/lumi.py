@@ -1,6 +1,6 @@
-# Lumi nuppudel ja kaartidel, arvutatud kõrgusväljast (valgus ülalt vasakult, varjus sinakas): img/lumi-nupp.webp (3 osa: vasak ots 30, korduv keskosa 240, parem ots 30; css border-image)
+# Lumi nuppudel, ülaribal ja kaartidel, arvutatud kõrgusväljast (valgus ülalt vasakult, varjus sinakas): img/lumi-nupp.webp (3 osa: vasak ots 30, korduv keskosa 240, parem ots 30; css border-image)
 # img/lumi-vaike.webp (sama, keskosa 60: väikesed nupud)
-# ja img/lumi-kaart.webp (korduv riba kaardi ülaservale). Mõõdud css-pikslites, pilt 3x.
+# Mõõdud css-pikslites, pilt 3x.
 import cv2, numpy as np, os
 M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); S = 3; Q = 2; Z = S * Q
 def wave(x, L, seed, ks):   # korduv laine perioodiga L
@@ -23,4 +23,3 @@ def lumi(name, W, H, top, bot, L, ends):
 drip = lambda x, L, s, a: np.maximum(0, wave(x, L, s, ((3, .55), (5, .5), (8, .35)))) * a
 lumi('lumi-nupp.webp', 300, 34, lambda x: 4.6 + wave(x - 30, 240, 3, ((2, 1.5), (3, 1.2), (5, .7))), lambda x: 18 + drip(x - 30, 240, 11, 4.6) + wave(x - 30, 240, 4, ((4, .9), (7, .6), (13, .3))), 240, True)
 lumi('lumi-vaike.webp', 120, 34, lambda x: 4.8 + wave(x - 30, 60, 6, ((1, 1.6), (2, .7))), lambda x: 19 + wave(x - 30, 60, 4, ((1, 2.4), (2, 1.6), (3, .6))), 60, True)
-lumi('lumi-kaart.webp', 240, 36, lambda x: x * 0 - 9, lambda x: 15 + drip(x, 240, 21, 9) + wave(x, 240, 8, ((2, 1.8), (5, 1.2), (9, .6))), 240, False)
