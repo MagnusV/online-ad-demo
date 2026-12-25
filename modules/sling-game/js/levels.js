@@ -643,7 +643,7 @@
         { x: 1245, y: 229, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 1390, y: 130, w: 24, h: 100, mat: 'wood' },
         { x: 1460, y: 125, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
-        { x: 930, y: 155, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' },
+        { x: 930, y: 155, w: 110, h: 90, mat: 'sign', text: '3 päeva Kiievis?' },
         { x: 1358.5, y: 106, w: 36, h: 52, mat: 'barrel' },
         { x: 1321, y: 112, w: 36, h: 64, mat: 'fence' }
       ],
@@ -680,7 +680,7 @@
         { x: 1415, y: 253, w: 90, h: 90, mat: 'cage', shape: 'frame', t: 6 },
         { x: 1345, y: 230, w: 44, h: 44, mat: 'tnt' },
         { x: 860, y: 126, w: 110, h: 92, mat: 'facade' },
-        { x: 1530, y: 125, w: 110, h: 90, mat: 'sign', text: '3 päeva Kijevis?' },
+        { x: 1530, y: 125, w: 110, h: 90, mat: 'sign', text: '3 päeva Kiievis?' },
         { x: 1300, y: 106, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
@@ -758,7 +758,7 @@
       shots: ['boost', 'split', 'bomb', 'heavy'],
       stars: [1, 29000, 35500],
       water: [[1030, 1370]],
-      news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni edasise teatamiseni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
+      news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni uue teateni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [
         { pts: [[960, 0], [1030, 0], [1030, 160], [960, 160]] },
         { pts: [[1370, 0], [1440, 0], [1440, 160], [1370, 160]] }

@@ -865,7 +865,7 @@
     if (m.wn && (wu >= 1 || m.wp)) { m.lite = true; return wholeDraw(ctx, R, m, st, r, ang, step, dev, m.wn, wu < 1 ? m.wp : null, wu); }
     if (m.wn || (m.wp && wu < 1)) { WO = { m: m, u: wu, dev: dev }; ctx.globalAlpha *= m.wn ? 1 - wu * 0.85 : 0.15 + 0.85 * wu; }
     if (R.bomb) {   // tossujutt taga; enne plahvatust paisub, tuksub ja väriseb
-      if (m.sm.length) { ctx.save(); ctx.rotate(-ang); if (B1 && B1.atlas) smokeDraw(B1.fxR, ctx, m, B1.atlas, B1.fxLs, r, x, y); else smokeDraw(R, ctx, m, R.lv[2], 0.25, r, x, y); ctx.restore(); }
+      if (m.sm.length) { ctx.save(); ctx.rotate(-ang); if (B1 && B1.atlas) smokeDraw(B1.fxR, ctx, m, B1.atlas, B1.fxLs, r, x, y); else if (R.lv) smokeDraw(R, ctx, m, R.lv[2], 0.25, r, x, y); ctx.restore(); }   // pilt võib veel laadida
       var go = reduced ? 0 : m.red * m.red, sz = 1 + 0.2 * go + 0.05 * go * Math.sin(m.t * 0.9); if (go > 0.001) { ctx.translate(Math.sin(m.t * 0.9) * r * 0.035 * go, Math.cos(m.t * 1.15) * r * 0.025 * go); ctx.scale(sz, sz); }
     }
     if (B1 && B1.mip) B1.lvl = Math.min(2, lod(m.bl || (m.bl = {}), r * dev * 1.25, B1.rr / 2));   // allikas on vähemalt 1,25 korda ekraanist teravam

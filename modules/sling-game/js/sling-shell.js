@@ -65,10 +65,10 @@
     { key: 'damage', label: 'Purunemise tugevus', type: 'range', min: 0.5, max: 2, step: 0.1, def: 1 },
     { key: 'extraShots', label: 'Lisakuule igal tasemel', type: 'range', min: 0, max: 3, step: 1, def: 0 },
     { key: 'aim', label: 'Sihtimisjoon', type: 'select', options: [['pikk', 'Pikk'], ['luhike', 'Lühike'], ['puudub', 'Puudub']], def: 'pikk' },
-    { key: 'allLevels', label: 'Kõik tasemed kohe lahti', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' },
+    { key: 'allLevels', label: 'Kõik tasemed avatud', type: 'select', options: [['ei', 'Ei'], ['jah', 'Jah']], def: 'ei' },
     { key: 'music', label: 'Taustamuusika', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'voices', label: 'Vastaste jutt', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
-    { key: 'quips', label: 'Kõnemullid ja uudised', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
+    { key: 'quips', label: 'Jutumullid ja uudised', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' },
     { key: 'tips', label: 'Uute asjade tutvustus', type: 'select', options: [['jah', 'Jah'], ['ei', 'Ei']], def: 'jah' }
   ];
   window.SLING_SETTINGS = SETTINGS;
@@ -76,26 +76,26 @@
   // Satiirikiht: vaenlaste vabandused, telerite pealkirjad, valjuhääldi hüüded, riigitelevisiooni pealkiri lõpus
   var QUIPS = {
     target: ['See oli provokatsioon!', 'Hea tahte žest!', 'Kõik on plaanipärane!', 'Meid pole siin!', 'Lääs on süüdi!', 'See on lavastus!', 'Strateegiline taandumine!', 'Me ei alustanud!', 'Puhas juhus!', 'Seda polnud ette nähtud!', 'Meil on ka teine kindlus!', 'Sanktsioonid on meile kasulikud!', 'Rünnak oli kaitse!'],
-    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab ühtselt', 'operatsioon kulgeb graafikus', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon', 'korruptsioon on kaotatud, kes küsib, see kaob ka', 'valimistulemused on juba valmis', 'jahid kuuluvad vanaemale', 'uus sild avati, silda pole veel', 'tõde ilmub homme, kärbituna'],
+    tv: ['sild on täiesti terve', 'kõik on plaanipärane', 'vastane põgeneb', 'kahjusid pole', 'rubla on tugevam kui kunagi varem', 'lääs on lagunemas', 'rahvas toetab üksmeelselt', 'operatsioon kulgeb graafiku järgi', 'tankid on teel, ametlikult', 'inflatsioon on tegelikult deflatsioon', 'korruptsioon on kadunud, küsijad ka', 'valimistulemused on juba valmis', 'jahid kuuluvad vanaemale', 'uus sild avati, silda pole veel', 'tõde ilmub homme, kärbituna'],
     cash: ['See oli remondiraha!', 'Seda raha te ei näinud!', 'Betoon? Eelarves oli küll.', 'Kes selle siia müüris?', 'Vennapoja firma ehitas.', 'Ausalt teenitud, õhtuti!', 'Pool läks kooskõlastamisele.'],
-    medal: ['Veel üks medal mulle!', 'Kaotus? Medal!', 'See läheb rinnale.', 'Rohkem enam ei mahu. Või mahub?', 'Autasu julge taandumise eest!', 'Sõdur läks, medal jäi.'],
+    medal: ['Veel üks medal mulle!', 'Kaotus? Medal!', 'Selle panen rinda.', 'Rohkem ei mahu. Või mahub?', 'Autasu julge taandumise eest!', 'Sõdur läks, medal jäi.'],
     downed: ['Kes selle alla lasi?', 'Omade pihta! Jälle.', 'Õhutõrje magas.'],
     crash: ['See oli meie parim droon.', 'Vineer oli niiske.', 'Pudel oli tühi, kütus müüdi maha.', 'Maandus täpselt sinna, kuhu kukkus.'],
     'cargo:arbuus': ['Hersoni arbuus! Ma tean seda maitset.', 'Vitamiinirünnak!'], 'cargo:purk': ['Jälle need tomatid!', 'Vanaema tegi seda!'],
     'cargo:masin': ['Mu pesumasin tuli tagasi!', 'Kas garantii kehtib?'], 'cargo:pott': ['See on palee oma!', 'Pange see tagasi, see on kuld!'],
-    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON MEIE SEES!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!', 'RAHA EI OLE, AGA PIDAGE VASTU!', 'KÜSIMUSED ON KEELATUD!', 'PALEE EI OLE KELLEGI OMA!']
+    speaker: ['PLAANIPÄRANE!', 'ÄRGE USKUGE OMA SILMI!', 'KÕIK ON KORRAS!', 'VAENLANE ON IGAL POOL!', 'MEIL ON ÕIGUS!', 'UUDISED ON ALATI TÕESED!', 'RAHA TULEB HOMME, NAGU IKKA!', 'KÜSIMUSED ON KEELATUD!', 'PALEE EI OLE KELLEGI OMA!']
   };
   // tegelaste fraasid olukorra järgi (satiir propagandaklišeedest, mitte päris tsitaadid):
   // start = taseme algus, near = kuul lendab lähedalt mööda, hit = tabamus, fall = all olev ehitis kukub, last = jäi viimasena
   // idle = ootamise ajal lobiseb, aim = kumm on pingul, down = naaber kukkus, miss = kuul läks mööda, hurt = haavatult, gloat = mängija kaotas
   var LINES = {
     'foe-1': { start: ['Kommentaare ei ole.', 'Kõik toimub plaanipäraselt.'], near: ['Möödus ohutult.'], hit: ['See polnud plahvatus, vaid plaanipärane tossupilv.', 'See on võltsuudis!', 'See oli heliefekt.'], fall: ['Torn kukkus elegantselt, oligi liiga kõrge!', 'Kontrollitud langus.'], last: ['Olukord on täielikult kontrolli all.'], idle: ['Kremlis on kõik rahulik.', 'Küsimusi ei võeta.'], aim: ['See on ebasõbralik samm.', 'Ärge sihtige pressiesindajat!'], down: ['Ta läks lihtsalt puhkusele.', 'Ta lahkus omal soovil.'], miss: ['Nagu öeldud, möödus.'], hurt: ['Mul on kõik hästi. Ametlikult.'], gloat: ['Kõik läks plaanipäraselt.']},
-    'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Kastid olid eile täis, vist läksid puhkusele.', 'Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel. Alates eilsest.'], idle: ['Kus on labidad?', 'Aruande järgi me võidame.'], aim: ['Kaevuge sisse!'], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: ['Kaevik päästis!'], hurt: ['Varud said otsa.'], gloat: ['Paraad toimub ikka!']},
-    'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on ülekaal, päriselu lihtsalt ei vasta Excelile.', 'Plaan on salastatud.', 'Kaardil näeb kõik hea välja.'], aim: ['Õhutõrje, ärgake!'], down: ['Kaotused on lubatud piires.', 'Kandke ta aruandesse.'], miss: ['Minu taktika töötab!'], hurt: ['Medalid ei aidanud.'], gloat: ['Andke mulle uus medal!']},
+    'foe-2': { start: ['Laskemoona on küllaga.', 'Varud on laos. Paberil.'], near: ['Kaevake kiiremini!'], hit: ['Eile olid kastid täis. Küllap läksid puhkusele.', 'Kaevake kiiremini!'], fall: ['Taktikaline ümbergrupeerimine!'], last: ['Ma olen puhkusel. Alates eilsest.'], idle: ['Kus on labidad?', 'Aruande järgi me võidame.'], aim: ['Kaevuge sisse!'], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: ['Kaevik päästis!'], hurt: ['Varud said otsa.'], gloat: ['Paraad toimub ikka!']},
+    'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: ['Vastane eksib alati.'], hit: ['Medalid kaitsevad!'], fall: ['Strateegiline taandumine!'], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on meil ülekaal, lihtsalt päriselu ei vasta tabelile.', 'Plaan on salastatud.', 'Kaardil näeb kõik hea välja.'], aim: ['Õhutõrje, ärgake!'], down: ['Kaotused on lubatud piires.', 'Kandke ta aruandesse.'], miss: ['Minu taktika töötab!'], hurt: ['Medalid ei aidanud.'], gloat: ['Andke mulle uus medal!']},
     'foe-4': { start: ['Meie pole kunagi kedagi rünnanud.'], near: ['Need lendavad asjad on ajalooline arusaamatus.', 'Oleme läbirääkimisteks valmis.'], hit: ['See on lääne provokatsioon!'], fall: ['Oleme läbirääkimisteks valmis.'], last: ['Kõik on NATO süü!'], idle: ['Me oleme alati rahu eest.', 'Lääs ei kuula meid.'], aim: ['See on agressioon!'], down: ['See on lääne vandenõu!', 'Nõuame selgitust!'], miss: ['Diplomaatia võitis.'], hurt: ['Nõuan erakorralist koosolekut!'], gloat: ['Ajalugu õigustab meid.']},
-    'foe-5': { start: ['Kõik on graafikus, joonistame seda lihtsalt kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], phase3: ['Raha sai otsa. Tooge pappi!', 'Papist müür on ka müür!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
+    'foe-5': { start: ['Püsime graafikus, lihtsalt joonistame seda kogu aeg ümber.', 'Ajaloolised maad!', 'Ma ei plaaninud midagi.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: ['Ma ei ole kunagi eksinud.'], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], phase3: ['Raha sai otsa. Tooge pappi!', 'Papist müür on ka müür!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ma ei karda kedagi!', 'Ihukaitse, kus te olete?'], down: ['Ta reetis mind!', 'Asendage ta kohe!'], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
     'foe-6': { start: ['Õnnistan tanke!'], near: ['Taeva tahe.'], hit: ['See tuleb sul pihil üles!'], fall: ['Taeva tahe.'], last: ['Palvetage minu eest!'], idle: ['Annetused on teretulnud.', 'Kell on kallis, aga õnnistatud.'], aim: ['Müür on õnnistatud, aga ma seisan igaks juhuks tagapool.', 'Taevas, hoia mind!'], down: ['Palvetame tema eest.'], miss: ['Ime! Puhas ime!'], hurt: ['Mu kallis kell!'], gloat: ['Taevas on meie poolel!']},
-    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Mu nõukogu tasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.', 'Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'], idle: ['Toru on alati avatud.', 'Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: ['Sõprus kaitseb.'], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
+    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: ['Toru on terve.'], hit: ['Minu nõukogutasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.', 'Toru on terve.'], last: ['Ma olen lihtsalt konsultant.'], idle: ['Toru on alati avatud.', 'Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: ['Sõprus kaitseb.'], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
     'foe-8': { start: ['Ma oskan aikidot.'], near: ['Kaskadöör, kus sa oled?'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: ['Tule ainult!', 'Ma põiklen!'], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
     'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma ei tahtnud tulla!', 'Mamma!'], fall: ['Sein kadus? Nüüd on avatud planeering.', 'Mamma!'], last: ['Kas ma olen nüüd kindral?'], idle: ['Supp tuli. Lusikas tuleb järgmise rongiga.', 'Ma tahan koju.', 'Kus mu ülem on?', 'Külm on.'], aim: ['Ta sihib meid!', 'Peidame end!', 'Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?', 'Meid ei hoiatatud!'], miss: ['Ha, mööda!', 'Mööda! Kirjutan emale.'], hurt: ['Ma tahan arsti!', 'Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
   };
@@ -122,7 +122,7 @@
     ['foe-9', 'foe-3', 'Kindral, moon on otsas!', 'Karju valjemini, see hirmutab.'],
     ['foe-2', 'foe-9', 'Siin on kolmekordne betoon.', 'Miks see siis krõbiseb?'],
     ['foe-9', 'foe-2', 'Kus labidad on, härra?', 'Aruandes.'],
-    ['foe-2', 'foe-9', 'Varusid jätkub terveks aastaks.', 'Millise aasta omad need on?'],
+    ['foe-2', 'foe-9', 'Varusid jätkub terveks aastaks.', 'Mis aasta omad need on?'],
     ['foe-4', 'foe-9', 'Meid austab kogu maailm.', 'Kas nad sellepärast loobivadki?'],
     ['foe-9', 'foe-4', 'Paluge vaherahu!', 'Kõigepealt lõuna.'],
     ['foe-5', 'foe-9', 'Ma seisan teie ees!', 'Miks te siis minu taga olete?'],
@@ -133,8 +133,8 @@
     ['foe-8', 'foe-9', 'Ma muutun nähtamatuks.', 'Kõht jäi näha.'],
     ['foe-3', 'foe-5', 'Kõik läheb plaani järgi.', 'Kelle plaani?'],
     ['foe-5', 'foe-3', 'Kus mu armee on?', 'Paraadil ja paberil.'],
-    ['foe-3', 'foe-6', 'Õnnista mu tanki!', 'Eelmine plahvatas. Ära palu.'],
-    ['foe-2', 'foe-6', 'Ilus kell teil.', 'Ilus müür teil. Vaikime mõlemad.'],
+    ['foe-3', 'foe-6', 'Õnnista mu tanki!', 'Eelmine oli ka õnnistatud. Plahvatas.'],
+    ['foe-2', 'foe-6', 'Ilus kell teil.', 'Ilus müür teil. Vaikime mõlemast.'],
     ['foe-1', 'foe-4', 'Kas me taandume?', 'Ei, ründame teises suunas.'],
     ['foe-7', 'foe-4', 'Meie sõprus on igavene.', 'Leping lõpeb reedel.'],
     ['foe-1', 'foe-6', 'Imesid ei ole olemas.', 'Vaata eelarvet.'],
@@ -177,18 +177,18 @@
     'Riigitelevisioon: õhutõrje tabas sihtmärki, [[see oli õhutõrje ise]]'
   ];
   var HEADLINES = {
-    drone: ['Riigitelevisioon: kõik droonid tulistati alla, killud kukkusid ise katusele', 'Riigitelevisioon: taevast sadas arbuuse, ilm on heitlik', 'Riigitelevisioon: õhutõrje tabas kõike peale drooni', 'Riigitelevisioon: tomatipurk ei ole relv, aga see tabas'],
+    drone: ['Riigitelevisioon: kõik droonid tulistati alla, killud kukkusid ise katusele', 'Riigitelevisioon: taevast sadas arbuuse, ilm on heitlik', 'Riigitelevisioon: õhutõrje tabas kõike peale drooni', 'Riigitelevisioon: tomatipurk ei ole relv, aga tabas täpselt'],
     won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad', 'Riigitelevisioon: müüride remondiraha leiti ministri suvilast, süüdi on tuul', 'Riigitelevisioon: betoon osutus papiks, papp osutus kalliks', 'Riigitelevisioon: hanke võitis ainus osaleja, juba kolmandat korda'],
     lost: ['Riigitelevisioon: suur võit, provokatsioon tõrjutud', 'Riigitelevisioon: vastase kuulid said otsa, nagu ennustatud', 'Riigitelevisioon: kindlus seisab, nagu alati', 'Riigitelevisioon: tünnid on terved, kõik on kontrolli all', 'Riigitelevisioon: 146% elanikest toetab kindlust', 'Riigitelevisioon: seif on tühi, sest raha on kindlas kohas']
   };
   // Uute asjade tutvustus: esimest korda tasemel ette tulles
   // meie tegelased: tutvustatakse esimesel tasemel, kus nad kuulide reas on (pilt = lehe esimene kaader)
   var CHAR_TIPS = {
-    basic: ['NAFO', 'Puuduta lennu ajal: kogub löögijõu ja järgmine tabamus teeb suure BONK lööklaine. Ilma puudutuseta teeb väikese. Kivi taha lööklaine hästi ei ulatu.', 'basic'],
-    split: ['Päevalilleseeme', 'Puuduta lennu ajal: jaguneb kolmeks. Parim klaasi vastu, okastraadist läheb läbi.', 'split'],
-    boost: ['Flamingo', 'Puuduta lennu ajal: muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
+    basic: ['NAFO', 'Puuduta lennu ajal, siis tekitab järgmine tabamus suure lööklaine. Ilma puudutuseta on lööklaine väike. Kivi taha see hästi ei ulatu.', 'basic'],
+    split: ['Päevalilleseeme', 'Puuduta lennu ajal, siis jaguneb seeme kolmeks. Kõige tugevam klaasi vastu, okastraadist lendab läbi.', 'split'],
+    boost: ['Flamingo', 'Puuduta lennu ajal, siis flamingo muneb. Muna kukub otse alla ja plahvatab, flamingo ise sööstab edasi. Tugev puidu vastu.', 'boost', 1],
     heavy: ['Traktorist', 'Raske nagu traktor, mis tanki koju vedas. Lõhub kivi, tellist ja betooni. Oskust pole vaja.', 'heavy'],
-    bomb: ['Bavovna', 'Lase otse pihta: plahvatab ise hetk pärast tabamust ja lõhub kõike ümberringi. Kui lendab vastasest mööda, puuduta täpselt tema kõrval. Kivi ja betooni taga on vastane osaliselt varjus.', 'bomb']
+    bomb: ['Bavovna', 'Plahvatab ise hetk pärast tabamust ja lõhub kõik ümberringi. Kui lendab vastasest mööda, puuduta ekraani siis, kui pomm on tema kõrval. Kivi ja betoon kaitsevad plahvatuse eest.', 'bomb']
   };
   // lõpukaardi vihje tasemetel, kus võtmetegelane on vajalik (0-põhine indeks, robot kontrollib tools/design.mjs)
   var KEY_HINTS = {
@@ -197,36 +197,36 @@
     4: 'Kivipunkri lõhub Traktorist. NAFO lööklaine kivi taha ei ulatu.',
     5: 'Bavovna plahvatab augus ja tabab kivikatuse all peitujat.',
     19: 'Lase Traktorist kõigepealt kivilinnuse pihta, siis on pommil vaba tee.',
-    21: 'Puurid ja kivi lõhub Traktorist. Hoia teda kõige tugevama koha jaoks.',
+    21: 'Puurid ja kivi lõhub Traktorist. Hoia ta kõige tugevama koha jaoks.',
     23: 'Punkri betooni lõhub ainult Traktorist. Teised tegelased puhastavad ümbruse.'
   };
   // peatükid: algus (0-põhine), nimi ja avakaardi tekst (riigiuudiste toonis satiir)
   var CHAPTERS = [
     { at: 0, name: 'Kremli müür', text: 'Pressisekretär teatab: müür on terve, kõik on kontrolli all. Meie tegelased on teist arvamust.' },
-    { at: 7, name: 'Punane väljak', text: 'Kivilinnused, lõhkekastid ja suur kindlus. Väljakul ootab keegi, kes ei pea kunagi minema.' },
+    { at: 7, name: 'Punane väljak', text: 'Kivilinnused, lõhkekastid ja suur kindlus. Väljakul ootab keegi, kes ei kavatse kunagi lahkuda.' },
     { at: 13, name: 'Kuplite linn', text: 'Katused, kuplid ja hõljuvad saared. Siin elavad sõbrad välismaalt.' },
     { at: 20, name: 'Propagandamasin', text: 'Telerid, valjuhääldid ja punker. Iga uudis on hea uudis, kuni ekraan puruneb.' }
   ];
   function chapterOf(i) { var c = 0; CHAPTERS.forEach(function (ch, k) { if (i >= ch.at) c = k; }); return c; }
   var TIPS = {
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
-    circle: ['Rahn', 'Veereb. Lükka see liikuma ja see teeb töö sinu eest.'],
-    barrel: ['Tünn', 'Plahvatab purunedes, aga vähem kui lõhkekast. Veereb ja viib naabrid kaasa.'],
-    fuel: ['Gaasiballoon', 'Suur plahvatus. Üks tabamus paneb terve ehitise lendama.'],
-    fence: ['Elektriaed', 'Kuul kaotab selles peaaegu kogu kiiruse. Raske kuul ja pomm lähevad läbi.'],
-    hang: ['Rippuv kivi', 'Köie otsas kivi kiigub. Löö see liikuma ja see purustab kõik teel.'],
-    tnt: ['Lõhkekast', 'Plahvatab purunedes ja paneb lähedased kastid kaasa plahvatama.'],
-    tv: ['Teler', 'Annab lähedal olevatele vaenlastele kilbi ja lükkab kuuli kõrvale. Lõhu ekraan, siis kilp kaob.'],
+    circle: ['Rahn', 'Lükka see veerema ja see teeb töö sinu eest.'],
+    barrel: ['Tünn', 'Plahvatab purunedes, aga nõrgemalt kui lõhkekast. Veereb ja lükkab teised asjad kaasa.'],
+    fuel: ['Gaasiballoon', 'Üks tabamus ja terve ehitis lendab õhku.'],
+    fence: ['Elektriaed', 'Kuul kaotab siin peaaegu kogu kiiruse. Traktorist ja Bavovna lähevad läbi.'],
+    hang: ['Rippuv kivi', 'Kivi ripub köie otsas. Löö see kiikuma ja see purustab kõik, mis ette jääb.'],
+    tnt: ['Lõhkekast', 'Plahvatab purunedes ja paneb ka lähedal olevad kastid plahvatama.'],
+    tv: ['Teler', 'Annab lähedal olevatele vastastele kilbi ja lükkab kuuli kõrvale. Lõhu ekraan, siis kilp kaob.'],
     cage: ['Puur', 'Kuul lendab läbi, aga kaotab poole kiirusest. Traktorist kaotab vähem.'],
     sign: ['Papist silt', 'Ainult papp. Kuul lendab läbi, punkte annab vähe.'],
     facade: ['Maalitud müür', 'Näeb välja nagu tellis, aga on vineer. Kaks tabamust ja pikali.'],
-    concrete: ['Punker', 'Betoon. Ainult traktorist ja bavovna teevad sellele midagi.'],
+    concrete: ['Punker', 'Betoon. Sellele saavad midagi teha ainult Traktorist ja Bavovna.'],
     brick: ['Tellis', 'Tugevam kui puit, nõrgem kui kivi. Traktorist lõhub selle kõige paremini.'],
-    wire: ['Okastraat', 'Pidurdab kuuli ja kallutab selle alla. Seeme ja bavovna lähevad takistamata läbi.'],
+    wire: ['Okastraat', 'Pidurdab kuuli ja kallutab selle alla. Päevalilleseeme ja Bavovna lendavad takistuseta läbi.'],
     speaker: ['Valjuhääldi', 'Propagandalaine lükkab kuuli eemale. Võta see esimesena maha.'],
-    tough: ['Kindral', 'Medalid kaitsevad. Vajab mitu tabamust.'],
+    tough: ['Kindral', 'Medalid kaitsevad teda. Vaja on mitut tabamust.'],
     soldier: ['Sõdur', 'Väike ja nõrk, kukub ühest tabamusest. Ülemused peidavad end tema taha.'],
-    boss: ['Boss', 'Tal on neli elu. Iga kord, kui elu kaob, ehitab propaganda tema ümber midagi juurde ja sina saad ühe kuuli lisaks.']
+    boss: ['Boss', 'Tal on neli elu. Iga kaotatud elu järel ehitab propaganda tema ümber midagi juurde, aga sina saad ühe kuuli lisaks.']
   };
   if (window.GAME_SETTINGS) window.GAME_SETTINGS.sling = SETTINGS;
 
@@ -254,7 +254,7 @@
   if (!window.SlingI18n) { var i18nJs = document.createElement('script'); i18nJs.src = BASE + 'js/sling-i18n.js'; document.head.appendChild(i18nJs); }
   // Annetus läheb otse fondile, mäng raha ei puuduta. Fondi aadress jääb nähtavale, sest sellest lehest on tehtud võltsinguid. Logo ega sõna „partner“ ei kasuta ilma fondi loata.
   var GIVE = 'https://savelife.in.ua/en/donate-en/';
-  function give(id) { return '<a class="give"' + (id ? ' id="' + id + '"' : '') + ' href="' + GIVE + '" target="_blank" rel="noopener"><i class="dr" aria-hidden="true"></i><span class="pakk"><b>' + T('Toeta Ukraina armeed') + '</b><small>Come Back Alive, savelife.in.ua</small></span></a>'; }
+  function give(id) { return '<a class="give"' + (id ? ' id="' + id + '"' : '') + ' href="' + GIVE + '" target="_blank" rel="noopener"><i class="dr" aria-hidden="true"><s></s><s></s></i><span class="pakk"><b>' + T('Toeta Ukraina armeed') + '</b><small>Come Back Alive, savelife.in.ua</small></span></a>'; }
   var POST = (window.SLING_SHELL || {}).contact || '';   // mängu avalik kontakt; tühjana kontakti ei näidata
   function T(s, v) { return window.SlingI18n ? window.SlingI18n.t(s, v) : (v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }) : s); }
   var domReady = false, i18nReady = !!window.SlingI18n;
@@ -281,13 +281,13 @@
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button>' + give('giveE') + '</div></div></div>' +
       '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2 class="sr">' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl>' + give() + '<div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
-      '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
+      '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded salvestuvad linki, nii et saad sama mängu sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setTut">' + T('Õpetus uuesti') + '</button><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
       '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Küsimused, vead ja ettepanekud on oodatud.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
         '<p class="note">' + T('Annetus läheb otse fondile Come Back Alive. Mäng raha ei kogu ega ole fondi ametlik partner.') + '</p><p class="note" id="aboutMsg" role="status"></p>' +
         '<div class="acts"><button id="postCopy">' + T('Kopeeri aadress') + '</button><button class="main" id="aboutDone">' + T('Tagasi') + '</button></div></div></div>' +
-      '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Selle brauseri andmed, kuhugi ei saadeta.') + '</p>' +
+      '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Andmed on ainult selles brauseris, neid ei saadeta kuhugi.') + '</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
         '<p class="note" id="statMsg"></p><div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
 
@@ -472,7 +472,7 @@
     addEventListener('resize', function () { setTimeout(finRoom, 60); });
     function finEnd() {
       var b = api.getState().best, n = 0, m = BASE_LEVELS.length * 3; BASE_LEVELS.forEach(function (l, i) { n += b[i] || 0; });
-      $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks ja remondiraha otsas.'); var t = $('finT'); t.innerHTML = '';
+      $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks lõhutud ja remondiraha on otsas.'); var t = $('finT'); t.innerHTML = '';
       if (lastWin) t.appendChild(row(T('Viimane tase'), '★★★'.slice(0, lastWin.stars || 1) + ' ' + fmt(lastWin.score)));
       t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over'); capFit($('finale')); finRoom();
     }
@@ -589,19 +589,19 @@
       function at(b) { return [{ x: b.position.x, y: Sling.GROUND_Y - b.position.y, r: Math.max(b.sl.w || 0, b.sl.h || 0) / 2 || b.sl.r || 30 }]; }
       function near(kinds, r) { var o = null, od = r; B.forEach(function (b) { if (kinds.indexOf(b.sl.mat) >= 0) L.forEach(function (t) { var d = dist(b, t); if (d < od) { od = d; o = b; } }); }); return o; }
       var x = near(['tnt', 'fuel'], 200) || near(['barrel'], 120);
-      if (x) return { t: T('{x} on pahalase kõrval. Taba seda ja see plahvatab.', { x: T(TIPS[x.sl.mat][0]) }), at: at(x) };
-      x = near(['tv'], 230); if (x) return { t: T('Teler annab kilbi. Lõhu enne ekraan.'), at: at(x) };
+      if (x) return { t: T('{x} on vastase kõrval. Taba seda ja see plahvatab.', { x: T(TIPS[x.sl.mat][0]) }), at: at(x) };
+      x = near(['tv'], 230); if (x) return { t: T('Teler annab vastastele kilbi. Lõhu kõigepealt ekraan.'), at: at(x) };
       var tg = L.slice().sort(function (a, b) { return a.position.x - b.position.x; })[0], sum = {}, m = null;
       B.forEach(function (b) { if (MAT_NAME[b.sl.mat] && dist(b, tg) < 150 && b.position.x < tg.position.x + 40) sum[b.sl.mat] = (sum[b.sl.mat] || 0) + b.sl.w * b.sl.h; });
       Object.keys(sum).forEach(function (k) { if (!m || sum[k] > sum[m]) m = k; });
       // kui läheduses on midagi, mille vastu praegune kuul on tugev, siis soovita seda
       Object.keys(sum).forEach(function (k) { if (sum[k] > sum[m] * 0.15 && power(now, k) >= 1.4 && power(now, k) > power(now, m)) m = k; });
-      if (!m) return { t: T('Esimene pahalane on lahtiselt. Sihi otse temasse.'), at: at(tg) };
+      if (!m) return { t: T('Esimene vastane on kaitseta. Sihi otse temasse.'), at: at(tg) };
       var best = now; g.queue.forEach(function (q) { if (power(q, m) > power(best, m)) best = q; });
       var v = { m: T(MAT_NAME[m]), b: T(CHAR_TIPS[best][0]) };
-      if (power(now, m) >= 1.4) return { t: T('Kaitse: {m}. {b} on selle vastu tugev, lase otse.', { m: v.m, b: T(CHAR_TIPS[now][0]) }), at: at(tg) };
-      if (best !== now && power(best, m) >= 1.4) return { t: T('Kaitse: {m}. Selle vastu on parim {b}, tema kord tuleb veel.', v), at: at(tg) };
-      return { t: power(now, m) < 0.8 ? T('Kaitse: {m}. See kuul jääb nõrgaks, sihi üle selle.', v) : T('Kaitse: {m}. Sihi ülemisse ossa, siis kukub kõik alla.', v), at: at(tg) };
+      if (power(now, m) >= 1.4) return { t: T('Ees on {m}. {b} on selle vastu tugev, lase otse.', { m: v.m, b: T(CHAR_TIPS[now][0]) }), at: at(tg) };
+      if (best !== now && power(best, m) >= 1.4) return { t: T('Ees on {m}. Selle vastu on parim {b}, tema kord tuleb veel.', v), at: at(tg) };
+      return { t: power(now, m) < 0.8 ? T('Ees on {m}. See kuul on selle vastu nõrk, sihi üle.', v) : T('Ees on {m}. Sihi ülemist osa, siis kukub kõik alla.', v), at: at(tg) };
     }
     function ballIcon(i, t, sz) {
       var c = charsFor()['projectile:' + t]; i.title = T((CHAR_TIPS[t] || [t])[0]); if (!c) return;
@@ -628,7 +628,7 @@
     function deckTick(g, q, now) {
       layoutDeck();
       var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim' && !g.air, dr = curLevel > 0 && !api.watching && g.airReady();
-      if (dr !== droneOn) { droneOn = dr; document.body.classList.toggle('droneOk', dr); if (dr) audio.play('ui:pop', 0.8); if (dr && !droneSeen) hint(T('Droon ootab! Kutsu ta nupust, kord tasemel.')); }
+      if (dr !== droneOn) { droneOn = dr; document.body.classList.toggle('droneOk', dr); if (dr) audio.play('ui:pop', 0.8); if (dr && !droneSeen) hint(T('Droon ootab! Vajuta nuppu. Igal tasemel tuleb ta ühe korra.')); }
       document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
       document.querySelectorAll('.watchB:not(.droneB)').forEach(function (e) { e.disabled = !aim; });
       document.body.classList.toggle('aiming', aim && !api.watching && !api.looking); turnTick(g, aim);
@@ -640,7 +640,7 @@
       }
       if (aim && now - tipAt > 900 && !api.dragging) { tipAt = now; adv = advice(); }
       var cur = g.current, ab = g.state === 'fly' && cur && !cur.used && api.game.cfg.projectiles[cur.type].ability,
-        tx = g.air ? (g.air.ph === 'in' ? T(AIR_TIP) : '') : aim && (api.sky().vin || { ph: 3 }).ph < 3 ? T('Vastase vineerdroon! Lase see kuuliga alla.') : droneOn && !droneSeen ? T('Droon ootab! Kutsu ta nupust, kord tasemel.') : ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
+        tx = g.air ? (g.air.ph === 'in' ? T(AIR_TIP) : '') : aim && (api.sky().vin || { ph: 3 }).ph < 3 ? T('Vastase vineerdroon! Lase see kuuliga alla.') : droneOn && !droneSeen ? T('Droon ootab! Vajuta nuppu. Igal tasemel tuleb ta ühe korra.') : ab ? abilityHint(ab) : !aim ? '' : curLevel === 0 && !g.shotsUsed && !api.watching && hintTxt ? hintTxt : adv ? adv.t : '';
       if ($('dTip').textContent !== tx) $('dTip').textContent = tx;
       // foto uueneb iga sihtimise alguses ja veel kord, kui ehitis on rahunenud (laadimisel ka pärast piltide saabumist)
       if (document.body.classList.contains('hasPhoto') && aim) {
@@ -670,7 +670,7 @@
       if (type === 'load') {
         curLevel = d.level; if (curLevel >= BASE_LEVELS.length - 1) setTimeout(function () { if (window.SlingFinale) finPre(); else finLoad(finPre); }, 2500);
         $('lvlName').textContent = (d.level + 1) + '. ' + T(d.name);
-        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Pikem tõmme lendab kaugemale.') : T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
+        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale kuul lendab.') : T('Tõmba kuuli taha ja lase lahti. Punktid näitavad lennuteed.') : '', d.level === 0 ? 'aim' : null);
         if (api) api.tutor(d.level === 0 && (!stats.shots || tutAgain));   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
@@ -689,8 +689,8 @@
         endP = { won: won, d: d, lv: curLevel }; endArm(won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
-    function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }
-    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a] ? T({ split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõu' }[a]) : a; }
+    function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult siis, kui pomm on vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }
+    function abilityName(a) { return { split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõudu' }[a] ? T({ split: 'jaguneb kolmeks', boost: 'kiirendab', egg: 'muneb', bomb: 'plahvatab', bonk: 'kogub löögijõudu' }[a]) : a; }
 
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
     function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
@@ -724,7 +724,7 @@
       endNews(won, d, hl, !!LN);
       $('endS').textContent = T('{n} punkti', { n: fmt(d.score) }) + (won && st.best[st.level] > d.stars ? ' (' + T('parim {n} ★', { n: st.best[st.level] }) + ')' : '');
       var tl = $('tally'); tl.innerHTML = '';
-      tl.appendChild(row(T('Vaenlased'), t.targets + ' × ' + fmt(c.scoreTarget)));
+      tl.appendChild(row(T('Vastased'), t.targets + ' × ' + fmt(c.scoreTarget)));
       var mats = [['glass', 'klaas'], ['wood', 'puit'], ['stone', 'kivi'], ['tnt', 'lõhkekast'], ['tv', 'teler'], ['cage', 'puur'], ['sign', 'silt'], ['facade', 'maalitud müür'], ['concrete', 'betoon'], ['brick', 'tellis'], ['wire', 'okastraat'], ['speaker', 'valjuhääldi'], ['barrel', 'tünn'], ['fuel', 'gaasiballoon'], ['fence', 'elektriaed']].filter(function (m) { return t.blocks[m[0]]; }).map(function (m) { return T(m[1]) + ' ' + t.blocks[m[0]]; });
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
@@ -734,7 +734,7 @@
       if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b} rubla', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
       if (won && st.starTh) tl.appendChild(row(T('Tähed'), '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));
       var h = '', alive = api.game.targets.filter(function (x) { return !x.sl.dead; }).length;
-      if (!won) h = KEY_HINTS[curLevel] ? T(KEY_HINTS[curLevel]) : T('Vastaseid jäi alles {n}. Sihi toestavaid poste, siis kukub kogu ehitis.', { n: alive });
+      if (!won) h = KEY_HINTS[curLevel] ? T(KEY_HINTS[curLevel]) : T('Vastaseid jäi alles: {n}. Sihi poste, mis ehitist üleval hoiavad, siis kukub kõik kokku.', { n: alive });
       else if ((d.stars || 0) < 3 && st.starTh) h = T(((d.stars || 0) < 2 ? 'Teiseks' : 'Kolmandaks') + ' täheks on puudu {n} punkti. Iga alles jäänud kuul annab {m}.', { n: fmt(Math.max(0, st.starTh[(d.stars || 0) < 2 ? 1 : 2] - d.score)), m: fmt(c.scoreShotLeft) });
       $('endH').textContent = h;
       var spans = $('endStars').children;
@@ -813,7 +813,7 @@
     $('pauseB').onclick = function () { show('pause'); };
     $('resumeB').onclick = function () { show(null); };
     $('tutB').onclick = function () { tipQ = []; curTip = null; show(null); showTips(true); if (curLevel === 0) api.tutor(true); };
-    $('setTut').onclick = function () { try { localStorage.removeItem('angry-kremlins:seen'); localStorage.setItem('angry-kremlins:tut', '1'); } catch (e) {} tutAgain = true; hintShown = {}; if (set.tips === 'ei') { set.tips = 'jah'; buildSettings(); applySettings(); } if (curLevel === 0) api.tutor(true); $('setMsg').textContent = T('Õpetus tuleb mängides uuesti. Tähed on alles.'); };
+    $('setTut').onclick = function () { try { localStorage.removeItem('angry-kremlins:seen'); localStorage.setItem('angry-kremlins:tut', '1'); } catch (e) {} tutAgain = true; hintShown = {}; if (set.tips === 'ei') { set.tips = 'jah'; buildSettings(); applySettings(); } if (curLevel === 0) api.tutor(true); $('setMsg').textContent = T('Õpetust näidatakse mängides uuesti. Tähed jäävad alles.'); };
     $('restartB').onclick = $('againB').onclick = function () { api.reset(); show(null); };
     $('toSelect1').onclick = $('toSelect2').onclick = function () { buildSelect(); show('select'); };
     $('nextB').onclick = function () { api.next(); show(null); };
@@ -839,7 +839,7 @@
     var rstT = 0;
     function statAsk(on, msg) { clearTimeout(rstT); $('statReset').textContent = T(on ? 'Jah, nulli' : 'Nulli'); $('statReset').dataset.ask = on ? '1' : ''; $('statMsg').textContent = msg ? T(msg) : ''; if (on) rstT = setTimeout(function () { statAsk(false); }, 6000); }
     $('statReset').onclick = function () {
-      if (!this.dataset.ask) { statAsk(true, 'Nullin statistika ja tutvustused? Teenitud tähed jäävad alles.'); return; }
+      if (!this.dataset.ask) { statAsk(true, 'Kas nullida statistika ja tutvustused? Teenitud tähed jäävad alles.'); return; }
       stats = blankStats(); saveStats(); buildStats(); try { localStorage.removeItem('angry-kremlins:seen'); } catch (e) {} statAsk(false, 'Nullitud. Tähed on alles.');
     };
     $('tipB').onclick = function () { nextTip(); };
@@ -897,7 +897,7 @@
       if (!matchMedia('(pointer: coarse)').matches) return;
       try { var de = (window.parent !== window ? window.parent.document : document).documentElement, r = de.requestFullscreen && de.requestFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
     });
-    if (/iPhone/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) document.querySelector('.rot').textContent = T('Pööra telefon külili. Täisekraaniks lisa leht avakuvale: Jaga, siis Lisa avakuvale.');
+    if (/iPhone/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) document.querySelector('.rot').textContent = T('Pööra telefon külili. Täisekraani saad, kui lisad lehe avakuvale: Jaga, siis Lisa avakuvale.');
     applyTexts();
     mountGame(direct || 0);
     if (direct != null) show(null); else show('title');
