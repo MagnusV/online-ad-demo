@@ -8,7 +8,7 @@ f = cv2.imread(os.path.join(D, 'src', 'leht-2.jpg')).astype(np.float32); f[60:60
 K3 = key(cv2.imread(os.path.join(D, 'src', 'leht-3.jpg')))   # torn, müür ja number 2
 def kaks(w):   # maalitud number 2, tumedam äär ümber nagu tähtedel
     c = K3[92:535, 700:1025].astype(np.float32); c[..., :3] *= c[..., 3:] / 255; pw = round(w * S); c = cv2.resize(c, (pw, round(pw * c.shape[0] / c.shape[1])), interpolation=cv2.INTER_AREA); e = round(3.2 * S); c = np.pad(c, ((e, e), (e, e), (0, 0)))
-    a = np.clip(e - cv2.distanceTransform((c[..., 3] < 128).astype(np.uint8), cv2.DIST_L2, 5) + .5, 0, 1); a = np.maximum(cv2.GaussianBlur(a, (0, 0), 1.1), c[..., 3] / 255); r = np.dstack([np.broadcast_to(np.float32([20, 4, 72]), c.shape[:2] + (3,)) * a[..., None], a * 255]); return c + r * (1 - c[..., 3:] / 255)
+    a = np.clip(e - cv2.distanceTransform((c[..., 3] < 128).astype(np.uint8), cv2.DIST_L2, 5) + .5, 0, 1); a = np.maximum(cv2.GaussianBlur(a, (0, 0), .8), c[..., 3] / 255); r = np.dstack([np.broadcast_to(np.float32([20, 4, 72]), c.shape[:2] + (3,)) * a[..., None], a * 255]); return c + r * (1 - c[..., 3:] / 255)
 # tükk: kast lähtelehel [x0, y0, x1, y1], laius ja asukoht logos (ühik 1/438 laiust); järjekord tagant ette
 P = {'t': ((2070, 398, 2490, 975), 110, 164.5, 88), 'd': ((2130, 70, 2420, 424), 76, 180.2, 2), 'wa': ((105, 615, 705, 950), 222, 0, 178), 'wb': ((105, 615, 705, 950), 222, 216, 178), 'l': ((258, 150, 692, 682), 104, -1, 54 + D0), 'r': ((1885, 150, 2322, 682), 104, 335, 54 + D0), 'a': ((745, 632, 1860, 976), 274, 83, 93 + D0), 'k': ((402, 975, 2192, 1406), 434, 2, 163 + D0), 'b0': ((343, 463, 427, 528), 40, 147, 341), 'b1': ((505, 440, 575, 498), 34, 257, 343), 'b2': ((298, 503, 334, 528), 17, 128, 363), 'b3': ((420, 500, 472, 534), 25, 292, 361)}
 MASK = {'b0': [(345, 489), (396, 465), (429, 476), (427, 506), (379, 527), (345, 513)], 'b1': [(507, 449), (537, 441), (573, 463), (571, 487), (543, 496), (508, 477)], 'b3': [(424, 516), (438, 501), (464, 504), (472, 516), (467, 533), (426, 531)]}
@@ -19,14 +19,22 @@ def letters(c, n):   # sõna tähtedeks: iga täht = oma täidis ja sellele läh
     if n == 9:   # täht (kuldne) i kohal kuulub i juurde
         for k in range(1, q):
             if st[k, 4] > 300 and rgb[L == k][:, 1].mean() > 150: t = min(range(len(big)), key=lambda e: abs(ce[big[e]][0] - ce[k][0]) if ce[big[e]][1] > ce[k][1] else 1e9); dist[t] = np.minimum(dist[t], cv2.distanceTransform((L != k).astype(np.uint8), cv2.DIST_L2, 5))
-    dd = np.stack(dist); mn = dd.min(0); return [((dd[k] < mn + 2.5) & ((dd[k] == mn) | (mn > 3))).astype(np.float32) for k in range(len(big))]   # õmblused kattuvad veidi
+    # iga täht on omaette tervik: sile tume kontuur (13 px, all sügavam nagu originaalil) tähe enda kujust ja selle peal maalitud täht; naabri täidist ei kata
+    dd = np.stack(dist); mn = dd.min(0); res = []; ink = np.median(c[(c[..., 3] > 250) & (mn > 5) & (rgb.max(-1) < 110)][:, :3], axis=0)
+    for k in range(len(big)):
+        a = (dd[k] < 12.5).astype(np.float32); low = np.zeros_like(a)
+        for d in range(1, 9): low[d:] = np.maximum(low[d:], a[:-d])
+        a = np.clip((cv2.GaussianBlur(np.maximum(a, low), (0, 0), 3) - .5) * 5 + .5, 0, 1); oth = np.min(np.delete(dd, k, 0), 0); a *= np.clip(oth - 1.5, 0, 1)
+        top = cv2.GaussianBlur(((dd[k] == mn) & (dd[k] < 5)).astype(np.float32), (0, 0), .7)[..., None]; e = np.dstack([np.broadcast_to(ink, c.shape[:2] + (3,)) * a[..., None], a * 255]); res.append(c * top + e * (1 - top))
+    return res
 for n, (q, w, X, Y) in P.items():
     c = (K3 if n in ('t', 'd', 'wa', 'wb') or n[0] == 'b' else K)[q[1]:q[3], q[0]:q[2]].astype(np.float32); c[..., :3] *= .88 if n[0] == 'w' else 1
     if n in MASK: m = np.zeros(c.shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(MASK[n]) - [q[0], q[1]]], 255, cv2.LINE_AA); c[..., 3] *= m / 255.   # tellis on lehel müüri küljes, lõigatakse kontuuri järgi
     c[..., :3] *= c[..., 3:] / 255; pw = round(w * S); ph = round(pw * c.shape[0] / c.shape[1]); c = cv2.resize(c, (pw, ph), interpolation=cv2.INTER_AREA); px, py = max(0, round(X * S)), round(Y * S); c = c[:min(ph, C.shape[0] - py), :min(pw, C.shape[1] - px)]
-    t = C[py:py + c.shape[0], px:px + c.shape[1]]; t[:] = c + t * (1 - c[..., 3:] / 255)
-    for k, m in enumerate(letters(c, 5 if n == 'a' else 9) if n in 'ak' else [None]):
-        e = c if m is None else c * m[..., None]; ys, xs = np.nonzero(e[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; out.append((n + (str(k) if m is not None else ''), e[y0:y1, x0:x1], px + x0, py + y0))
+    word = n in 'ak'
+    if word: pad = 16; py -= pad; x0 = min(pad, px); px -= x0; c = np.pad(c, ((pad, pad), (x0, min(pad, C.shape[1] - px - x0 - c.shape[1])), (0, 0)))
+    for k, e in enumerate(letters(c, 5 if n == 'a' else 9) if word else [c]):
+        t = C[py:py + c.shape[0], px:px + c.shape[1]]; t[:] = e + t * (1 - e[..., 3:] / 255); ys, xs = np.nonzero(e[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; out.append((n + (str(k) if word else ''), e[y0:y1, x0:x1], px + x0, py + y0))
 c = kaks(74); px, py = round(219 * S - c.shape[1] / 2), C.shape[0] - c.shape[0] - 2; t = C[py:py + c.shape[0], px:px + c.shape[1]]; t[:] = c + t * (1 - c[..., 3:] / 255); out.append(('two', c, px, py)); print('kaks', c.shape)
 A = np.zeros((2000, 1100, 4), np.float32); x = y = h = 0; R = {}
 for n, c, px, py in sorted(out, key=lambda e: -e[1].shape[0]):
