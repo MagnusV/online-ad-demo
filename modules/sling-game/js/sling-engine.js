@@ -2288,7 +2288,7 @@
       ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra); ctx.drawImage(e, -bw / 2, -bh / 2, bw, bh); ctx.restore();
     }
     function snowPath(len, e, th) {
-      var L2 = len / 2, sk;
+      var L2 = (len -= 5) / 2, sk;   // müts jääb ploki servade vahele, ka kõige laiemast kohast
       ctx.beginPath(); ctx.moveTo(-L2 - 1, -e + 2);
       ctx.quadraticCurveTo(-L2 - 2, -e - th, -L2 + th, -e - th * 0.9);
       for (sk = 1; sk <= 3; sk++) ctx.quadraticCurveTo(-L2 + len * (sk - 0.5) / 3, -e - th * (1.25 + (sk % 2) * 0.2), -L2 + len * sk / 3 - (sk === 3 ? th : 0), -e - th * 0.9);
@@ -2296,6 +2296,12 @@
       ctx.quadraticCurveTo(L2 * 0.3, -e + th * 0.55, -L2 * 0.2, -e + th * 0.35);
       ctx.quadraticCurveTo(-L2 * 0.7, -e + th * 0.5, -L2 - 1, -e + 2);
       ctx.fillStyle = '#f6fbff'; ctx.strokeStyle = 'rgba(120,160,200,.55)'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
+    }
+    // kas ploki pealmine külg on (peaaegu) üleni teise ploki all (kontroll iga 8 kaadri järel)
+    function snowCovered(b) {
+      var S = b.sl; if (S.covN > 0) { S.covN--; return S.cov; } S.covN = 7; var A = b.bounds, w = A.max.x - A.min.x, sum = 0;
+      for (var i = 0; i < game.blocks.length; i++) { var o = game.blocks[i], B = o.bounds; if (o === b || Math.abs(B.max.y - A.min.y) > 6 || B.min.y > A.min.y - 6) continue; sum += Math.max(0, Math.min(A.max.x, B.max.x) - Math.max(A.min.x, B.min.x)); }
+      return (S.cov = sum > w * (w < 70 ? 0.3 : 0.75));
     }
     function snowCap(len, e, th) {   // sama pikkus ja külgkaugus annavad sama pildi
       var key = 'snow:' + len + ':' + e, bw = len + 14, bh = th * 4 + 14;
@@ -3434,8 +3440,10 @@
         var hw = b.sl.w / 2, hh = b.sl.h / 2, side, len;
         if (Math.abs(uy) >= Math.abs(ux)) { side = uy < 0 ? 0 : 2; len = b.sl.w; } else { side = ux > 0 ? 1 : 3; len = b.sl.h; }
         if (Math.max(Math.abs(ux), Math.abs(uy)) < 0.8) continue;   // viltu: lumi libises maha
+        // teise ploki all lund ei ole; kui pealmine ära kukub, tuiskab lumi pikkamööda tagasi
+        var cov = snowCovered(b); b.sl.snow = b.sl.snow == null ? (cov ? 0 : 1) : cov ? Math.max(0, b.sl.snow - fxd / 12) : Math.min(1, b.sl.snow + fxd / 90); if (b.sl.snow <= 0.01) continue;
         var e = side % 2 ? hw : hh, th = Math.min(7, len * 0.12 + 3), cap = snowCap(len, e, th);
-        ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2); ctx.drawImage(cap.img, -cap.bw / 2, -e - cap.bh / 2, cap.bw, cap.bh);
+        ctx.save(); ctx.globalAlpha = b.sl.snow; ctx.translate(b.rx, b.ry); ctx.rotate(ang + side * Math.PI / 2); ctx.drawImage(cap.img, -cap.bw / 2, -e - cap.bh / 2, cap.bw, cap.bh);
         ctx.restore();
       }
       for (i = fallen.length - 1; i >= 0; i--) {

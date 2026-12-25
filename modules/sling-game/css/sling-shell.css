@@ -291,7 +291,8 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 /* finaal */
 #finale { padding: 0; background: #10122a; }
 .film { position: absolute; inset: 0; overflow: hidden; } .film > div { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; will-change: transform; } .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .film video + video { opacity: 0; }
-.film.nar { background: linear-gradient(#141a45 0, #1b2150 45%, #c3d3ee 70%, #aebfe2 100%); } .film.nar > div { -webkit-mask-image: linear-gradient(transparent 0, #000 9%, #000 88%, transparent 100%); mask-image: linear-gradient(transparent 0, #000 9%, #000 88%, transparent 100%); }
+.film i { display: none; position: absolute; left: -1000px; top: -1600px; width: 3920px; height: 4600px; background-size: 100% 100%; } .film.lai i { display: block; } .film.lai { background: #11163a; }
+.film u { display: none; position: absolute; inset: -220px 0 0; background: radial-gradient(circle at 30px 40px, #ffffffd0 0 1.3px, transparent 2px), radial-gradient(circle at 128px 92px, #ffffff90 0 1px, transparent 1.7px), radial-gradient(circle at 76px 158px, #ffffffb0 0 1.8px, transparent 2.6px), radial-gradient(circle at 178px 196px, #ffffff70 0 1px, transparent 1.6px); background-size: 220px 220px; animation: lumiAlla 9s linear infinite; } .film.lai u { display: block; } @keyframes lumiAlla { to { transform: translate3d(0, 220px, 0); } } @media (prefers-reduced-motion: reduce) { .film u { animation: none; } }
 #levels #finaleB { grid-column: 1 / -1; min-height: 92px; margin-top: 10px; background: radial-gradient(circle at 84% 46%, #fff6d8 0 26px, rgba(255,246,216,.35) 27px 40px, rgba(255,246,216,0) 60px), linear-gradient(#17224d, #5b6fae); }
 #levels #finaleB b { font-size: 28px; font-weight: 400; color: var(--star-gold); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; } #levels #finaleB small { color: #fff8e7; font-size: 15px; } #finC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #finEnd { display: none; position: relative; max-width: min(440px, calc(100% - 24px)); } #finale.over #finEnd { display: block; }
@@ -314,31 +315,29 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 #hud .droneB, #deck .droneB, .watch #hud .watchB, #langs button.on, #endS, .stars, #levels button .st, #levels #finaleB b { --edge:#8a560f; }
 #hud .box, #hud > .box:first-of-type, #hud #score, #levels button { --edge:#55311c; }
 #photo { --edge:#55311c; } #levels #finaleB { --edge:#1a2550; } #levels #finaleB b { --edge:#3b2a4a; }
-/* hang istub nupu peal: 9 px üle serva, otsad ümarad, keskosa kordub (img/lumi-nupp.webp, art/lumi/lumi.py) */
+/* hang istub nupu peal: otsad jäävad nupu servade vahele ja toetuvad ümaratele nurkadele, keskosa kordub (img/lumi-nupp.webp, art/lumi/lumi.py) */
 #hud button, #hud .box, button.main, #turn { position: relative; } #turn { position: fixed; }
-#hud button::before, #hud .box::before, button.main::before { content: ''; position: absolute; left: -5px; right: -5px; top: -14px; height: 30px; box-sizing: border-box; border-style: solid; border-width: 30px 26.5px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 30px 26.5px 0 / 0 round; pointer-events: none; z-index: 1; }
-#hud button::before, #hud .box::before { left: -4px; right: -4px; top: -9px; height: 21px; border-width: 21px 18.5px 0; border-image-width: 21px 18.5px 0; }
-#title #startB::before { left: -7px; right: -7px; top: -19px; height: 38px; border-width: 38px 33.5px 0; border-image-width: 38px 33.5px 0; }
-@media (max-height: 420px) { #title #startB::before { top: -17px; height: 30px; border-width: 30px 26.5px 0; border-image-width: 30px 26.5px 0; } }
-#hud button::before, #hud #score::before { border-image-source: url(../img/lumi-vaike.webp); }
-#hud > .box:first-of-type::before { left: 0; right: 0; }
-#hud .watchB::before, #hud #score::before { transform: scaleX(-1); }
+#hud button::before, #hud .box::before, button.main::before { content: ''; position: absolute; left: 1px; right: 1px; top: -10px; height: 30px; box-sizing: border-box; border-style: solid; border-width: 30px 26.5px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 30px 26.5px 0 / 0 round; pointer-events: none; z-index: 1; }
+#hud button::before, #hud .box::before { left: 1px; right: 1px; top: -7px; height: 21px; border-width: 21px 18.5px 0; border-image-width: 21px 18.5px 0; }
+#title #startB::before { left: 1px; right: 1px; top: -14px; height: 38px; border-width: 38px 33.5px 0; border-image-width: 38px 33.5px 0; }
+@media (max-height: 420px) { #title #startB::before { top: -11px; height: 30px; border-width: 30px 26.5px 0; border-image-width: 30px 26.5px 0; } }
+#hud button::before { border-image-source: url(../img/lumi-vaike.webp); }
 #hud { top: max(12px, env(safe-area-inset-top)); }
 #endS { color: #f5b321; } .acts button.main { margin-top: 8px; } #title .acts button.main { margin-top: 14px; }
 @media (max-height: 420px) { .acts button.main { margin-top: 4px; } #title .acts button.main { margin-top: 12px; } }
 /* kaardi hang: eraldi element kaardi ees (kaart ise kerib ja lõikaks üle serva ulatuva lume maha); laiuse ja kõrguse annab js (capFit) */
 .screen { flex-direction: column; padding-top: max(20px, env(safe-area-inset-top)); }
-.cap { flex: none; position: relative; z-index: 2; width: calc(var(--cw, 0px) + 20px); height: 0; pointer-events: none; }
-.cap::before, #tip::before { content: ''; position: absolute; left: 0; right: 0; top: -17px; height: 42px; box-sizing: border-box; border-style: solid; border-width: 42px 37px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 42px 37px 0 / 0 round; pointer-events: none; }
-#tip::before { left: -19px; right: -19px; top: -26px; }
+.cap { flex: none; position: relative; z-index: 2; width: calc(var(--cw, 0px) - 2px); height: 0; pointer-events: none; }
+.cap::before, #tip::before { content: ''; position: absolute; left: 0; right: 0; top: -13px; height: 42px; box-sizing: border-box; border-style: solid; border-width: 42px 37px 0; border-image: url(../img/lumi-nupp.webp) 102 90 0 / 42px 37px 0 / 0 round; pointer-events: none; }
+#tip::before { left: -8px; right: -8px; top: -22px; }
 .screen.on .cap { transform-origin: 50% calc(var(--ch, 0px) / 2); animation: cardin .36s cubic-bezier(.2,1.4,.4,1); } #finale:not(.over) .cap { display: none; }
-@media (max-height: 500px) and (orientation: landscape) { .screen { padding-top: 17px; } .cap::before { top: -14px; height: 34px; border-width: 34px 30px 0; border-image-width: 34px 30px 0; } #title.screen { padding-top: 6px; } }
+@media (max-height: 500px) and (orientation: landscape) { .screen { padding-top: 17px; } .cap::before { top: -11px; height: 34px; border-width: 34px 30px 0; border-image-width: 34px 30px 0; } #title.screen { padding-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { .screen.on .cap { animation: none; } }
 /* finaali kokkuvõte pildi kõrval (külili paremal, püsti all): pealkiri LÕPP on pildis laua peal */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#finale.over { align-items: flex-end; padding: 0 max(18px, env(safe-area-inset-right)) 0 0; } #finale .cap { margin-right: -10px; }
+#finale.over { align-items: flex-end; padding: 0 max(18px, env(safe-area-inset-right)) 0 0; }
 #finEnd { width: min(380px, 42vw); }
-@media (max-aspect-ratio: 4/5) { #finale.over { align-items: center; justify-content: flex-end; padding: 0 0 max(16px, env(safe-area-inset-bottom)); } #finale .cap { margin-right: 0; } #finEnd { width: min(440px, calc(100% - 24px)); padding: 16px 16px 14px; } #finEnd .acts { margin-top: 8px; } #finEnd p { margin-bottom: 4px; } }
+@media (max-aspect-ratio: 4/5) { #finale.over { align-items: center; justify-content: flex-end; padding: 0 0 max(16px, env(safe-area-inset-bottom)); } #finEnd { width: min(440px, calc(100% - 24px)); padding: 16px 16px 14px; } #finEnd .acts { margin-top: 8px; } #finEnd p { margin-bottom: 4px; } }
 @media (max-aspect-ratio: 4/5) { #finEnd .acts { flex-wrap: nowrap; } #finEnd .acts button { padding: 0 14px; min-width: 0; } #finEnd > p { font-size: 15px; } }
 /* avalugu: sõna oma kihis, kiiruse jäljed, sädemed ja valgusriba */
 .lw { position: absolute; inset: 0; } .lp.gh { z-index: 0; }

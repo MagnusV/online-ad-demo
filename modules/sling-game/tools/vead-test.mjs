@@ -85,7 +85,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
 for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(700); await p.evaluate(() => { document.querySelector('#select .card').scrollTop = 200; });
   const r = await p.evaluate(() => { const c = document.querySelector('#select .card').getBoundingClientRect(), q = document.querySelector('#select .cap').getBoundingClientRect(); return [q.width - c.width, q.left - c.left, q.top - c.top, c.top, c.bottom].map(Math.round); });
-  ok(r[0] === 20 && r[1] === -10 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
+  ok(r[0] === -2 && r[1] === 1 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
 }
 // pilti ei peegeldata ega keerata lamedalt ümber: tagasi lendav kuul on sama pidi, rahatäht ei lähe kitsaks
 {
@@ -108,9 +108,36 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?test=1'), bad = []; p.on('response', r => { if (r.status() >= 400 && /film|bg\//.test(r.url())) bad.push(r.url()); }); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && __fin.time > 3, null, { timeout: 25000 });
   const v = await p.evaluate(() => [__fin.time, __fin.film.a.currentTime, __fin.film.a.videoWidth, __fin.film.b.loop]); ok(Math.abs(v[0] - v[1]) < 0.35 && v[2] >= 960 && v[3], 'finaal: film käib kella järgi (' + v.map(String) + ')');
   await p.waitForFunction(() => __fin.time > 6.4, null, { timeout: 15000 }); ok(await p.evaluate(() => { const c = document.getElementById('finC'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 40) if (d[i]) return true; return false; }), 'finaal: jutumull on filmi peal');
-  ok(await p.evaluate(() => fetch('js/sling-finale.js').then(r => r.text()).then(t => { const L = [...t.split('/*<LINES>*/')[1].split('/*</LINES>*/')[0].matchAll(/, '(.+?)', ([\d.]+), ([\d.]+),/g)].map(m => [m[1], +m[2], +m[3]]); return L.length === 12 && L.every((q, i) => q[2] > q[1] && (!i || q[1] >= L[i - 1][2])); })), 'finaal: repliigid ei kattu ajas');
-  const f = await p.evaluate(() => Promise.all(['et', 'en', 'ru', 'uk'].flatMap(l => ['mp4', 'webm'].map(e => 'film/lopp-' + l + '.' + e)).concat('film/lopp.webp', 'film/finaal.webm', ...['ohtu', 'virmalised', 'torm'].flatMap(n => ['img/bg/taevas-' + n + '.webp', 'img/bg/linn-' + n + '.webp'])).map(u => fetch(u, { method: 'HEAD' }).then(r => r.ok ? '' : u)))); ok(!f.join('') && !bad.length, 'finaal ja taustad: failid olemas ' + f.join('') + bad); await p.close();
+  ok(await p.evaluate(() => fetch('js/sling-finale.js').then(r => r.text()).then(t => { const L = [...t.split('/*<LINES>*/')[1].split('/*</LINES>*/')[0].matchAll(/', '(.+?)', ([\d.]+), ([\d.]+),/g)].map(m => [m[1], +m[2], +m[3]]); return L.length === 12 && L.every((q, i) => q[2] > q[1] && (!i || q[1] >= L[i - 1][2])); })), 'finaal: repliigid ei kattu ajas');
+  const f = await p.evaluate(() => Promise.all(['et', 'en', 'ru', 'uk'].flatMap(l => ['mp4', 'webm'].map(e => 'film/lopp-' + l + '.' + e)).concat('film/lopp.webp', 'film/taust.webp', 'film/finaal.webm', ...['ohtu', 'virmalised', 'torm'].flatMap(n => ['img/bg/taevas-' + n + '.webp', 'img/bg/linn-' + n + '.webp'])).map(u => fetch(u, { method: 'HEAD' }).then(r => r.ok ? '' : u)))); ok(!f.join('') && !bad.length, 'finaal ja taustad: failid olemas ' + f.join('') + bad); await p.close();
 }
+// finaal: kõik tegelased mahuvad ekraanile, mull on terve ekraanil, selle ots on rääkija juures ja rada on kaadri sees
+for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
+  const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && __fin.time > 0.5, null, { timeout: 25000 });
+  const L = await p.evaluate(() => fetch('js/sling-finale.js').then(r => r.text()).then(t => (0, eval)(t.split('/*<LINES>*/')[1].split('/*</LINES>*/')[0]))), bad = [];
+  for (const i of [0, 1, 3, 6, 7, 8, 9, 10, 11]) {
+    const q = L[i], b = (q[2] + q[3]) / 2; await p.evaluate(b => __fin.seek(b), b - 0.12); await p.waitForTimeout(330);
+    const r = await p.evaluate(() => ({ f: { ...__fin.kaader }, m: __fin.mull && { ...__fin.mull }, b: (__fin.time - 3.2) / 2.08 })), a = b < 9.9 ? 0.02 : 0.223, c = b < 9.9 ? 0.93 : 0.875;
+    if (r.f.x + a * r.f.w < -1 || r.f.x + c * r.f.w > w + 1) bad.push(`tegelane väljas (${i})`);
+    if (!r.m) { bad.push(`mull puudub (${i})`); continue; }
+    if (r.m.x < 0 || r.m.y < 0 || r.m.x + r.m.w > w || r.m.y + r.m.h > h) bad.push(`mull üle serva (${i})`);
+    const X = (r.m.tx - r.f.x) / r.f.w * 1000, Y = (r.m.ty - r.f.y) / r.f.h * 1000, d = Math.min(...q[5].map((v, j) => j % 2 ? 1e9 : Math.hypot(X - v, Y - q[5][j + 1]))); if (d > 25) bad.push(`ots rääkijast eemal (${i}: ${d | 0})`);
+    const gx = q[4] ? r.m.tx - r.m.x - r.m.w : Math.max(r.m.x - r.m.tx, r.m.tx - r.m.x - r.m.w, 0), gy = q[4] ? 0 : r.m.ty - r.m.y - r.m.h; if (gx > 60 || gy > 60 || gy < 0) bad.push(`mull rääkijast kaugel (${i}: ${gx | 0}, ${gy | 0})`);
+  }
+  await p.evaluate(() => __fin.skip()); await p.waitForFunction(() => document.querySelector('#finale').classList.contains('over'), null, { timeout: 12000 }); await p.waitForTimeout(1900);
+  const e = { f: await p.evaluate(() => ({ ...__fin.kaader })) }; if (e.f.x + 0.223 * e.f.w < -1 || e.f.x + 0.875 * e.f.w > w + 1) bad.push('lõpus tegelane väljas');
+  ok(!bad.length, `finaal ${w}x${h}: tegelased ekraanil, mullid rääkija juures ${bad.join('; ')}`); await p.close();
+}
+
+// lumi: hang ei ulatu nupu ega kaardi servast üle; teise ploki all olevale ploki otsale lund ei joonistata
+{
+  const p = await page('?test=1'); const over = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e, '::before'), b = getComputedStyle(e); return Math.min(parseFloat(c.left) + parseFloat(b.borderLeftWidth), parseFloat(c.right) + parseFloat(b.borderRightWidth)); }).filter(v => !(v >= 0)), sel);
+  const a = await over('button.main'); await p.click('#startB'); await p.waitForTimeout(400); const k = await p.evaluate(() => { const c = document.querySelector('#select .cap').getBoundingClientRect(), r = document.querySelector('#select .card').getBoundingClientRect(); return c.left >= r.left && c.right <= r.right; }); await p.close();
+  const g = await page('?test=1&tase=1'); await g.waitForTimeout(1500); const h = await g.evaluate(() => [...document.querySelectorAll('#hud button, #hud .box')].filter(e => e.offsetWidth).every(e => { const c = getComputedStyle(e, '::before'); return parseFloat(c.left) >= -3 && parseFloat(c.right) >= -3; })); const L = await g.evaluate(() => __api.game.blocks.map(b => [b.bounds.min.y, b.sl.cov])), top = Math.min(...L.map(q => q[0]));
+  ok(L.some(q => q[1]) && L.filter(q => q[0] === top).every(q => !q[1]), 'lumi: post tala all on lumeta, pealmine tala lumega ' + JSON.stringify(L.map(q => !!q[1]))); await g.close();
+  ok(!a.length && k && h, `lumi: hanged jäävad nuppude ja kaartide servade vahele (${a} ${k} ${h})`);
+}
+
 // finaal: kokkuvõte pildi kõrval, mitte plakati peal; sildi kiri mahub laudadele igas keeles
 for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?test=1', w, h); await p.click('#startB'); await p.waitForTimeout(300); await p.click('#finaleB'); await p.waitForFunction(() => window.__fin && window.__fin.time > 1, null, { timeout: 15000 });

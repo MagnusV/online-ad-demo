@@ -1,4 +1,4 @@
-import os,sys; TX=sys.argv[1]; from core import *
+import os,sys; TX=sys.argv[1]; from core import *; import act,flam
 TE=1727/60; BAR=2.08; T0=3.2
 def bt(b): return T0+b*BAR
 tB=bt(8.0); tREL=bt(7.62); tUP=bt(7.02)
@@ -130,10 +130,10 @@ def mpose(t):
         dx,h0=SEAT[nm]; sh=tB+.03+.02*j; w=dict(seeme=1,nafo=.8,flamingo=.7,traktorist=.7,bavovna=1)[nm]; ph=(j%2)*2-1
         hop=hopc(t,sh,.46+.03*j,92+10*j)+lau*24*abs(np.sin(t*9.5+j))+go*34*w*bd*(1 if nm not in('flamingo','nafo') else .35)
         P[nm]=dict(dx=dx,hop=hop,base=h0,sq=.03*w*on*(1-bd)+ring(t,sh+.46+.03*j,.16,8,22)*(t>sh)-.05*upl+.05*lau*np.sin(t*19+j)+go*.05*(1-bd),rot=(.05*w*on*bs*ph+.02*per(tl,2,j*.2)*(1-on)-.05*ph*lau*np.sin(t*9.5+j)-(.10*np.sin(np.clip((t-sh)/.4,0,1)*np.pi)*(1 if dx<0 or nm=='seeme' else -1))+go*.06*bs*ph),br=.012*per(tl,4,j*.21),blink=blinkf(t,[1.1+.37*j,5.2+.9*j,9.1+.6*j,13.0+.7*j,tB+.02,tB+.10,bt(9.0)+.3*j,26.4+.31*j]))
-    F=P['flamingo']; F.update(neck=.05*per(tl,2,.15)+.03*per(tl,3,.6)+.10*on*np.sin(np.pi*k/2)-.10*upl+.10*lau*np.sin(t*9)+ring(t,tB+.03,-.3,3.2,10),scarf=9*per(tl,3,.2)+5*per(tl,5,.7)+ring(t,tB+.05,46,2,11)+22*np.sin(t*21)*float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.45),t)))*.5,leg=5*per(tl,2,.5),bob=6*per(tl,4,.05))
+    F=P['flamingo']; F['rot']*=.25; F['sq']=.35*F['sq']; A_=act.film(t); F.update({k:v for k,v in A_.items() if k!='blink'}); F['blink']=A_['blink']
     # flamingo tiibadega teleri otsa
-    a,z=LF; F['sq']+=pre(t,a,.34,.17)
-    if t>=z: F.update(dx=0,base=0); F['sq']+=ring(t,z,.15,8,20); F['neck']+=ring(t,z,.22,4.5,12); F['scarf']+=ring(t,z,-34,3,12)
+    a,z=LF; F['sq']+=pre(t,a,.30,.05)
+    if t>=z: F.update(dx=0,base=0); F['sq']+=ring(t,z,.05,9,20)
     F['fly']=(t-a)/(z-a) if a<t<z else None
     a,z=LN; Q=P['nafo']; Q['sq']+=pre(t,a,.34,.22)
     if a<t<z: u=(t-a)/(z-a); v=u; Q.update(dx=-1018*(1-v),base=-412*(1-v)+430*4*v*(1-v)*1.0,hop=0,spin=tau*float(ss(.04,.96,u)),sq=-.09*np.sin(u*np.pi),rot=0)
@@ -142,7 +142,7 @@ def mpose(t):
     # lõpus täpselt kordusfilmi poosi
     m=float(ss(TE-.9,TE,t)); 
     if m>0:
-        L=pose(tl)
+        L=pose(tl); L['flamingo']=act.loop(tl)
         for nm in P:
             for kk in set(L[nm])|set(P[nm]):
                 if kk in('fly','flip','spin'): continue
@@ -169,6 +169,7 @@ def mchars(f,t,q):
         def fn(k,nm=nm):
             p=mpose(t+k/60*.6)[nm]; b=p.pop('base'); p.pop('fly',None); p['hop']+=b
             if nm in('flamingo','nafo') and b==0 and tv: p['hop']-=tvtop(0,mq(t+k/60*.6))
+            if nm=='flamingo': return flam.draw({k_:v_ for k_,v_ in p.items() if k_ in flam.D0})
             return draw(f,nm,**p)
         v0,v1=mpose(t-1/240)[nm],mpose(t+1/240)[nm]; d=np.hypot(v1['hop']+v1['base']-v0['hop']-v0['base'],v1['dx']-v0['dx'])
         if d>200: d=0
@@ -181,10 +182,26 @@ def warpmap(q,t):
     if t>=tB: mxp-=((ring(t,LF[1],20,4.2,24)+ring(t,LN[1],26,4.2,24)+3*per(tl,4,.2))*ANT*S)
     mxp-=(fl*wash*(13*np.sin(PY*.030+tau*11*tl/T)+8*np.sin(PY*.055+tau*17*tl/T+1))).astype(np.float32); myp-=(fl*(15*np.sin(tau*9*tl/T+PX*.02)+10*np.sin(tau*14*tl/T+PX*.045+2))).astype(np.float32); return mxp.astype(np.float32),myp.astype(np.float32)
 def mcam(t):
-    tl=t-TE+6.6; cx,cy,z,ox,oy=1288,724.5,1.0,0,0; k=float(ss(1.2,6.4,t))*(1-float(ss(bt(5.5),bt(6.4),t))); z=1.012+.36*k; cx+= (1262-1288)*k; cy+=(890-724)*k; k2=float(ss(bt(5.6),bt(6.4),t)*(1-ss(bt(8.5),bt(9.6),t))); cy-=30*k2
+    tl=t-TE+6.6; cx,cy,z,ox,oy=1288,724.5,1.0,0,0; k=float(ss(1.2,6.4,t))*(1-float(ss(bt(5.5),bt(6.4),t))); z=1.012+.045*k; cx+=(1186-1288)*k; cy+=(772-724)*k; k2=float(ss(bt(5.6),bt(6.4),t)*(1-ss(bt(8.5),bt(9.6),t))); cy-=30*k2
     e=t-tB-.02; 
     if e>0: ox+=40*np.exp(-e*4.6)*np.sin(e*61); oy+=52*np.exp(-e*4.6)*np.sin(e*47+1); z+=.05*np.exp(-e*7)
     ox+=ring(t,LN[1],5,7,44); oy+=ring(t,LN[1],10,7,40)+ring(t,LF[1],4,8,40); m=float(ss(bt(9.6),TE,t)); L=loopcam(tl); return [a*(1-m)+b*m for a,b in zip((cx,cy,z,ox,oy),L)]
+def _fe():   # sulg: varreots, kumer leht, sälk servas
+    im=np.zeros((200,360,4),np.float32); u=np.linspace(0,1,40); cx=60+270*u; cy=110-46*np.sin(u*np.pi*.9)*1.0; w=46*np.sin(np.pi*u**.72)**.75; top=np.stack([cx,cy-w*.75],1); bot=np.stack([cx,cy+w],1); bot[24]=[cx[23],cy[23]+w[23]*.35]; pl=np.concatenate([top,bot[::-1]]).round().astype(np.int32)
+    def lay(m,c): a=m.astype(np.float32)[...,None]/255; im[:]=im*(1-a)+np.float32([*c,255])*a
+    def msk(fn): m=np.zeros((200,360),np.uint8); fn(m); return m
+    mid=np.stack([cx,cy],1).round().astype(np.int32); lay(msk(lambda m:cv2.fillPoly(m,[pl],255,cv2.LINE_AA)),(168,158,255)); lay(msk(lambda m:cv2.fillPoly(m,[np.concatenate([mid,bot[::-1].round().astype(np.int32)])],255,cv2.LINE_AA)),(138,120,246)); lay(msk(lambda m:cv2.polylines(m,[pl],True,255,8,cv2.LINE_AA)),(38,18,84)); lay(msk(lambda m:cv2.polylines(m,[np.concatenate([[[14,128]],mid[:30]]).astype(np.int32)],False,255,7,cv2.LINE_AA)),(38,18,84))
+    r=S*1.1*.20; return dict(im=cv2.resize(im,None,fx=r,fy=r,interpolation=cv2.INTER_AREA),r=r,x0=0,y0=0,k=.20)
+FE=_fe(); RF=np.random.default_rng(21).random((17,7))
+def feathers(f,t):
+    for j,p in enumerate(RF):
+        up=j<7; a=(LF[0]+.02+.30*p[0]) if up else (LF[1]-.03+.05*p[0] if j<13 else bt(8.62)+.18*p[0]); e=t-a
+        if e<0 or e>2.8: continue
+        u=np.clip((a-LF[0])/(LF[1]-LF[0]),0,1); x0,y0=(330+880*u,960-560*u-330*2*u*(1-u)) if up else ((1130,430) if j<13 else (270,960)); x0+=(p[1]-.5)*120; y0+=(p[2]-.5)*90
+        d=1-np.exp(-3.2*e); x=x0+(p[3]-.5)*330*d+42*np.sin(e*3.4+p[4]*6)*d; y=y0-(60+110*p[5])*d+(95+50*p[6])*max(0,e-.15); al=min(1,e*14)*(1-float(ss(2.1,2.8,e))); put(f,stamp(FE,x,y,180,100,.75*np.sin(e*3.4+p[4]*6+1.1)+(p[1]-.5)*1.4+1.8*np.exp(-e*3)*(p[2]-.5),.75+.5*p[5],al=al))
+    e=t-bt(8.6)
+    if 0<e<.95:
+        L=[(268+(p[0]-.5)*150+(p[1]-.5)*420*(1-np.exp(-4*e)),835+190*p[2]-90*p[3]*(1-np.exp(-5*e))+420*e*e*p[4],(7+15*p[5])*(1+.8*e),.75*(1-e/.95)) for p in np.random.default_rng(5).random((36,6))]; pf=puffs(f,L,1.3); f[:]=f*(1-pf)+np.float32([252,247,241])*pf
 def main(t):
     tl=t-TE+6.6; pre_=t<tB+.035
     if pre_:
@@ -205,6 +222,7 @@ def main(t):
     drone(f,t); melon(f,t); f=embers(f,tl); f=boom(f,t)
     e=t-LN[1]
     if 0<e<1.1: rr=np.random.default_rng(8).random((34,4)); k=1-np.exp(-e*5); pf=puffs(f,[(1540+(1 if p[0]>.5 else -1)*(70+190*p[1]*k),690-60*p[2]*k+70*e*e,(10+26*k)*(.6+p[3]*.6),.5*(1-e/1.1)**2) for p in rr]); f=f*(1-pf)+np.float32([250,243,236])*pf
+    feathers(f,t)
     g=float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.5),t)))
     if g>0:   # propellerituul: lumetolm maapinnal
         rr=np.random.default_rng(3).random((40,5)); L=[]

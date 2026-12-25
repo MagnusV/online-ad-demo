@@ -59,8 +59,8 @@ gr=cv2.cvtColor(B.astype(np.uint8),cv2.COLOR_BGR2GRAY); ff=np.zeros((H+2,W+2),np
 for s in [(200,200),(2300,300),(1300,320),(1500,500),(700,300),(560,500),(1850,500),(1000,520),(1650,560)]: cv2.floodFill(bb,ff,(int(s[0]*S),int(s[1]*S)),0,(3,)*3,(3,)*3,4|cv2.FLOODFILL_MASK_ONLY|(255<<8))
 SKY=ff[1:-1,1:-1]; SKY[(PY>1000)]=0; SKY=cv2.GaussianBlur(cv2.morphologyEx(SKY,cv2.MORPH_CLOSE,np.ones((5,5))).astype(np.float32)/255,(0,0),1.0)[...,None]
 # ---------- tekst ekraanil
-b=io.BytesIO(); t_=TTFont(os.path.dirname(os.path.abspath(__file__))+'/../../fonts/'+('Rubik-900.woff2' if any(ord(c)>0x3ff for c in TXT) else 'LilitaOne-Regular.woff2')); t_.flavor=None; t_.save(b); b.seek(0); fs=330; fo=ImageFont.truetype(b,fs); wt=fo.getlength(TXT); b.seek(0); fo=ImageFont.truetype(b,int(fs*min(1,640/wt)))
-ti=Image.new('L',(800,600)); ImageDraw.Draw(ti).text((400,292),TXT,255,font=fo,anchor='mm'); ti=cv2.GaussianBlur(np.array(ti),(0,0),1.6).astype(np.float32)/255
+b=io.BytesIO(); t_=TTFont(os.path.dirname(os.path.abspath(__file__))+'/../../fonts/'+('Rubik-900.woff2' if any(ord(c)>0x3ff for c in TXT) else 'LilitaOne-Regular.woff2')); t_.flavor=None; t_.save(b); b.seek(0); fs=330; fo=ImageFont.truetype(b,fs); wt=fo.getlength(TXT); b.seek(0); fo=ImageFont.truetype(b,int(fs*min(1,690/wt)))
+_b=fo.getbbox(TXT,anchor='mm'); ti=Image.new('L',(800,600)); ImageDraw.Draw(ti).text((402-(_b[0]+_b[2])/2,308-(_b[1]+_b[3])/2),TXT,255,font=fo,anchor='mm'); ti=cv2.GaussianBlur(np.array(ti),(0,0),1.6).astype(np.float32)/255
 QD=np.float32([[1082,716],[1482,786],[1434,1080],[1036,1006]])*S; HM=cv2.getPerspectiveTransform(np.float32([[0,0],[800,0],[800,600],[0,600]]),QD)
 def spot(cx,cy,rx,ry): return np.exp(-(((PX-cx)/rx)**2+((PY-cy)/ry)**2)).astype(np.float32)[...,None]
 SPILL=spot(1250,1130,430,95)*(1-SM); FIRE=spot(1288,1300,420,230); FWIN=ss(1180,1215,PX)*(1-ss(1362,1400,PX))*ss(1120,1150,PY)*(1-ss(1290,1345,PY)); FH=np.clip((1350-PY)/230,0,1.2)
@@ -179,7 +179,9 @@ def finish(f,t,P,q):   # lõpukaadri kordus
     for nm in ('flamingo','nafo','seeme','bavovna','traktorist'):
         d=pose(t+1/240)[nm]['hop']-pose(t-1/240)[nm]['hop']; sub=1 if abs(d)<1.6 else int(min(16,5+abs(d)*1.4))
         def fn(k,nm=nm):
-            tt=t+k/FPS*.6; pj=pose(tt)[nm]; pj['hop']-=tvtop(0,tvq(tt)) if nm in('flamingo','nafo') else 0; return draw(f,nm,**pj)
+            tt=t+k/FPS*.6; pj=pose(tt)[nm]; sk=tvtop(0,tvq(tt)) if nm in('flamingo','nafo') else 0
+            if nm=='flamingo': import act,flam; pj=act.loop(tt); pj['hop']-=sk; return flam.draw(pj)
+            pj['hop']-=sk; return draw(f,nm,**pj)
         put(f,fn(0)) if sub==1 else blurred(f,fn,sub)
     f=embers(f,t); e=t-LANDT
     if 0<e<1.1:

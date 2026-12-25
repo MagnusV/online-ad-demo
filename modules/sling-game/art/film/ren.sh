@@ -1,4 +1,4 @@
-cd "$(dirname "$0")"; mkdir -p seg; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+cd "$(dirname "$0")"; mkdir -p seg; gcc -O3 -march=native -ffast-math -shared -fPIC -o rast.so rast.c; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 ( for a in 0 288 576; do python3 film2.py X $a $((a+288)) seg/$a.mp4; done ) &
 ( for a in 864 1152; do python3 film2.py X $a $((a+288)) seg/$a.mp4; done; python3 film2.py X 1440 1727 seg/1440.mp4 ) & 
 wait
