@@ -154,6 +154,28 @@
     Object.keys(OURS).forEach(function (k) { o.ours[k] = T(OURS[k]); });
     return o;
   }
+  /* Võidu järel vahelduvad uudisereal kolm nalja: aruanne (sama kaotus käib neljast ametnikust läbi), tsenseeritud uudis ([[ ]] osa on musta joone all, puudutus paljastab) ja tavaline pealkiri. */
+  var REPORTS = [
+    ['Kõik hävis.', 'Peaaegu kõik hävis.', 'Kahjud on väikesed.', 'Suur võit!'],
+    ['Müür kukkus meile pähe.', 'Müür vajus veidi.', 'Müür istub nüüd paremini.', 'Avasime uue väljaku!'],
+    ['Kõik jooksid minema.', 'Osa läks minema.', 'Väed liiguvad kiiresti.', 'Uus kiirusrekord!'],
+    ['Raha varastati ära.', 'Raha on teel.', 'Raha on kindlas kohas.', 'Eelarve on ülejäägis!'],
+    ['Moon on otsas.', 'Moona on vähe.', 'Moona on kokku hoitud.', 'Säästuplaan on ületatud!'],
+    ['Meid tabas flamingo.', 'Meid tabas lind.', 'Linnud on meie poolel.', 'Loodus toetab kindlust!']
+  ];
+  var RANKS = ['Sõdur', 'Ülem', 'Kindral', 'Riigitelevisioon'];
+  var CENSORED = [
+    'Riigitelevisioon: kindlus on terve, [[ainult seinu ja katust ei ole]]',
+    'Riigitelevisioon: kõik sõdurid on oma kohal, [[sest auto ei läinud käima]]',
+    'Riigitelevisioon: rahvas toetab kindlust, [[rahvalt endalt jäi küsimata]]',
+    'Riigitelevisioon: uus müür valmib homme, [[seda öeldi ka eelmisel aastal]]',
+    'Riigitelevisioon: kindral juhib lahingut ise, [[telefoni teel ja puhkuselt]]',
+    'Riigitelevisioon: müür ehitati täpselt eelarve järgi, [[seepärast ongi see papist]]',
+    'Riigitelevisioon: vastane kandis suuri kaotusi, [[üks lind on kadunud]]',
+    'Riigitelevisioon: ajakirjanikud võivad küsida kõike, [[vastused on juba trükitud]]',
+    'Riigitelevisioon: valimised olid ausad, [[tulemus trükiti eelmisel nädalal]]',
+    'Riigitelevisioon: õhutõrje tabas sihtmärki, [[see oli õhutõrje ise]]'
+  ];
   var HEADLINES = {
     drone: ['Riigitelevisioon: kõik droonid tulistati alla, killud kukkusid ise katusele', 'Riigitelevisioon: taevast sadas arbuuse, ilm on heitlik', 'Riigitelevisioon: õhutõrje tabas kõike peale drooni', 'Riigitelevisioon: tomatipurk ei ole relv, aga see tabas'],
     won: ['Riigitelevisioon: hea tahte žest, väed liiguvad mujale', 'Riigitelevisioon: kindlus lammutati plaanipäraselt', 'Riigitelevisioon: plahvatus oli kavandatud nagu kõik muu', 'Riigitelevisioon: strateegiline ümberpaiknemine õnnestus', 'Riigitelevisioon: kahjusid pole, hooned olid niigi vanad', 'Riigitelevisioon: müüride remondiraha leiti ministri suvilast, süüdi on tuul', 'Riigitelevisioon: betoon osutus papiks, papp osutus kalliks', 'Riigitelevisioon: hanke võitis ainus osaleja, juba kolmandat korda'],
@@ -313,7 +335,7 @@
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
-        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, propArt: BASE + 'img/esemed.webp', airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, propArt: BASE + 'img/esemed.webp', funArt: BASE + 'img/lobu.webp', airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
         bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, bits: BASE + 'img/ground/puru.webp', bitRects: PURU, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }),
           sets: [[1, 'ohtu', 0.5, 'rgba(255,150,110,.12)', 1], [2, 'virmalised', 0.1, 'rgba(46,56,140,.2)', 1], [3, 'torm', 0.22, 'rgba(60,82,112,.2)', 9]].map(function (c) { return { at: CHAPTERS[c[0]].at, sky: BASE + 'img/bg/taevas-' + c[1] + '.webp', city: BASE + 'img/bg/linn-' + c[1] + '.webp', cloud: c[2], tint: c[3], wind: c[4] }; }) },
@@ -666,11 +688,33 @@
     function row(dt, dd) { var d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = dt; d.lastChild.textContent = dd; return d; }
     function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
 
+    var newsT = [], newsN = -1; try { newsN = (+localStorage.getItem('angry-kremlins:nali') || 0) - 1; } catch (e) {}
+    function newsStop() { newsT.forEach(clearTimeout); newsT = []; }
+    function newsReport(el, R) {   // neli rida on üksteise peal, nii et kaardi kõrgus ei muutu
+      el.className = 'news aru'; el.textContent = ''; var L = R.map(function (t, i) { var r = document.createElement('span'), b = document.createElement('b'); b.textContent = T(RANKS[i]) + ':'; r.appendChild(b); r.appendChild(document.createTextNode(' ' + T(t))); if (i === 3) r.className = 'tele'; el.appendChild(r); return r; });
+      L[0].classList.add('on'); [1, 2, 3].forEach(function (i) { newsT.push(setTimeout(function () { if (!$('end').classList.contains('on')) return; L[i - 1].classList.add('ara'); L[i - 1].classList.remove('on'); L[i].classList.add('on'); audio.play(i === 3 ? 'ui:main' : 'ui:pop', i === 3 ? 0.6 : 0.35); }, 700 + i * 1550)); });
+    }
+    function newsCensored(el, txt) {
+      var m = /^(.*?)\[\[(.*?)\]\](.*)$/.exec(T(txt)); el.className = 'news'; if (!m) { el.textContent = T(txt); return; }
+      var c = document.createElement('span'); c.className = 'tsens'; c.textContent = m[2]; c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', T('Tsenseeritud. Puuduta ja vaata.')); el.textContent = m[1]; el.appendChild(c); el.appendChild(document.createTextNode(m[3]));
+      function open(e) { if (c.classList.contains('lahti')) return; if (e) { e.preventDefault(); e.stopPropagation(); } c.classList.add('lahti'); c.removeAttribute('role'); c.removeAttribute('aria-label'); c.tabIndex = -1; audio.play('ui:pop', 0.7); }
+      c.onclick = open; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') open(e); };
+    }
+    function endNews(won, d, hl, own) {
+      newsStop(); var el = $('endN'); el.className = 'news'; if (set.quips === 'ei') { el.textContent = ''; return; }
+      if (won && !own) {
+        newsN++; try { localStorage.setItem('angry-kremlins:nali', newsN + 1); } catch (e) {}
+        var k = Math.floor(newsN / 3);
+        if (newsN % 3 === 0) { var L = REPORTS.slice(0, BASE_LEVELS[curLevel].shots.indexOf('boost') >= 0 ? 6 : 5); return newsReport(el, L[k % L.length]); }   // flamingo aruanne ainult seal, kus flamingo lendas
+        if (newsN % 3 === 1) return newsCensored(el, CENSORED[k % CENSORED.length]);
+      }
+      el.textContent = T(hl[(stats.wins + stats.losses) % hl.length]);
+    }
     function endScreen(won, d) {
       var st = api.getState(), last = st.level >= BASE_LEVELS.length - 1, t = st.tally, c = api.game.cfg;
       $('endT').textContent = won ? (set.winText === SETTINGS[2].def ? T(set.winText) : set.winText) : T('Kuulid said otsa');
       var LN = BASE_LEVELS[curLevel].news, hl = (LN && LN[won ? 'won' : 'lost']) || HEADLINES[won ? 'won' : 'lost']; if (api.game.airUsed) hl = HEADLINES.drone;   // tasemel võib olla oma pealkiri
-      $('endN').textContent = set.quips === 'ei' ? '' : T(hl[(stats.wins + stats.losses) % hl.length]);
+      endNews(won, d, hl, !!LN);
       $('endS').textContent = T('{n} punkti', { n: fmt(d.score) }) + (won && st.best[st.level] > d.stars ? ' (' + T('parim {n} ★', { n: st.best[st.level] }) + ')' : '');
       var tl = $('tally'); tl.innerHTML = '';
       tl.appendChild(row(T('Vaenlased'), t.targets + ' × ' + fmt(c.scoreTarget)));

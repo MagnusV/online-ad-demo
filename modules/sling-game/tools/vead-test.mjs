@@ -159,6 +159,26 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(r.length >= 4 && r.every(v => v[1] && v[4] <= 4), 'lõbusad tükid ei muuda füüsikat ega punkte ' + JSON.stringify(r)); ok(r.some(v => v[2] > 0) && r.every(v => v[3] === 0), 'lõbusad tükid lähevad katki ja maailm jääb magama'); await p.close();
 }
 
+// matrjoška avaneb kolm korda, loeb ühe tükina; kõigi piltidega tükkide osad on atlases
+{
+  const p = await page('?intro=0&tase=5&lang=et'); const r = await p.evaluate(() => { const L = { ...SLING_LEVELS[4], fun: [{ x: 800, y: 31, w: 40, h: 62, mat: 'matr' }] }, ev = [], g = Sling.createGame(L, {}, (t, d) => t === 'fun' && ev.push([d.gen, d.got, d.total])); for (let i = 0; i < 40; i++) g.step(); const hit = () => { g.fun.awake = 60; if (g.fun.items[0]) g.fun.items[0].sl.hit = true; for (let i = 0; i < 90; i++) g.step(); }; hit(); hit(); hit(); hit(); return [JSON.stringify(ev), g.fun.items.length]; });
+  ok(r[0] === '[[0,1,1],[1,1,1],[2,1,1]]' && r[1] === 0, 'matrjoška avaneb kolm korda ja loeb ühe tükina ' + r); ok(await p.evaluate(() => fetch('img/lobu.webp').then(r => r.ok)), 'lõbusate tükkide atlas on olemas'); await p.close();
+}
+// lõpukaardi naljad: aruanne käib neljast ametnikust läbi, tsenseeritud uudis avaneb puudutusest, kaardi kõrgus ei muutu, tõlked on olemas
+for (const [w, h, l] of [[1180, 740, 'et'], [390, 780, 'en'], [360, 640, 'ru'], [844, 390, 'uk']]) {
+  const r = []; for (const n of [0, 1]) {
+    const p = await page('?intro=0&test=1&tase=2&lang=' + l, w, h, { 'angry-kremlins:nali': String(n) }); await win(p); await p.waitForFunction(() => document.getElementById('end').classList.contains('on'), null, { timeout: 20000 }); await p.waitForTimeout(300);
+    const H = () => p.evaluate(() => [document.getElementById('endN').offsetHeight, document.querySelector('#endN .on, #endN .tsens').getBoundingClientRect().right <= innerWidth].join()), h0 = await H();
+    if (n) { const c = await p.evaluate(() => getComputedStyle(document.querySelector('.tsens')).color); await p.click('.tsens'); await p.waitForTimeout(700); r.push(c === 'rgba(0, 0, 0, 0)' && await p.evaluate(() => document.querySelector('.tsens').classList.contains('lahti') && getComputedStyle(document.querySelector('.tsens')).color !== 'rgba(0, 0, 0, 0)')); }
+    else { await p.waitForTimeout(5600); r.push(await p.evaluate(() => document.querySelectorAll('#endN span').length === 4 && document.querySelector('#endN .on').classList.contains('tele'))); }
+    r.push(h0 === await H()); await p.close();
+  }
+  ok(r.every(Boolean), `${w}x${h} ${l}: aruanne ja tsenseeritud uudis (${r})`);
+}
+{
+  const p = await page('?lang=en'); const m = await p.evaluate(async () => { const s = await (await fetch('js/sling-shell.js')).text(), q = []; ['REPORTS', 'RANKS', 'CENSORED'].forEach(k => { const i = s.indexOf('var ' + k + ' = '); (s.slice(i, s.indexOf('];', i)).match(/'([^']+)'/g) || []).forEach(t => q.push(t.slice(1, -1))); }); return [q.length, q.filter(t => SlingI18n.t(t) === t)]; }); ok(m[0] >= 38 && !m[1].length, 'uutel naljadel on tõlked (' + m[0] + ') ' + m[1]); await p.close();
+}
+
 // lumi: hang ei ulatu nupu ega kaardi servast üle; teise ploki all olevale ploki otsale lund ei joonistata
 {
   const p = await page('?test=1'); const over = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e, '::before'), b = getComputedStyle(e); return Math.min(parseFloat(c.left) + parseFloat(b.borderLeftWidth), parseFloat(c.right) + parseFloat(b.borderRightWidth)); }).filter(v => !(v >= 0)), sel);

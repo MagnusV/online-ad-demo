@@ -22,8 +22,8 @@
         { pts: [[1002, 0], [1050, 40], [1290, 40], [1338, 0]] }
       ],
       fun: [
-        { x: 900, y: 45, w: 110, h: 90, mat: 'sign', text: 'Ära lõhu!' },
-        { x: 1392, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1426, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1409, y: 45, w: 30, h: 30, mat: 'crate' }
+        { x: 900, y: 45, w: 110, h: 90, mat: 'sign', text: 'Ära lõhu!' }, { x: 790, y: 36, w: 74, h: 72, mat: 'lumi' },
+        { x: 1409, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1409, y: 45, w: 30, h: 30, mat: 'crate' }
       ],
       blocks: [
         { x: 1100, y: 100, w: 24, h: 120, mat: 'wood' },
@@ -114,7 +114,7 @@
       ],
       fun: [
         { x: 905, y: 20, w: 52, h: 40, mat: 'tv' }, { x: 908, y: 60, w: 52, h: 40, mat: 'tv' }, { x: 904, y: 100, w: 52, h: 40, mat: 'tv' },
-        { x: 780, y: 45, w: 110, h: 90, mat: 'sign', text: 'Siin pole midagi näha' }
+        { x: 800, y: 31, w: 40, h: 62, mat: 'matr' }
       ],
       blocks: [
         { x: 1120, y: 140, w: 40, h: 160, mat: 'stone' },
@@ -214,8 +214,8 @@
         { pts: [[978, 0], [1040, 60], [1460, 60], [1522, 0]] }
       ],
       fun: [
-        { x: 800, y: 35, w: 60, h: 70, mat: 'speaker' }, { x: 900, y: 35, w: 60, h: 70, mat: 'speaker' },
-        { x: 1552, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1552, y: 45, w: 30, h: 30, mat: 'crate' }
+        { x: 780, y: 45, w: 110, h: 90, mat: 'sign', text: 'Siin pole midagi näha' }, { x: 895, y: 25, w: 58, h: 49, mat: 'kohver' },
+        { x: 1560, y: 31, w: 40, h: 62, mat: 'matr' }, { x: 670, y: 35, w: 60, h: 70, mat: 'speaker' }
       ],
       blocks: [
         { x: 1080, y: 150, w: 40, h: 180, mat: 'fixed' },
@@ -347,8 +347,8 @@
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
       ],
       fun: [
-        { x: 840, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 778, y: 20, w: 52, h: 40, mat: 'tv' },
-        { x: 720, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 720, y: 45, w: 30, h: 30, mat: 'crate' }
+        { x: 840, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 755, y: 36, w: 74, h: 72, mat: 'lumi' },
+        { x: 670, y: 25, w: 58, h: 49, mat: 'kohver' }, { x: 605, y: 31, w: 40, h: 62, mat: 'matr' }
       ],
       blocks: [
         { x: 1040, y: 160, w: 24, h: 100, mat: 'glass' },

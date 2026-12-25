@@ -374,3 +374,10 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 :lang(ru) #levels .pg small, :lang(uk) #levels .pg small { font-size: 12px; } @media (max-width: 430px) { :lang(ru) #levels .pg small, :lang(uk) #levels .pg small { font-size: 10.5px; } }
 #levels .chap b { text-align: left; line-height: 1.05; } @media (max-width: 430px) { :lang(ru) #levels .chap b, :lang(uk) #levels .chap b { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .pg .nyyd::after { animation: none; } }
+
+/* lõpukaardi uudiserida: aruanne neljast suust (read üksteise peal) ja tsenseeritud uudis (must joon, puudutus paljastab) */
+.news.aru { display: grid; overflow: hidden; } .news.aru::before { content: none; } .news.aru span { grid-area: 1 / 1; opacity: 0; transform: translateY(70%); transition: transform .38s cubic-bezier(.2,1.3,.4,1), opacity .22s; } .news.aru span.on { opacity: 1; transform: none; } .news.aru span.ara { transform: translateY(-70%); }
+.news.aru b { font-weight: 400; color: var(--star-gold); } .news.aru .tele b { color: var(--news-red); }
+.tsens { position: relative; cursor: pointer; color: transparent; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 4px; margin: 0 -2px; background: linear-gradient(#0b0b0d, #0b0b0d) 100% 0 / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(255,255,255,.22); transition: background-size .5s cubic-bezier(.6,0,.2,1), color .3s .12s, box-shadow .3s; animation: piilu 3.4s 1.3s ease-in-out 3; }
+@keyframes piilu { 0%, 30%, 100% { background-size: 100% 100%; color: transparent; } 12%, 20% { background-size: 86% 100%; color: rgba(255,255,255,.75); } } .tsens.lahti { animation: none; cursor: default; color: var(--star-gold); background-size: 0 100%; box-shadow: none; } .tsens:focus-visible { outline: 2px solid var(--star-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .news.aru span, .tsens { transition: none; animation: none; } }
