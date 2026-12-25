@@ -93,9 +93,9 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
     const out = {}; for (const k of ['boost', 'egg', 'basic', 'heavy', 'split', 'bomb']) { const cnt = []; for (const dir of [1, -1]) { neg = n = 0; for (let t = 0; t < 40; t++) { SlingRig.draw(g, 'projectile:' + k, { state: 'fly', t, hp: 1, r: 40, tension: 0, look: { x: dir, y: 0.2 }, id: 'peegel' + k + dir }, 200, 200, 0, t); if (t % 10 === 0) await new Promise(r => setTimeout(r, 30)); } cnt.push(neg); } out[k] = cnt; } return out; });
   ok(Object.values(r).every(v => v[1] <= v[0]), 'kuuli pilti ei peegeldata ' + JSON.stringify(r)); await p.close();
 }
-// avalogo: müüritüki stiil ei tohi minna logo läike peale (punane siluett üle logo), katkine müür on enne lööki peidus
+// avalogo: müüritüki stiil ei tohi minna logo läike peale (punane siluett üle logo), mahajäävad tellised on enne lööki peidus
 {
-  const p = await page(''); await p.waitForTimeout(700); const v = await p.evaluate(() => { const s = document.querySelector('.lg .shine'), w = document.querySelector('.lp.wc'); return [s ? getComputedStyle(s).boxShadow : 'none', getComputedStyle(w).opacity]; }); ok(v[0] === 'none' && v[1] === '0', 'avalogo: läige ja katkine müür on peidus (' + v + ')');
+  const p = await page(''); await p.waitForTimeout(700); const v = await p.evaluate(() => { const s = document.querySelector('.lg .shine'), w = document.querySelector('.lp.b0'); return [s ? getComputedStyle(s).boxShadow : 'none', getComputedStyle(w).opacity]; }); ok(v[0] === 'none' && v[1] === '0', 'avalogo: läige ja tellised on peidus (' + v + ')');
   await p.waitForFunction(() => document.querySelector('.lg .br'), null, { timeout: 9000, polling: 'raf' }); const z = await p.evaluate(() => { const L = document.querySelector('.lg'), k = [...L.children], t = k.indexOf(L.querySelector('.two:not(.gh)')); return [[...L.querySelectorAll('.br')].every(b => b.parentNode.className === 'lw'), k.every((e, i) => !/^[US]$/.test(e.tagName) || i < t)]; }); ok(z[0] && z[1], 'avalogo: müüritükid ja tolm on number 2 taga (' + z + ')');
   await p.waitForFunction(() => document.querySelector('.lg.done'), null, { timeout: 9000 }); await p.close();
 }
