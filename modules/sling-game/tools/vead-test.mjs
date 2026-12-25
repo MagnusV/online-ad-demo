@@ -129,6 +129,14 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(!bad.length, `finaal ${w}x${h}: tegelased ekraanil, mullid rääkija juures ${bad.join('; ')}`); await p.close();
 }
 
+// avalogo läige: valgus joonistatakse tükkide kuju järgi, liigub vasakult paremale ja lõuend kaob pärast ära; nupu läige on serval
+{
+  const p = await page(''); await p.waitForFunction(() => document.querySelector('.lg canvas.shine'), null, { timeout: 12000, polling: 'raf' });
+  const v = await p.evaluate(() => new Promise(done => { const X = []; (function f() { const c = document.querySelector('.lg canvas.shine'); if (!c) return done(X); const o = document.createElement('canvas'); o.width = 64; o.height = 56; const x = o.getContext('2d', { willReadFrequently: true }); requestAnimationFrame(() => { if (c.isConnected) { x.drawImage(c, 0, 0, 64, 56); const d = x.getImageData(0, 0, 64, 56).data; let s = 0, m = 0; for (let i = 0; i < d.length; i += 4) { s += d[i + 3]; m += d[i + 3] * (i / 4 % 64); } if (s > 3000) X.push(m / s); } f(); }); })(); }));
+  ok(v.length > 4 && v[0] < 28 && v[v.length - 1] > 36, `avalogo läige: valgus liigub vasakult paremale (${v.length} kaadrit, ${v.length ? v[0].toFixed(0) + ' > ' + v[v.length - 1].toFixed(0) : ''})`);
+  await p.waitForTimeout(1200); ok(await p.evaluate(() => !document.querySelector('.lg canvas, .lg .tw')), 'avalogo läige: lõuend ja sädemed kaovad'); await p.close();
+}
+
 // lumi: hang ei ulatu nupu ega kaardi servast üle; teise ploki all olevale ploki otsale lund ei joonistata
 {
   const p = await page('?test=1'); const over = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e, '::before'), b = getComputedStyle(e); return Math.min(parseFloat(c.left) + parseFloat(b.borderLeftWidth), parseFloat(c.right) + parseFloat(b.borderRightWidth)); }).filter(v => !(v >= 0)), sel);

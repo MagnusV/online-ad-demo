@@ -325,7 +325,7 @@
 
     function applyTexts() {
       if (set.title === SETTINGS[0].def) { var Lg = LOGO, pc = function (v) { return (v * 100).toFixed(3) + '%'; };   // iga tükk on oma kast, taust ühest atlasest
-        $('ttl').innerHTML = '<span class="lg"><img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins 2" width="' + Lg.w + '" height="' + Lg.h + '">' + '<span class="lw">' + Object.keys(Lg.p).map(function (k) { var r = Lg.p[k]; return (k === 'two' ? '</span>' : '') + '<i class="lp ' + k + '" style="background-image:url(' + BASE + 'img/logo-osad.webp);left:' + pc(r[4] / Lg.w) + ';top:' + pc(r[5] / Lg.h) + ';width:' + pc(r[2] / Lg.w) + ';height:' + pc(r[3] / Lg.h) + ';background-size:' + pc(Lg.aw / r[2]) + ' ' + pc(Lg.ah / r[3]) + ';background-position:' + pc(r[0] / Math.max(1, Lg.aw - r[2])) + ' ' + pc(r[1] / Math.max(1, Lg.ah - r[3])) + '"></i>'; }).join('') + (location.protocol === 'file:' ? '' : '<b class="shine"></b>') + '</span>'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
+        $('ttl').innerHTML = '<span class="lg"><img src="' + BASE + 'img/logo.webp" alt="Angry Kremlins 2" width="' + Lg.w + '" height="' + Lg.h + '">' + '<span class="lw">' + Object.keys(Lg.p).map(function (k) { var r = Lg.p[k]; return (k === 'two' ? '</span>' : '') + '<i class="lp ' + k + '" style="background-image:url(' + BASE + 'img/logo-osad.webp);left:' + pc(r[4] / Lg.w) + ';top:' + pc(r[5] / Lg.h) + ';width:' + pc(r[2] / Lg.w) + ';height:' + pc(r[3] / Lg.h) + ';background-size:' + pc(Lg.aw / r[2]) + ' ' + pc(Lg.ah / r[3]) + ';background-position:' + pc(r[0] / Math.max(1, Lg.aw - r[2])) + ' ' + pc(r[1] / Math.max(1, Lg.ah - r[3])) + '"></i>'; }).join('') + (location.protocol === 'file:' ? '' : '') + '</span>'; } else $('ttl').textContent = set.title; $('sub').textContent = set.subtitle === SETTINGS[1].def ? T(set.subtitle) : set.subtitle;
       document.title = set.title;
     }
 
@@ -357,6 +357,7 @@
       });
       L.className = 'lg done';
     }
+    function shineLoad(cb) { if (window.SlingShine) return cb(); var s = document.createElement('script'); s.src = BASE + 'js/sling-laige.js'; s.onload = cb; document.head.appendChild(s); }
     function logoIn() {
       var L = $('ttl').querySelector('.lg'), t = $('title'); logoT.forEach(clearTimeout); logoT = []; if (!L) { t.classList.remove('intro'); return; }
       if (logoSeen || matchMedia('(prefers-reduced-motion: reduce)').matches || !L.animate) { logoIdle(L); t.classList.remove('intro'); return; }
@@ -425,7 +426,8 @@
         ['a2', 'a1', 'a3', 'a0', 'a4'].forEach(function (n, o) { setTimeout(function () { jolt(n, -4, (o % 2 ? -1 : 1) * 1.6); }, 70 + o * 30); });
       }, 12);
       logoT.push(setTimeout(function () { logoIdle(L); }, 5200));
-      logoT.push(setTimeout(function () { L.classList.add('glint'); }, 5700));   // valgus käib korra üle logo
+      logoT.push(setTimeout(function () { shineLoad(function () { if (t.classList.contains('on')) SlingShine.run(L, LOGO, BASE, 2.4); }); }, 5450));   // valgus käib korra üle logo, iga tükk peegeldab oma kuju järgi (js/sling-laige.js)
+      shineLoad(function () { SlingShine.preload(BASE); });
     }
     // finaal pärast viimast taset (js/sling-finale.js laaditakse alles siin)
     var fin = null, lastWin = null;
