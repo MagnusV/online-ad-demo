@@ -289,7 +289,7 @@ Robot (`npm test`, redaktori nupp Robot) mõõdab ka andestavust: kui tihti või
 | 23 Plaanipärane | telerid, punker, puur, lõhkekast | basic, split, bomb, heavy | 2 viset | 31% |
 | 24 Punker | betoon, okastraat, kindral | heavy, bomb, basic, heavy, bomb | 4 viset | 31% |
 | 25 Kõnepult | valjuhääldi, tellis, okastraat, maalitud müür | heavy, basic, split, bomb, basic | 3 viset | 31% |
-| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost, split, bomb, heavy | 1 vise | 94% |
+| 26 Sild | propagandasild vee kohal, telerid, kindral, oma riigitelevisiooni pealkirjad (`news`), vesi (`water`) | boost, split, bomb, heavy, heavy | 3 viset | mudelmängija 59% |
 
 NAFO lööklaine lisati pärast tabelit, robot arvutas tähed uuesti; robot ja andestavuse veerud on enne lööklainet mõõdetud.
 
@@ -434,7 +434,8 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 
 ## Tasemete uued elemendid
 - Tase 10: tünnid (`barrel`), plahvatavad purunedes ja viivad naabrid kaasa.
-- Tase 15: rippuv kivi. Plokil on `hang: { x, y }`, köis kinnitub sellesse punkti, plokk kiigub.
+- Tasemed 15 ja 20: rippuv kivi. Plokil on `hang: { x, y }`, köis kinnitub sellesse punkti, plokk kiigub. Kuuli tabamus annab kivile hoo piki kaart (`hangKick`, `hangMin`, `hangMax`), löök on `hangPower` korda tugevam ja kivi läheb purustatust läbi (`hangKeep`). Köie otsas kivi ise kuulist ei purune.
+- Boss, kes veereb või lendab platsilt välja, kaotab ühe elu ja kukub oma algkohta tagasi (`bossBack`).
 - Tase 20: kütusetünn (`fuel`), suur plahvatus.
 - Tase 25: rippuv kütusetünn (köie otsas plahvatav pomm).
 - Väikesed purunevad detailid (kastid, tünnid) on lisatud tasemetele 7 kuni 26. Kõik tasemed on robotiga läbitavad, tähed arvutatud tools/stars.mjs-iga.

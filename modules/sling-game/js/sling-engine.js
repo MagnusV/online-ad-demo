@@ -64,6 +64,7 @@
     blastMassExp: 0.5,             // plahvatuse tõuge ~ (mass)^-exp: 1 = füüsikaliselt täpne, 0.5 = kivi liigub siiski märgatavalt, 0 = mass ei loe   // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki
     rollBlock: 0.012,              // rahn veereb tasasel maal kaugemale kui pead ja kuulid
     rollPower: 3, rollKeep: 0.7,   // hoos rahn: löögi jõu kordaja ja osa hoost, mis jääb alles, kui see läks plokist või vastasest läbi
+    hangKick: 0.75, hangMin: 9, hangMax: 15, hangPower: 5, hangKeep: 0.94,   // rippuv kivi: kuuli kiirusest kivile (vähemalt, kõige rohkem), löögi jõu kordaja ja osa hoost, mis jääb pärast purustamist
     rollGain: 1.032, rollMax: 17,  // rahn nõlval alla: hoog kasvab sammus nii palju, kuni kiiruseni rollMax
     rollResist: 0.1,               // ringide veeremistakistus pinnaga kokku puutudes (pöörlemise pidurdus sammus)
     debrisLife: 150, debrisMax: 40,  // killud: eluiga sammudes ja korraga maksimaalselt
@@ -331,7 +332,7 @@
       var r = t.r || def.r;
       var body = M.Bodies.circle(t.x, GROUND_Y - t.y, r, { density: def.density, friction: 0.6, restitution: 0.2, frictionAir: cfg.airFriction, collisionFilter: DYN });
       flatBottom(body);
-      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp, maxHit: def.maxHit || 0, lives: t.lives || def.lives || 1, maxLives: t.lives || def.lives || 1 };
+      body.sl = { kind: 'target', type: t.type || 'basic', who: t.who || null, r: r, hp: def.hp, maxHp: def.hp, maxHit: def.maxHit || 0, lives: t.lives || def.lives || 1, maxLives: t.lives || def.lives || 1, home: t.x };
       g.targets.push(body);
       M.Composite.add(world, body);
     });
@@ -351,6 +352,13 @@
     loadNext();
 
     // elu kaotus: bossil on mitu elu, tavaline sihtmärk sureb
+    // boss veeres või lendas platsilt välja: see maksab ühe elu ja ta kukub oma algkohta tagasi (varem lõppes lahing sellega kohe)
+    function bossBack(x) {
+      var hx = x.sl.home, top = GROUND_Y; lifeLost(x);
+      g.blocks.concat(g.terrain).forEach(function (b) { if (!b.sl || !b.sl.dead) if (b.bounds.max.x > hx - 50 && b.bounds.min.x < hx + 50) top = Math.min(top, b.bounds.min.y); });
+      M.Body.setPosition(x, { x: hx, y: Math.min(top, GROUND_Y - 200) - 330 }); M.Body.setAngle(x, 0); M.Body.setVelocity(x, { x: 0, y: 2 }); M.Body.setAngularVelocity(x, 0);
+      x.sl.inv = g.steps + cfg.bossInv + 40; emit('bossBack', { id: x.id, x: hx, y: x.position.y });
+    }
     function lifeLost(x) {
       if (x.sl.lives > 1) {
         x.sl.lives--; x.sl.hp = x.sl.maxHp; x.sl.inv = g.steps + cfg.bossInv;
@@ -389,12 +397,13 @@
     function hit(x, other, rel) {
       if (!x.sl || x.sl.hp == null || x.sl.dead) return;
       if (x.sl.inv > g.steps) return;
+      if (x.sl.rope && x.sl.shape === 'circle') return;   // köie otsas kivi ei purune löögist, vaid kiigub (lööklaine lõhub ta ikka)
       if (other.sl && other.sl.kind === 'debris') return;   // killud ei tee kahju
       if ((other.sl && other.sl.spawned != null && g.steps - other.sl.spawned < 60) || (x.sl.spawned != null && g.steps - x.sl.spawned < 60)) return;   // propaganda ehitab: maandumine ei lõhu
       var m = other.isStatic ? x.mass * 2 : other.mass;
       var d = rel * m * cfg.damageK;
       if (other.sl && other.sl.kind === 'projectile') d *= other.sl.power * (other.sl.vs && x.sl.mat && other.sl.vs[x.sl.mat] || 1);
-      else if (other.sl && isBoulder(other)) d *= cfg.rollPower;
+      else if (other.sl && isBoulder(other)) d *= other.sl.rope ? cfg.hangPower : cfg.rollPower;
       d -= cfg.damageFloor;
       if (d <= 0) return;
       if (x.sl.shield) d *= x.sl.shield;
@@ -436,7 +445,8 @@
         if (rel < cfg.minImpact) continue;
         var hp0 = p.collision.supports[0]; if (hp0) { markHit(a, hp0, vb); markHit(b, hp0, va); }
         hit(a, b, rel); hit(b, a, rel);
-        if (a.sl && b.sl && isBoulder(a) !== isBoulder(b)) { var bo = isBoulder(a) ? a : b, vo = bo === a ? b : a; if (vo.sl.dead) bo.sl.thru = bo === a ? va : vb; }
+        if (a.sl && b.sl && isBoulder(a) !== isBoulder(b)) { var bo = isBoulder(a) ? a : b, vo = bo === a ? b : a; if (vo.sl.dead) bo.sl.thru = bo === a ? va : vb; if (vo.sl.dead && bo.sl.rope) emit('smash', { x: vo.position.x, y: vo.position.y, v: rel }); }
+        if (pj && bl.sl && bl.sl.rope && bl.sl.shape === 'circle' && !bl.sl.kick && !(bl.sl.kicked > g.steps)) bl.sl.kick = pj === a ? va : vb;
       }
     });
 
@@ -924,7 +934,17 @@
       for (var ri = 0; ri < rr.length; ri++) {
         var rb = rr[ri];
         if (!touch[rb.id]) continue;
-        if (rb.sl.thru) { M.Body.setVelocity(rb, { x: rb.sl.thru.x * cfg.rollKeep, y: rb.sl.thru.y * cfg.rollKeep }); rb.sl.thru = null; continue; }
+        if (rb.sl.kick) {   // kuul tabas rippuvat kivi: hoog piki kiikumise kaart
+          var kr = rb.sl.rope, kk = rb.sl.kick; rb.sl.kick = null;
+          if (kr) {
+            var kx = rb.position.x - kr.ax, ky = rb.position.y - kr.ay, kl = Math.hypot(kx, ky) || 1, tx = ky / kl, ty = -kx / kl, kt = kk.x * tx + kk.y * ty, kv = Math.hypot(kk.x, kk.y);
+            if (Math.abs(kt) < 0.5) kt = rb.position.x > g.anchor.x ? 0.5 : -0.5;
+            kv = Math.sign(kt) * Math.max(cfg.hangMin, Math.min(cfg.hangMax, kv * cfg.hangKick)) * Math.min(1, kv / 6);
+            rb.sl.kicked = g.steps + 20; M.Body.setVelocity(rb, { x: tx * kv, y: ty * kv }); emit('swing', { x: rb.position.x, y: rb.position.y, v: Math.abs(kv) }); rb.sl.thru = null; continue;
+          }
+        }
+        if (rb.sl.thru) { var tk = rb.sl.rope ? cfg.hangKeep : cfg.rollKeep; M.Body.setVelocity(rb, { x: rb.sl.thru.x * tk, y: rb.sl.thru.y * tk }); rb.sl.thru = null; continue; }
+        if (rb.sl.rope) continue;
         if (rb.sl.kind === 'block') {   // rahn: nõlvast alla kogub hoogu, tasasel maal veereb kaua. Kiirus täissammu ühikus (body.velocity on alamsammu oma)
           if (rb.isStatic || Math.abs(rb.angularVelocity) < 0.0005) continue;
           var rv = M.Body.getVelocity(rb);
@@ -970,7 +990,10 @@
       // eelkiirus kehtib ainult ühe sammu
       if (g.current && g.current.body) { g.current.body.pre = null; for (i = 0; i < g.current.extra.length; i++) g.current.extra[i].pre = null; }
       all = g.blocks.concat(g.targets);
-      for (i = 0; i < all.length; i++) if (outOfWorld(all[i]) && !all[i].sl.dead) { all[i].sl.dead = true; kill(all[i]); }
+      for (i = 0; i < all.length; i++) {
+        if (all[i].sl.lives > 1 && !all[i].sl.dead && (outOfWorld(all[i]) || all[i].position.x > W + 60)) { bossBack(all[i]); continue; }
+        if (outOfWorld(all[i]) && !all[i].sl.dead) { all[i].sl.dead = true; kill(all[i]); }
+      }
 
       if (g.state === 'fly') {
         var cur = g.current;
@@ -1788,6 +1811,9 @@
         rings.push({ x: d.x, y: d.y, r: 130, t: 0 });
         burst('chip', 16, d.x, d.y, { sp: 12, up: 3, r: 5, life: 46, col: '#1763c6' }); burst('chip', 12, d.x, d.y, { sp: 10, up: 4, r: 5, life: 42, col: '#ffd60a' }); burst('spark', 10, d.x, d.y, { sp: 11, up: 2, r: 8, life: 30, col: '#ffd84a' });
       }
+      if (type === 'smash') { shake = reduced ? 0 : Math.max(shake, 9); if (!reduced && game.steps - lastStop > 20) { hitStop = 2; lastStop = game.steps; } burst('spark', 7, d.x, d.y, { sp: 7, r: 8, life: 26, col: '#ffe066' }); }
+      if (type === 'swing') { shake = reduced ? 0 : Math.max(shake, 5); rings.push({ x: d.x, y: d.y, r: 70, t: 0, col: '#ffffff' }); }
+      if (type === 'bossBack') { var bk = bodyById(d.id); if (bk) { bk.px = bk.rx = d.x; bk.py = bk.ry = d.y; } }
       if (type === 'bonk') { rings.push({ x: d.x, y: d.y, r: d.r, t: 0, col: '#ffffff' }); shake = reduced ? 0 : Math.max(shake, 5); }
       if (type === 'ability' && d.ability === 'split' && hasRig('projectile:split')) { burst('chip', 12, d.x, d.y, { sp: 7, up: 2, r: 5, life: 34, col: '#5a5246' }); burst('chip', 6, d.x, d.y, { sp: 6, up: 2, r: 4, life: 30, col: '#e8dcc0' }); burst('puff', 3, d.x, d.y, { sp: 1.4, r: 18, life: 30, col: 'rgba(235,225,210,1)', jit: 8 }); }
       if (type === 'ability' && d.ability === 'split' && fxImg.split && !hasRig('projectile:split')) fxs.push({ k: 'split', x: d.x, y: d.y, s: 120, t: 0, life: 16 });
@@ -3581,6 +3607,14 @@
       }
       for (i = 0; i < game.blocks.length; i++) {   // köied
         b = game.blocks[i];
+        if (b.sl.rope && b.sl.shape === 'circle') {   // kiire kiikumise jälg piki kaart
+          var ra = Math.atan2(b.ry - b.sl.rope.ay, b.rx - b.sl.rope.ax), rv = Matter.Body.getVelocity(b), rl = Math.hypot(b.rx - b.sl.rope.ax, b.ry - b.sl.rope.ay) || 1, rs = Math.hypot(rv.x, rv.y);
+          if (rs > 3) {
+            var rd = (b.rx - b.sl.rope.ax) * rv.y - (b.ry - b.sl.rope.ay) * rv.x > 0 ? 1 : -1, sw = Math.min(1.1, rs * 7 / rl); ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
+            for (var ri = -1; ri < 2; ri++) for (var rk = 0; rk < 3; rk++) { ctx.globalAlpha = Math.min(1, (rs - 3) / 4) * (0.42 - rk * 0.13); ctx.lineWidth = 7 - rk * 2; var r0 = ra - rd * (0.24 + sw * rk / 3), r1 = ra - rd * (0.24 + sw * (rk + 1) / 3); ctx.beginPath(); ctx.arc(b.sl.rope.ax, b.sl.rope.ay, rl + ri * b.sl.w * 0.32, Math.min(r0, r1), Math.max(r0, r1)); ctx.stroke(); }
+            ctx.globalAlpha = 1;
+          }
+        }
         if (b.sl.rope) { ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.sl.rope.ax, b.sl.rope.ay); ctx.lineTo(b.rx, b.ry); ctx.stroke(); ctx.fillStyle = '#2e3135'; ctx.beginPath(); ctx.arc(b.sl.rope.ax, b.sl.rope.ay, 6, 0, Math.PI * 2); ctx.fill(); }
       }
       for (i = 0; i < game.fun.items.length; i++) paintBlock(game.fun.items[i]);   // lõbusad tükid on kindluse taga

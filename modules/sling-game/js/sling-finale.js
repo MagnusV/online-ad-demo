@@ -38,21 +38,22 @@
     var V = preload(o.base), box = document.createElement('div'); ready = null; box.className = 'film'; box.innerHTML = '<div></div>'; var mv = box.firstChild; mv.appendChild(V.a); mv.appendChild(V.b); var bg = document.createElement('i'); bg.style.backgroundImage = 'url(' + new URL(o.base + 'film/taust.webp', document.baseURI).href + ')'; mv.appendChild(bg); var sn = document.createElement('u'); box.appendChild(sn); cv.parentNode.insertBefore(box, cv);
     function size() { var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, root.devicePixelRatio || 1); if (w === W && h === H) return; W = w; H = h; D = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); nar = W < H * 0.8; R = Math.min(H * 0.085, W * 0.09);  }
     // mull: ots (X, Y) on täpselt rääkija küljes, kast ise järgneb sujuvalt ja jääb alati ekraanile
-    function say(txt, X, Y, k, left, dt) {
+    function say(txt, X, Y, k, left, dt, tx, ty, lift) {   // (X, Y) seab kasti, (tx, ty) on saba ots, lift = kasti alumine serv ei lähe sellest madalamale
+     
       if (k <= 0.01) return; var fs = Math.max(15, Math.min(40, nar ? W * 0.05 : R * 0.42)), mg = 8, L = [txt], i; x.font = fs + 'px "AK Display", Rubik, sans-serif';
       if (x.measureText(txt).width > fs * (left ? 7 : nar ? 9 : 13)) { var ws = txt.split(' '), bestD = 1e9; for (i = 1; i < ws.length; i++) { var a0 = ws.slice(0, i).join(' '), b0 = ws.slice(i).join(' '), dd = Math.max(x.measureText(a0).width, x.measureText(b0).width) - (/[.?!]$/.test(a0) ? fs * 2 : 0); if (dd < bestD) { bestD = dd; L = [a0, b0]; } } }
       var w = Math.max.apply(null, L.map(function (q) { return x.measureText(q).width; })) + fs * 1.3, h = fs * (0.9 + 1.2 * L.length), g = fs * 0.55, tw = fs * 0.36, wx = left ? X - g - w : X - w * (0.5 + (X < fr.x + fr.w * 0.42 ? 0.2 : X > fr.x + fr.w * 0.58 ? -0.2 : 0)), wy = left ? Y - h * (nar ? 1.02 : 0.72) : Y - g - h;
-      wx = Math.max(mg, Math.min(W - w - mg, wx)); wy = Math.max(mg, wy); if (dt < 0) { sX = wx; sY = wy; } else { var f = 1 - Math.exp(-dt * 9); sX += (wx - sX) * f; sY += (wy - sY) * f; }
+      wx = Math.max(mg, Math.min(W - w - mg, wx)); if (lift) wy = Math.min(wy, lift - h); wy = Math.max(mg, wy); if (dt < 0) { sX = wx; sY = wy; } else { var f = 1 - Math.exp(-dt * 9); sX += (wx - sX) * f; sY += (wy - sY) * f; }
       var bx = sX, by = left ? sY : Math.min(sY, Y - h - 5), r = Math.min(12, h * 0.3), c, a = 0; x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-X, -Y); x.beginPath();
       // kast ja saba on üks joon: saba algab kasti servast ja lõpeb rääkija juures
       x.moveTo(bx + r, by); x.lineTo(bx + w - r, by); x.quadraticCurveTo(bx + w, by, bx + w, by + r);
-      if (left) { c = Math.max(by + r + tw, Math.min(by + h - r - tw, Y)); x.lineTo(bx + w, c - tw); x.lineTo(Math.max(X, bx + w + 6), Y); x.lineTo(bx + w, c + tw); }
+      if (left) { c = Math.max(by + r + tw, Math.min(by + h - r - tw, Y)); x.lineTo(bx + w, c - tw); x.lineTo(Math.max(tx, bx + w + 6), ty); x.lineTo(bx + w, c + tw); }
       x.lineTo(bx + w, by + h - r); x.quadraticCurveTo(bx + w, by + h, bx + w - r, by + h);
-      if (!left) { c = Math.max(bx + r + tw, Math.min(bx + w - r - tw, X)); x.lineTo(c + tw, by + h); x.lineTo(X, Y); x.lineTo(c - tw, by + h); }
+      if (!left) { c = Math.max(bx + r + tw, Math.min(bx + w - r - tw, X)); x.lineTo(c + tw, by + h); x.lineTo(tx, ty); x.lineTo(c - tw, by + h); }
       x.lineTo(bx + r, by + h); x.quadraticCurveTo(bx, by + h, bx, by + h - r); x.lineTo(bx, by + r); x.quadraticCurveTo(bx, by, bx + r, by); x.closePath();
       x.fillStyle = '#fff8e7'; x.strokeStyle = '#5a3423'; x.lineWidth = Math.max(2, fs * 0.09); x.lineJoin = 'round'; x.stroke(); x.fill();
       x.fillStyle = '#8e2117'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (i = 0; i < L.length; i++) x.fillText(L[i], bx + w / 2, by + h / 2 + fs * 0.04 + (i - (L.length - 1) / 2) * fs * 1.2); x.restore(); x.textBaseline = 'alphabetic';
-      play.mull = { x: bx, y: by, w: w, h: h, tx: X, ty: Y };
+      play.mull = { x: bx, y: by, w: w, h: h, tx: tx, ty: ty };
     }
     // kadreering: kõik tegelased mahuvad alati ekraanile. Enne hüpet ulatuvad nad pildis 0,02..0,93, pärast teleri otsa hüppamist 0,215..0,88 ja kaamera saab lähemale tulla.
     // Kui film ekraani ei täida, jätkavad taevas ja lumi (film/taust.webp) servadest edasi.
@@ -72,7 +73,9 @@
       if (on !== said) { said = on; fresh = true; if (on >= 0 && o.audio && o.audio.talk) o.audio.talk('fin', LINES[on][0] === 'tv' ? 'foe-5' : LINES[on][0], '', Math.min(1.6, (LINES[on][3] - LINES[on][2]) * BAR * 0.7), T(LINES[on][1])); }
       if (on < 0) { if (drew) { x.clearRect(0, 0, W, H); drew = false; } return; }
       var q = LINES[on], P = q[5], n = P.length / 2 - 1, u = Math.max(0, Math.min(n - 1e-6, (b - q[2]) / (q[3] - q[2]) * n)), i0 = u | 0; u -= i0; x.clearRect(0, 0, W, H); drew = true;
-      say(T(q[1]), fr.x + mix(P[i0 * 2], P[i0 * 2 + 2], u) / 1000 * fr.w, fr.y + mix(P[i0 * 2 + 1], P[i0 * 2 + 3], u) / 1000 * fr.h, back(ss(q[2], q[2] + 0.13, b)) * (1 - ss(q[3] - 0.07, q[3], b)), q[4] === 'vasak', fresh ? -1 : dt);
+      // teleris räägib Putin: saba ulatub ekraanil tema peani; katki teleril ekraani servani. Püsti jääb kast teleri kohale, et pilti mitte katta
+      var X = fr.x + mix(P[i0 * 2], P[i0 * 2 + 2], u) / 1000 * fr.w, Y = fr.y + mix(P[i0 * 2 + 1], P[i0 * 2 + 3], u) / 1000 * fr.h, tv = q[0] === 'tv', side = q[4] === 'vasak';
+      say(T(q[1]), X, Y, back(ss(q[2], q[2] + 0.13, b)) * (1 - ss(q[3] - 0.07, q[3], b)), side, fresh ? -1 : dt, X + (tv ? (side ? 0.026 : 0.068) * fr.w : 0), Y + (tv ? (side ? 0.012 : 0.098) * fr.h : 0), nar && b < 8 && q[0] === 'heavy' ? fr.y + fr.h * 0.36 : 0);
     }
     // film käib taktikella järgi: väike vahe silutakse kiirusega, suur vahe hüppega
     function slave(v, at) {

@@ -408,7 +408,7 @@
     {
       name: 'Raamid',
       shots: ['split', 'basic', 'heavy', 'basic'],
-      stars: [1, 23000, 27500],
+      stars: [1, 22500, 27000],
       terrain: [
         { pts: [[929, 0], [1005, 80], [1155, 80], [1231, 0]] },
         { pts: [[1067, 0], [1185, 140], [1415, 140], [1533, 0]] }
@@ -558,7 +558,7 @@
     {
       name: 'Suur linnus',
       shots: ['heavy', 'bomb', 'heavy', 'split', 'boost'],
-      stars: [1, 38500, 47000],
+      stars: [1, 39000, 48000],
       terrain: [
         { pts: [[900, 0], [960, 70], [1440, 70], [1500, 0]] }
       ],
@@ -755,8 +755,8 @@
     },
     {
       name: 'Sild',
-      shots: ['boost', 'split', 'bomb', 'heavy'],
-      stars: [1, 29000, 35500],
+      shots: ['boost', 'split', 'bomb', 'heavy', 'heavy'],
+      stars: [1, 37000, 46000],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni uue teateni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [

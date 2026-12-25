@@ -56,7 +56,7 @@ const lose = p => p.evaluate(() => { const g = __api.game; g.queue.length = 0; _
   ok((await au())[0] === 'suspended', '4: vaigistatuna heli ei ärka'); await p.evaluate(() => __audio.setMuted(false)); await p.waitForTimeout(300); ok((await au())[0] === 'running', '4: heli sisse lülitades jätkub');
   // finaal: pilt ja muusika koos ka pärast pausi
   await p.evaluate(() => document.getElementById('finaleB').click()); await p.waitForFunction(() => window.__fin && __fin.time > 1.5, null, { timeout: 15000 });
-  const d = () => p.evaluate(() => __fin.time - __audio.time()), d0 = await d(); await hide(p, true); await p.waitForTimeout(2500); await hide(p, false); await p.waitForTimeout(900); const d1 = await d();
+  const d = async () => { const v = []; for (let i = 0; i < 5; i++) { v.push(await p.evaluate(() => __fin.time - __audio.time())); await p.waitForTimeout(260); } return v.sort((a, b) => a - b)[2]; }, d0 = await d(); await hide(p, true); await p.waitForTimeout(2500); await hide(p, false); await p.waitForTimeout(900); const d1 = await d();
   ok(Math.abs(d1 - d0) < 0.09, `4: finaalis pilt ja muusika koos (nihe ${(d1 - d0).toFixed(3)} s)`); await p.close();
 }
 /* 5. rikutud salvestus */
@@ -121,8 +121,9 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
     if (r.f.x + a * r.f.w < -1 || r.f.x + c * r.f.w > w + 1) bad.push(`tegelane väljas (${i})`);
     if (!r.m) { bad.push(`mull puudub (${i})`); continue; }
     if (r.m.x < 0 || r.m.y < 0 || r.m.x + r.m.w > w || r.m.y + r.m.h > h) bad.push(`mull üle serva (${i})`);
-    const X = (r.m.tx - r.f.x) / r.f.w * 1000, Y = (r.m.ty - r.f.y) / r.f.h * 1000, d = Math.min(...q[5].map((v, j) => j % 2 ? 1e9 : Math.hypot(X - v, Y - q[5][j + 1]))); if (d > 25) bad.push(`ots rääkijast eemal (${i}: ${d | 0})`);
-    const gx = q[4] ? r.m.tx - r.m.x - r.m.w : Math.max(r.m.x - r.m.tx, r.m.tx - r.m.x - r.m.w, 0), gy = q[4] ? 0 : r.m.ty - r.m.y - r.m.h; if (gx > 60 || gy > 60 || gy < 0) bad.push(`mull rääkijast kaugel (${i}: ${gx | 0}, ${gy | 0})`);
+    const tv = q[0] === 'tv';   // teleris näitab ots Putini peale ekraanil, katki teleril ekraani servale (rada ise on teleri peal)
+    const X = (r.m.tx - r.f.x) / r.f.w * 1000 - (tv ? q[4] ? 26 : 68 : 0), Y = (r.m.ty - r.f.y) / r.f.h * 1000 - (tv ? q[4] ? 12 : 98 : 0), d = Math.min(...q[5].map((v, j) => j % 2 ? 1e9 : Math.hypot(X - v, Y - q[5][j + 1]))); if (d > 25) bad.push(`ots rääkijast eemal (${i}: ${d | 0})`);
+    const gx = q[4] ? r.m.tx - r.m.x - r.m.w : Math.max(r.m.x - r.m.tx, r.m.tx - r.m.x - r.m.w, 0), gy = q[4] ? 0 : r.m.ty - r.m.y - r.m.h; if (gx > 60 || gy > 60 + (tv ? r.f.h * 0.098 : 0) || gy < 0) bad.push(`mull rääkijast kaugel (${i}: ${gx | 0}, ${gy | 0})`);
   }
   await p.evaluate(() => __fin.skip()); await p.waitForFunction(() => document.querySelector('#finale').classList.contains('over'), null, { timeout: 12000 }); await p.waitForTimeout(1900);
   const e = { f: await p.evaluate(() => ({ ...__fin.kaader })) }; if (e.f.x + 0.223 * e.f.w < -1 || e.f.x + 0.875 * e.f.w > w + 1) bad.push('lõpus tegelane väljas');
@@ -296,6 +297,18 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   });
   ok(r.roll[0] > 5 && r.roll[1] >= 1, `rahn kogub nõlval hoogu ja murrab tala (${r.roll[0].toFixed(1)}, plokke katki ${r.roll[1]})`); ok(Math.max(...r.still) < 2, `puutumata rahnud seisavad paigal (${r.still.map(x => x.toFixed(1))})`);
   await p.close();
+}
+/* F: rippuv kivi lööb, boss ei sure platsilt välja veeredes */
+{
+  const p = await page('?tase=26&intro=0'); await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => {
+    const M = Matter, g = Sling.createGame(SLING_LEVELS[25], {}, () => {}); for (let i = 0; i < 70; i++) g.step(); const t = g.targets.find(t => t.sl.type === 'boss'); g.launch(-30, 5); const seen = []; let lands = 0;
+    for (let k = 0; k < 2; k++) { M.Body.setPosition(t, { x: 1950, y: 700 }); g.step(); seen.push(t.sl.lives); for (let i = 0; i < 200; i++) g.step(); if (!t.sl.dead && Math.abs(t.position.x - 1200) < 250) lands++; }
+    const sw = [14, 19].map(n => { const g = Sling.createGame(SLING_LEVELS[n], {}, () => {}); for (let i = 0; i < 70; i++) g.step(); const h = g.blocks.find(b => b.sl.rope); g.launch(-140, 40); const q = g.current.body, y = h.position.y, x = h.position.x; M.Body.setPosition(q, { x: x - 60, y: y - 6 }); M.Body.setVelocity(q, { x: 18, y: 0 }); const n0 = g.blocks.filter(b => !b.sl.dead).length; let a = 0; for (let i = 0; i < 160; i++) { g.step(); if (h.sl.rope) a = Math.max(a, Math.abs(Math.atan2(h.position.x - h.sl.rope.ax, h.position.y - h.sl.rope.ay)) * 57); } return [Math.round(a), n0 - g.blocks.filter(b => !b.sl.dead).length, !h.sl.dead]; });
+    return { seen, lands, sw };
+  });
+  ok(r.seen[0] === 3 && r.seen[1] <= 2 && r.lands === 2, `boss platsilt väljas kaotab ühe elu ja tuleb tagasi (${JSON.stringify(r.seen)}, ${r.lands})`);
+  ok(r.sw.every(s => s[0] > 25 && s[1] >= 1), `rippuv kivi kiigub hooga ja lõhub (${JSON.stringify(r.sw)})`); await p.close();
 }
 /* E: valgus käib üle logo kohe pärast 2 maandumist */
 {
