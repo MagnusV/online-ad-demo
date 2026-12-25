@@ -191,7 +191,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(!bad.length, 'avaekraani märkus mahub ega kata nuppe ' + bad);
   // annetusnupp: avaekraanil ja võidukaardil, kaotuse järel mitte; viib fondi enda lehele uues aknas, sõrme jaoks piisavalt suur, kaart ei lähe kerimiseks
   const bg = []; for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) for (const l of ['et', 'ru']) { const p = await page('?test=1&intro=0&tase=2&lang=' + l, w, h); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(600);
-    const r = await p.evaluate(async () => { const all = [...document.querySelectorAll('a.give')], okL = all.length === 3 && all.every(a => a.href === 'https://savelife.in.ua/en/donate-en/' && a.target === '_blank' && a.rel === 'noopener' && /savelife\.in\.ua/.test(a.textContent)); document.getElementById('testWin').click(); await new Promise(r => setTimeout(r, 3500));
+    const r = await p.evaluate(async () => { const all = [...document.querySelectorAll('a.give')], okL = all.length === 3 && all.every(a => a.href === 'https://savelife.in.ua/en/donate-en/' && a.target === '_blank' && a.rel === 'noopener' && /savelife\.in\.ua/.test(a.textContent)); document.getElementById('testWin').click(); for (let i = 0; i < 100 && !document.getElementById('end').classList.contains('on'); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1500));
       const e = document.getElementById('giveE'), q = e.getBoundingClientRect(), c = document.querySelector('#end .card'); return [okL, document.getElementById('end').classList.contains('on'), q.height >= 44, q.bottom <= innerHeight && q.right <= innerWidth && q.left >= 0, e.scrollWidth <= e.clientWidth + 1, c.scrollHeight - c.clientHeight]; });
     if (r.slice(0, 5).includes(false) || r[5] > 60) bg.push(w + l + JSON.stringify(r)); await p.close(); }
   ok(!bg.length, 'annetusnupp avaekraanil ja võidukaardil ' + bg.join(' '));
@@ -220,7 +220,8 @@ for (const [w, h, l] of [[1180, 740, 'et'], [390, 780, 'en'], [360, 640, 'ru'], 
   const r = []; for (const n of [0, 1]) {
     const p = await page('?intro=0&test=1&tase=2&lang=' + l, w, h, { 'angry-kremlins:nali': String(n) }); await win(p); await p.waitForFunction(() => document.getElementById('end').classList.contains('on'), null, { timeout: 20000 }); await p.waitForTimeout(300);
     const H = () => p.evaluate(() => [document.getElementById('endN').offsetHeight, document.querySelector('#endN .on, #endN .tsens').getBoundingClientRect().right <= innerWidth].join()), h0 = await H();
-    if (n) { const c = await p.evaluate(() => getComputedStyle(document.querySelector('.tsens')).color); await p.click('.tsens'); await p.waitForTimeout(700); r.push(c === 'rgba(0, 0, 0, 0)' && await p.evaluate(() => document.querySelector('.tsens').classList.contains('lahti') && getComputedStyle(document.querySelector('.tsens')).color !== 'rgba(0, 0, 0, 0)')); }
+    if (n) { const C = () => p.evaluate(() => { const c = document.querySelector('.tsens'); return [c.classList.contains('lahti'), getComputedStyle(c.firstElementChild).clipPath, c.firstElementChild.textContent.length > 5, c.getClientRects().length].join(); }), c0 = await C(); if (w > 400) await p.click('.tsens'); else await p.waitForFunction(() => document.querySelector('.tsens.lahti'), null, { timeout: 6000 }); await p.waitForTimeout(1000); const c1 = await C(); r.push(c0 === 'false,inset(0px),true,1' && c1 === 'true,inset(0px 0px 0px 100%),true,1');
+      r.push(await p.evaluate(() => { const g = document.querySelector('#giveE .pakk').getBoundingClientRect(), t = document.getElementById('tally').getBoundingClientRect(); const B = ['toSelect2', 'againB', 'nextB'].map(i => document.getElementById(i).getBoundingClientRect()), row = innerWidth > 480, line = B.every(q => (!row && q === B[2]) || (Math.abs(q.top - B[0].top) < 1 && Math.abs(q.height - B[0].height) < 1)); return line && (innerWidth > innerHeight && innerHeight < 500 || [g.left - t.left, g.right - t.right, B[0].left - t.left, B[2].right - t.right].every(v => Math.abs(v) <= 3)); })); }
     else { await p.waitForTimeout(5600); r.push(await p.evaluate(() => document.querySelectorAll('#endN span').length === 4 && document.querySelector('#endN .on').classList.contains('tele'))); }
     r.push(h0 === await H()); await p.close();
   }
@@ -275,6 +276,32 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.evaluate(() => __api.launch(-60, 10)); await p.waitForFunction(() => __api.loading, null, { timeout: 15000, polling: 'raf' }); await ev('pointerdown', 400, 200); await ev('pointermove', 350, 215);
   ok(await p.evaluate(() => !__api.pull), '9: kuul veel hüppab, tõmmet pole'); await p.waitForFunction(() => __api.pull && __api.pull.x < -40, null, { timeout: 4000 }).catch(() => {});
   ok(await p.evaluate(() => !!__api.pull && __api.pull.x < -40), '9: tõmme algab ise, kui kuul on ragulkas'); await ev('pointerup', 350, 215); await p.waitForTimeout(80); ok(await p.evaluate(() => __api.game.shotsUsed) === 2, '9: lahti lastes läheb lend käima'); await p.close();
+}
+/* D: hiirega vaatlemine, haaramisala, rahn, seemned, vastase lahkumine */
+{
+  const p = await page('?tase=15&intro=0'); await p.waitForTimeout(3000);
+  const V = () => p.evaluate(() => { const v = __api.view, a = v.toScreen(__api.game.anchor.x, __api.game.anchor.y); return { s: v.s, x: v.camX, ax: a.x, ay: a.y, used: __api.game.shotsUsed, pull: !!__api.pull }; });
+  const v0 = await V(); await p.mouse.move(850, 400); for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(60); } await p.waitForTimeout(600);
+  const v1 = await V(); ok(v1.s > v0.s * 1.4, `hiireratas suumib (${v0.s.toFixed(2)} -> ${v1.s.toFixed(2)})`);
+  await p.mouse.move(700, 300); await p.mouse.down(); await p.mouse.move(500, 340, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
+  const v2 = await V(); ok(v2.x > v1.x + 60 && v2.used === 0 && !v2.pull, `lohistamine liigutab vaadet, aga ei lase (${v1.x | 0} -> ${v2.x | 0}, laske ${v2.used})`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1600); const v3 = await V();
+  ok(Math.abs(v3.s - v0.s) < 0.05 && await p.evaluate(() => !document.getElementById('pause').classList.contains('on')), 'Esc toob vaate tagasi, paus ei avane');
+  await p.mouse.move(v3.ax - 130, v3.ay + 60); await p.mouse.down(); await p.mouse.move(v3.ax - 250, v3.ay + 100, { steps: 6 }); ok((await V()).pull, 'hiirega saab ragulkast kinni ka 130 px kaugemalt'); await p.mouse.up(); await p.waitForTimeout(300); ok((await V()).used === 1, 'ja lask läheb teele');
+  const r = await p.evaluate(() => {
+    const M = Matter, mk = (n, o) => { const g = Sling.createGame(SLING_LEVELS[n], o || {}, () => {}); for (let i = 0; i < 70; i++) g.step(); return g; };
+    const roll = o => { const g = mk(12, o), k = g.blocks.find(b => b.sl.shape === 'circle'), n = g.blocks.length; M.Body.setVelocity(k, { x: 6, y: 0 }); let m = 0; for (let i = 0; i < 300; i++) { g.step(); const v = M.Body.getVelocity(k); if (k.position.x > 1000) m = Math.max(m, Math.hypot(v.x, v.y)); } return [m, n - g.blocks.filter(b => !b.sl.dead).length]; };
+    const still = [12, 14, 17, 19].map(n => { const g = mk(n), k = g.blocks.filter(b => b.sl.shape === 'circle'), x = k.map(b => b.position.x); for (let i = 0; i < 300; i++) g.step(); return Math.max(...k.map((b, i) => Math.abs(b.position.x - x[i]))); });
+    return { roll: roll(), still };
+  });
+  ok(r.roll[0] > 5 && r.roll[1] >= 1, `rahn kogub nõlval hoogu ja murrab tala (${r.roll[0].toFixed(1)}, plokke katki ${r.roll[1]})`); ok(Math.max(...r.still) < 2, `puutumata rahnud seisavad paigal (${r.still.map(x => x.toFixed(1))})`);
+  await p.close();
+}
+/* E: valgus käib üle logo kohe pärast 2 maandumist */
+{
+  const p = await b.newPage({ viewport: { width: 1180, height: 740 } }); await p.addInitScript(() => { const o = window.__sh = {}; let v; Object.defineProperty(window, 'SlingShine', { configurable: true, get: () => v, set: x => { v = x; const r = x.run; x.run = (...a) => { o.at = a[4]; return r(...a); }; } });
+    new MutationObserver(() => { if (!o.two && document.querySelector('.lg[data-two]')) o.two = performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-two'] }); });
+  await p.goto(URL + '?lang=et'); await p.waitForFunction(() => __sh.two && __sh.at, null, { timeout: 20000 }); const d = await p.evaluate(() => __sh.at - __sh.two); ok(d > -150 && d < 400, `valgus algab kohe, kui 2 on maas (${d | 0} ms)`); await p.close();
 }
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);

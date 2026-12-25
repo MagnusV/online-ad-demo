@@ -729,11 +729,11 @@
     } else { m.dir = -Math.PI / 2; m.da = m.dir - ang; m.lie = 0; }
     if (S === 'hit' && m.t === 1) m.zv = (m.zv || 0) + 0.5;
     if (st.shat && m.ot > BURST && !m.gone && !reduced) {   // tuum purunes tabamusel teravateks mustadeks kildudeks
-      m.gone = 1; var d0 = m.dir;
-      for (i = 0; i < 8; i++) { var a0 = d0 + Math.PI + (i - 3.5) * 0.5 + (Math.random() - 0.5) * 0.3, v0 = r * (0.18 + Math.random() * 0.14); m.sh.push({ k: 'shard', x: x + Math.cos(d0) * r * 0.8, y: y + Math.sin(d0) * r * 0.8, vx: Math.cos(a0) * v0, vy: Math.sin(a0) * v0 - r * 0.12, a: Math.random() * 6, w: (Math.random() - 0.5) * 0.6, s: r * (i < 3 ? 1.1 : 0.6 + Math.random() * 0.4), t: 0, T: 36 + i * 4 }); }
+      m.gone = 1; var d0 = m.dir;   // neli kildu põrkavad lühidalt tagasi ja kukuvad, mitte ei lenda üle pildi laiali
+      for (i = 0; i < 4; i++) { var a0 = d0 + Math.PI + (i - 1.5) * 0.42, v0 = r * (0.13 + i % 2 * 0.05); m.sh.push({ k: 'shard', x: x + Math.cos(d0) * r * 0.4, y: y + Math.sin(d0) * r * 0.4, vx: Math.cos(a0) * v0, vy: Math.sin(a0) * v0 - r * 0.07, a: a0, w: (i % 2 ? 1 : -1) * 0.16, s: r * (i < 2 ? 1 : 0.7), t: 0, T: 22 + i * 3 }); }
     } else if (st.shat) m.gone = 1;
     spring(m, 'zz', 0, 0.55, 0.13);   // terav ots väriseb tabamusel
-    for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * 0.009; f.vx *= 0.985; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
+    for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * (f.k === 'shard' ? 0.03 : 0.009); f.vx *= 0.985; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
   }
   function seedDraw(ctx, key, R, st, r, x, y, ang, step) {
     var m = find(key, st, x, y, r, step), first = m.state === null, n = clamp(Math.round(step - m.step), 0, 6), al = ctx.globalAlpha, i, f, q, z, u;
@@ -754,7 +754,7 @@
     }
     var nm = seedFace(m, st), ch = nm.slice(0, 8) === 'up_cheer'; if (nm !== m.fn) { m.pn = m.fn && m.fn.slice(0, 3) === nm.slice(0, 3) && !m.ot ? m.fn : null; m.fn = nm; m.f0 = step; }
     u = clamp((step - m.f0) / 6, 0, 1);
-    var up = nm.slice(0, 3) === 'up_', kern = nm.slice(0, 5) === 'kern_', w = r * (up ? 1.95 : kern ? 2.2 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
+    var up = nm.slice(0, 3) === 'up_', kern = nm.slice(0, 5) === 'kern_', w = r * (up ? 1.95 : kern ? 3.5 : 2.7), L = life(m, st, r, step, 0), jl = clamp(m.jy, -0.14, 0.16);
     if (up) {   // püsti: hingab ja õõtsub alumise otsa ümber
       ctx.translate(L.dx, r * 1.02); ctx.rotate(ang + L.rot * 1.4 - m.hx * 0.5); ctx.scale(1 / (1 + L.br + jl), 1 + L.br + jl); ctx.translate(0, -r * 1.28);
     } else {

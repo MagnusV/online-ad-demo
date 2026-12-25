@@ -455,8 +455,9 @@
         ['a2', 'a1', 'a3', 'a0', 'a4'].forEach(function (n, o) { setTimeout(function () { jolt(n, -4, (o % 2 ? -1 : 1) * 1.6); }, 70 + o * 30); });
       }, 12);
       logoT.push(setTimeout(function () { logoIdle(L); }, 5200));
-      logoT.push(setTimeout(function () { shineLoad(function () { if (t.classList.contains('on')) SlingShine.run(L, LOGO, BASE, 2.4); }); }, 5450));   // valgus käib korra üle logo, iga tükk peegeldab oma kuju järgi (js/sling-laige.js)
-      shineLoad(function () { SlingShine.preload(BASE); });
+      // valgus käib korra üle logo kohe pärast 2 maandumist, iga tükk peegeldab oma kuju järgi (js/sling-laige.js); valmis pannakse varem
+      var shineAt = performance.now() + (N0 + NF + 0.12) * 1000;
+      shineLoad(function () { SlingShine.preload(BASE); logoT.push(setTimeout(function () { if (t.classList.contains('on')) SlingShine.run(L, LOGO, BASE, 2.2, shineAt); }, Math.max(0, shineAt - performance.now() - 800))); });
     }
     // finaal pärast viimast taset (js/sling-finale.js laaditakse alles siin)
     var fin = null, lastWin = null;
@@ -562,7 +563,7 @@
         var end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].at : BASE_LEVELS.length, sec = document.createElement('section'), st = 0; sec.className = 'peat p' + ci; sec.innerHTML = '<div class="chap"><b></b><span></span></div><div class="pg n' + (end - ch.at) + '"></div>';
         for (var i = ch.at; i < end; i++) (function (i) {
           var b = document.createElement('button'), n = best[i] || 0, open = unlocked(i, best), lai = LAI.indexOf(i); st += n; b.disabled = !open; b.className = (lai >= 0 ? 'lai ' : '') + (i === end - 1 ? 'viim ' : '') + (i === cur ? 'nyyd' : '');
-          b.innerHTML = '<i class="pilt"></i><span class="nr">' + (i + 1) + '</span><span class="st" aria-hidden="true">' + '★★★'.slice(0, n) + '<s>' + '★★★'.slice(n) + '</s></span>' + (open ? '' : '<span class="lukk">🔒</span>') + '<small></small>';
+          b.innerHTML = '<i class="pilt"></i><span class="nr">' + (i + 1) + '</span><span class="st" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i' + (k < n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' + (open ? '' : '<span class="lukk">🔒</span>') + '<small></small>';
           var im = b.firstChild; im.style.setProperty('--x', i % 5 * 25 + '%'); im.style.setProperty('--y', Math.floor(i / 5) * 20 + '%'); if (lai >= 0) im.style.setProperty('--l', lai * 20 + '%');
           b.lastChild.textContent = T(l(i)); b.setAttribute('aria-label', (i + 1) + '. ' + T(l(i)) + ', ' + n + ' / 3 ★'); b.onclick = function () { play(i); }; sec.lastChild.appendChild(b); if (i === cur) curEl = sec;
         })(i);
@@ -670,10 +671,11 @@
       if (type === 'load') {
         curLevel = d.level; if (curLevel >= BASE_LEVELS.length - 1) setTimeout(function () { if (window.SlingFinale) finPre(); else finLoad(finPre); }, 2500);
         $('lvlName').textContent = (d.level + 1) + '. ' + T(d.name);
-        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale kuul lendab.') : T('Tõmba kuuli taha ja lase lahti. Punktid näitavad lennuteed.') : '', d.level === 0 ? 'aim' : null);
+        hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale kuul lendab.') : T('Tõmba kuuli taha ja lase lahti. Punktid näitavad lennuteed.') : d.level < 4 && matchMedia('(pointer: fine)').matches && innerWidth > 700 ? T('Keri hiireratast ja lohista, et vastaseid lähemalt vaadata.') : '', d.level === 0 ? 'aim' : d.level < 4 ? 'vaade' : null);
         if (api) api.tutor(d.level === 0 && (!stats.shots || tutAgain));   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
+      if (type === 'freeview') hint('');
       if (type === 'vineer') hint(T('Vastase vineerdroon! Lase see kuuliga alla.'), 'vineer');
       if (type === 'drop') hint('');
       if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
@@ -703,9 +705,10 @@
     }
     function newsCensored(el, txt) {
       var m = /^(.*?)\[\[(.*?)\]\](.*)$/.exec(T(txt)); el.className = 'news'; if (!m) { el.textContent = T(txt); return; }
-      var c = document.createElement('span'); c.className = 'tsens'; c.textContent = m[2]; c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', T('Tsenseeritud. Puuduta ja vaata.')); el.textContent = m[1]; el.appendChild(c); el.appendChild(document.createTextNode(m[3]));
+      var c = document.createElement('span'); c.className = 'tsens'; c.textContent = m[2]; var kate = document.createElement('i'); kate.textContent = T('TSENSEERITUD'); kate.setAttribute('aria-hidden', 'true'); c.appendChild(kate); c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', T('Tsenseeritud. Puuduta ja vaata.')); el.textContent = m[1]; el.appendChild(c); el.appendChild(document.createTextNode(m[3]));
       function open(e) { if (c.classList.contains('lahti')) return; if (e) { e.preventDefault(); e.stopPropagation(); } c.classList.add('lahti'); c.removeAttribute('role'); c.removeAttribute('aria-label'); c.tabIndex = -1; audio.play('ui:pop', 0.7); }
       c.onclick = open; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') open(e); };
+      newsT.push(setTimeout(function () { if ($('end').classList.contains('on')) open(); }, 2600));   // nali jõuab kohale ka siis, kui keegi ei puuduta
     }
     function endNews(won, d, hl, own) {
       newsStop(); var el = $('endN'); el.className = 'news'; if (set.quips === 'ei') { el.textContent = ''; return; }
@@ -863,6 +866,7 @@
     ['watchH', 'watchD', 'photo'].forEach(function (id) { $(id).onclick = function () { api.watch(!api.watching); }; });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === 'Escape' && api.viewBack()) return;
       if (e.key === 'Escape' || e.key === 'p') { if ($('pause').classList.contains('on')) show(null); else if ($('hud').style.display === 'flex') show('pause'); }
       if (e.key === 'v' && $('hud').style.display === 'flex') api.watch(!api.watching);
       if (TEST && e.key === 'w' && $('hud').style.display === 'flex') $('testWin').click();

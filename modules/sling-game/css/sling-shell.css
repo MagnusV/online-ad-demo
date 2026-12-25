@@ -378,9 +378,10 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 /* lõpukaardi uudiserida: aruanne neljast suust (read üksteise peal) ja tsenseeritud uudis (must joon, puudutus paljastab) */
 .news.aru { display: grid; overflow: hidden; } .news.aru::before { content: none; } .news.aru span { grid-area: 1 / 1; opacity: 0; transform: translateY(70%); transition: transform .38s cubic-bezier(.2,1.3,.4,1), opacity .22s; } .news.aru span.on { opacity: 1; transform: none; } .news.aru span.ara { transform: translateY(-70%); }
 .news.aru b { font-weight: 400; color: var(--star-gold); } .news.aru .tele b { color: var(--news-red); }
-.tsens { position: relative; cursor: pointer; color: transparent; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 4px; margin: 0 -2px; background: linear-gradient(#0b0b0d, #0b0b0d) 100% 0 / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(255,255,255,.22); transition: background-size .5s cubic-bezier(.6,0,.2,1), color .3s .12s, box-shadow .3s; animation: piilu 3.4s 1.3s ease-in-out 3; }
-@keyframes piilu { 0%, 30%, 100% { background-size: 100% 100%; color: transparent; } 12%, 20% { background-size: 86% 100%; color: rgba(255,255,255,.75); } } .tsens.lahti { animation: none; cursor: default; color: var(--star-gold); background-size: 0 100%; box-shadow: none; } .tsens:focus-visible { outline: 2px solid var(--star-gold); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .news.aru span, .tsens { transition: none; animation: none; } }
+.tsens { position: relative; display: inline-block; max-width: 100%; vertical-align: baseline; cursor: pointer; padding: 1px 7px; margin: 0 -3px; color: var(--star-gold); }
+.tsens i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #0b0b0d; color: #ff6a5c; font-style: normal; font-size: .82em; letter-spacing: .12em; clip-path: inset(0); transition: clip-path .75s cubic-bezier(.65,0,.2,1); }
+.tsens:hover i { background: #1b1b20; } .tsens.lahti { cursor: default; } .tsens.lahti i { clip-path: inset(0 0 0 100%); } .tsens:focus-visible { outline: 2px solid var(--star-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .news.aru span, .tsens i { transition: none; } }
 
 /* annetusnupp: meie droon kannab pakki konksu otsas. Ainus koht liideses, kus on Ukraina lipu värvid */
 .give { display: inline-flex; flex-direction: column; align-items: center; color: #00357a; text-align: center; text-decoration: none; text-shadow: none; -webkit-tap-highlight-color: transparent; animation: holju 3.6s ease-in-out infinite alternate; }
@@ -399,14 +400,15 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 @keyframes tiivik { 0% { transform: scaleX(1); animation-timing-function: cubic-bezier(.36,0,.64,.36); } 50% { transform: scaleX(.05); animation-timing-function: cubic-bezier(.36,.64,.64,1); } 100% { transform: scaleX(1); } }
 @keyframes koigu { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 @keyframes tuleb { from { transform: translateY(-100vh) rotate(7deg); } 70% { transform: translateY(6px) rotate(-2deg); } to { transform: none; } }
-/* kaartidel istub droon paki sees teksti kõrval, et kaart ei kasvaks */
-.card .give { position: relative; display: flex; animation: none; } .card .give.tuli { animation: tuleb 1.5s cubic-bezier(.2,1.05,.35,1) both; }
-.card .give .dr { position: absolute; left: 14px; top: 9px; width: 56px; height: 31.8px; margin: 0; background-size: 160px auto; background-position: 0 -85.6px; animation: holju 1.8s ease-in-out infinite alternate; }
+/* kaartidel: vasakul droon oma sinises taevas, paremal kollasel tekst; laius on sama mis kaardi ridadel */
+.card .give { --p: 104px; position: relative; display: flex; animation: none; } .card .give.tuli { animation: tuleb 1.5s cubic-bezier(.2,1.05,.35,1) both; }
+.card .give .dr { position: absolute; left: calc(var(--p) / 2 - 28px); top: calc(50% - 13px); width: 56px; height: 31.8px; margin: 0; background-size: 160px auto; background-position: 0 -85.6px; animation: holju 1.8s ease-in-out infinite alternate; }
 .card .give .dr s { width: 30px; height: 4px; margin-left: -15px; top: -1px; } .card .give .dr s::before, .card .give .dr s::after { width: 30px; height: 3.4px; background-size: 208.7px auto; background-position: -115.6px -111.7px; }
-.card .give .pakk { width: 100%; padding: 4px 12px 6px 78px; animation: none; } .card .give .pakk::before { content: none; } .card .give b { font-size: 16px; padding-top: 5px; }
-#end .acts .give { flex: 1 0 100%; } #finEnd .give { margin: 8px 0 2px; }
-@media (max-width: 380px) { .card .give b { font-size: 14px; } .card .give small { font-size: 10px; } }
-@media (max-height: 500px) and (orientation: landscape) { #end .acts .give { flex: 0 1 auto; } .card .give .pakk { min-height: 44px; } .card .give b { font-size: 14px; } }
+.card .give .pakk { width: 100%; min-height: 54px; padding: 6px 12px 6px calc(var(--p) + 12px); border: 0; border-radius: 12px; background: linear-gradient(90deg, #2f86de var(--p), #ffd500 var(--p)); box-shadow: 0 0 0 2px #0b4a94, 0 5px 0 0 #083567; animation: none; }
+.card .give .pakk::before { content: none; } .card .give b { font-size: 17px; padding-top: 0; } .card .give small { margin-top: 2px; }
+#end .acts .give { flex: 1 0 100%; margin: 2px 0 4px; } #finEnd .give { margin: 12px 2px 6px; }
+@media (max-width: 380px) { .card .give { --p: 82px; } .card .give .pakk { min-height: 46px; padding-right: 6px; padding-left: calc(var(--p) + 6px); } .card .give b { font-size: 14px; } .card .give small { font-size: 10px; } .card .give .dr { scale: .85; } }
+@media (max-height: 500px) and (orientation: landscape) { .card .give { --p: 78px; } #end .acts .give { flex: 1 1 auto; margin: 0 2px 5px 4px; } .card .give .pakk { min-height: 40px; padding: 3px 12px 3px calc(var(--p) + 10px); } .card .give b { font-size: 14px; } .card .give .dr { scale: .82; } }
 @media (prefers-reduced-motion: reduce) { .give, .give.tuli, .give .pakk, .card .give .dr, .give .dr s::before, .give .dr s::after { animation: none; } .give .dr, .give .pakk { transition: none; } }
 
 /* avaekraani märkus: annetus, heategevus, eeskuju ja kontakt. Külili all vasakus nurgas, püsti all keskel; #title jätab püsti talle ruumi */
@@ -422,3 +424,28 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 
 /* vihjeriba: pikk lause murdub, mitte ei lähe ekraanist välja */
 #hint { max-width: calc(100vw - 24px); box-sizing: border-box; white-space: normal; text-wrap: balance; }
+
+/* kaartide nupurida: kõik nupud on ühekõrgused ja ühel joonel, lumi jääb nupu kohale. Lõpukaardil on rida sama lai kui tabel */
+.screen:not(#title) .acts button.main { margin-top: 0; } .screen:not(#title) .acts { padding-top: 6px; row-gap: 14px; }
+#end .tally dd { text-wrap: balance; }
+#end .acts { padding: 14px 20px 12px; } #end .acts button { flex: 1 1 auto; min-height: 54px; } #end .acts #nextB { flex-grow: 1.6; }
+@media (max-width: 480px) and (orientation: portrait) { #end .acts button { flex: 1 1 0; min-height: 48px; } #end .acts #nextB { flex: 1 0 100%; min-height: 54px; } }
+@media (max-height: 700px) and (orientation: portrait) { #end .acts { padding: 12px 14px 8px; row-gap: 12px; } #end .acts button { min-height: 42px; } #end .acts #nextB { min-height: 48px; } }
+@media (max-height: 500px) and (orientation: landscape) { #end .acts { padding: 8px 0 0; } #end .acts button, #end .acts #nextB { flex: 0 0 auto; min-height: 44px; } }
+
+/* tähed: maalitud täht (img/taht.svg), tühi pesa all. Lõpukaardil hüppab täht pessa ja viskab sädemed laiali */
+.stars { display: flex; justify-content: center; align-items: flex-end; gap: 4px; --st: 66px; margin: 8px 0 4px; letter-spacing: 0; }
+.stars span, #end .stars span { position: relative; width: var(--st); height: var(--st); font-size: 0; color: transparent; -webkit-text-stroke: 0; transform: none; transition: none; background: url(../img/taht-tyhi.svg) center / 100% 100% no-repeat; }
+.stars span:nth-child(1) { rotate: -9deg; } .stars span:nth-child(2) { width: calc(var(--st) * 1.24); height: calc(var(--st) * 1.24); translate: 0 -8px; } .stars span:nth-child(3) { rotate: 9deg; }
+.stars span::before { content: ''; position: absolute; inset: 0; background: url(../img/taht.svg) center / 100% 100% no-repeat; opacity: 0; }
+.stars span::after { content: ''; position: absolute; inset: -34%; opacity: 0; background: radial-gradient(circle, #fff 0 7%, transparent 8%) 50% 4% / 34% 34% no-repeat, radial-gradient(circle, #ffd84a 0 9%, transparent 10%) 92% 26% / 34% 34% no-repeat, radial-gradient(circle, #fff 0 7%, transparent 8%) 88% 78% / 34% 34% no-repeat, radial-gradient(circle, #ffd84a 0 9%, transparent 10%) 50% 98% / 34% 34% no-repeat, radial-gradient(circle, #fff 0 7%, transparent 8%) 10% 78% / 34% 34% no-repeat, radial-gradient(circle, #ffd84a 0 9%, transparent 10%) 6% 26% / 34% 34% no-repeat; }
+.stars span.got::before { opacity: 1; animation: tahtsisse .62s cubic-bezier(.3,.7,.3,1) both; } .stars span.got::after { animation: tahtsade .6s .2s ease-out both; }
+@keyframes tahtsisse { 0% { transform: scale(2.6) rotate(-50deg); opacity: 0; } 34% { transform: scale(.84) rotate(6deg); opacity: 1; } 56% { transform: scale(1.14) rotate(-3deg); } 78% { transform: scale(.97); } 100% { transform: none; opacity: 1; } }
+@keyframes tahtsade { 0% { transform: scale(.45); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+@media (max-height: 700px) and (orientation: portrait) { .stars { --st: 46px; } #end .stars { margin: 6px 0 2px; } }
+@media (max-height: 500px) and (orientation: landscape) { .stars { --st: 42px; } #end .stars { margin: 4px 0 0; } }
+#levels .pg .st { display: flex; justify-content: center; align-items: flex-end; gap: 0; bottom: 23px; font-size: 0; -webkit-text-stroke: 0; }
+#levels .pg .st i { width: 23px; height: 23px; background: url(../img/taht-tyhi.svg) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1px rgba(50,25,10,.55)); } #levels .pg .st i.on { background-image: url(../img/taht.svg); } #levels .pg .st i:nth-child(2) { width: 27px; height: 27px; }
+@media (prefers-reduced-motion: reduce) { .stars span.got::before, .stars span.got::after { animation: none; } }
+/* lõpukaardi annetuskast külili: sõrme jaoks vähemalt 44 px */
+@media (max-height: 500px) and (orientation: landscape) { #end .acts .give .pakk { min-height: 44px; } #end .acts .give { min-height: 44px; } }

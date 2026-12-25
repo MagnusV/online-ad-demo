@@ -49,7 +49,8 @@
     for (i = 0; i < shots.length; i++) total += PULLS.length * (defs[shots[i]] && defs[shots[i]].ability ? (defs[shots[i]].robotSteps || ABIL_STEPS).length : 1);
     var res = { stable: stable(level), won: false, shots: shots.length, seq: [] };
     var seq = [];
-    for (var shot = 0; !res.won; shot++) {
+    // 1. katse valib iga lasu punktide järgi; kui see jookseb kinni, siis 2. katse selle järgi, kui palju vastaste elusid alles jääb
+    for (var mode = 0; mode < 2 && !res.won; mode++) { seq = []; for (var shot = 0; !res.won; shot++) {
       // boss annab elu kaotades kuuli juurde: järjekord tuleb mängust, mitte taseme algusest
       var now = play(level, seq); if (now.state !== 'aim' || !now.current) break;
       var kind = now.current.type;
@@ -57,13 +58,13 @@
       for (i = 0; i < PULLS.length; i++) for (var j = 0; j < steps.length; j++) {
         var v = [Math.round(PULLS[i][0] * 10) / 10, Math.round(PULLS[i][1] * 10) / 10, steps[j]];
         var g = play(level, seq.concat([v]));
-        var val = g.score + (g.state === 'won' ? 1e6 : 0);
+        var val = g.score + (g.state === 'won' ? 1e6 : 0) - (mode ? 2e4 * g.targets.reduce(function (n, t) { return n + (t.sl.dead ? 0 : t.sl.lives || 1); }, 0) : 0);
         if (!best || val > best.val) best = { val: val, v: v, state: g.state };
         done++;
         if (opts.onProgress && done % 25 === 0) opts.onProgress(Math.min(done, total), total);
       }
       seq.push(best.v); res.won = best.state === 'won';
-    }
+    } }
     var gw = play(level, seq), st = gw.getState();
     res.seq = seq; res.score = st.score; res.stars = st.stars; res.won = gw.state === 'won';
     res.deterministic = play(level, seq).score === gw.score;
