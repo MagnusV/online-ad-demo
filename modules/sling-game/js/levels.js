@@ -5,6 +5,7 @@
  * hang: { x, y } rippuv plokk, köis kinnitub punkti (x, y) ja plokk kiigub (tase 15 kivi, tase 20 ja 25 tünn).
  * shape: rect (vaikimisi) | tri (kolmnurk) | wedge (kiil, flip: true peegeldab) | onion (sibulkuppel) | circle (ratas/rahn, läbimõõt w) | frame (õõnes raam, t = seina paksus).
  * angle: kalle kraadides. terrain: maastik, kumerad hulknurgad pts: [[x, kõrgus], ...] (künkad, astmed, õhus saared).
+ * fun: lõbusad tükid ainult lõhkumiseks (kuni 4), maas kindluse ees või taga. Ei mõjuta raskust, punkte ega tähti (oma füüsikamaailm). rocket: true lendab tabamusest üles ja teeb paugu.
  * shots: kuulide järjekord. basic, heavy (tugev kivi vastu), split (jaguneb, tugev klaasi vastu),
  *   boost (flamingo: muneb, muna plahvatab all, lind sööstab edasi; tugev puidu vastu), bomb (plahvatab puudutusest või löögist).
  * stars: punktid 1, 2 ja 3 tähe jaoks (tools/stars.mjs arvutab roboti parima tulemuse järgi).
@@ -19,6 +20,10 @@
       stars: [1, 19500, 21500],
       terrain: [
         { pts: [[1002, 0], [1050, 40], [1290, 40], [1338, 0]] }
+      ],
+      fun: [
+        { x: 900, y: 45, w: 110, h: 90, mat: 'sign', text: 'Ära lõhu!' },
+        { x: 1392, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1426, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1409, y: 45, w: 30, h: 30, mat: 'crate' }
       ],
       blocks: [
         { x: 1100, y: 100, w: 24, h: 120, mat: 'wood' },
@@ -106,6 +111,10 @@
       terrain: [
         { pts: [[1018, 0], [1080, 60], [1250, 60], [1312, 0]] },
         { pts: [[1193, 0], [1290, 110], [1510, 110], [1607, 0]] }
+      ],
+      fun: [
+        { x: 905, y: 20, w: 52, h: 40, mat: 'tv' }, { x: 908, y: 60, w: 52, h: 40, mat: 'tv' }, { x: 904, y: 100, w: 52, h: 40, mat: 'tv' },
+        { x: 780, y: 45, w: 110, h: 90, mat: 'sign', text: 'Siin pole midagi näha' }
       ],
       blocks: [
         { x: 1120, y: 140, w: 40, h: 160, mat: 'stone' },
@@ -203,6 +212,10 @@
       stars: [1, 16000, 21000],
       terrain: [
         { pts: [[978, 0], [1040, 60], [1460, 60], [1522, 0]] }
+      ],
+      fun: [
+        { x: 800, y: 35, w: 60, h: 70, mat: 'speaker' }, { x: 900, y: 35, w: 60, h: 70, mat: 'speaker' },
+        { x: 1552, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 1552, y: 45, w: 30, h: 30, mat: 'crate' }
       ],
       blocks: [
         { x: 1080, y: 150, w: 40, h: 180, mat: 'fixed' },
@@ -332,6 +345,10 @@
       stars: [1, 20500, 22500],
       terrain: [
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
+      ],
+      fun: [
+        { x: 840, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 778, y: 20, w: 52, h: 40, mat: 'tv' },
+        { x: 720, y: 15, w: 30, h: 30, mat: 'crate' }, { x: 720, y: 45, w: 30, h: 30, mat: 'crate' }
       ],
       blocks: [
         { x: 1040, y: 160, w: 24, h: 100, mat: 'glass' },

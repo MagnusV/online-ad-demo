@@ -678,6 +678,7 @@
       if (mats.length) tl.appendChild(row(T('Plokid'), mats.join(', ') + ' = ' + fmt(t.blockPts)));
       if (t.comboPts) tl.appendChild(row(T('Kombo'), '+' + fmt(t.comboPts) + ' (' + T('pikim ahel {n}', { n: t.bestCombo }) + ')'));
       if (t.drone) tl.appendChild(row(T('Alla lastud droon'), '+' + fmt(t.drone)));
+      var FN = api.game.fun; if (FN && FN.got) tl.appendChild(row(T('Lõhutud lõbu pärast'), FN.got + ' / ' + FN.total + (FN.got === FN.total ? ' ★' : '')));
       if (won && t.shotsLeft) tl.appendChild(row(T('Kuulid alles'), t.shotsLeft + ' × ' + fmt(c.scoreShotLeft)));
       if (won) tl.appendChild(row(T('Remondiraha'), T('eraldati {a} mln, kohale jõudis {b} rubla', { a: Math.max(3, Math.round(d.score / 1000)), b: 3 + d.score % 89 })));   // satiir: ülejäänu kadus teel
       if (won && st.starTh) tl.appendChild(row(T('Tähed'), '★★ ' + fmt(st.starTh[1]) + ', ★★★ ' + fmt(st.starTh[2])));

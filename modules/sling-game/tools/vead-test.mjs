@@ -150,6 +150,15 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(await p.evaluate(() => !localStorage.getItem('angry-kremlins:seen') && localStorage.getItem('angry-kremlins:tut') === '1' && document.getElementById('setMsg').textContent.length > 5), 'õpetus: seadetest saab kogu õpetuse tagasi'); await p.close();
 }
 
+// lõbusad tükid (level.fun): sama lask annab koos tükkidega ja ilma täpselt sama tulemuse; tükid lähevad katki, punkte ei tule ja maailm jääb magama
+{
+  const p = await page('?intro=0&tase=5&lang=et'); const r = await p.evaluate(() => {
+    const E = window.SlingGame || window.Sling, out = [];
+    SLING_LEVELS.forEach((l, i) => { if (!l.fun) return; const run = L => { const g = E.createGame(L, {}, () => {}), o = []; let got = 0; for (let k = 0; k < 40; k++) g.step(); [[-140, 6], [-120, 40], [-100, 70]].forEach(q => { if (g.state !== 'aim') return; g.launch(q[0], q[1]); for (let k = 0; k < 900 && g.state !== 'aim'; k++) g.step(); o.push(g.score, g.steps, ...g.blocks.concat(g.targets).map(b => b.position.x + ',' + b.position.y)); }); for (let k = 0; k < 400; k++) g.step(); return [o.join(), g.fun.got, g.fun.awake, l.fun.length]; };
+      const a = run(l), b = run({ ...l, fun: null }); out.push([i + 1, a[0] === b[0], a[1], a[2], a[3]]); }); return out; });
+  ok(r.length >= 4 && r.every(v => v[1] && v[4] <= 4), 'lõbusad tükid ei muuda füüsikat ega punkte ' + JSON.stringify(r)); ok(r.some(v => v[2] > 0) && r.every(v => v[3] === 0), 'lõbusad tükid lähevad katki ja maailm jääb magama'); await p.close();
+}
+
 // lumi: hang ei ulatu nupu ega kaardi servast üle; teise ploki all olevale ploki otsale lund ei joonistata
 {
   const p = await page('?test=1'); const over = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e, '::before'), b = getComputedStyle(e); return Math.min(parseFloat(c.left) + parseFloat(b.borderLeftWidth), parseFloat(c.right) + parseFloat(b.borderRightWidth)); }).filter(v => !(v >= 0)), sel);
