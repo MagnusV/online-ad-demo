@@ -175,10 +175,18 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   ok(await p.evaluate(() => ['kõik poolt', 'Olen tavaline kodanik!', 'Meid pole siin!'].every(k => (SlingI18n.dict[k] || []).filter(Boolean).length === 3)), 'naljatekstid on tõlgitud');
   ok(/if \(t\.fix\) \{[^\n]*\n\s*var fw/.test(src), 'naljatekst hoitakse igal kaadril pildi sees'); await p.close();
 }
+// lõbusad tükid on igal tasemel: 2 kuni 4, vabal tasasel maal (ei künka, kindluse, ragulka ega üksteise sees), seisavad paigal, sildid tõlgitud
+{
+  const p = await page('?intro=0&lang=et'); const bad = await p.evaluate(() => { const bad = []; SLING_LEVELS.forEach((l, i) => { const F = l.fun || [], B = f => [f.x - f.w / 2, f.x + f.w / 2, f.y - f.h / 2, f.y + f.h / 2], hit = (a, b) => a[0] < b[1] - 1 && a[1] > b[0] + 1 && a[2] < b[3] - 1 && a[3] > b[2] + 1, no = t => bad.push((i + 1) + ': ' + t);
+    if (F.length < 2 || F.length > 4) no('tükke ' + F.length); F.forEach((f, k) => { const a = B(f); if (a[0] < 540 || a[1] > 1615) no('serv ' + f.mat); F.slice(k + 1).forEach(q => hit(a, B(q)) && no(f.mat + ' ja ' + q.mat)); (l.blocks || []).forEach(q => hit(a, B({ w: 40, h: 40, ...q })) && no(f.mat + ' ploki sees'));
+      (l.terrain || []).forEach(t => { const X = t.pts.map(z => z[0]), Y = t.pts.map(z => z[1]); if (hit(a, [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)])) no(f.mat + ' künka sees'); }); if (f.text && (SlingI18n.dict[f.text] || []).filter(Boolean).length !== 3) no('silt tõlkimata ' + f.text); });
+    const g = Sling.createGame(l, {}, () => {}); g.fun.awake = 400; for (let k = 0; k < 200; k++) g.step(); g.fun.items.forEach((b, k) => { if (Math.abs(b.position.x - F[k].x) > 3 || Math.abs(b.angle) > 0.03) no(F[k].mat + ' ei seisa'); }); }); return bad; });
+  ok(!bad.length, 'lõbusad tükid igal tasemel vabal maal ' + bad.join('; ')); await p.close();
+}
 // avaekraani märkus (heategevus, Angry Birds): neljas keeles nähtav, pildi sees ega kata nuppe
 {
   const bad = []; for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) for (const l of ['et', 'en', 'ru', 'uk']) { const p = await page('?intro=0&lang=' + l, w, h); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(200);
-    const r = await p.evaluate(() => { const e = document.querySelector('#title .info'), a = e.getBoundingClientRect(), hit = [...document.querySelectorAll('#title button')].some(b => { const q = b.getBoundingClientRect(); return q.width && a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top; }); return [a.height > 8 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth, hit, /Angry Birds/.test(e.textContent)]; });
+    const r = await p.evaluate(() => { const e = document.querySelector('#title .info'), a = e.getBoundingClientRect(), hit = [...document.querySelectorAll('#title button')].some(b => { const q = b.getBoundingClientRect(); return q.width && a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top; }); return [a.height > 8 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth, hit, /Angry Birds/.test(e.textContent) && e.textContent.length > 90]; });
     if (!r[0] || r[1] || !r[2]) bad.push(w + l + r); await p.close(); }
   ok(!bad.length, 'avaekraani märkus mahub ega kata nuppe ' + bad);
 }
