@@ -3,7 +3,7 @@
 import cv2, numpy as np, os, re, json, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from voti import key
-D = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(D, '..', '..'); W, H, S, D0 = 516, 325, 2.6, 36   # D0: ruum torni jaoks sõna kohal
+D = os.path.dirname(os.path.abspath(__file__)); M = os.path.join(D, '..', '..'); W, H, S, D0 = 516, 330, 2.6, 36   # D0: ruum torni jaoks sõna kohal
 f = cv2.imread(os.path.join(D, 'src', 'leht-2.jpg')).astype(np.float32); f[60:600, 1140:1452] = cv2.imread(os.path.join(D, 'src', 'leht-1.jpg'))[60:600, 1140:1452]; K = key(f.astype(np.uint8))
 K3 = key(cv2.imread(os.path.join(D, 'src', 'leht-3.jpg')))   # torn, müür ja number 2
 def kaks(w):   # maalitud number 2, tumedam äär ümber nagu tähtedel
