@@ -1425,7 +1425,7 @@
         var q = parts[i], k = q.t / q.life; q.t += (crowd ? 2 : 1) * fxd;   // palju osakesi: vanad hajuvad kiiremini
         if (q.k === 'chip' || q.k === 'splinter' || q.k === 'shard' || q.k === 'chunk' || q.k === 'medal') { q.vy += (q.k === 'chunk' ? 0.5 : q.k === 'shard' ? 0.3 : 0.38) * fxd; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
         else if (q.k === 'puff') { var pd = 1 - 0.08 * fxd; q.vx *= pd; q.vy = q.vy * pd - 0.04 * fxd; }
-        else if (q.k === 'bill') { q.vx = q.vx * 0.96 + Math.sin(q.t * 0.09 + q.r) * 0.22; q.vy = Math.min(q.vy * 0.97 + 0.09, 1.35); q.rot = Math.sin(q.t * 0.07 + q.r * 3) * 0.6; if (q.y > GROUND_Y - 4) { q.y = GROUND_Y - 4; q.vx = q.vy = 0; q.fl = 1; } }
+        else if (q.k === 'bill') { q.vx = q.vx * 0.96 + Math.sin(q.t * 0.09 + q.r) * 0.22; q.vy = Math.min(q.vy * 0.97 + 0.09, 1.35); q.rot = q.fl ? q.rot * 0.85 : Math.sin(q.t * 0.07 + q.r * 3) * 0.85; if (q.y > GROUND_Y - 4) { q.y = GROUND_Y - 4; q.vx = q.vy = 0; q.fl = 1; } }
         else if (q.k === 'feather') { q.vx = q.vx * 0.95 + Math.sin(q.t * 0.15 + q.rot) * 0.35; q.vy = Math.min(q.vy * 0.95 + 0.06, 1.2); }
         else if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
         q.x += q.vx * fxd; q.y += q.vy * fxd; q.rot += q.vr * fxd;
@@ -1435,8 +1435,8 @@
         if (q.k === 'chip' || q.k === 'chunk' || q.k === 'splinter' || q.k === 'shard') {
           ctx.globalAlpha = q.k === 'shard' ? (k < 0.7 ? 0.9 : (1 - k) / 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(q.rot * 3))) : (k < 0.75 ? 1 : (1 - k) / 0.25);   // klaas vilgub pöörledes
           var fs0 = q.r / 24; ctx.scale(fs0, fs0); ctx.drawImage(fragImg(q.k, q.col), -48, -48);
-        } else if (q.k === 'bill') {   // rahatäht lehvib: laius jääb, kõrgus pöördub
-          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.scale(1, q.fl ? 0.35 : 0.25 + 0.75 * Math.abs(Math.cos(q.t * 0.13 + q.r))); ctx.drawImage(billImg(), -q.r * 1.1, -q.r * 0.6, q.r * 2.2, q.r * 1.2);
+        } else if (q.k === 'bill') {   // rahatäht hõljub kiikudes nagu leht (q.rot), lamedaks ei pöördu
+          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.drawImage(billImg(), -q.r * 1.1, -q.r * 0.6, q.r * 2.2, q.r * 1.2);
         } else if (q.k === 'medal') {
           ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.drawImage(medalImg(), -q.r, -q.r * 1.4, q.r * 2, q.r * 2.8);
         } else if (q.k === 'puff') {

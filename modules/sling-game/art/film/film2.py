@@ -123,7 +123,6 @@ def boom(f,t):
     return f
 # ---------- poosid
 LF=(bt(9.55),bt(10.05)); LN=(bt(10.12),bt(10.5)); SEAT=dict(seeme=(27,0),nafo=(-1018,-412),flamingo=(-880,-566),traktorist=(0,0),bavovna=(0,0))
-def turn(t,t0): u=float(ss(t0,t0+.34,t)); v=-np.cos(u*np.pi); return np.sign(v)*max(.12,abs(v)) if u<1 else 1
 def mpose(t):
     tl=t-TE+6.6; b=(t-T0)/BAR; k=(t-T0)/.52; on=float(ss(T0-.4,T0+.6,t)*(1-ss(tB-.9,tB-.3,t))); P={}; bs=np.sin(np.pi*k); bd=abs(np.sin(np.pi*k)); lau=float(ss(bt(3.95),bt(4.1),t)*(1-ss(bt(4.6),bt(4.95),t)))
     upl=float(ss(bt(6.0),bt(6.45),t)*(1-ss(tB,tB+.2,t)))*(1+.5*float(ss(bt(7.1),bt(7.5),t))); go=float(ss(bt(10.45),bt(10.6),t)*(1-ss(TE-1.0,TE-.5,t)))
@@ -131,7 +130,6 @@ def mpose(t):
         dx,h0=SEAT[nm]; sh=tB+.03+.02*j; w=dict(seeme=1,nafo=.8,flamingo=.7,traktorist=.7,bavovna=1)[nm]; ph=(j%2)*2-1
         hop=hopc(t,sh,.46+.03*j,92+10*j)+lau*24*abs(np.sin(t*9.5+j))+go*34*w*bd*(1 if nm not in('flamingo','nafo') else .35)
         P[nm]=dict(dx=dx,hop=hop,base=h0,sq=.03*w*on*(1-bd)+ring(t,sh+.46+.03*j,.16,8,22)*(t>sh)-.05*upl+.05*lau*np.sin(t*19+j)+go*.05*(1-bd),rot=(.05*w*on*bs*ph+.02*per(tl,2,j*.2)*(1-on)-.05*ph*lau*np.sin(t*9.5+j)-(.10*np.sin(np.clip((t-sh)/.4,0,1)*np.pi)*(1 if dx<0 or nm=='seeme' else -1))+go*.06*bs*ph),br=.012*per(tl,4,j*.21),blink=blinkf(t,[1.1+.37*j,5.2+.9*j,9.1+.6*j,13.0+.7*j,tB+.02,tB+.10,bt(9.0)+.3*j,26.4+.31*j]))
-        if nm in('traktorist','bavovna'): P[nm]['flip']=turn(t,tB+.75+.12*(nm=='bavovna'))
     F=P['flamingo']; F.update(neck=.05*per(tl,2,.15)+.03*per(tl,3,.6)+.10*on*np.sin(np.pi*k/2)-.10*upl+.10*lau*np.sin(t*9)+ring(t,tB+.03,-.3,3.2,10),scarf=9*per(tl,3,.2)+5*per(tl,5,.7)+ring(t,tB+.05,46,2,11)+22*np.sin(t*21)*float(ss(bt(6.0),bt(6.4),t)*(1-ss(bt(7.1),bt(7.45),t)))*.5,leg=5*per(tl,2,.5),bob=6*per(tl,4,.05))
     # flamingo tiibadega teleri otsa
     a,z=LF; F['sq']+=pre(t,a,.34,.17)

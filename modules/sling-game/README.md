@@ -351,6 +351,7 @@ Pildid: `img/drone.webp`, lõikab `art/drone/cut.py` (kirjutab ka ristkülikud p
 
 - Avakuva: logo osad (kaks ragulkat, kuppel ja 13 tähte) on atlases `img/logo-osad.webp`, terve logo `img/logo.webp` on samast paigutusest (mõlemad `art/logo/cut.py`). `logoIn()` arvutab liikumise: KREMLINS laotakse müüriks, kuppel tõuseb, ragulkad tulistavad tähed ANGRY, G lööb kupli õhku. Mängib kord lehe avamisel, 3,75 s, nupp „Mängima“ on kasutatav 1,5 sekundist.
 - Kahekõned: `DUOS` failis `js/sling-shell.js` ([kes ütleb, kes vastab, lause, vastus]), mootoris `duo()`. Algab iga teise taseme alguses ja ootamise ajal, vastus tuleb siis, kui lause on loetud.
+- Reegel: pilti ei peegeldata liikumise ajal ega keerata lamedalt ümber (laius või kõrgus läbi nulli). Suunda muudab kalle või pööre pildi tasapinnas. Valvab `tools/vead-test.mjs`.
 - Peatükkide taustad: `bgArt.sets` failis `js/sling-shell.js` (taevas, linn, pilvede tugevus, maapinna toon, tuul), vahetab `setFor()` mootoris. Pildid lõikab `art/bg/peatykid.py` (`python3 peatykid.py src ../../img/bg`).
 - Kui kuul on töö teinud ja oodatakse ainult tükkide rahunemist, kerib mäng samu samme kaks korda kiiremini (`ffK`). Vajutus kuuli hüppe ajal jääb meelde (`waitStep`).
 - Auditi vigade regressioonitest: `tools/vead-test.mjs`. Ooteaja mõõtmine: `tools/ootaeg.mjs`, tähepiiride võrdlus: `tools/tahed.mjs`.

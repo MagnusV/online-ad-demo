@@ -721,7 +721,7 @@
     if (st.open && !m.ot) { m.ot = st.lead ? BURST : BURST + 1;   // koor plahvatab kohe, kestad lendavad ainult esimesest
        m.kn = kernN++; if (first) { m.dir = Math.atan2(st.look.y, st.look.x); m.vx = m.vy = 0; } }
     if (m.ot && m.ot < 999) { if (!fly && m.ot < BURST) m.ot = BURST; if (m.ot === BURST) burst(m, r * 2.2, x, y); m.ot++; }
-    if (fly) { var lx = st.wx, ly = st.wy; m.dir += wrap(Math.atan2(ly, lx) - m.dir) * (m.ot > BURST ? 1 : 0.3);   // tuum on alati täpselt lennusuunas
+    if (fly) { var lx = st.wx, ly = st.wy; m.dir += wrap(Math.atan2(ly, lx) - m.dir) * (m.ot > BURST ? 0.55 : 0.3);   // tuum pöördub lennusuunda, põrkel sujuvalt, mitte hüppega
       m.da = m.dir - ang; }
     else if (S === 'hit' || S === 'dizzy') {   // veereb koos kehaga, paigal olles vajub pikali, nägu ülespoole
       if (m.still > 14 && S === 'dizzy') m.da += clamp(wrap(-(ang + m.da)) * 0.06, -0.12, 0.12); m.dir = ang + m.da;
@@ -761,7 +761,6 @@
       var sn = Math.sin(m.dir), cs = Math.cos(m.dir), sup = r * Math.sqrt(1.72 * sn * sn + 0.80 * cs * cs); ctx.translate(0, (r - sup) * (m.lie || 0));
       if (m.ot && m.ot <= BURST && !reduced) { var sk = m.ot / BURST; ctx.translate(Math.sin(m.ot * 2.4) * r * 0.09 * sk, Math.cos(m.ot * 3.1) * r * 0.09 * sk); ctx.scale(1 + 0.14 * sk, 1 + 0.14 * sk); }
       ctx.rotate(m.dir + (m.ot > BURST ? m.zz * 0.35 : m.zz * 0.12));
-      if (Math.abs(wrap(m.dir)) > 1.75 && (st.state === 'fly' || st.state === 'boost')) ctx.scale(1, -1);   // lendab vasakule: nägu jääb püsti
       var pop = m.ot > BURST && m.ot < BURST + 10 ? (1 - (m.ot - BURST) / 10) : 0, str = (st.state === 'fly' ? 0.04 : 0) + L.br * 0.8; ctx.scale(1 + str + 0.30 * pop, 1 - str + 0.10 * pop); if (kern) ctx.scale(1.5, 0.66);   // tuum on pikk ja nõelterav
       if (m.ot > BURST && (st.state === 'fly' || st.state === 'boost') && !reduced) {   // kiiruse jutid tuuma taga
         ctx.save(); ctx.globalAlpha = al * 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
@@ -805,9 +804,10 @@
         if (!m.bare) add('scarf', -0.06, -0.15, 0.05, 80); m.bare = 1; for (i = 0; i < 6; i++) add('fe' + i % 3, 0.11 * Math.cos(i * 1.05), -0.05 - 0.07 * Math.abs(Math.sin(i * 1.9)), (i & 1 ? 1 : -1) * 0.07, 60 + i * 5);
       }
       while (N-- > 0) {
-        if (air) { var up = S === 'boost' && m.t < 40; m.fp += up ? 0.42 : 0.25; var left = wx < -0.2, to = Math.atan2(wy, Math.abs(wx)) * 0.75; m.flip = left ? -1 : 1; m.dir += (to - m.dir) * 0.16; m.da = m.dir * m.flip - ang; m.lie = 0; m.bare = 0; }
-        else if (S === 'hit' || S === 'dizzy') { if (m.still > 14 && S === 'dizzy') m.da += clamp(wrap(-(ang + m.da)) * 0.06, -0.12, 0.12); m.dir = ang + m.da; m.flip = 1; }
-        else { m.dir = mix(m.dir, 0, 0.3); m.da = -ang; m.flip = 1; }
+        if (air) { var up = S === 'boost' && m.t < 40; m.fp += up ? 0.42 : 0.25; var to = Math.atan2(wy, Math.max(Math.abs(wx), 0.01)) * 0.75 * clamp(wx / 0.6, -1, 1); m.dir += (to - m.dir) * 0.16; m.da = m.dir - ang;   // tagasi lennates kaldub teisele poole, pilti ei peegeldata kunagi
+          m.lie = 0; m.bare = 0; }
+        else if (S === 'hit' || S === 'dizzy') { if (m.still > 14 && S === 'dizzy') m.da += clamp(wrap(-(ang + m.da)) * 0.06, -0.12, 0.12); m.dir = ang + m.da; }
+        else { m.dir = mix(m.dir, 0, 0.3); m.da = -ang; }
         for (i = m.sh.length - 1; i >= 0; i--) { f = m.sh[i]; f.x += f.vx; f.y += f.vy; f.vy += r * f.g; f.vx *= 0.95; f.vy *= 0.97; f.a += f.w; if (++f.t > f.T) m.sh.splice(i, 1); }
       }
       if (first && (S === 'hit' || S === 'dizzy')) m.da = -ang;
@@ -826,7 +826,7 @@
       ctx.translate(L.dx, r * 1.02); var z1; ctx.rotate(ang + L.rot * 0.8 - m.hx * 0.6); z1 = r * 3.6 / 258; ctx.scale(z1 / (1 + L.br * 0.5 + jl), z1 * (1 + L.br * 0.5 + jl)); if (u < 1) put(m.pn, 1); put(nm, u);
     } else if (kind === 'fl_') {
       var fv = air && !reduced, push = nm === 'fl_push' && S === 'boost' ? Math.sin(m.t * 1.1) * r * 0.06 : 0;
-      ctx.scale(m.flip || 1, 1); ctx.translate(L.dx + push, fv ? Math.sin(m.fp - 0.5) * r * 0.13 : 0); ctx.rotate(air ? m.dir : (m.flip || 1) * (ang + L.rot)); var sq = S === 'boost' && m.t < 13 ? 0.12 * Math.sin(m.t / 13 * Math.PI) : L.br * 0.6; ctx.scale(kf * (1 - sq), kf * (1 + sq));
+      ctx.translate(L.dx + push, fv ? Math.sin(m.fp - 0.5) * r * 0.13 : 0); ctx.rotate(air ? m.dir : ang + L.rot); var sq = S === 'boost' && m.t < 13 ? 0.12 * Math.sin(m.t / 13 * Math.PI) : L.br * 0.6; ctx.scale(kf * (1 - sq), kf * (1 + sq));
       if (fv) wing('v_', 34, -40); if (u < 1) put(m.pn, 1); put(nm, u); if (fv) { put('nowing', 1); wing('w_', 12, -26); }
     } else {
       var kr = r / 88; ctx.translate(0, r * 0.04); ctx.rotate(m.dir); ctx.scale(kr * (1 - jl - L.br), kr * (1 + jl + L.br)); if (u < 1) put(m.pn, 1); put(nm, u);

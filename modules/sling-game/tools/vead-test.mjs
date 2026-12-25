@@ -87,6 +87,12 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const r = await p.evaluate(() => { const c = document.querySelector('#select .card').getBoundingClientRect(), q = document.querySelector('#select .cap').getBoundingClientRect(); return [q.width - c.width, q.left - c.left, q.top - c.top, c.top, c.bottom].map(Math.round); });
   ok(r[0] === 20 && r[1] === -10 && r[2] === 0 && r[3] >= 14 && r[4] <= h, `${w}x${h}: kaardi hang on paigas (${r})`); await p.close();
 }
+// pilti ei peegeldata ega keerata lamedalt ümber: tagasi lendav kuul on sama pidi, rahatäht ei lähe kitsaks
+{
+  const p = await page('?tase=1'); await p.waitForTimeout(1500); const r = await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'), D = g.drawImage; let neg = 0, n = 0; g.drawImage = function (...a) { const m = g.getTransform(); n++; if (m.a * m.d - m.b * m.c < 0) neg++; return D.apply(g, a); };
+    const out = {}; for (const k of ['boost', 'egg', 'basic', 'heavy', 'split', 'bomb']) { const cnt = []; for (const dir of [1, -1]) { neg = n = 0; for (let t = 0; t < 40; t++) { SlingRig.draw(g, 'projectile:' + k, { state: 'fly', t, hp: 1, r: 40, tension: 0, look: { x: dir, y: 0.2 }, id: 'peegel' + k + dir }, 200, 200, 0, t); if (t % 10 === 0) await new Promise(r => setTimeout(r, 30)); } cnt.push(neg); } out[k] = cnt; } return out; });
+  ok(Object.values(r).every(v => v[1] <= v[0]), 'kuuli pilti ei peegeldata ' + JSON.stringify(r)); await p.close();
+}
 // avalogo: müüritüki stiil ei tohi minna logo läike peale (punane siluett üle logo), katkine müür on enne lööki peidus
 {
   const p = await page(''); await p.waitForTimeout(700); const v = await p.evaluate(() => { const s = document.querySelector('.lg .shine'), w = document.querySelector('.lp.wc'); return [s ? getComputedStyle(s).boxShadow : 'none', getComputedStyle(w).opacity]; }); ok(v[0] === 'none' && v[1] === '0', 'avalogo: läige ja katkine müür on peidus (' + v + ')');
