@@ -94,7 +94,7 @@
       facade: { density: 0.0006, hp: 10, friction: 0.7, restitution: 0.05, sprite: true, color: '#c9553b', edge: '#7a2c1c' },
       // betoon (punker): kõige tugevam, ainult raske kuul ja plahvatus teevad sellele midagi
       concrete: { density: 0.0035, hp: 260, friction: 0.9, restitution: 0.02, shards: [0.5, 0.5, 4], tint: 'rgba(70,85,100,.35)', color: '#7d858d', edge: '#4b5157' },
-      // kast (Magnus Vulpi joonistus): sama füüsika kui puidul, puruneb laudadeks
+      // kast (autori joonistus): sama füüsika kui puidul, puruneb laudadeks
       crate: { density: 0.0012, hp: 50, friction: 0.8, restitution: 0.15, bounce: 0.28, shards: [0.5, 0.5, 4], sprite: true, color: '#c08a4a', edge: '#8a5a26' },
       // tellis: kivi ja puidu vahel
       brick: { density: 0.0022, hp: 80, friction: 0.85, restitution: 0.04, shards: [0.5, 0.5, 4], color: '#b5523a', edge: '#6e2a1c' },
@@ -2409,7 +2409,7 @@
       var key = 'snow:' + len + ':' + e, bw = len + 14, bh = th * 4 + 14;
       return { img: bakeGet(key, bw, bh, function () { ctx.translate(0, e); snowPath(len, e, th); }), bw: bw, bh: bh };
     }
-    /* Magnus Vulpi esemed ühes atlases (art/props3/cut.py kirjutab ristkülikud): terve ja katkine olek. Kuni pilt laeb, joonistab vana kood.
+    /* autori esemed ühes atlases (art/props3/cut.py kirjutab ristkülikud): terve ja katkine olek. Kuni pilt laeb, joonistab vana kood.
      * Nihe: katkise pildi laius terve suhtes ja keskkoha nihe laiuse suhtes; alus jääb paika. */
     var ESE = /*<ESE>*/{"fuel":[0,0,150,255],"fuel1":[154,0,152,251],"speaker1":[310,0,190,233],"speaker":[504,0,190,231],"fence":[0,259,330,208],"fenceR":[334,259,92,206],"fenceL":[430,259,103,191],"barrel1":[537,259,130,185],"barrel":[0,471,120,184],"tnt1":[124,471,152,142],"tnt":[280,471,140,138],"wire":[424,471,260,97],"wire1":[0,659,262,89]}/*</ESE>*/, eseIm = null, ESE1 = { barrel: [1.08, -0.01], tnt: [1.085, 0], fuel: [1.03, 0.01], speaker: [1, 0] };
     var LOBU = /*<LOBU>*/{"maja":[0,0,330,347],"majaTR":[334,0,156,342],"majaT":[494,0,320,341],"majaL":[0,351,176,334],"majaTL":[180,351,166,319],"majaR":[350,351,160,245],"lumi":[514,351,228,221],"matr":[746,351,128,210],"troll":[0,689,390,205],"trollA":[394,689,380,198],"kohverA":[0,898,222,196],"valikA":[226,898,180,196],"valik":[410,898,176,166],"kohver":[590,898,190,161],"matrL":[784,898,104,119],"lumiH":[0,1098,230,119],"matrR":[234,1098,92,116],"lumiK":[330,1098,112,115],"lumiP":[446,1098,92,89],"tool1":[542,1098,104,72],"tool3":[650,1098,104,71],"tool2":[758,1098,84,61]}/*</LOBU>*/, lobuIm = null;   // art/lobu/cut.py
@@ -2490,7 +2490,7 @@
     }
 
     // Pildiga plokk (silt, maalitud müür): olek elu järgi, sildil tekst laual
-    /* Magnus Vulpi lehtedelt lõigatud esemed (art/props2/cut.py): pildi mõõdud, keha (füüsika ristkülik) ja sildi laud pildi pikslites.
+    /* autori lehtedelt lõigatud esemed (art/props2/cut.py): pildi mõõdud, keha (füüsika ristkülik) ja sildi laud pildi pikslites.
      * Keha laius = ploki laius, alus = ploki põhi; antennid ja jalad ulatuvad välja. Olekud elu järgi: terve, pragunenud, katki, (kast ja teler) puru. */
     var PROP = {
       sign: { w: 795, h: 635, body: [110, 30, 685, 605], board: [110, 67, 685, 412], rows: [[140, 82, 655, 164], [140, 184, 655, 292], [140, 312, 655, 396]], nails: [[196, 99, 15], [594, 99, 15], [196, 374, 15], [594, 374, 15]], halves: [[0.891, -0.171, 113.5, 0.171, 0.891, -26.3], [0.88, -0.149, 129.9, 0.149, 0.88, 2.9]] },   // pooled naelte järgi
@@ -3887,6 +3887,6 @@
   }
   Sling.paintSign = paintSign;
   root.Sling = Sling;
-  // online_ad moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }
+  // moodulite tavaline nimi: AdModules.SlingGame.mount(el, opts) -> { reset, destroy, getState, ... }
   if (root.AdModules || typeof window !== 'undefined') { root.AdModules = root.AdModules || {}; root.AdModules.SlingGame = { mount: mount }; }
 })(typeof window !== 'undefined' ? window : globalThis);

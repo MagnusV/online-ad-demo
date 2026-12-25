@@ -35,7 +35,7 @@
     'Kontakt': ['Contact', 'Контакт', 'Контакт'],
     'Kopeeri aadress': ['Copy address', 'Скопировать адрес', 'Скопіювати адресу'],
     'Aadress kopeeritud.': ['Address copied.', 'Адрес скопирован.', 'Адресу скопійовано.'],
-    'Mängu autor on Magnus Vulp. Esimese osa tegi ta 2012. aastal.': ['The game is made by Magnus Vulp. He made the first part in 2012.', 'Автор игры Магнус Вульп. Первую часть он сделал в 2012 году.', 'Автор гри Магнус Вульп. Першу частину він зробив у 2012 році.'],
+    'Küsimused, vead ja ettepanekud on oodatud.': ['Questions, bug reports and ideas are welcome.', 'Вопросы, ошибки и предложения приветствуются.', 'Чекаємо на запитання, повідомлення про помилки та пропозиції.'],
     'Annetus läheb otse fondile Come Back Alive. Mäng raha ei kogu ega ole fondi ametlik partner.': ['Your donation goes straight to the Come Back Alive foundation. The game does not collect money and is not an official partner of the foundation.', 'Пожертвование идёт напрямую в фонд Come Back Alive. Игра не собирает деньги и не является официальным партнёром фонда.', 'Пожертва йде напряму до фонду «Повернись живим». Гра не збирає грошей і не є офіційним партнером фонду.'],
     'Toeta Ukraina armeed': ['Support the Ukrainian army', 'Поддержать ВСУ', 'Підтримати ЗСУ'],
     'Raha ei ole!': ['No money!', 'Денег нет!', 'Грошей немає!'],

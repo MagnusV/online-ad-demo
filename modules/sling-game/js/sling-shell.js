@@ -37,7 +37,7 @@
       'projectile:bomb': c('bomb', { idle: 0, aim: 1, fly: 1, hit: 2, dizzy: 2 }),     // bavovna
       // roosa flamingo (Krimmi silla meemid 2026), keha pall kaadri keskel, kaader suurem, et leek mahuks
       'projectile:boost': { sheet: BASE + 'img/char-boost.webp', size: 416, scale: 2.667, anims: A({ idle: 0, aim: 1, fly: 2, boost: 3, hit: 4, dizzy: 4 }) },
-      // vastased (img/foe-1..6.webp, Magnus Vulpi karikatuurid): ootel, hirmul, pekstud, KO
+      // vastased (img/foe-1..6.webp, autori karikatuurid): ootel, hirmul, pekstud, KO
       'target:foe-1': f(1),
       'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6),
       'target:foe-7': f(7), 'target:foe-8': f(8),   // Schröder, Seagal
@@ -284,7 +284,7 @@
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setTut">' + T('Õpetus uuesti') + '</button><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
-      '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Mängu autor on Magnus Vulp. Esimese osa tegi ta 2012. aastal.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
+      '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Küsimused, vead ja ettepanekud on oodatud.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
         '<p class="note">' + T('Annetus läheb otse fondile Come Back Alive. Mäng raha ei kogu ega ole fondi ametlik partner.') + '</p><p class="note" id="aboutMsg" role="status"></p>' +
         '<div class="acts"><button id="postCopy">' + T('Kopeeri aadress') + '</button><button class="main" id="aboutDone">' + T('Tagasi') + '</button></div></div></div>' +
       '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Selle brauseri andmed, kuhugi ei saadeta.') + '</p>' +
