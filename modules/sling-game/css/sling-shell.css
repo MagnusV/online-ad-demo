@@ -241,7 +241,6 @@ button.main { background: linear-gradient(var(--flame), var(--kremlin-red)); }
 /* paneel: järjekord jääb alati näha, nimi annab ruumi */
 #dNext { flex: 1 0 66px; } #dName { flex: 0 1 auto; } :lang(ru) #dName, :lang(uk) #dName { font-size: 16px; }
 @media (max-height: 500px) and (orientation: landscape) {
-  #levels { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } #levels button { min-height: 72px; min-width: 0; padding: 4px 2px; }
   :lang(ru) #tip button, :lang(uk) #tip button { font-size: 18px; padding: 0 14px; } :lang(ru) #tip b, :lang(uk) #tip b { font-size: 20px; line-height: 1; } :lang(ru) #tip p, :lang(uk) #tip p { font-size: 12.5px; line-height: 1.2; }
   #title .card h1 img { height: 92px; } #title .card { padding: 12px 14px 8px; width: min(500px, 100%); } #title .acts { margin-top: 6px; }
 }
@@ -347,3 +346,31 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 /* avalugu: sõna oma kihis, kiiruse jäljed, sädemed ja valgusriba */
 .lw { position: absolute; inset: 0; } .lp.gh { z-index: 0; }
 .lg s { position: absolute; width: 22px; height: 5px; margin: -2.5px -11px; border-radius: 3px; pointer-events: none; }
+
+/* ---------- tasememenüü: peatükk = oma taevas ja linn, tase = pilt kindlusest (img/tasemed*.webp, tools/pisipildid.mjs) ---------- */
+#select .card { width: min(760px, 100%); max-width: none; padding: 20px 14px 16px; scrollbar-width: thin; scrollbar-color: #b98a55 rgba(0,0,0,0); overscroll-behavior: contain; position: relative; }
+#select .card::-webkit-scrollbar { width: 9px; } #select .card::-webkit-scrollbar-thumb { background: #b98a55; border-radius: 9px; border: 2px solid #f7ead0; }
+#levels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.peat { position: relative; border: 2px solid var(--edge); border-radius: 14px; padding: 10px 12px 14px; background: var(--linn) center bottom / auto 74% repeat-x, var(--taevas) center / cover; box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), inset 0 -26px 0 -8px rgba(246,251,255,.9); }
+.p0 { --taevas: url(../img/bg/taevas.webp); --linn: url(../img/bg/linn.webp); } .p1 { --taevas: url(../img/bg/taevas-ohtu.webp); --linn: url(../img/bg/linn-ohtu.webp); } .p2 { --taevas: url(../img/bg/taevas-virmalised.webp); --linn: url(../img/bg/linn-virmalised.webp); } .p3 { --taevas: url(../img/bg/taevas-torm.webp); --linn: url(../img/bg/linn-torm.webp); }
+#levels .chap { border: 0; margin: 0 2px 8px; padding: 0; align-items: center; } #levels .chap b { font-size: 24px; color: #fff8e7; -webkit-text-stroke: 4px var(--edge); paint-order: stroke fill; }
+#levels .chap span { font-size: 16px; color: var(--star-gold); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; white-space: nowrap; }
+.pg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#levels .pg button { --edge: #55311c; position: relative; display: block; min-height: 0; padding: 4px 4px 0; border-width: 2px; border-radius: 12px; transition: transform .16s cubic-bezier(.2,1.6,.4,1); }
+#levels .pg button:disabled { opacity: 1; }
+.pg .pilt { display: block; aspect-ratio: 240 / 168; border-radius: 8px 8px 4px 4px; background: url(../img/tasemed.webp) var(--x) var(--y) / 500% 600%; box-shadow: inset 0 0 0 1.5px rgba(60,30,18,.75), inset 0 -20px 16px -10px rgba(30,14,10,.55); }
+.pg .nr { position: absolute; left: -5px; top: -6px; min-width: 30px; height: 30px; padding: 0 5px; box-sizing: border-box; border-radius: 15px; display: grid; place-items: center; font-size: 19px; line-height: 1; color: #fff8e7; background: linear-gradient(var(--flame), var(--kremlin-red)); border: 2px solid var(--edge); }
+#levels .pg .st { position: absolute; left: 0; right: 0; bottom: 25px; text-align: center; font-size: 19px; line-height: 1; letter-spacing: 1px; color: var(--star-gold); -webkit-text-stroke: 3px #55311c; paint-order: stroke fill; } .pg .st s { text-decoration: none; color: rgba(255,248,231,.42); }
+#levels .pg small { display: grid; place-items: center; min-height: 32px; padding-top: 5px; box-sizing: border-box; font-size: 14px; line-height: 1.02; letter-spacing: .2px; overflow-wrap: anywhere; }
+#levels .pg button:disabled .pilt { filter: grayscale(.85) brightness(.5); } #levels .pg button:disabled .nr { background: #8a7a6c; } #levels .pg button:disabled .st { display: none; } .pg .lukk { position: absolute; left: 0; right: 0; top: calc(50% - 32px); font-size: 26px; line-height: 1; }
+@media (min-width: 431px) { .pg .viim.lai, .n6 .lai { grid-column: span 2; } .pg .viim.lai .pilt, .n6 .lai .pilt { aspect-ratio: 492 / 168; background: url(../img/tasemed-lai.webp) 0 var(--l) / 100% 600%; } }
+.pg .viim .nr { background: linear-gradient(#5b6fae, #17224d); color: var(--star-gold); }
+#levels .pg .nyyd { box-shadow: 0 3px 0 var(--edge), 0 0 0 3px var(--star-gold); } .pg .nyyd::after { content: ''; position: absolute; inset: -5px; border-radius: 16px; box-shadow: 0 0 20px 8px rgba(255,216,74,.95), inset 0 0 0 2px #fff3b8; pointer-events: none; animation: nyyd 1.7s ease-in-out infinite; } @keyframes nyyd { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (hover: hover) { #levels .pg button:enabled:hover { transform: translateY(-3px) scale(1.03); z-index: 1; } } #levels .pg button:enabled:active { transform: translateY(2px); }
+#levels #finaleB { margin-top: 0; min-height: 132px; border-radius: 14px; align-items: flex-start; padding: 10px 18px; background: linear-gradient(90deg, #101438 23%, rgba(16,20,56,.6) 42%, rgba(16,20,56,0) 64%), url(../img/tasemed-finaal.webp) right 38% / 78% auto no-repeat, #141a45; } #levels #finaleB small { text-align: left; } #levels #finaleB:disabled { opacity: 1; background: linear-gradient(90deg, #101438 20%, #26305f); }
+@media (max-width: 430px) { #select .card { padding: 18px 8px 14px; } .peat { padding: 8px 8px 14px; } .pg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 8px; } #levels .chap b { font-size: 20px; } #levels .pg small { font-size: 12.5px; }
+  .n7 .viim { grid-column: 1 / -1; } .n7 .viim .pilt { aspect-ratio: 492 / 168; background: url(../img/tasemed-lai.webp) 0 var(--l) / 100% 600%; } #levels #finaleB { min-height: 104px; padding: 8px 12px; } #levels #finaleB b { font-size: 23px; } }
+@media (max-height: 500px) and (orientation: landscape) { #select .card { max-width: 780px !important; padding: 14px 10px 10px; } .pg { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; } .pg .viim.lai, .n6 .lai { grid-column: auto; } .n6 .viim.lai { grid-column: span 2; } .n7 .viim.lai .pilt, .n6 .lai:not(.viim) .pilt { aspect-ratio: 240 / 168; background: url(../img/tasemed.webp) var(--x) var(--y) / 500% 600%; } #levels .pg small { font-size: 11.5px; min-height: 26px; } #levels .pg .st { font-size: 15px; bottom: 21px; } .pg .nr { min-width: 25px; height: 25px; font-size: 16px; } }
+:lang(ru) #levels .pg small, :lang(uk) #levels .pg small { font-size: 12px; } @media (max-width: 430px) { :lang(ru) #levels .pg small, :lang(uk) #levels .pg small { font-size: 10.5px; } }
+#levels .chap b { text-align: left; line-height: 1.05; } @media (max-width: 430px) { :lang(ru) #levels .chap b, :lang(uk) #levels .chap b { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .pg .nyyd::after { animation: none; } }

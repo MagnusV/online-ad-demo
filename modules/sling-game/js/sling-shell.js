@@ -250,14 +250,14 @@
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button>' + '</div></div></div>' +
       '<div class="screen" id="pause"><div class="card"><h2>' + T('Paus') + '</h2><div class="acts" style="flex-direction:column">' +
-        '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
+        '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="tutB">' + T('Näita õpetust') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
         '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
       '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2 class="sr">' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl><div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
-        '<div class="acts"><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
+        '<div class="acts"><button id="setTut">' + T('Õpetus uuesti') + '</button><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
       '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Selle brauseri andmed, kuhugi ei saadeta.') + '</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
         '<p class="note" id="statMsg"></p><div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
@@ -320,7 +320,7 @@
         slingArt: CFG.slingArt || { body: BASE + 'img/sling-body.webp', wheel: BASE + 'img/sling-wheel.webp', wheel2: BASE + 'img/sling-wheel2.webp', base: BASE + 'img/sling-base.webp', fork: BASE + 'img/sling-fork.webp', arm: BASE + 'img/sling-arm.webp' }, onEvent: onEvent,
         materialArt: CFG.materialArt === false ? {} : (CFG.materialArt || propsArt(artFor(['glass', 'wood', 'stone'])))
       });
-      window.__api = api; api.tapHint(newAbilities()); api.tutor(curLevel === 0 && !stats.shots);   // esimene laadimine juhtub enne, kui api olemas on
+      window.__api = api; api.tapHint(newAbilities()); api.tutor(curLevel === 0 && (!stats.shots || tutAgain));   // esimene laadimine juhtub enne, kui api olemas on
     }
 
     function applyTexts() {
@@ -450,9 +450,10 @@
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
     var tipQ = [], curTip = null;
     function seenTips() { try { var v = JSON.parse(localStorage.getItem('angry-kremlins:seen') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-    function showTips() {
-      if (set.tips === 'ei' || q.get('intro') === '0' || !api) return;
-      var L = BASE_LEVELS[curLevel], seen = seenTips(), found = {};
+    var tutAgain = false; try { tutAgain = localStorage.getItem('angry-kremlins:tut') === '1'; } catch (e) {}   // seadetest tellitud: õpetuse käsi tuleb 1. tasemel uuesti
+    function showTips(all) {   // all: mängija küsis pausi alt, siis kõik selle taseme kaardid, ka nähtud
+      if (!api || !all && (set.tips === 'ei' || q.get('intro') === '0')) return;
+      var L = BASE_LEVELS[curLevel], seen = all ? [] : seenTips(), found = {};
       (L.terrain || []).filter(function (t) { return Math.min.apply(null, t.pts.map(function (p) { return p[1]; })) > 0; }).forEach(function (t) { var xs = t.pts.map(function (p) { return p[0]; }), ys = t.pts.map(function (p) { return p[1]; });
         (found.terrain = found.terrain || []).push({ x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, r: (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2 }); });
       L.blocks.forEach(function (b) { var k = b.hang ? 'hang' : b.shape === 'circle' && b.mat !== 'stone' ? 'circle' : b.mat; if (TIPS[k]) (found[k] = found[k] || []).push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 }); });
@@ -463,13 +464,13 @@
       if (CHAPTERS[ci].at === curLevel && seen.indexOf('chapter:' + ci) < 0) chq.push({ k: 'chapter:' + ci, ch: ci, at: [] });
       tipQ = chq.concat(chars.map(function (t) { return { k: 'shot:' + t, c: t, at: sling }; }))
         .concat(Object.keys(TIPS).filter(function (k) { return found[k] && seen.indexOf(k) < 0; }).map(function (k) { return { k: k, at: found[k].slice(0, 3) }; }));
-      tipQ = tipQ.slice(0, 2);   // kõige rohkem kaks kaarti korraga; ülejäänud jäävad nägemata nimekirja ja tulevad järgmisel korral
+      tipQ = tipQ.slice(0, all ? 6 : 2);   // kõige rohkem kaks kaarti korraga; ülejäänud jäävad nägemata nimekirja ja tulevad järgmisel korral
       if (!document.querySelector('.screen.on')) nextTip();   // paus lahti: kaardid tulevad pärast jätkamist
     }
     function nextTip() {
       var t = tipQ.shift(); curTip = t || null;
       if (!t) { $('tip').classList.remove('on'); if (api) { api.highlight(null); if (!document.querySelector('.screen.on')) api.pause(false); } return; }
-      var seen = seenTips(); seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
+      var seen = seenTips(); if (seen.indexOf(t.k) < 0) seen.push(t.k); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(seen)); } catch (e) {}
       var tx0 = t.ch != null ? [T('Peatükk {n}: {m}', { n: t.ch + 1, m: T(CHAPTERS[t.ch].name) }), T(CHAPTERS[t.ch].text)] : t.c ? CHAR_TIPS[t.c] : TIPS[t.k],
         tx = [T(tx0[0]), T(tx0[1]), tx0[2], tx0[3]];
       $('tipT').textContent = tx[0]; $('tipX').textContent = tx[1];
@@ -522,27 +523,26 @@
     }
     function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || (q.get('koik') === '1' || TEST) || set.allLevels === 'jah'; }
 
+    /* Tasememenüü: iga peatükk on oma taeva ja linnaga, iga tase on pilt päris kindlusest (tools/pisipildid.mjs).
+     * Peatüki viimane tase (ja kuuese peatüki esimene) on lai, siis on read täis. LAI = laiade piltide järjekord failis img/tasemed-lai.webp. */
+    var LAI = [6, 7, 12, 19, 20, 25];
     function buildSelect() {
-      var best = api.getState().best, box = $('levels'), tot = 0;
-      box.innerHTML = '';
-      var chSt = CHAPTERS.map(function () { return 0; }), chMax = CHAPTERS.map(function () { return 0; }), heads = [];
-      BASE_LEVELS.forEach(function (l, i) {
-        var ci = chapterOf(i);
-        if (CHAPTERS[ci].at === i) {   // peatüki päis üle kogu rea
-          var h = document.createElement('div'); h.className = 'chap'; h.innerHTML = '<b></b><span></span>';
-          h.querySelector('b').textContent = (ci + 1) + '. ' + T(CHAPTERS[ci].name); heads[ci] = h; box.appendChild(h);
-        }
-        chSt[ci] += best[i] || 0; chMax[ci] += 3;
-        var b = document.createElement('button'), st = best[i] || 0, open = unlocked(i, best);
-        tot += st; b.disabled = !open;
-        b.innerHTML = '<span>' + (open ? i + 1 : '🔒') + '</span><small></small><span class="st">' + '★★★'.slice(0, st) + '</span>';
-        b.querySelector('small').textContent = T(l.name || '');
-        b.onclick = function () { play(i); };
-        box.appendChild(b);
+      var best = api.getState().best, box = $('levels'), tot = 0, cur = -1, curEl = null; box.innerHTML = '';
+      BASE_LEVELS.forEach(function (l, i) { if (cur < 0 && !best[i] && unlocked(i, best)) cur = i; });
+      CHAPTERS.forEach(function (ch, ci) {
+        var end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].at : BASE_LEVELS.length, sec = document.createElement('section'), st = 0; sec.className = 'peat p' + ci; sec.innerHTML = '<div class="chap"><b></b><span></span></div><div class="pg n' + (end - ch.at) + '"></div>';
+        for (var i = ch.at; i < end; i++) (function (i) {
+          var b = document.createElement('button'), n = best[i] || 0, open = unlocked(i, best), lai = LAI.indexOf(i); st += n; b.disabled = !open; b.className = (lai >= 0 ? 'lai ' : '') + (i === end - 1 ? 'viim ' : '') + (i === cur ? 'nyyd' : '');
+          b.innerHTML = '<i class="pilt"></i><span class="nr">' + (i + 1) + '</span><span class="st" aria-hidden="true">' + '★★★'.slice(0, n) + '<s>' + '★★★'.slice(n) + '</s></span>' + (open ? '' : '<span class="lukk">🔒</span>') + '<small></small>';
+          var im = b.firstChild; im.style.setProperty('--x', i % 5 * 25 + '%'); im.style.setProperty('--y', Math.floor(i / 5) * 20 + '%'); if (lai >= 0) im.style.setProperty('--l', lai * 20 + '%');
+          b.lastChild.textContent = T(l(i)); b.setAttribute('aria-label', (i + 1) + '. ' + T(l(i)) + ', ' + n + ' / 3 ★'); b.onclick = function () { play(i); }; sec.lastChild.appendChild(b); if (i === cur) curEl = sec;
+        })(i);
+        sec.querySelector('b').textContent = (ci + 1) + '. ' + T(ch.name); sec.querySelector('.chap span').textContent = '★ ' + st + ' / ' + (end - ch.at) * 3; tot += st; box.appendChild(sec);
       });
-      heads.forEach(function (h, ci) { h.querySelector('span').textContent = '★ ' + chSt[ci] + ' / ' + chMax[ci]; });
+      function l(i) { return BASE_LEVELS[i].name || ''; }
       var fb = document.createElement('button'), fo = best[BASE_LEVELS.length - 1] || (q.get('koik') === '1' || TEST); fb.id = 'finaleB'; fb.disabled = !fo; fb.innerHTML = '<b></b><small></small>'; fb.firstChild.textContent = (fo ? '' : '🔒 ') + T('Luikede järv'); fb.lastChild.textContent = T(fo ? 'Riigitelevisiooni erisaade' : 'Avaneb pärast viimast taset'); fb.onclick = function () { lastWin = null; finale(); }; box.appendChild(fb);
       $('totalStars').textContent = T('Tähti kokku {n} / {m}', { n: tot, m: BASE_LEVELS.length * 3 });
+      requestAnimationFrame(function () { var c = document.querySelector('#select .card'); if (c.offsetWidth) c.scrollTop = curEl && curEl !== box.firstChild ? curEl.offsetTop - c.clientTop - 14 : 0; });   // avaneb peatükist, kus mäng pooleli on
     }
     /* ---------- paneel, luurefoto ja vaatlus ---------- */
     var MAT_NAME = { glass: 'klaas', wood: 'puit', stone: 'kivi', concrete: 'betoon', brick: 'tellis', cage: 'puur', facade: 'maalitud müür', wire: 'okastraat', fence: 'elektriaed' };
@@ -642,14 +642,14 @@
         curLevel = d.level; if (curLevel >= BASE_LEVELS.length - 1) setTimeout(function () { if (window.SlingFinale) finPre(); else finLoad(finPre); }, 2500);
         $('lvlName').textContent = (d.level + 1) + '. ' + T(d.name);
         hint(d.level === 0 ? matchMedia('(pointer: coarse)').matches ? T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Pikem tõmme lendab kaugemale.') : T('Vajuta kuulile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale lendab. Punktid näitavad lendu.') : '', d.level === 0 ? 'aim' : null);
-        if (api) api.tutor(d.level === 0 && !stats.shots);   // algõpetus: esimesel tasemel, kuni esimese viseteni
+        if (api) api.tutor(d.level === 0 && (!stats.shots || tutAgain));   // algõpetus: esimesel tasemel, kuni esimese viseteni
         startPending = d.name;   // loetakse alustatuks alles siis, kui mängija taseme ette võtab (show(null))
       }
       if (type === 'vineer') hint(T('Vastase vineerdroon! Lase see kuuliga alla.'), 'vineer');
       if (type === 'drop') hint('');
       if (type === 'watch') { document.body.classList.toggle('watch', d.on); if (api) api.highlight(d.on && adv ? adv.at : null); }
       if (type === 'load') { snapKey = ''; tipAt = 0; adv = null; document.body.classList.remove('watch'); }
-      if (type === 'launch') { hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
+      if (type === 'launch') { if (tutAgain && curLevel === 0) { tutAgain = false; try { localStorage.removeItem('angry-kremlins:tut'); } catch (e) {} } hint(''); if (api) api.tutor(false); stats.shots++; saveStats(); report('shot', { level: curLevel + 1, type: d.type }); }
       if (type === 'ready' && api.game.cfg.projectiles[d.type].ability) hint(abilityHint(api.game.cfg.projectiles[d.type].ability), 'ab:' + d.type);
       if (type === 'ability') { var ut = 'used:' + (api.game.current ? api.game.current.type : ''), us = seenTips(); if (us.indexOf(ut) < 0) { us.push(ut); try { localStorage.setItem('angry-kremlins:seen', JSON.stringify(us)); } catch (e) {} } api.tapHint(newAbilities()); }
       if (type === 'ability') { hint(''); stats.abilities++; saveStats(); report('ability', { level: curLevel + 1, ability: d.ability }); }
@@ -755,10 +755,13 @@
     /* ---------- nupud ---------- */
     // klõps kõigile nuppudele ühest kohast: suur punane nupp kõlab madalamalt
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; audio.unlock(); audio.play(b.classList.contains('main') ? 'ui:main' : 'ui', 1); }, true);
+    setTimeout(function () { ['tasemed', 'tasemed-lai'].forEach(function (n) { new Image().src = BASE + 'img/' + n + '.webp'; }); }, 2500);   // menüü pildid valmis enne, kui mängija nupule vajutab
     $('startB').onclick = function () { audio.unlock(); buildSelect(); show('select'); };
     $('backTitle').onclick = function () { show('title'); };
     $('pauseB').onclick = function () { show('pause'); };
     $('resumeB').onclick = function () { show(null); };
+    $('tutB').onclick = function () { tipQ = []; curTip = null; show(null); showTips(true); if (curLevel === 0) api.tutor(true); };
+    $('setTut').onclick = function () { try { localStorage.removeItem('angry-kremlins:seen'); localStorage.setItem('angry-kremlins:tut', '1'); } catch (e) {} tutAgain = true; hintShown = {}; if (set.tips === 'ei') { set.tips = 'jah'; buildSettings(); applySettings(); } if (curLevel === 0) api.tutor(true); $('setMsg').textContent = T('Õpetus tuleb mängides uuesti. Tähed on alles.'); };
     $('restartB').onclick = $('againB').onclick = function () { api.reset(); show(null); };
     $('toSelect1').onclick = $('toSelect2').onclick = function () { buildSelect(); show('select'); };
     $('nextB').onclick = function () { api.next(); show(null); };

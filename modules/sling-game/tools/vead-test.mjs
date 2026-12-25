@@ -137,6 +137,19 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.waitForTimeout(1200); ok(await p.evaluate(() => !document.querySelector('.lg canvas, .lg .tw')), 'avalogo läige: lõuend ja sädemed kaovad'); await p.close();
 }
 
+// tasememenüü: neli peatükki oma taustaga, igal tasemel pilt, järgmine tase on märgitud; õpetuse saab uuesti (paus ja seaded), tähed jäävad alles
+for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
+  const p = await page('?intro=0', w, h, { 'angry-kremlins:stats': JSON.stringify({ sc: 2, shots: 9, lv: {} }) }); await p.click('#startB'); await p.waitForTimeout(500);
+  const r = await p.evaluate(async () => { const S = [...document.querySelectorAll('.peat')], bg = new Set(S.map(e => getComputedStyle(e).backgroundImage)), T = [...document.querySelectorAll('.pg button')], im = await Promise.all(['tasemed', 'tasemed-lai', 'tasemed-finaal'].map(n => fetch('img/' + n + '.webp').then(r => r.ok))), c = document.querySelector('#select .card'); return [S.length, bg.size, T.length, new Set(T.map(e => e.querySelector('.pilt').style.cssText)).size, document.querySelectorAll('.pg .nyyd').length, im.every(Boolean), c.scrollWidth <= c.clientWidth, T.every(e => { const s = e.querySelector('small'); return s.scrollWidth <= s.clientWidth + 1; }), T.length === SLING_LEVELS.length]; });
+  ok(r[0] === 4 && r[1] === 4 && r[3] === r[2] && r[4] === 1 && r.slice(5).every(Boolean), `${w}x${h}: tasememenüü pildid ja peatükkide taustad (${r})`); await p.close();
+}
+{
+  const p = await page('?tase=5'); await p.evaluate(() => localStorage.setItem('angry-kremlins:seen', JSON.stringify(['shot:heavy', 'shot:basic', 'stone', 'terrain', 'tough', 'soldier']))); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById('pauseB').click(); document.getElementById('tutB').click(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById('tip').classList.contains('on')), 'õpetus: pausi alt tuleb taseme õpetus uuesti ka siis, kui see on nähtud');
+  await p.evaluate(() => { localStorage.setItem('angry-kremlins:stats', '{"sc":2,"shots":7,"lv":{}}'); document.getElementById('setB').click(); document.getElementById('setTut').click(); });
+  ok(await p.evaluate(() => !localStorage.getItem('angry-kremlins:seen') && localStorage.getItem('angry-kremlins:tut') === '1' && document.getElementById('setMsg').textContent.length > 5), 'õpetus: seadetest saab kogu õpetuse tagasi'); await p.close();
+}
+
 // lumi: hang ei ulatu nupu ega kaardi servast üle; teise ploki all olevale ploki otsale lund ei joonistata
 {
   const p = await page('?test=1'); const over = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e, '::before'), b = getComputedStyle(e); return Math.min(parseFloat(c.left) + parseFloat(b.borderLeftWidth), parseFloat(c.right) + parseFloat(b.borderRightWidth)); }).filter(v => !(v >= 0)), sel);
