@@ -1,4 +1,4 @@
-# Lõbusad tükid Magnus Vulpi lehelt (src/leht-1.jpg): img/lobu.webp, ristkülikud js/sling-engine.js plokki LOBU. Matrjoška pooled, lumememme pea, kiiver ja hang on katkise pildi osad.
+# Lõbusad tükid Magnus Vulpi lehtedelt (src/leht-1.jpg: matrjoška, lumememm, kohver; src/leht-2.jpg: valimiskast, Potjomkini maja, trollide laud): img/lobu.webp, ristkülikud js/sling-engine.js plokki LOBU. Matrjoška pooled, lumememme pea, kiiver ja hang on katkise pildi osad.
 import cv2, numpy as np, os, re, json, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from voti import key
@@ -16,7 +16,15 @@ fm = cv2.dilate(face.astype(np.uint8), np.ones((9, 9))); P = K.copy(); P[..., :3
 KIIVER = [(1376, 980), (1440, 935), (1530, 922), (1625, 955), (1678, 1060), (1643, 1185), (1612, 1222), (1560, 1222), (1538, 1190), (1500, 1140), (1465, 1112), (1437, 1100), (1412, 1108), (1400, 1040)]
 out = {'matr': piece(box(262, 125, 620, 690), 128), 'matrL': piece(mask([[(90, 985), (300, 985), (366, 1030), (362, 1120), (345, 1150), (336, 1190), (335, 1240), (344, 1312), (90, 1312)]]), 104), 'matrR': piece(mask([[(790, 985), (600, 985), (560, 1080), (532, 1110), (539, 1135), (551, 1165), (560, 1210), (557, 1262), (546, 1312), (790, 1312)]]), 92),
        'lumi': piece(box(975, 90, 1612, 705), 228), 'lumiP': piece(hd, 92), 'lumiK': piece(mask([KIIVER]) * (1 - cv2.dilate(((V > 165) & (I[..., 0] >= I[..., 2])).astype(np.uint8), np.ones((5, 5)))), 112), 'lumiH': piece(mask([[(862, 975), (1400, 975), (1470, 1090), (1482, 1200), (1530, 1225), (1600, 1290), (1600, 1355), (862, 1355)]]) * (1 - mask([KIIVER])), 230, P), 'kohver': piece(box(1850, 175, 2436, 670), 190), 'kohverA': piece(box(1805, 790, 2490, 1395), 222)}
-AW = 640; A = np.zeros((1400, AW, 4), np.uint8); R = {}; x = y = h = 0
+# teine leht
+I2 = cv2.imread(os.path.join(D, 'src', 'leht-2.jpg')); K2 = key(I2); g_ = I2[..., 1].astype(np.int32) - np.maximum(I2[..., 0], I2[..., 2]); tuft = np.zeros((H, W), np.uint8); tuft[1325:1400, 1395:1580] = 1
+K2[..., 3] *= 1 - (tuft & (cv2.dilate((g_ > 8).astype(np.uint8), np.ones((3, 3))))).astype(np.float32)   # rohututid maja taga
+GL = [(975, 55), (1150, 55), (1314, 226), (1284, 242), (1284, 700), (975, 700)]; TOOLID = mask([[(1795, 1229), (2375, 1229), (2375, 1302), (2442, 1312), (2442, 1400), (1755, 1400), (1755, 1318), (1795, 1300)]])
+JALAD = np.maximum(box(1690, 1200, 1803, 1302), box(2374, 1200, 2492, 1304))   # laua jalad ulatuvad toolide lõikealasse
+B = lambda m, pw: piece(m, pw, K2)
+out.update({'valik': B(box(190, 172, 732, 682), 176), 'valikA': B(box(180, 800, 730, 1392), 180), 'maja': B(box(975, 55, 1592, 700), 330), 'majaL': B(mask([GL]), 176), 'majaR': B(box(975, 55, 1592, 700) * (1 - mask([GL])), 160), 'majaT': B(box(978, 745, 1588, 1392), 320),
+  'majaTL': B(box(978, 745, 1292, 1392), 166), 'majaTR': B(box(1292, 745, 1588, 1392), 156), 'troll': B(box(1690, 262, 2492, 695), 390), 'trollA': B(box(1700, 930, 2480, 1345) * (1 - TOOLID), 380), 'tool1': B(box(1758, 1222, 1995, 1390) * (1 - JALAD), 104), 'tool2': B(box(2028, 1222, 2214, 1372), 84), 'tool3': B(box(2203, 1222, 2438, 1390) * (1 - JALAD), 104)})
+AW = 900; A = np.zeros((1800, AW, 4), np.uint8); R = {}; x = y = h = 0
 for n, c in sorted(out.items(), key=lambda e: -e[1].shape[0]):
     ch, cw = c.shape[:2]
     if x + cw > AW: x = 0; y += h + 4; h = 0

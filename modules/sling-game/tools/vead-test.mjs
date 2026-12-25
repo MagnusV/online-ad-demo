@@ -164,6 +164,24 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?intro=0&tase=5&lang=et'); const r = await p.evaluate(() => { const L = { ...SLING_LEVELS[4], fun: [{ x: 800, y: 31, w: 40, h: 62, mat: 'matr' }] }, ev = [], g = Sling.createGame(L, {}, (t, d) => t === 'fun' && ev.push([d.gen, d.got, d.total])); for (let i = 0; i < 40; i++) g.step(); const hit = () => { g.fun.awake = 60; if (g.fun.items[0]) g.fun.items[0].sl.hit = true; for (let i = 0; i < 90; i++) g.step(); }; hit(); hit(); hit(); hit(); return [JSON.stringify(ev), g.fun.items.length]; });
   ok(r[0] === '[[0,1,1],[1,1,1],[2,1,1]]' && r[1] === 0, 'matrjoška avaneb kolm korda ja loeb ühe tükina ' + r); ok(await p.evaluate(() => fetch('img/lobu.webp').then(r => r.ok)), 'lõbusate tükkide atlas on olemas'); await p.close();
 }
+// satiiritükid: maja laguneb kahe löögiga ja loeb ühe tükina, valimiskast ja trollide laud ühega; osade pildid on atlases, naljatekstid tõlgitud, sõdur istub vineeri taga
+{
+  const p = await page('?intro=0&tase=5&lang=et'); const r = await p.evaluate(() => { const kat = m => { const ev = [], pics = new Set(), g = Sling.createGame({ ...SLING_LEVELS[4], fun: [{ x: 850, y: 62, w: 118, h: 124, mat: m }] }, {}, (t, d) => t === 'fun' && ev.push([d.mat, d.got, d.total])); for (let i = 0; i < 40; i++) g.step();
+    for (let q = 0; q < 3; q++) { g.fun.awake = 60; if (g.fun.items[0]) g.fun.items[0].sl.hit = true; for (let i = 0; i < 90; i++) { g.step(); g.fun.bits.forEach(b => b.sl.pic && pics.add(b.sl.pic)); } } return JSON.stringify([ev, [...pics].sort(), g.score]); }; return [kat('maja'), kat('valik'), kat('troll')]; });
+  ok(r[0] === '[[["maja",1,1],["majaT",1,1]],["majaL","majaR","majaTL","majaTR","sodur"],0]', 'Potjomkini maja: fassaad, siis vineer ja sõdur, loeb ühe tükina ' + r[0]);
+  ok(r[1] === '[[["valik",1,1]],["valikA"],0]' && r[2] === '[[["troll",1,1]],["tool1","tool2","tool3","trollA"],0]', 'valimiskast ja trollide laud ' + r[1] + r[2]);
+  const src = await p.evaluate(() => fetch('js/sling-engine.js').then(r => r.text())), at = JSON.parse(src.match(/\/\*<LOBU>\*\/(\{.*?\})\/\*/)[1]);
+  ok(['valik', 'valikA', 'maja', 'majaL', 'majaR', 'majaT', 'majaTL', 'majaTR', 'troll', 'trollA', 'tool1', 'tool2', 'tool3'].every(k => at[k]), 'satiiritükkide pildid on atlases');
+  ok(await p.evaluate(() => ['kõik poolt', 'Olen tavaline kodanik!', 'Meid pole siin!'].every(k => (SlingI18n.dict[k] || []).filter(Boolean).length === 3)), 'naljatekstid on tõlgitud');
+  ok(/if \(t\.fix\) \{[^\n]*\n\s*var fw/.test(src), 'naljatekst hoitakse igal kaadril pildi sees'); await p.close();
+}
+// avaekraani märkus (heategevus, Angry Birds): neljas keeles nähtav, pildi sees ega kata nuppe
+{
+  const bad = []; for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) for (const l of ['et', 'en', 'ru', 'uk']) { const p = await page('?intro=0&lang=' + l, w, h); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const e = document.querySelector('#title .info'), a = e.getBoundingClientRect(), hit = [...document.querySelectorAll('#title button')].some(b => { const q = b.getBoundingClientRect(); return q.width && a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top; }); return [a.height > 8 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth, hit, /Angry Birds/.test(e.textContent)]; });
+    if (!r[0] || r[1] || !r[2]) bad.push(w + l + r); await p.close(); }
+  ok(!bad.length, 'avaekraani märkus mahub ega kata nuppe ' + bad);
+}
 // lõpukaardi naljad: aruanne käib neljast ametnikust läbi, tsenseeritud uudis avaneb puudutusest, kaardi kõrgus ei muutu, tõlked on olemas
 for (const [w, h, l] of [[1180, 740, 'et'], [390, 780, 'en'], [360, 640, 'ru'], [844, 390, 'uk']]) {
   const r = []; for (const n of [0, 1]) {

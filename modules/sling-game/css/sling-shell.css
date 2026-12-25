@@ -381,3 +381,10 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 .tsens { position: relative; cursor: pointer; color: transparent; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 4px; margin: 0 -2px; background: linear-gradient(#0b0b0d, #0b0b0d) 100% 0 / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(255,255,255,.22); transition: background-size .5s cubic-bezier(.6,0,.2,1), color .3s .12s, box-shadow .3s; animation: piilu 3.4s 1.3s ease-in-out 3; }
 @keyframes piilu { 0%, 30%, 100% { background-size: 100% 100%; color: transparent; } 12%, 20% { background-size: 86% 100%; color: rgba(255,255,255,.75); } } .tsens.lahti { animation: none; cursor: default; color: var(--star-gold); background-size: 0 100%; box-shadow: none; } .tsens:focus-visible { outline: 2px solid var(--star-gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .news.aru span, .tsens { transition: none; animation: none; } }
+
+/* avaekraani märkus: heategevus ja eeskuju; madalal ekraanil vasakus nurgas, et nuppe ei kataks */
+#title .info { position: absolute; left: 0; right: 0; bottom: calc(6px + env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 14px; max-width: 640px; font: 600 12px/1.25 Rubik, system-ui, sans-serif; text-align: center; text-wrap: balance; color: #fff; text-shadow: 0 1px 2px rgba(40,24,18,.9), 0 0 6px rgba(40,24,18,.6); pointer-events: none; }
+@media (max-height: 420px) { #title .info { left: calc(8px + env(safe-area-inset-left)); right: auto; max-width: 210px; padding: 0; text-align: left; } }
+@media (max-width: 380px) { #title .info { font-size: 11px; } }
+@media (max-width: 480px) and (min-height: 421px) { #title { padding-bottom: calc(44px + env(safe-area-inset-bottom)); } #title .acts:not(:has(#startB)) { flex-wrap: nowrap; gap: 6px; } #title #setB, #title #statB { padding-left: 11px; padding-right: 11px; font-size: 16px; white-space: nowrap; } }
+@media (max-width: 480px) and (min-height: 421px) and (max-height: 680px) { #title .lg { width: min(72vw, 300px); } }

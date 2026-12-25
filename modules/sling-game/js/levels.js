@@ -113,8 +113,8 @@
         { pts: [[1193, 0], [1290, 110], [1510, 110], [1607, 0]] }
       ],
       fun: [
-        { x: 905, y: 20, w: 52, h: 40, mat: 'tv' }, { x: 908, y: 60, w: 52, h: 40, mat: 'tv' }, { x: 904, y: 100, w: 52, h: 40, mat: 'tv' },
-        { x: 800, y: 31, w: 40, h: 62, mat: 'matr' }
+        { x: 900, y: 62, w: 118, h: 124, mat: 'maja' }, { x: 790, y: 20, w: 52, h: 40, mat: 'tv' }, { x: 793, y: 60, w: 52, h: 40, mat: 'tv' },
+        { x: 715, y: 31, w: 40, h: 62, mat: 'matr' }
       ],
       blocks: [
         { x: 1120, y: 140, w: 40, h: 160, mat: 'stone' },
@@ -215,7 +215,7 @@
       ],
       fun: [
         { x: 780, y: 45, w: 110, h: 90, mat: 'sign', text: 'Siin pole midagi näha' }, { x: 895, y: 25, w: 58, h: 49, mat: 'kohver' },
-        { x: 1560, y: 31, w: 40, h: 62, mat: 'matr' }, { x: 670, y: 35, w: 60, h: 70, mat: 'speaker' }
+        { x: 1560, y: 31, w: 40, h: 62, mat: 'matr' }, { x: 670, y: 28, w: 58, h: 55, mat: 'valik' }
       ],
       blocks: [
         { x: 1080, y: 150, w: 40, h: 180, mat: 'fixed' },
@@ -347,8 +347,8 @@
         { pts: [[898, 0], [995, 110], [1460, 110], [1557, 0]] }
       ],
       fun: [
-        { x: 840, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 755, y: 36, w: 74, h: 72, mat: 'lumi' },
-        { x: 670, y: 25, w: 58, h: 49, mat: 'kohver' }, { x: 605, y: 31, w: 40, h: 62, mat: 'matr' }
+        { x: 845, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 755, y: 35, w: 130, h: 69, mat: 'troll' },
+        { x: 645, y: 36, w: 74, h: 72, mat: 'lumi' }, { x: 575, y: 25, w: 58, h: 49, mat: 'kohver' }
       ],
       blocks: [
         { x: 1040, y: 160, w: 24, h: 100, mat: 'glass' },
