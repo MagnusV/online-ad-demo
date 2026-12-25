@@ -2,6 +2,10 @@
 
 Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds; selle tegijatega ei ole seotud ja nende pilte ega helisid ei kasutata. Sama märkus on mängu avaekraani all (`#title .info`).
 
+Annetusnupp (`give()` failis `js/sling-shell.js`, avaekraanil ja võidukaartidel) viib otse fondi Come Back Alive lehele, raha mängu kaudu ei liigu. Kontaktiaken ilmub ainult siis, kui `SLING_SHELL.contact` on täidetud.
+
+Eraldi leht: `node tools/leht.mjs` pakib mängu kausta `leht/` (umbes 55 MB, kõik failid alla 25 MiB). Cloudflare Pages: juurkaust `modules/sling-game`, ehituskäsk `node tools/leht.mjs`, väljundkaust `leht`, muutujad `KONTAKT` ja `SITE`. Jagamispilt on `img/jagamine.jpg`.
+
 Teine osa: esimese Angry Kremlinsi tegi Magnus Vulp aastal 2012.
 
 Vanilla JS + Matter.js, ilma bundlerita.

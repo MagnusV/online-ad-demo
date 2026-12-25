@@ -189,6 +189,21 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
     const r = await p.evaluate(() => { const e = document.querySelector('#title .info'), a = e.getBoundingClientRect(), hit = [...document.querySelectorAll('#title button')].some(b => { const q = b.getBoundingClientRect(); return q.width && a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top; }); return [a.height > 8 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth, hit, /Angry Birds/.test(e.textContent) && e.textContent.length > 90]; });
     if (!r[0] || r[1] || !r[2]) bad.push(w + l + r); await p.close(); }
   ok(!bad.length, 'avaekraani märkus mahub ega kata nuppe ' + bad);
+  // annetusnupp: avaekraanil ja võidukaardil, kaotuse järel mitte; viib fondi enda lehele uues aknas, sõrme jaoks piisavalt suur, kaart ei lähe kerimiseks
+  const bg = []; for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) for (const l of ['et', 'ru']) { const p = await page('?test=1&intro=0&tase=2&lang=' + l, w, h); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(600);
+    const r = await p.evaluate(async () => { const all = [...document.querySelectorAll('a.give')], okL = all.length === 3 && all.every(a => a.href === 'https://savelife.in.ua/en/donate-en/' && a.target === '_blank' && a.rel === 'noopener' && /savelife\.in\.ua/.test(a.textContent)); document.getElementById('testWin').click(); await new Promise(r => setTimeout(r, 3500));
+      const e = document.getElementById('giveE'), q = e.getBoundingClientRect(), c = document.querySelector('#end .card'); return [okL, document.getElementById('end').classList.contains('on'), q.height >= 44, q.bottom <= innerHeight && q.right <= innerWidth && q.left >= 0, e.scrollWidth <= e.clientWidth + 1, c.scrollHeight - c.clientHeight]; });
+    if (r.slice(0, 5).includes(false) || r[5] > 60) bg.push(w + l + JSON.stringify(r)); await p.close(); }
+  ok(!bg.length, 'annetusnupp avaekraanil ja võidukaardil ' + bg.join(' '));
+}
+// kontakt: ilma aadressita nuppu ei ole; näidisaadressiga avaneb aken, viib mailto lingini ja tagasi; repos aadressi ei ole
+{
+  const p = await page('?intro=0&lang=et'); ok(await p.evaluate(() => !document.getElementById('aboutB')), 'ilma aadressita kontaktinuppu ei näidata');
+  await p.route('**/index.html*', async r => { const x = await r.fetch(); r.fulfill({ response: x, body: (await x.text()).replace("contact: ''", "contact: 'kontakt@example.com'") }); }); await p.goto('http://localhost:8125/index.html?intro=0&lang=et'); await p.waitForTimeout(1200);
+  const r = await p.evaluate(() => { document.getElementById('aboutB').click(); const on = document.getElementById('about').classList.contains('on'), h = document.querySelector('#about .post').href; document.getElementById('aboutDone').click(); return [on, /^mailto:kontakt@example\.com/.test(h), document.getElementById('title').classList.contains('on')]; }); ok(r.every(Boolean), 'kontaktiaken avaneb ja sulgub ' + r);
+  // annetuse järel tagasi tulles toob droon paki kohale ja tänab, siis taastub tavaline tekst
+  const g = await p.evaluate(async () => { const a = document.querySelector('#title .give'); a.addEventListener('click', e => e.preventDefault()); a.click(); document.dispatchEvent(new Event('visibilitychange')); const x = [a.classList.contains('tuli'), a.querySelector('b').textContent]; await new Promise(r => setTimeout(r, 5300)); return JSON.stringify([...x, a.classList.contains('tuli'), a.querySelector('b').textContent]); });
+  ok(g === '[true,"Aitäh!",false,"Toeta Ukraina armeed"]', 'droon toob paki tagasi ' + g); await p.close();
 }
 // lõpukaardi naljad: aruanne käib neljast ametnikust läbi, tsenseeritud uudis avaneb puudutusest, kaardi kõrgus ei muutu, tõlked on olemas
 for (const [w, h, l] of [[1180, 740, 'et'], [390, 780, 'en'], [360, 640, 'ru'], [844, 390, 'uk']]) {

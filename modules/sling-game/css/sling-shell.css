@@ -382,9 +382,36 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 @keyframes piilu { 0%, 30%, 100% { background-size: 100% 100%; color: transparent; } 12%, 20% { background-size: 86% 100%; color: rgba(255,255,255,.75); } } .tsens.lahti { animation: none; cursor: default; color: var(--star-gold); background-size: 0 100%; box-shadow: none; } .tsens:focus-visible { outline: 2px solid var(--star-gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .news.aru span, .tsens { transition: none; animation: none; } }
 
-/* avaekraani märkus: heategevus ja eeskuju; madalal ekraanil vasakus nurgas, et nuppe ei kataks */
-#title .info { position: absolute; left: 0; right: 0; bottom: calc(6px + env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 14px; max-width: 960px; font: 600 12px/1.25 Rubik, system-ui, sans-serif; text-align: center; text-wrap: balance; color: #fff; text-shadow: 0 1px 2px rgba(40,24,18,.9), 0 0 6px rgba(40,24,18,.6); pointer-events: none; }
-@media (max-height: 420px) { #title .info { left: calc(8px + env(safe-area-inset-left)); right: auto; max-width: 210px; padding: 0; text-align: left; } }
-@media (max-width: 380px) { #title .info { font-size: 11px; } }
-@media (max-width: 480px) and (min-height: 421px) { #title { padding-bottom: calc(44px + env(safe-area-inset-bottom)); } #title .acts:not(:has(#startB)) { flex-wrap: nowrap; gap: 6px; } #title #setB, #title #statB { padding-left: 11px; padding-right: 11px; font-size: 16px; white-space: nowrap; } }
-@media (max-width: 480px) and (min-height: 421px) and (max-height: 680px) { #title .lg { width: min(72vw, 300px); } }
+/* annetusnupp: meie droon kannab pakki konksu otsas. Ainus koht liideses, kus on Ukraina lipu värvid */
+.give { display: inline-flex; flex-direction: column; align-items: center; color: #00357a; text-align: center; text-decoration: none; text-shadow: none; -webkit-tap-highlight-color: transparent; animation: holju 3.6s ease-in-out infinite alternate; }
+.give .dr { position: relative; z-index: 1; width: 84px; height: 47.7px; margin-bottom: -9px; background: url(../img/drone.webp) 0 -128.4px / 240px auto no-repeat; }
+.give .dr::before, .give .dr::after { content: ''; position: absolute; top: -1px; width: 37px; height: 5px; border-radius: 50%; background: rgba(60,74,92,.38); } .give .dr::before { left: -12px; } .give .dr::after { right: -12px; }
+.give .pakk { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 6px 18px 7px; border-radius: 10px; border: 3px solid #0b4a94; background: linear-gradient(#1f74d1 0 7px, #ffd500 7px); box-shadow: inset 0 -4px 0 #e0b400, 0 3px 0 #083567, 0 6px 10px rgba(10,25,50,.3); transform-origin: 50% -14px; animation: koigu 2.9s ease-in-out infinite alternate; }
+.give .pakk::before { content: ''; position: absolute; top: -10px; left: 50%; width: 14px; height: 9px; margin-left: -10px; border: 3px solid #0b4a94; border-bottom: 0; border-radius: 9px 9px 0 0; }
+.give b { font: 400 17px/1.15 var(--font-display); padding-top: 5px; } .give small { font: 600 11px/1.2 Rubik, system-ui, sans-serif; }
+.give .dr, .give .pakk { transition: translate .35s cubic-bezier(.3,1.6,.5,1); } .give:hover .dr { translate: 0 -7px; } .give:hover .pakk { translate: 0 -5px; } .give:active .dr { translate: 0 3px; } .give:active .pakk { translate: 0 4px; }
+.give:focus-visible { outline: none; } .give:focus-visible .pakk { outline: 3px solid #fff; outline-offset: 2px; }
+.give.tuli { animation: tuleb 1.5s cubic-bezier(.2,1.05,.35,1) both; }
+@keyframes holju { from { transform: translateY(-2.5px) rotate(-.5deg); } to { transform: translateY(2.5px) rotate(.5deg); } }
+@keyframes koigu { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+@keyframes tuleb { from { transform: translateY(-100vh) rotate(7deg); } 70% { transform: translateY(6px) rotate(-2deg); } to { transform: none; } }
+/* kaartidel istub droon paki sees teksti kõrval, et kaart ei kasvaks */
+.card .give { position: relative; display: flex; animation: none; } .card .give.tuli { animation: tuleb 1.5s cubic-bezier(.2,1.05,.35,1) both; }
+.card .give .dr { position: absolute; left: 14px; top: 9px; width: 56px; height: 31.8px; margin: 0; background-size: 160px auto; background-position: 0 -85.6px; animation: holju 1.8s ease-in-out infinite alternate; }
+.card .give .dr::before, .card .give .dr::after { width: 25px; height: 4px; } .card .give .dr::before { left: -8px; } .card .give .dr::after { right: -8px; }
+.card .give .pakk { width: 100%; padding: 4px 12px 6px 78px; animation: none; } .card .give .pakk::before { content: none; } .card .give b { font-size: 16px; padding-top: 5px; }
+#end .acts .give { flex: 1 0 100%; } #finEnd .give { margin: 8px 0 2px; }
+@media (max-width: 380px) { .card .give b { font-size: 14px; } .card .give small { font-size: 10px; } }
+@media (max-height: 500px) and (orientation: landscape) { #end .acts .give { flex: 0 1 auto; } .card .give .pakk { min-height: 44px; } .card .give b { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .give, .give.tuli, .give .pakk, .card .give .dr { animation: none; } .give .dr, .give .pakk { transition: none; } }
+
+/* avaekraani märkus: annetus, heategevus, eeskuju ja kontakt. Külili all vasakus nurgas, püsti all keskel; #title jätab püsti talle ruumi */
+#title .info { position: absolute; z-index: 2; left: calc(14px + env(safe-area-inset-left)); bottom: calc(6px + env(safe-area-inset-bottom)); width: 270px; font: 600 12px/1.3 Rubik, system-ui, sans-serif; color: #fff; text-align: left; text-shadow: 0 1px 2px rgba(40,24,18,.9), 0 0 6px rgba(40,24,18,.6); }
+#title .info p { margin: 10px 0 0; }
+#title #aboutB { min-height: 32px; min-width: 0; margin: 0; padding: 4px 8px 4px 0; border: 0; background: none; box-shadow: none; color: #fff; font: 700 14px/1.2 Rubik, system-ui, sans-serif; text-shadow: inherit; text-decoration: underline; text-underline-offset: 3px; } #title #aboutB::before, #title #aboutB::after { content: none; }
+#about .post { display: inline-block; padding: 8px 0; font: 400 22px/1.2 var(--font-display); color: var(--kremlin-red); overflow-wrap: anywhere; }
+@media (max-height: 420px) { #title .info { width: 215px; left: calc(8px + env(safe-area-inset-left)); bottom: 2px; font-size: 11px; line-height: 1.2; } #title .info p { margin-top: 7px; } #title .give b { font-size: 14px; } #title .give .pakk { padding: 4px 10px 6px; } }
+@media (orientation: portrait) { #title .info { left: 12px; right: 12px; width: auto; bottom: calc(2px + env(safe-area-inset-bottom)); text-align: center; } #title .info p { text-wrap: balance; } #title #aboutB { padding: 4px 8px; } #title { padding-bottom: calc(166px + env(safe-area-inset-bottom)); } }
+@media (max-width: 480px) and (min-height: 421px) { #title .acts:not(:has(#startB)) { flex-wrap: nowrap; gap: 6px; } #title #setB, #title #statB { padding-left: 11px; padding-right: 11px; font-size: 16px; white-space: nowrap; } }
+@media (max-width: 480px) and (min-height: 421px) and (max-height: 820px) { #title .lg { width: min(66vw, 250px); } }
+@media (max-width: 480px) and (min-height: 421px) and (max-height: 700px) { #title .info { font-size: 10.5px; line-height: 1.2; } #title .info p { margin-top: 6px; } #title #aboutB { min-height: 26px; padding: 2px 8px; } #title { padding-bottom: 140px; } #title .lg { width: 165px; } #title #startB { min-height: 56px; margin-top: 8px; font-size: 26px; } #title #sub { font-size: 14px; margin: 0; } }

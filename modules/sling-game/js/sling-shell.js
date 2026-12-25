@@ -252,6 +252,10 @@
 
   // tõlked (js/sling-i18n.js) laaditakse siit, et ka ehitatud lehel poleks eraldi skriptisilti vaja
   if (!window.SlingI18n) { var i18nJs = document.createElement('script'); i18nJs.src = BASE + 'js/sling-i18n.js'; document.head.appendChild(i18nJs); }
+  // Annetus läheb otse fondile, mäng raha ei puuduta. Fondi aadress jääb nähtavale, sest sellest lehest on tehtud võltsinguid. Logo ega sõna „partner“ ei kasuta ilma fondi loata.
+  var GIVE = 'https://savelife.in.ua/en/donate-en/';
+  function give(id) { return '<a class="give"' + (id ? ' id="' + id + '"' : '') + ' href="' + GIVE + '" target="_blank" rel="noopener"><i class="dr" aria-hidden="true"></i><span class="pakk"><b>' + T('Toeta Ukraina armeed') + '</b><small>Come Back Alive, savelife.in.ua</small></span></a>'; }
+  var POST = (window.SLING_SHELL || {}).contact || '';   // mängu avalik kontakt; tühjana kontakti ei näidata
   function T(s, v) { return window.SlingI18n ? window.SlingI18n.t(s, v) : (v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }) : s); }
   var domReady = false, i18nReady = !!window.SlingI18n;
   if (!i18nReady) { i18nJs.onload = i18nJs.onerror = function () { i18nReady = true; if (domReady) boot(); }; }
@@ -267,7 +271,7 @@
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
-      '<div class="screen on" id="title"><p class="info">' + T('Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds, selle tegijatega ei ole seotud.') + '</p><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
+      '<div class="screen on" id="title"><div class="info">' + give() + '<p>' + T('Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds, selle tegijatega ei ole seotud.') + '</p>' + (POST ? '<button id="aboutB">' + T('Kontakt') + '</button>' : '') + '</div><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängima') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button>' + '</div></div></div>' +
@@ -275,11 +279,14 @@
         '<button class="main" id="resumeB">' + T('Jätka') + '</button><button id="restartB">' + T('Alusta tase uuesti') + '</button><button id="tutB">' + T('Näita õpetust') + '</button><button id="toSelect1">' + T('Tasemed') + '</button><button id="muteB2">Heli</button></div></div></div>' +
       '<div id="tip" role="dialog" aria-live="polite"><canvas id="tipC"></canvas><b id="tipT"></b><p id="tipX"></p><button class="main" id="tipB">' + T('Selge') + '</button></div>' +
       '<div class="screen" id="end"><div class="card"><p class="news" id="endN" data-pre="' + T('UUDISED') + '"></p><h2 id="endT"></h2><div class="stars" id="endStars"><span>★</span><span>★</span><span>★</span></div><p id="endS"></p><p class="endH" id="endH"></p><dl class="tally" id="tally"></dl>' +
-        '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button></div></div></div>' +
-      '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2 class="sr">' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl><div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
+        '<div class="acts"><button id="toSelect2">' + T('Tasemed') + '</button><button id="againB">' + T('Uuesti') + '</button><button class="main" id="nextB">' + T('Järgmine') + '</button>' + give('giveE') + '</div></div></div>' +
+      '<div class="screen" id="finale"><canvas id="finC"></canvas><div class="card" id="finEnd"><h2 class="sr">' + T('Lõpp') + '</h2><p id="finX"></p><dl class="tally" id="finT"></dl>' + give() + '<div class="acts"><button id="finAgain">' + T('Vaata uuesti') + '</button><button class="main" id="finOk">' + T('Tasemed') + '</button></div></div></div>' +
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded lähevad lingi sisse, nii et sama mängu saab sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setTut">' + T('Õpetus uuesti') + '</button><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
+      '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Mängu autor on Magnus Vulp. Esimese osa tegi ta 2012. aastal.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
+        '<p class="note">' + T('Annetus läheb otse fondile Come Back Alive. Mäng raha ei kogu ega ole fondi ametlik partner.') + '</p><p class="note" id="aboutMsg" role="status"></p>' +
+        '<div class="acts"><button id="postCopy">' + T('Kopeeri aadress') + '</button><button class="main" id="aboutDone">' + T('Tagasi') + '</button></div></div></div>' +
       '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Selle brauseri andmed, kuhugi ei saadeta.') + '</p>' +
         '<dl class="tally" id="statSum"></dl><table class="lvtab" id="statLv"></table>' +
         '<p class="note" id="statMsg"></p><div class="acts"><button id="statReset">' + T('Nulli') + '</button><button class="main" id="statDone">' + T('Tagasi') + '</button></div></div></div>');
@@ -352,7 +359,7 @@
     }
 
     function show(id) {
-      ['title', 'select', 'pause', 'end', 'settings', 'stats', 'finale'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
+      ['title', 'select', 'pause', 'end', 'settings', 'stats', 'about', 'finale'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
       $('hud').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
       if (id && id !== 'title') capFit($(id)); if (api) api.pause(!!id);
       if (id && id !== 'pause') endDrop(); else if (!id && endP) endArm(700);
@@ -735,7 +742,7 @@
       $('endStars').style.display = won ? 'block' : 'none';
       if (won) for (var k = 0; k < (d.stars || 0); k++) (function (k) { setTimeout(function () { spans[k].classList.add('got'); audio.play('star', 0.8); }, 250 + k * 300); })(k);
       $('nextB').style.display = won && !last ? '' : 'none'; $('nextB').textContent = T('Järgmine');
-      $('againB').className = won && !last ? '' : 'main';
+      $('againB').className = won && !last ? '' : 'main'; $('giveE').style.display = won ? '' : 'none';
       show('end');
     }
 
@@ -821,6 +828,14 @@
     };
     $('statB').onclick = function () { buildStats(); statAsk(false); show('stats'); };
     $('statDone').onclick = function () { show('title'); };
+    if (POST) $('aboutB').onclick = function () { $('aboutMsg').textContent = ''; show('about'); }; $('aboutDone').onclick = function () { show('title'); };
+    $('postCopy').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(POST) : Promise.reject()).then(function () { $('aboutMsg').textContent = T('Aadress kopeeritud.'); }, function () { $('aboutMsg').textContent = POST; }); };
+    // annetusnupp: kui mängija fondi lehelt tagasi tuleb, toob droon paki ülevalt uuesti kohale
+    var gone = null; document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.give'); if (a) gone = a; });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || !gone) return; var a = gone, b = a.querySelector('b'); gone = null; b.textContent = T('Aitäh!'); a.classList.remove('tuli'); void a.offsetWidth; a.classList.add('tuli');
+      setTimeout(function () { b.textContent = T('Toeta Ukraina armeed'); a.classList.remove('tuli'); }, 5000);
+    });
     var rstT = 0;
     function statAsk(on, msg) { clearTimeout(rstT); $('statReset').textContent = T(on ? 'Jah, nulli' : 'Nulli'); $('statReset').dataset.ask = on ? '1' : ''; $('statMsg').textContent = msg ? T(msg) : ''; if (on) rstT = setTimeout(function () { statAsk(false); }, 6000); }
     $('statReset').onclick = function () {
