@@ -372,11 +372,10 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   p = await page('?intro=0&tase=12&lang=et&kone=1'); await p.waitForFunction(() => document.getElementById('call').classList.contains('P'), null, { timeout: 15000 });
   const e = await p.evaluate(async () => { const c = document.getElementById('callP'), x = c.getContext('2d'), v = []; for (let i = 0; i < 24; i++) { await new Promise(r => setTimeout(r, 40)); const d = x.getImageData(c.width * .5 | 0, c.height * .62 | 0, c.width * .4 | 0, c.height * .3 | 0).data; let s = 0, y = 0; for (let j = 0; j < d.length; j += 4) { s += d[j]; if (d[j] > 200 && d[j + 1] > 130 && d[j + 2] < 110) y++; } v.push([s, y]); } return [Math.max(...v.map(q => q[0])) - Math.min(...v.map(q => q[0])), Math.max(...v.map(q => q[1]))]; });
   ok(e[0] > 3000 && e[1] > 20, 'Suur Sõber on kotkas ja nokk liigub ' + e); await p.close();
-  // uus aasta: kõne üks kord, siis taseme enda kõne; ilutulestik pärast võitu; väljaspool aega ei midagi
+  // uus aasta: kõne üks kord, siis taseme enda kõne
   p = await page('?intro=0&tase=3&lang=et&kone=1&pidu=1'); const first = await p.waitForFunction(() => /^Head uut aastat/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false);
   await p.reload(); const second = await p.waitForFunction(() => /^Miks kindlus klaasist/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false); ok(first && second, `uusaastakõne tuleb üks kord, siis taseme kõne (${first}, ${second})`);
-  await win(p); await won(p); await p.waitForTimeout(200); const f = await p.evaluate(() => __api.pyro); await p.waitForTimeout(6800); const f2 = await p.evaluate(() => __api.pyro); await p.close();
-  p = await page('?intro=0&tase=3&lang=et&kone=0&pidu=0'); await win(p); await won(p); await p.waitForTimeout(200); const f3 = await p.evaluate(() => __api.pyro); ok(f === 7 && f2 === 0 && f3 === 0, `ilutulestik võidu järel ainult uue aasta ajal ja lõpeb ise (${f}, ${f2}, ${f3})`); await p.close();
+await p.close();
 }
 /* J: logo ragulkade riie on elav kangas: kaks lõuendit puu taga, liigub, jääb harude külge ja peatub, kui avakuva kinni pannakse */
 {

@@ -357,7 +357,7 @@
       api = Sling.mount($('game'), {
         levels: levelsWithSettings(), level: level, audio: audio, config: config(),
         storageKey: 'angry-kremlins:best', intro: q.get('intro') !== '0', quips: set.quips === 'ei' ? null : quipsT(), t: T,
-        festive: FEST, sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, potArt: BASE + 'img/pott.webp', propArt: BASE + 'img/esemed.webp', funArt: BASE + 'img/lobu.webp', airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
+        sprites: CFG.sprites || {}, characters: CFG.characters && Object.keys(CFG.characters).length ? CFG.characters : charsFor(), effects: CFG.effects || { blast: BASE + 'img/fx-blast.webp', split: BASE + 'img/fx-split.webp', eggboom: BASE + 'img/fx-eggboom.webp' }, potArt: BASE + 'img/pott.webp', propArt: BASE + 'img/esemed.webp', funArt: BASE + 'img/lobu.webp', airArt: { src: BASE + 'img/drone.webp', rects: DROON }, strapArt: CFG.strapArt || { strap: BASE + 'img/strap-tex.webp', pouch: BASE + 'img/pouch-tex.webp' },
         // ragulka: vallutatud tankitorn traktori haakes (art/sling/make-sling.py)
         bgArt: CFG.bgArt || { ground: BASE + 'img/ground/maa.webp', hill: BASE + 'img/ground/kyngas.webp', finds: FINDS, bits: BASE + 'img/ground/puru.webp', bitRects: PURU, sky: BASE + 'img/bg/taevas.webp', city: BASE + 'img/bg/linn.webp', clouds: [0, 1, 2].map(function (n) { return BASE + 'img/bg/pilv-' + n + '.webp'; }),
           sets: [[1, 'ohtu', 0.5, 'rgba(255,150,110,.12)', 1], [2, 'virmalised', 0.1, 'rgba(46,56,140,.2)', 1], [3, 'torm', 0.22, 'rgba(60,82,112,.2)', 9]].map(function (c) { return { at: CHAPTERS[c[0]].at, sky: BASE + 'img/bg/taevas-' + c[1] + '.webp', city: BASE + 'img/bg/linn-' + c[1] + '.webp', cloud: c[2], tint: c[3], wind: c[4] }; }) },
@@ -833,7 +833,7 @@
         var won = type === 'won', L = lv(curLevel);
         if (won) { stats.wins++; L.wins++; L.best = Math.max(L.best, d.score); } else { stats.losses++; L.losses++; }
         saveStats(); report(won ? 'win' : 'loss', { level: curLevel + 1, score: d.score, stars: d.stars || 0 });
-        endP = { won: won, d: d, lv: curLevel }; endArm(won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : won && FEST ? 2500 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
+        endP = { won: won, d: d, lv: curLevel }; endArm(won && curLevel >= BASE_LEVELS.length - 1 ? 2300 : 1700);   // enne kaarti suumib kaamera välja kogu maailmale
       }
     }
     function abilityHint(a) { return a === 'bomb' ? T('Plahvatab ise pärast tabamust. Puuduta ainult siis, kui pomm on vastase kõrval.') : T('Puuduta lennu ajal: {a}', { a: abilityName(a) }); }

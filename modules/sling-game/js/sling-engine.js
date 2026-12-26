@@ -1881,7 +1881,7 @@
         // samal ajal samas kohas tekkinud numbrid lähevad üksteise kohale, mitte peale
         floats.push({ y0: d.y, x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? TR('kombo') + ' x' + d.mult : '' });
       }
-      if (type === 'won') { saveBest(d.stars); pyroStart(); }
+      if (type === 'won') saveBest(d.stars);
       // boss kaotas elu: raputus, lühike aegluup, lause; ümberehitus tuleb tolmupilvega
       if (type === 'bossPhase') { shake = reduced ? 0 : 16; slowMo = reduced ? 0 : 40; floats.push({ y0: d.y, x: d.x, y: d.y - 40, t: 0, txt: '♥'.repeat(d.lives), big: true, sub: d.shot ? '+1 ' + TR('kuul') : '' }); }
       if (type === 'bossBuild') burst('puff', 6, d.x, d.y, { sp: 2, r: 22, life: 50, col: 'rgba(225,212,190,1)' });
@@ -2429,21 +2429,6 @@
       ctx.save(); ctx.translate(x, GROUND_Y); ctx.drawImage(lobuIm, v[0], v[1], v[2], v[3], -4, -H, 8, H);
       for (i = 0; i < n; i++) { u = (i + 0.5) / n; y = Math.sin(u * 7 - t * 4.2) * 5.2 * u + Math.sin(u * 3.1 - t * 2.3) * 2.4 * u; ctx.drawImage(flagCv, i * sx, 0, sx, 124, 4 + i * cw2 / n, -H + 13 + y, cw2 / n + 0.6, ch2); }
       ctx.restore();
-    }
-    /* Ilutulestik uue aasta ajal (opts.festive): pärast võitu tõuseb kindluse taha seitse raketti. Kõik on arvutatud ajast, nii et mälu ega osakesi juurde ei tule. */
-    var pyro = null;
-    function pyroStart() { if (!opts.festive) return; pyro = { t0: performance.now(), n: 0, s: [] }; var C = ['#ffd84a', '#ff6a5a', '#6fc0ff', '#ffffff', '#8fe08a']; for (var i = 0; i < 7; i++) pyro.s.push({ at: 60 + i * 340, x: [0.24, 0.72, 0.46, 0.88, 0.12, 0.62, 0.36][i], y: [0.3, 0.22, 0.4, 0.34, 0.2, 0.36, 0.18][i], c: C[i % 5], c2: C[(i + 2) % 5], r: 0.2 + (i * 37 % 60) / 700, w: 0 }); }
-    function pyroDraw() {
-      if (!pyro) return; var T0 = performance.now() - pyro.t0, live = false, vw = cw / s, vh = ch / s, U = Math.min(vw, vh), z = U / 700;   // kohad ja suurused on osa ekraanist, nii et telefonis on see sama suur ctx.save(); ctx.lineCap = 'round';
-      pyro.s.forEach(function (f, k) {
-        var t = (T0 - f.at) / 1000; if (t < 0) { live = true; return; } if (t > 2.5) return; live = true; var y = camB - vh * (1 - f.y), X0 = camX + vw * f.x, fr = f.r * U, i, a, u, v, px, py;
-        if (!f.w) { f.w = 1; if (audio) audio.play('fin:vile', 0.16); }
-        if (t < 0.62) { if (reduced) return; u = 1 - Math.pow(1 - t / 0.62, 2); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 4 * z; py = GROUND_Y - 60 + (y - GROUND_Y + 60) * u; ctx.beginPath(); ctx.moveTo(X0 + Math.sin(u * 9) * 5 * z, py); ctx.lineTo(X0 + Math.sin(u * 9 - 0.5) * 5 * z, py + 44 * z * (1.1 - u)); ctx.stroke(); return; }
-        if (f.w === 1) { f.w = 2; if (audio) audio.play('blast', 0.14); }
-        t -= 0.62; u = 1 - Math.exp(-t * 3.2); v = Math.max(0, 1 - t / 1.8);
-        for (i = 0; i < 24; i++) { a = i / 24 * 6.283 + k; var rr = fr * u * (i % 2 ? 1 : 0.62), tail = fr * 0.16 * v; px = X0 + Math.cos(a) * rr; py = y + Math.sin(a) * rr + 60 * z * t * t; ctx.globalAlpha = v * (t > 1 ? 0.55 + 0.45 * Math.sin(t * 26 + i) : 1); ctx.strokeStyle = i % 2 ? f.c : f.c2; ctx.lineWidth = (2 + 4 * v) * z; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.cos(a) * tail, py - Math.sin(a) * tail - 20 * z * t * v); ctx.stroke(); }
-      });
-      ctx.restore(); if (!live) pyro = null;
     }
     function trollScreens(sl) {
       var t = reduced ? 150 : game.steps % 200, i, r; ctx.fillStyle = '#7dffa0';
@@ -3743,7 +3728,7 @@
         }
         if (b.sl.rope) { ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.sl.rope.ax, b.sl.rope.ay); ctx.lineTo(b.rx, b.ry); ctx.stroke(); ctx.fillStyle = '#2e3135'; ctx.beginPath(); ctx.arc(b.sl.rope.ax, b.sl.rope.ay, 6, 0, Math.PI * 2); ctx.fill(); }
       }
-      pyroDraw(); if (game.level && game.level.lipp) flagDraw(game.level.lipp);
+      if (game.level && game.level.lipp) flagDraw(game.level.lipp);
       for (i = 0; i < game.fun.items.length; i++) paintBlock(game.fun.items[i]);   // lõbusad tükid on kindluse taga
       for (i = 0; i < game.blocks.length; i++) paintBlock(game.blocks[i]);
       for (i = 0; i < game.blocks.length; i++) {   // kontaktvarjud plokkide alla
@@ -4062,7 +4047,7 @@
       },
       viewBack: function () { if (!free) return false; endFree(); return true; },   // vaatlusrežiim lõppeb; true, kui see oli sees
       get view() { return { s: s, camX: camX, cw: cw, ch: ch, finger: finger, toScreen: toScreen, band: { x: band.x, y: band.y, carry: !!band.carry }, queue: queue.map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), k: +q.d.k.toFixed(2) }; }), loading: !!loadAnim, curDef: game.current && game.current.body && game.current.body.sl.def ? +game.current.body.sl.def.k.toFixed(2) : null }; },
-      get game() { return game; }, get pyro() { return pyro ? pyro.s.length : 0; }
+      get game() { return game; }
     };
   }
 
