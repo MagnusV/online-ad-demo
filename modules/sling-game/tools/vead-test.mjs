@@ -203,7 +203,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.route('**/index.html*', async r => { const x = await r.fetch(); r.fulfill({ response: x, body: (await x.text()).replace("contact: ''", "contact: 'kontakt@example.com'") }); }); await p.goto('http://localhost:8125/index.html?intro=0&lang=et'); await p.waitForTimeout(1200);
   const r = await p.evaluate(() => { document.getElementById('aboutB').click(); const on = document.getElementById('about').classList.contains('on'), h = document.querySelector('#about .post').href; document.getElementById('aboutDone').click(); return [on, /^mailto:kontakt@example\.com/.test(h), document.getElementById('title').classList.contains('on')]; }); ok(r.every(Boolean), 'kontaktiaken avaneb ja sulgub ' + r);
   // autor on anonüümne: mänguga kaasa minevas koodis ei ole tema nime ega repo aadressi
-  const who = await p.evaluate(async () => { const out = []; for (const f of ['index.html', 'css/sling-shell.css', 'js/sling-shell.js', 'js/sling-engine.js', 'js/sling-i18n.js', 'js/sling-audio.js', 'js/sling-finale.js', 'js/sling-rig.js', 'js/sling-laige.js', 'js/levels.js']) { const r = await fetch(f, { cache: 'no-store' }); if (r.ok && /ma[g]nus|vu[l]p|online[-_]ad/i.test(await r.text())) out.push(f); } return out; }); ok(!who.length, 'koodis ei ole autorile viitavat teksti ' + who);
+  const who = await p.evaluate(async () => { const out = []; for (const f of ['index.html', 'css/sling-shell.css', 'js/sling-shell.js', 'js/sling-engine.js', 'js/sling-i18n.js', 'js/sling-audio.js', 'js/sling-finale.js', 'js/sling-rig.js', 'js/sling-laige.js', 'js/sling-jutt.js', 'js/levels.js']) { const r = await fetch(f, { cache: 'no-store' }); if (r.ok && /ma[g]nus|vu[l]p|online[-_]ad/i.test(await r.text())) out.push(f); } return out; }); ok(!who.length, 'koodis ei ole autorile viitavat teksti ' + who);
   // annetusnupu drooni tiivikud pöörlevad (laba laius muutub) ega lähe kunagi peegelpilti
   const rot = await p.evaluate(async () => { const e = document.querySelectorAll('#title .give .dr s'), v = []; for (let i = 0; i < 24; i++) { await new Promise(requestAnimationFrame); v.push(new DOMMatrix(getComputedStyle(e[0], '::before').transform).a); } return [e.length, Math.min(...v), Math.max(...v)]; }); ok(rot[0] === 2 && rot[1] > 0 && rot[2] - rot[1] > 0.4, 'annetusnupu tiivikud pöörlevad ' + rot.map(x => +x.toFixed(2)));
   // annetuse järel tagasi tulles toob droon paki kohale ja tänab, siis taastub tavaline tekst
@@ -297,6 +297,21 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   });
   ok(r.roll[0] > 5 && r.roll[1] >= 1, `rahn kogub nõlval hoogu ja murrab tala (${r.roll[0].toFixed(1)}, plokke katki ${r.roll[1]})`); ok(Math.max(...r.still) < 2, `puutumata rahnud seisavad paigal (${r.still.map(x => x.toFixed(1))})`);
   await p.close();
+}
+/* G: punkri telefon, reaktsioonid ja vastaste oma naljad */
+{
+  const p = await page('?intro=0&lang=uk'); await p.evaluate(() => localStorage.setItem('angry-kremlins:best', JSON.stringify(Array(26).fill(1))));
+  await p.goto(URL + '?intro=0&kone=1&lang=uk'); await p.waitForTimeout(900); await p.evaluate(() => { document.getElementById('startB').click(); }); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('#levels .pg button')[2].click());
+  const on = v => p.waitForFunction(v => document.getElementById('call').classList.contains('on') === v, v, { timeout: 15000 }).then(() => true, () => false);
+  const a = await on(true); await p.waitForTimeout(1900); const tx = await p.evaluate(() => [document.getElementById('callX').textContent, document.getElementById('call').getBoundingClientRect().right <= innerWidth]);
+  ok(a && tx[0] === 'Чому фортеця скляна?' && tx[1], 'punkri telefon heliseb ja räägib valitud keeles (' + tx + ')');
+  const v = await p.evaluate(() => { const v = __api.view, q = v.toScreen(__api.game.anchor.x, __api.game.anchor.y); return [q.x, q.y]; }); await p.mouse.move(v[0], v[1]); await p.mouse.down(); await p.mouse.move(v[0] - 60, v[1] + 20, { steps: 4 }); ok(await on(false), 'ragulka tõmbamine lõpetab kõne'); await p.mouse.move(v[0], v[1]); await p.mouse.up();
+  await p.evaluate(() => { document.getElementById('pauseB').click(); document.getElementById('restartB').click(); }); await p.waitForTimeout(2500); ok(await p.evaluate(() => !document.getElementById('call').classList.contains('on')), 'sama kõne teist korda ei tule');
+  await p.evaluate(() => { window.__bb = []; const f = __audioTalk = __audio.talk; __audio.talk = (id, who, mood, s, t) => { __bb.push(t); return f(id, who, mood, s, t); }; __api.note('uusaasta'); });
+  const re = await p.waitForFunction(() => SlingJutt.reakt.uusaasta.some(d => __bb.includes(SlingI18n.t(d[0])) && __bb.includes(SlingI18n.t(d[1]))), null, { timeout: 15000 }).then(() => true, () => false); ok(re, 'reaktsioon: küsimus ja vastus tulevad mõlemad');
+  const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa]);
+    const bad = all.filter(s => !D[s] || D[s].length !== 3 || D[s].some(x => !x) || /[—–…]/.test(s + D[s].join(''))); const who = Object.entries(J.oma).filter(([k, o]) => ['basic', 'heavy', 'split', 'boost', 'bomb'].some(b => !o['by:' + b])).map(x => x[0]); return [all.length, bad, J.koned.length, who, new Set(all).size]; });
+  ok(j[0] > 250 && !j[1].length && j[2] === 26 && !j[3].length && j[0] === j[4], `jutt: ${j[0]} lauset neljas keeles, 26 kõnet, ükski ei kordu ${j[1]} ${j[3]}`); await p.close();
 }
 /* F: rippuv kivi lööb, boss ei sure platsilt välja veeredes */
 {

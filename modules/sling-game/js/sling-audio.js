@@ -336,8 +336,10 @@
     }
     function hush(id) { if (!talking || (id != null && talking.id !== id)) return; if (talking.end > ctx.currentTime) talking.stop(ctx.currentTime); talking = null; }
 
+    // punkri telefoni helin: kaks lühikest kellukest
+    function ring() { if (!ctx || muted) return; for (var i = 0; i < 18; i++) if (i !== 8 && i !== 9) { tone('sine', i % 2 ? 1480 : 1175, i % 2 ? 1480 : 1175, 0.07, 0.07, i * 0.055); tone('triangle', i % 2 ? 2960 : 2350, i % 2 ? 2960 : 2350, 0.05, 0.02, i * 0.055); } }
     return {
-      onEvent: onEvent, engine: engine, buzz: buzz, ballet: ballet, play: play, talk: talk, hush: hush, voices: function (on) { voicesOn = !!on; if (!on && ctx) hush(); },
+      ring: ring, onEvent: onEvent, engine: engine, buzz: buzz, ballet: ballet, play: play, talk: talk, hush: hush, voices: function (on) { voicesOn = !!on; if (!on && ctx) hush(); },
       unlock: function () { init(); wake(); },
       endPull: function () { if (ctx) endPull(); },
       // peidetud vahekaart: kogu heli seisab (ka ette planeeritud finaalimuusika) ja jätkub samast kohast

@@ -449,3 +449,22 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 @media (prefers-reduced-motion: reduce) { .stars span.got::before, .stars span.got::after { animation: none; } }
 /* lõpukaardi annetuskast külili: sõrme jaoks vähemalt 44 px */
 @media (max-height: 500px) and (orientation: landscape) { #end .acts .give .pakk { min-height: 44px; } #end .acts .give { min-height: 44px; } }
+
+/* punkri telefon: Pealik vasakul, kindral paremal, rääkija on suurem ja hele, tekst kasvab valmis kohale */
+#call { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 56px); z-index: 5; width: min(540px, calc(100% - 24px)); box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer;
+  background: linear-gradient(var(--cream), #f7ead0); border: var(--line) solid var(--edge); border-radius: var(--radius-lg); box-shadow: 0 4px 0 var(--edge), 0 12px 26px rgba(74,40,26,.3); color: var(--txt); text-align: center;
+  opacity: 0; visibility: hidden; transform: translate(-50%, -26px) scale(.96); transition: opacity .22s ease, transform .22s ease, visibility 0s .22s; }
+#call.on { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); transition: opacity .2s ease, transform .5s cubic-bezier(.2,1.5,.4,1), visibility 0s; }
+#call canvas { width: 76px; height: 76px; border-radius: 50%; background: #cfe3ec; box-shadow: inset 0 0 0 2px var(--edge); opacity: .72; transform: scale(.86); transition: transform .3s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
+#call.P #callP, #call.K #callK { opacity: 1; transform: scale(1); background: #ffe08a; }
+#call b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 15px; color: var(--kremlin-red); letter-spacing: .4px; }
+#call em { font-style: normal; }
+#call p { margin: 1px 0 0; min-height: 2.4em; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 20px; line-height: 1.2; text-wrap: balance; }
+#call em span + span { visibility: hidden; }
+#call.heli { animation: heliseb .36s linear 3; }
+@keyframes heliseb { 0%, 100% { rotate: 0deg; } 25% { rotate: -1.1deg; } 75% { rotate: 1.1deg; } }
+.kone #hint, .kone #turn { opacity: 0; }
+@media (max-width: 520px) { #call { gap: 6px; padding: 5px 7px; } #call canvas { width: 60px; height: 60px; } #call p { font-size: 17px; } #call b { font-size: 13px; } }
+@media (max-height: 500px) and (orientation: landscape) { #call { top: calc(max(6px, env(safe-area-inset-top)) + 48px); width: min(480px, calc(100% - 24px)); padding: 4px 8px; } #call canvas { width: 56px; height: 56px; } #call p { font-size: 17px; } #call b { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { #call, #call.on, #call canvas { transition: none; } #call.heli { animation: none; } }
+#call.lopp { top: max(10px, env(safe-area-inset-top)); }   /* lõpustseenis ülemist riba ei ole */

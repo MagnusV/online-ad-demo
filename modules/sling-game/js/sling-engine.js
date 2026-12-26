@@ -1180,14 +1180,17 @@
       if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : kind, ctx || '', txt.length / TXT_CPS / 60, txt);   // jutt käib tähtede ilmumise taktis
       lastQuip = game.steps; if (kind === 'target') lastTalk = game.steps;
     }
-    function pick(list, key) { if (!list || !list.length) return null; quipN[key] = (quipN[key] || 0) + 1; return list[(quipN[key] - 1) % list.length]; }
+    // järjekord algab juhuslikust kohast ja jätkub järgmisel tasemel, nii ei kordu sama lause (bossi etapid käivad alati algusest)
+    function pick(list, key) { if (!list || !list.length) return null; if (quipN[key] == null) quipN[key] = /:phase/.test(key) ? 0 : Math.floor(Math.random() * list.length); quipN[key]++; return list[(quipN[key] - 1) % list.length]; }
     function quip(kind, id) { var l = quips && quips[kind]; var x = pick(l, kind); if (x) bubble(kind, id, x); }
     // vastase oma fraas olukorra järgi; kui tegelasel pole, siis üldine vabandus (ainult tabamusel)
     function say(t, ctx) {
       if (!quips || !t || t.sl.dead || !onScreen(t) || (ctx !== 'hit' && ctx !== 'last' && !staysIn(t))) return false;   // räägib ainult see, keda on näha
       var w = t.sl.who, l = quips.who && w && quips.who[w] && quips.who[w][ctx];
       if (ctx === 'hit' && t.sl.hp / t.sl.maxHp < 0.6 && quips.who && w && quips.who[w] && quips.who[w].hurt && (quipN[w + ':hit'] || 0) % 2) { l = quips.who[w].hurt; ctx = 'hurt'; }   // haavatult kaebab
-      var x = l ? pick(l, w + ':' + ctx) : ctx === 'hit' ? pick(quips.target, 'target') : null;
+      var by = 'by:' + (game.current ? game.current.type : ''), lb = quips.who && w && quips.who[w] && quips.who[w][by], ks = by + w;
+      if ((ctx === 'hit' || ctx === 'hurt') && lb && !said[ks]) { said[ks] = 1; l = lb; }   // esimene tabamus selle kuuliga: nali just selle kuuli kohta
+      var x = l ? pick(l, w + ':' + (l === lb ? by : ctx)) : ctx === 'hit' ? pick(quips.target, 'target') : null;
       if (!x) return false;
       bubble('target', t.id, x, ctx); return true;
     }
@@ -1195,21 +1198,35 @@
     function staysIn(t) { if (cw >= ch * 0.8) return true; var near = 1e9; liveList().forEach(function (q) { near = Math.min(near, q.position.x); }); return t.position.x < near + 170; }
     function liveList() { return game.targets.filter(function (t) { return !t.sl.dead; }); }
     // kahekõne: üks ütleb, teine vastab kohe, kui lause on loetud; kõige vähem kuuldud paar läheb esimesena
-    var duoN = {}, reply = null, shownStart = 0;
+    var duoN = {}, reply = null, shownStart = 0, mis = { q: [], hit: true, row: 0, n: 0 }, mute = false;
     function duo() {
       if (!quips || !quips.duos) return false; var al = liveList().filter(function (t) { return t.sl.who && onScreen(t) && staysIn(t); }), best = null, bn = 1e9;
       quips.duos.forEach(function (d, i) {
-        if (/flamingo|фламинго|фламінго/i.test(d[2]) && levelIndex < 3) return; var n = (duoN[i] || 0) + Math.random() * 0.5; if (n >= bn) return;
+        if (/flamingo|фламинго|фламінго/i.test(d[2]) && levelIndex < 3) return; if (d[4] && !game.blocks.some(function (b) { return b.sl.mat === d[4] && !b.sl.dead; })) return; var n = (duoN[i] || 0) + Math.random() * 0.5; if (n >= bn) return;
         var A = al.filter(function (t) { return t.sl.who === d[0]; }).sort(function () { return Math.random() - 0.5; }), B = al.filter(function (t) { return t.sl.who === d[1] && t !== A[0]; }); if (!A.length || !B.length) return;
         bn = n; best = [i, A[0], B.sort(function (p, q) { return Math.abs(p.position.x - A[0].position.x) - Math.abs(q.position.x - A[0].position.x); })[0]];
       });
-      if (!best) return false; var q = quips.duos[best[0]]; duoN[best[0]] = (duoN[best[0]] || 0) + 1; bubble('target', best[1].id, q[2], 'idle'); reply = { id: best[2].id, a: best[1].id, txt: q[3], at: game.steps + Math.round(7 + q[2].length / TXT_CPS + 24) }; return true;
+      if (!best) return false; var q = quips.duos[best[0]]; duoN[best[0]] = (duoN[best[0]] || 0) + 1; chat(best[1], best[2], q[2], q[3]); return true;
+    }
+    function chat(a, b, x, y) { bubble('target', a.id, x, 'idle'); reply = { id: b.id, a: a.id, txt: y, at: game.steps + Math.round(7 + x.length / TXT_CPS + 24) }; }
+    // reaktsioon mängija tegevusele (quips.reakt): kaks lähimat nähtavat vastast vahetavad paar sõna; iga põhjus kõige rohkem kord taseme jooksul
+    function noteReakt(k) { if (quips && quips.reakt && quips.reakt[k] && !said['re:' + k]) { said['re:' + k] = 1; mis.q.push(k); } }
+    function reaktsioon() {
+      var al = liveList().filter(function (t) { return onScreen(t) && staysIn(t); }), k = mis.q[0]; if (al.length < 2) { if (liveList().length < 2) mis.q = []; return false; }
+      var a = al[Math.floor(Math.random() * al.length)], b = al.filter(function (t) { return t !== a; }).sort(function (p, q) { return Math.abs(p.position.x - a.position.x) - Math.abs(q.position.x - a.position.x); })[0], d = pick(quips.reakt[k], 're:' + k);
+      mis.q.shift(); chat(a, b, d[0], d[1]); return true;
     }
     function quipTick() {
       if (reply && game.state !== 'aim') reply = null;
       if (reply && game.steps >= reply.at) { var rp = reply, rb = bodyById(rp.id), ra = bodyById(rp.a); reply = null; if (rb && ra && !rb.sl.dead && !ra.sl.dead) bubble('target', rp.id, rp.txt, 'idle'); }
       if (reply) return;
-      if (!quips || game.state === 'won' || game.state === 'lost') return;
+      if (!quips || mute || game.state === 'won' || game.state === 'lost') return;
+      if (game.state === 'aim' && mis.n !== game.shotsUsed) {   // eelmine lask on lõppenud
+        mis.n = game.shotsUsed; mis.row = mis.hit ? 0 : mis.row + 1; mis.hit = false;
+        if (mis.row >= 2) noteReakt('mooda'); if (!game.queue.length && game.level.shots.length > 2) noteReakt('viimane');
+      }
+      if (game.state === 'aim' && mis.q.length && !bubbles.length && !pull && game.steps > 70 && reaktsioon()) { said.start = 1; return; }
+      if (game.state === 'aim' && !pull && idleT > 1500) noteReakt('vaikus');
       var st = game.steps, free = st - lastQuip > 70 && bubbles.length < 2;
       // taseme algus: nimega tegelane (mitte sõdur) ütleb oma lause
       if (!said.start && game.state === 'aim' && st > 70) {
@@ -1256,6 +1273,8 @@
       }
     }
     function quipEvent(type, d) {
+      if (type === 'launch') mis.hit = false; if (type === 'break' || (type === 'hit' && d.kind === 'target')) mis.hit = true;
+      if (type === 'break' && (d.mat === 'barrel' || d.mat === 'fuel')) noteReakt('bensiin');
       if (quips && type === 'lost') { var gl = liveList().filter(function (t) { return t.sl.who; }); if (gl.length) { bubbles = []; say(gl[0], 'gloat'); } return; }   // kaotus: ellujäänu irvitab
       if (!quips || game.state === 'won' || game.state === 'lost') return;
       if (type === 'hit' && d.kind === 'target' && game.steps - lastQuip > 50) { var t = bodyById(d.id); if (t) say(t, 'hit'); }
@@ -1837,7 +1856,7 @@
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
       if (audio && audio.hush) audio.hush();
-      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; lastTalk = 0; said = {}; reply = null; quipN = {}; hl = null; syncQueue(false);
+      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; lastTalk = 0; said = {}; reply = null; mis = { q: [], hit: true, row: 0, n: 0 }; hl = null; syncQueue(false);
       if (cw > 1) resize();
       qReset(); bakeC = {};
       loadAt = performance.now(); rigMiss = {}; demo = null; demoT = 0; demoPts = null; demoHide = false; tapOn = false; preloadLevel(); setTimeout(function () { if (!destroyed) preloadNext(levelIndex + 1); }, 2500);   // ainult selle taseme tegelaste lehed
@@ -2084,7 +2103,7 @@
       if (!freeOk() || drag) return; e.preventDefault();
       var r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, base = free || { s: s, x: camX, b: camB }, d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY, ns = base.s * Math.exp(-Math.max(-160, Math.min(160, d)) * 0.0022);
       if (d > 0 && ns <= aimS * 1.01) { endFree(); return; }   // lõpuni välja kerides on tavaline kaader
-      setFree(ns, base.x + px / base.s, base.b - (ch - py) / base.s, px, py); if (!freeSeen) { freeSeen = true; onEvent('freeview', {}); }
+      setFree(ns, base.x + px / base.s, base.b - (ch - py) / base.s, px, py); if (!freeSeen) { freeSeen = true; onEvent('freeview', {}); } noteReakt('vaatab');
     }
     var freeSeen = false;
     canvas.addEventListener('wheel', wheel, { passive: false });
@@ -3909,6 +3928,8 @@
       get watching() { return watch; },
       get looking() { return looking(); },
       get dragging() { return !!drag && drag.mode !== 'wait'; }, get pull() { return pull; }, get loading() { return !!loadAnim; },
+      note: function (k) { noteReakt(k); },   // kest teatab: uuesti, tagasi, oo, uusaasta
+      mute: function (v) { mute = !!v; if (mute) { bubbles = []; reply = null; } },   // telefonikõne ajal vastased vaikivad
       tapHint: function (l) { tapNew = {}; (l || []).forEach(function (t) { tapNew[t] = 1; }); },
       tutor: function (v) { tutor = !!v; idleT = 0; },
       tick: function (n) { for (var i = 0; i < (n || 1); i++) { snapshot(); game.step(); bandStep(); ropeStep(); } setRender(1); updateCam(); draw(); },

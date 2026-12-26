@@ -40,7 +40,7 @@
       // vastased (img/foe-1..6.webp, autori karikatuurid): ootel, hirmul, pekstud, KO
       'target:foe-1': f(1),
       'target:foe-2': f(2), 'target:foe-3': f(3), 'target:foe-4': f(4), 'target:foe-5': f(5), 'target:foe-6': f(6),
-      'target:foe-7': f(7), 'target:foe-8': f(8),   // Schröder, Seagal
+      'target:foe-7': f(7), 'target:foe-8': f(8),   // konsultant, märulistaar
       'target:foe-9': f(9)   // sõdur (peakate vahetub riggis)
     };
   }
@@ -152,6 +152,11 @@
     Object.keys(LINES).forEach(function (w) { o.who[w] = {}; Object.keys(LINES[w]).forEach(function (c) { o.who[w][c] = tr(LINES[w][c]); }); });
     o.duos = DUOS.map(function (d) { return [d[0], d[1], T(d[2]), T(d[3])]; }); o.tvdown = tr(TV_DOWN); o.boom = tr(BOOM);
     Object.keys(OURS).forEach(function (k) { o.ours[k] = T(OURS[k]); });
+    var J = window.SlingJutt; if (!J) return o;
+    Object.keys(J.oma).forEach(function (w) { Object.keys(J.oma[w]).forEach(function (c) { o.who[w][c] = (o.who[w][c] || []).concat(tr(J.oma[w][c])); }); });
+    J.paarid.forEach(function (p) { o.duos.push(['foe-9', 'foe-9', T(p[1]), T(p[2]), p[0]]); });
+    o.reakt = {}; Object.keys(J.reakt).forEach(function (k) { o.reakt[k] = J.reakt[k].map(tr); });
+    ['tv', 'speaker', 'boom'].forEach(function (k) { o[k] = o[k].concat(tr(J.lisa[k])); }); Object.keys(J.lisa.launch).forEach(function (k) { o.launch[k] = o.launch[k].concat(tr(J.lisa.launch[k])); });
     return o;
   }
   /* Võidu järel vahelduvad uudisereal kolm nalja: aruanne (sama kaotus käib neljast ametnikust läbi), tsenseeritud uudis ([[ ]] osa on musta joone all, puudutus paljastab) ja tavaline pealkiri. */
@@ -258,7 +263,9 @@
   var POST = (window.SLING_SHELL || {}).contact || '';   // mängu avalik kontakt; tühjana kontakti ei näidata
   function T(s, v) { return window.SlingI18n ? window.SlingI18n.t(s, v) : (v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }) : s); }
   var domReady = false, i18nReady = !!window.SlingI18n;
-  if (!i18nReady) { i18nJs.onload = i18nJs.onerror = function () { i18nReady = true; if (domReady) boot(); }; }
+  // jutt (js/sling-jutt.js: punkri telefon, reaktsioonid, vastaste oma naljad) lisab tõlked sõnastikku, seega laaditakse pärast seda
+  function juttJs() { var j = document.createElement('script'); j.src = BASE + 'js/sling-jutt.js'; j.onload = j.onerror = function () { juttReady = i18nReady = true; if (domReady) boot(); }; document.head.appendChild(j); }
+  var juttReady = false; i18nReady = false; if (window.SlingI18n) juttJs(); else i18nJs.onload = i18nJs.onerror = juttJs;
   document.addEventListener('DOMContentLoaded', function () { domReady = true; if (i18nReady) boot(); });
   function boot() {
     // CVI kirjad (fonts/): laaditakse kohe, sest lõuend kasutab neid enne, kui DOM neid küsiks
@@ -268,6 +275,7 @@
       '<div id="game"></div>' +
       '<div id="hud"><button id="pauseB" aria-label="' + T('Paus') + '">❚❚</button><div class="box"><span id="lvlName"></span><span id="shots"></span></div><span class="sp"></span><button id="droneH" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchH" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button><div class="box" id="score"><b id="scoreN">0</b><s id="sbar"><u></u><em></em></s></div></div>' +
       '<div id="hint"></div>' +
+      '<div id="call" role="status"><canvas id="callP"></canvas><div><b id="callN"></b><p><em id="callX"><span></span><span></span></em></p></div><canvas id="callK"></canvas></div>' +
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
@@ -366,6 +374,7 @@
       if (id !== 'finale' && fin) { fin.stop(); fin = null; }
       if (id === 'title') logoIn(); else { logoT.forEach(clearTimeout); logoT = []; var lg = document.querySelector('.lg'); if (lg) logoIdle(lg); }
       audio.pauseMusic(!!id);   // menüüs ja pausil summutatud
+      if (id) callEnd(); else playAt = performance.now();
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
       if (id) $('hint').style.display = 'none'; else if (hintTxt) $('hint').style.display = 'block';   // juhis tuleb pärast menüüd ja pausi tagasi
@@ -476,6 +485,7 @@
       $('finX').textContent = n >= m ? T('Kõik tähed on käes. Kreml palub vaherahu.') : T('Kreml on tükkideks lõhutud ja remondiraha on otsas.'); var t = $('finT'); t.innerHTML = '';
       if (lastWin) t.appendChild(row(T('Viimane tase'), '★★★'.slice(0, lastWin.stars || 1) + ' ' + fmt(lastWin.score)));
       t.appendChild(row(T('Tähti'), n + ' / ' + m)); t.appendChild(row(T('Viskeid'), fmt(stats.shots))); t.appendChild(row(T('Ametlik tulemus'), T('Kreml võitis 146%'))); $('finale').classList.add('over'); capFit($('finale')); finRoom();
+      if (set.quips !== 'ei' && window.SlingJutt) { var f0 = fin; setTimeout(function () { if (fin && fin === f0 && $('finale').classList.contains('over')) callStart(window.SlingJutt.lopp); }, 2600); }   // telefon heliseb, aga keegi ei võta vastu
     }
     // Uute asjade tutvustus: tase alustatakse, uued elemendid tõstetakse esile ja mäng ootab, kuni mängija vajutab Selge
     var tipQ = [], curTip = null;
@@ -507,6 +517,48 @@
       $('tipC').style.display = t.c ? 'block' : 'none';
       $('tip').classList.remove('on'); void $('tip').offsetWidth;   // sisse hüppamine algab iga kaardiga uuesti
       $('tip').classList.add('on'); audio.play('ui:pop', 0.7); api.pause(true); api.highlight(t.at); if (t.c) tipScene(t.c);
+    }
+    /* Punkri telefon: Pealik helistab kindralile. Igal tasemel esimesel korral, pärast tutvustuskaarte. Ragulka tõmbamine, puudutus või menüü lõpetab kõne.
+     * Päid joonistab rig (suu liigub teksti taktis), tekst ilmub täht-tähelt valmis kohale, nii et rida ei hüppa. */
+    var call = null, callPend = false, playAt = 0, lossRow = 0, moodDone = {};
+    function callSeen(i, set1) { var v = []; try { v = JSON.parse(localStorage.getItem('angry-kremlins:koned') || '[]'); if (!Array.isArray(v)) v = []; if (set1 && v.indexOf(i) < 0) { v.push(i); localStorage.setItem('angry-kremlins:koned', JSON.stringify(v)); } } catch (e) {} return v.indexOf(i) >= 0; }
+    function callEnd() { if (!call) return; call = null; $('call').classList.remove('on', 'heli'); document.body.classList.remove('kone'); audio.hush(); if (api) api.mute(false); }
+    function callStart(lines) {
+      callEnd(); var J = window.SlingJutt, my = call = { i: -1, at: 0 }, el = $('call'), X = $('callX').children, still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = 0, WHO = { P: 'foe-5', K: 'foe-3', A: 'kast' }, other = lines.some(function (l) { return l[0] === 'A'; }) ? 'A' : 'K';
+      api.mute(true); document.body.classList.add('kone'); el.classList.add('on', 'heli'); el.classList.remove('P', 'K'); el.classList.toggle('lopp', other === 'A'); $('callN').textContent = '\u00a0'; X[0].textContent = T(J.pealkiri); X[1].textContent = ''; audio.ring();
+      function phone(x, w, n) {   // automaatvastaja: vana telefon, toru väriseb kõne ajal
+        x.save(); x.translate(w / 2, w / 2); x.scale(w / 64, w / 64); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#5a3423'; x.fillStyle = '#cd3627';
+        x.beginPath(); x.moveTo(-14, -6); x.lineTo(14, -6); x.quadraticCurveTo(18, 8, 23, 20); x.lineTo(-23, 20); x.quadraticCurveTo(-18, 8, -14, -6); x.fill(); x.stroke();
+        x.fillStyle = '#fff8e7'; x.beginPath(); x.arc(0, 8, 8.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#5a3423'; for (var i = 0; i < 7; i++) { x.beginPath(); x.arc(Math.cos(i * 0.9) * 5.2, 8 + Math.sin(i * 0.9) * 5.2, 1.1, 0, 7); x.fill(); }
+        x.rotate(n ? Math.sin(n * 0.9) * 0.05 : 0); x.fillStyle = '#8e2117'; x.beginPath(); x.moveTo(-24, -8); x.quadraticCurveTo(-26, -21, 0, -21); x.quadraticCurveTo(26, -21, 24, -8); x.lineTo(13, -8); x.quadraticCurveTo(12, -13, 0, -13); x.quadraticCurveTo(-12, -13, -13, -8); x.closePath(); x.fill(); x.stroke(); x.restore();
+      }
+      function face(id, k, n, talk, txt, shown) {
+        var cv = $(id), R = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth; if (!w) return; if (cv.width !== w * R) cv.width = cv.height = w * R; var x = cv.getContext('2d'); x.setTransform(R, 0, 0, R, 0, 0); x.clearRect(0, 0, w, w);
+        if (k === 'A') return phone(x, w, talk ? n : 0); if (!window.SlingRig) return;
+        var done = my.i >= lines.length - 1 && !talk && !(lines[my.i] && lines[my.i][0] === k), st = { state: done ? k === 'P' ? 'angry' : 'smug' : 'idle', t: n, hp: 1, r: w * 0.33, tension: 0, look: { x: k === 'P' ? 1 : -1, y: 0.1 }, id: 'kone' + k };
+        if (talk) { st.say = txt; st.sayT = 6.01 + Math.floor(shown / 3) * 3 * Math.min(4.5, 100 / txt.length); }
+        x.save(); x.translate(w / 2, w * 0.56); window.SlingRig.draw(x, 'target:' + WHO[k], st, w / 2, w * 0.56, 0, 1e5 + n); x.restore();
+      }
+      (function loop(now) {
+        if (call !== my) return; var fin1 = $('finale').classList.contains('on');
+        if (api.dragging || (!fin1 && document.querySelector('.screen.on')) || curTip) return callEnd();
+        requestAnimationFrame(loop); if (now - last < 30) return; last = now;
+        var t = now - t0, L = lines[my.i], tx = L ? T(L[1]) : '', ty = tx.length / 32 * 1000, sh = L ? still ? tx.length : Math.min(tx.length, Math.floor((now - my.at) / 1000 * 32)) : 0, n = Math.floor(t / 1000 * 60);
+        if (!L ? t > 1150 : now - my.at > ty + 750 + tx.length * 17 + (my.i === lines.length - 1 ? 900 : 0)) {
+          my.i++; my.at = now; L = lines[my.i]; if (!L) return callEnd(); tx = T(L[1]); sh = 0;
+          el.classList.remove('heli', 'P', 'K'); el.classList.add(L[0] === 'P' ? 'P' : 'K'); $('callN').textContent = T(J.nimed[L[0]]); audio.talk('kone' + my.i, L[0] === 'P' ? 'foe-5' : 'foe-3', '', tx.length / 32, tx);
+        }
+        if (L) { X[0].textContent = tx.slice(0, sh); X[1].textContent = tx.slice(sh); }
+        face('callP', 'P', n, L && L[0] === 'P' && sh < tx.length, tx, sh); face('callK', other, n, L && L[0] !== 'P' && sh < tx.length, tx, sh);
+      })(t0);
+    }
+    function callTick(now) {   // kutsutakse igas paneeli kaadris
+      if (!callPend || call || !api || curTip || tipQ.length || startPending != null || now - playAt < 900) return; callPend = false;
+      if (set.quips === 'ei' || !window.SlingJutt || (q.get('intro') === '0' && q.get('kone') !== '1')) return;
+      // kes ja millal mängib: üks märkus taseme alguses, iga põhjus kord külastuse jooksul
+      var d = new Date(), day = d.toDateString(), old = null; try { old = localStorage.getItem('angry-kremlins:paev'); localStorage.setItem('angry-kremlins:paev', day); } catch (e) {}
+      var m = lossRow >= 2 ? 'uuesti' : !moodDone.uusaasta && d.getMonth() === 0 && d.getDate() < 8 ? 'uusaasta' : !moodDone.tagasi && old && old !== day ? 'tagasi' : !moodDone.oo && d.getHours() < 5 ? 'oo' : ''; if (m) { moodDone[m] = 1; api.note(m); }
+      var K = window.SlingJutt.koned[curLevel]; if (K && api.game.shotsUsed === 0 && (TEST || !callSeen(curLevel))) { callSeen(curLevel, true); callStart(K); }
     }
     // kuuli tutvustus: väike elav stseen, kus tegelane lendab, sõrm puudutab ja oskus läheb käima
     var sceneN = 0;
@@ -627,7 +679,7 @@
       $('turn').classList.toggle('on', on && turnLv === curLevel);
     }
     function deckTick(g, q, now) {
-      layoutDeck();
+      layoutDeck(); callTick(now);
       var L = live(g).length, tot = Math.max(L, (api.game.level.targets || []).length), aim = g.state === 'aim' && !g.air, dr = curLevel > 0 && !api.watching && g.airReady();
       if (dr !== droneOn) { droneOn = dr; document.body.classList.toggle('droneOk', dr); if (dr) audio.play('ui:pop', 0.8); if (dr && !droneSeen) hint(T('Droon ootab! Vajuta nuppu. Igal tasemel tuleb ta ühe korra.')); }
       document.querySelectorAll('.left').forEach(function (e) { var tx = L + '/' + tot; if (e.textContent !== tx) e.textContent = tx; });
@@ -666,7 +718,8 @@
       endDrop(); if (p.won && p.lv >= BASE_LEVELS.length - 1) { lastWin = p.d; finale(); } else endScreen(p.won, p.d);
     }
     function onEvent(type, d) {
-      if (type === 'load') endDrop();
+      if (type === 'load') { endDrop(); callEnd(); callPend = true; playAt = performance.now(); if (d.level !== curLevel) lossRow = 0; }
+      if (type === 'won') lossRow = 0; if (type === 'lost') lossRow++;
       (window.__ev = window.__ev || []).push(type);
       if (type === 'load') {
         curLevel = d.level; if (curLevel >= BASE_LEVELS.length - 1) setTimeout(function () { if (window.SlingFinale) finPre(); else finLoad(finPre); }, 2500);
@@ -712,6 +765,9 @@
     }
     function endNews(won, d, hl, own) {
       newsStop(); var el = $('endN'); el.className = 'news'; if (set.quips === 'ei') { el.textContent = ''; return; }
+      if (won && !own && window.SlingJutt && api.game.shotsUsed === 1 && !api.game.airUsed) {   // teine, viies, kaheksas jne ühe kuuli võit: muidu varjaks see teised uudisenaljad
+        var u1 = 0; try { u1 = +localStorage.getItem('angry-kremlins:uks') || 0; localStorage.setItem('angry-kremlins:uks', u1 + 1); } catch (e) {} if (u1 % 3 === 1) { el.textContent = T(window.SlingJutt.uks[(u1 - 1) / 3 % 2]); return; }
+      }
       if (won && !own) {
         newsN++; try { localStorage.setItem('angry-kremlins:nali', newsN + 1); } catch (e) {}
         var k = Math.floor(newsN / 3);
@@ -819,6 +875,7 @@
     $('setTut').onclick = function () { try { localStorage.removeItem('angry-kremlins:seen'); localStorage.setItem('angry-kremlins:tut', '1'); } catch (e) {} tutAgain = true; hintShown = {}; if (set.tips === 'ei') { set.tips = 'jah'; buildSettings(); applySettings(); } if (curLevel === 0) api.tutor(true); $('setMsg').textContent = T('Õpetust näidatakse mängides uuesti. Tähed jäävad alles.'); };
     $('restartB').onclick = $('againB').onclick = function () { api.reset(); show(null); };
     $('toSelect1').onclick = $('toSelect2').onclick = function () { buildSelect(); show('select'); };
+    $('call').onclick = callEnd;
     $('nextB').onclick = function () { api.next(); show(null); };
     $('finC').onclick = function () { if (fin) fin.skip(); };
     $('finAgain').onclick = finale; $('finOk').onclick = function () { buildSelect(); show('select'); };
