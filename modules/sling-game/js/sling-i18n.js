@@ -9,7 +9,7 @@
   var KEY = 'angry-kremlins:lang';
   var D = {
     /* ---------- avaekraan, menüüd ---------- */
-    'Tõmba ragulkat, lase lahti ja lõhu kindlus.': ['Pull the slingshot, let go and smash the fortress.', 'Натяни рогатку, отпусти и разрушь крепость.', 'Натягни рогатку, відпусти й зруйнуй фортецю.'],
+    'Tõmba ragulka pingule, lase lahti ja lõhu kindlus.': ['Pull the slingshot, let go and smash the fortress.', 'Натяни рогатку, отпусти и разрушь крепость.', 'Натягни рогатку, відпусти й зруйнуй фортецю.'],
     'Tase läbitud': ['Level cleared', 'Уровень пройден', 'Рівень пройдено'],
     'Laiemalt on parem: pööra telefon.': ['Wider is better: turn your phone.', 'Шире лучше: поверни телефон.', 'Ширше краще: поверни телефон.'],
     'Keera telefon külili, siis on lihtsam sihtida.': ['Turn your phone sideways, aiming is easier.', 'Поверни телефон набок, так легче целиться.', 'Поверни телефон набік, так легше цілитися.'],
@@ -515,7 +515,7 @@
     'Tõmba taha': ['Pull back', 'Тяни назад', 'Тягни назад'],
     'Sihi': ['Aim', 'Целься', 'Цілься'],
     'Lase lahti!': ['Let go!', 'Отпускай!', 'Відпускай!'],
-    'Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds, selle tegijatega ei ole seotud.': ['A charity project in support of the Ukrainian army. A satirical cover of Angry Birds, not affiliated with its makers.', 'Благотворительный проект в поддержку украинской армии. Сатирический кавер на игру Angry Birds, с её создателями не связан.', "Благодійний проєкт на підтримку української армії. Сатиричний кавер на гру Angry Birds, з її творцями не пов'язаний."],
+    'Heategevuslik projekt Ukraina armee toetuseks. See on mängu Angry Birds paroodia ega ole selle tegijatega seotud.': ['A charity project in support of the Ukrainian army. This is a parody of Angry Birds, not affiliated with its makers.', 'Благотворительный проект в поддержку украинской армии. Это пародия на игру Angry Birds, не связанная с её создателями.', 'Благодійний проєкт на підтримку української армії. Це пародія на гру Angry Birds, не пов\'язана з її творцями.'],
     'Puuduta!': ['Tap!', 'Нажми!', 'Торкнись!'],
     'KRÕPS!': ['CRACK!', 'ХРУСТЬ!', 'ХРУСЬ!'],
     'MUNA!': ['EGG!', 'ЯЙЦО!', 'ЯЙЦЕ!'],

@@ -1,6 +1,6 @@
 # Angry Kremlins 2
 
-Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds; selle tegijatega ei ole seotud ja nende pilte ega helisid ei kasutata. Sama märkus on mängu avaekraani all (`#title .info`).
+Heategevuslik projekt Ukraina armee toetuseks. Mängu Angry Birds paroodia, selle tegijatega ei ole seotud ja nende pilte ega helisid ei kasutata. Sama märkus on mängu avaekraani all (`#title .info`).
 
 Annetusnupp (`give()` failis `js/sling-shell.js`, avaekraanil ja võidukaartidel) viib otse fondi Come Back Alive lehele, raha mängu kaudu ei liigu. Kontaktiaken ilmub ainult siis, kui `SLING_SHELL.contact` on täidetud.
 

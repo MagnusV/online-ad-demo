@@ -59,7 +59,7 @@
   }
   var SETTINGS = [
     { key: 'title', label: 'Pealkiri', type: 'text', max: 26, def: 'Angry Kremlins 2' },
-    { key: 'subtitle', label: 'Avaekraani tekst', type: 'text', max: 60, def: 'Tõmba ragulkat, lase lahti ja lõhu kindlus.' },
+    { key: 'subtitle', label: 'Avaekraani tekst', type: 'text', max: 60, def: 'Tõmba ragulka pingule, lase lahti ja lõhu kindlus.' },
     { key: 'winText', label: 'Võidu tekst', type: 'text', max: 30, def: 'Tase läbitud' },
     { key: 'gravity', label: 'Gravitatsioon', type: 'range', min: 0.4, max: 1.2, step: 0.1, def: 0.7 },
     { key: 'damage', label: 'Purunemise tugevus', type: 'range', min: 0.5, max: 2, step: 0.1, def: 1 },
@@ -271,7 +271,7 @@
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
-      '<div class="screen on" id="title"><div class="info">' + give() + '<p>' + T('Heategevuslik projekt Ukraina armee toetuseks. Satiiriline cover mängust Angry Birds, selle tegijatega ei ole seotud.') + '</p>' + (POST ? '<button id="aboutB">' + T('Kontakt') + '</button>' : '') + '</div><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
+      '<div class="screen on" id="title"><div class="info">' + give() + '<p>' + T('Heategevuslik projekt Ukraina armee toetuseks. See on mängu Angry Birds paroodia ega ole selle tegijatega seotud.') + '</p>' + (POST ? '<button id="aboutB">' + T('Kontakt') + '</button>' : '') + '</div><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängima') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button>' + '</div></div></div>' +
