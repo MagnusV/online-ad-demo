@@ -2422,10 +2422,12 @@
     }
     function lamp(sl) { var a = 0.5 + 0.5 * Math.sin(game.steps * 0.09); ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#ff4a3a'; ctx.beginPath(); ctx.arc(sl.w * 0.272, -sl.h * 0.31, 6 + 4 * a, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     // lipp (level.lipp = x): kaunistus, ei purune. Kangas lehvib tulpadena, varda pool püsib paigal
+    var flagCv = null;   // kangas on korra valmis suuruses küpsetatud, et iga tulp ei võtaks suurest lehest
     function flagDraw(x) {
-      if (!lobuIm || !seen(x + 40, 80)) return; var v = LOBU.lippV, r = LOBU.lipp, H = 186, cw2 = 88, ch2 = cw2 * r[3] / r[2], n = 22, t = reduced ? 0 : performance.now() / 1000, i, u, y, sx = r[2] / n;
+      if (!lobuIm || !seen(x + 40, 80)) return; var v = LOBU.lippV, r = LOBU.lipp, H = 186, cw2 = 88, ch2 = cw2 * r[3] / r[2], n = 16, t = reduced ? 0 : performance.now() / 1000, i, u, y, sx = 176 / n;
+      if (!flagCv) { flagCv = document.createElement('canvas'); flagCv.width = 176; flagCv.height = 124; var fx0 = flagCv.getContext('2d'); fx0.imageSmoothingQuality = 'high'; fx0.drawImage(lobuIm, r[0], r[1], r[2], r[3], 0, 0, 176, 124); }
       ctx.save(); ctx.translate(x, GROUND_Y); ctx.drawImage(lobuIm, v[0], v[1], v[2], v[3], -4, -H, 8, H);
-      for (i = 0; i < n; i++) { u = (i + 0.5) / n; y = Math.sin(u * 7 - t * 4.2) * 5.2 * u + Math.sin(u * 3.1 - t * 2.3) * 2.4 * u; ctx.drawImage(lobuIm, r[0] + i * sx, r[1], sx, r[3], 4 + i * cw2 / n, -H + 13 + y, cw2 / n + 0.6, ch2); }
+      for (i = 0; i < n; i++) { u = (i + 0.5) / n; y = Math.sin(u * 7 - t * 4.2) * 5.2 * u + Math.sin(u * 3.1 - t * 2.3) * 2.4 * u; ctx.drawImage(flagCv, i * sx, 0, sx, 124, 4 + i * cw2 / n, -H + 13 + y, cw2 / n + 0.6, ch2); }
       ctx.restore();
     }
     /* Ilutulestik uue aasta ajal (opts.festive): pärast võitu tõuseb kindluse taha seitse raketti. Kõik on arvutatud ajast, nii et mälu ega osakesi juurde ei tule. */
