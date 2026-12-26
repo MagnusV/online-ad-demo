@@ -64,6 +64,8 @@
     blastMassExp: 0.5,             // plahvatuse tõuge ~ (mass)^-exp: 1 = füüsikaliselt täpne, 0.5 = kivi liigub siiski märgatavalt, 0 = mass ei loe   // läbimurre: kui palju kuul kiirusest alles hoiab, kui purustab ploki
     rollBlock: 0.012,              // rahn veereb tasasel maal kaugemale kui pead ja kuulid
     rollPower: 3, rollKeep: 0.7,   // hoos rahn: löögi jõu kordaja ja osa hoost, mis jääb alles, kui see läks plokist või vastasest läbi
+    bossLeash: 140,                // nii kaugele oma algkohast võib boss paremale veereda
+    edgeX0: 1420, edgeX1: 1560,   // parema serva lumi: siit algab pidurdus, siin on vastane kindlasti seisma jäänud
     hangKick: 0.75, hangMin: 9, hangMax: 15, hangPower: 5, hangKeep: 0.94,   // rippuv kivi: kuuli kiirusest kivile (vähemalt, kõige rohkem), löögi jõu kordaja ja osa hoost, mis jääb pärast purustamist
     rollGain: 1.032, rollMax: 17,  // rahn nõlval alla: hoog kasvab sammus nii palju, kuni kiiruseni rollMax
     rollResist: 0.1,               // ringide veeremistakistus pinnaga kokku puutudes (pöörlemise pidurdus sammus)
@@ -352,7 +354,19 @@
     loadNext();
 
     // elu kaotus: bossil on mitu elu, tavaline sihtmärk sureb
-    // boss veeres või lendas platsilt välja: see maksab ühe elu ja ta kukub oma algkohta tagasi (varem lõppes lahing sellega kohe)
+    // vastane ei veere pildist välja: enne paremat serva on sügav lumi, mis pidurdab sujuvalt ja peatab ta hiljemalt kohas edgeX1
+    function edgeSnow(x) {
+      var a = Math.max(cfg.edgeX0, x.sl.home + 10), b = Math.max(cfg.edgeX1, Math.min(W, a + 90)), px = x.position.x;
+      if (x.sl.maxLives > 1) { b = x.sl.home + cfg.bossLeash; a = b - 110; }   // boss ei lahku oma kindlusest: maas selle taga oleks ta peaaegu tabamatu
+      if (px <= a) return;
+      var v = M.Body.getVelocity(x), u = Math.min(1, (px - a) / (b - a)); if (v.x <= 0) return;
+      // kiirus ei tohi olla suurem kui see, millega ta ühtlaselt pidurdades täpselt serval seisma jääb
+      var top = Math.max(0, (b - px) * 0.12), vx = Math.min(v.x * (1 - 0.05 * u), top);
+      if (u > 0.7 && !x.sl.serv) { x.sl.serv = 1; emit('serv', { id: x.id }); }
+      M.Body.setVelocity(x, { x: vx, y: v.y }); M.Body.setAngularVelocity(x, M.Body.getAngularVelocity(x) * (v.x > 0.01 ? vx / v.x : 1));
+      if (px > b) M.Body.setPosition(x, { x: b, y: x.position.y });
+    }
+    // boss kukkus maailmast välja: see maksab ühe elu ja ta kukub oma algkohta tagasi (varem lõppes lahing sellega kohe)
     function bossBack(x) {
       var hx = x.sl.home, top = GROUND_Y; lifeLost(x);
       g.blocks.concat(g.terrain).forEach(function (b) { if (!b.sl || !b.sl.dead) if (b.bounds.max.x > hx - 50 && b.bounds.min.x < hx + 50) top = Math.min(top, b.bounds.min.y); });
@@ -991,7 +1005,8 @@
       if (g.current && g.current.body) { g.current.body.pre = null; for (i = 0; i < g.current.extra.length; i++) g.current.extra[i].pre = null; }
       all = g.blocks.concat(g.targets);
       for (i = 0; i < all.length; i++) {
-        if (all[i].sl.lives > 1 && !all[i].sl.dead && (outOfWorld(all[i]) || all[i].position.x > W + 60)) { bossBack(all[i]); continue; }
+        if (all[i].sl.kind === 'target' && !all[i].sl.dead) edgeSnow(all[i]);
+        if (all[i].sl.lives > 1 && !all[i].sl.dead && outOfWorld(all[i])) { bossBack(all[i]); continue; }   // varuväljapääs, servast välja enam ei saa
         if (outOfWorld(all[i]) && !all[i].sl.dead) { all[i].sl.dead = true; kill(all[i]); }
       }
 
@@ -1767,6 +1782,10 @@
         burst('puff', 5, d.x, d.y, { sp: 1.6, r: 22, life: 45, col: d.mat === 'glass' ? 'rgba(220,240,255,1)' : 'rgba(225,212,190,1)', jit: 24 });
       }
       if (type === 'funfly') { burst('puff', 6, d.x, d.y + 20, { sp: 3, r: 22, life: 50, col: 'rgba(245,240,230,1)' }); if (audio) audio.play('fin:vile', 0.35); }
+      if (type === 'fun' && quips && !d.gen && !said['fun:' + d.mat] && game.steps - lastQuip > 40) { said['fun:' + d.mat] = 1; remark(d.x, d.y, 'fun:' + (d.mat === 'majaT' ? 'maja' : d.mat)); }
+      if (type === 'fun' && d.got === d.total && !d.gen && d.total > 1) noteReakt('lobus');
+      if (type === 'smash' && !said.kivi && game.steps - lastQuip > 40) { said.kivi = 1; remark(d.x, d.y, 'kivi'); }
+      if (type === 'serv' && quips && !said.serv) { var se = bodyById(d.id), sk = se && (quips['serv:' + se.sl.who] ? 'serv:' + se.sl.who : 'serv'), sq = se && !se.sl.dead && pick(quips[sk], sk); if (sq) { said.serv = 1; bubble('target', se.id, sq, 'serv'); } }
       if (type === 'fun') {   // lõbus tükk: oma väike vaatemäng, loendur punktide asemel
         var last = d.got === d.total && !d.gen; matBurst(d.mat, 12, d.x, d.y, { sp: 6, up: 4, r: 7, life: 66, jit: 20 }); burst('puff', 5, d.x, d.y, { sp: 2, r: 22, life: 45, col: 'rgba(225,212,190,1)', jit: 20 });
         if (d.mat === 'lumi') burst('puff', 9, d.x, d.y, { sp: 3.4, up: 1.5, r: 20, life: 50, col: 'rgba(250,253,255,1)', jit: 24 });

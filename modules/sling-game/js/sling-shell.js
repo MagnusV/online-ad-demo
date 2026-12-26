@@ -156,6 +156,7 @@
     Object.keys(J.oma).forEach(function (w) { Object.keys(J.oma[w]).forEach(function (c) { o.who[w][c] = (o.who[w][c] || []).concat(tr(J.oma[w][c])); }); });
     J.paarid.forEach(function (p) { o.duos.push(['foe-9', 'foe-9', T(p[1]), T(p[2]), p[0]]); });
     o.reakt = {}; Object.keys(J.reakt).forEach(function (k) { o.reakt[k] = J.reakt[k].map(tr); });
+    Object.keys(J.markus).forEach(function (k) { o[k] = (o[k] || []).concat(tr(J.markus[k])); }); Object.keys(J.etapid).forEach(function (k) { o.who['foe-5'][k] = o.who['foe-5'][k].concat(tr(J.etapid[k])); });
     ['tv', 'speaker', 'boom'].forEach(function (k) { o[k] = o[k].concat(tr(J.lisa[k])); }); Object.keys(J.lisa.launch).forEach(function (k) { o.launch[k] = o.launch[k].concat(tr(J.lisa.launch[k])); });
     return o;
   }
@@ -764,15 +765,16 @@
       newsT.push(setTimeout(function () { if ($('end').classList.contains('on')) open(); }, 2600));   // nali jõuab kohale ka siis, kui keegi ei puuduta
     }
     function endNews(won, d, hl, own) {
-      newsStop(); var el = $('endN'); el.className = 'news'; if (set.quips === 'ei') { el.textContent = ''; return; }
+      newsStop(); var U = window.SlingJutt && window.SlingJutt.uudised; if (U && !own) hl = hl.concat(U[api.game.airUsed ? 'drone' : won ? 'won' : 'lost']);
+      var el = $('endN'); el.className = 'news'; if (set.quips === 'ei') { el.textContent = ''; return; }
       if (won && !own && window.SlingJutt && api.game.shotsUsed === 1 && !api.game.airUsed) {   // teine, viies, kaheksas jne ühe kuuli võit: muidu varjaks see teised uudisenaljad
         var u1 = 0; try { u1 = +localStorage.getItem('angry-kremlins:uks') || 0; localStorage.setItem('angry-kremlins:uks', u1 + 1); } catch (e) {} if (u1 % 3 === 1) { el.textContent = T(window.SlingJutt.uks[(u1 - 1) / 3 % 2]); return; }
       }
       if (won && !own) {
         newsN++; try { localStorage.setItem('angry-kremlins:nali', newsN + 1); } catch (e) {}
         var k = Math.floor(newsN / 3);
-        if (newsN % 3 === 0) { var L = REPORTS.slice(0, BASE_LEVELS[curLevel].shots.indexOf('boost') >= 0 ? 6 : 5); return newsReport(el, L[k % L.length]); }   // flamingo aruanne ainult seal, kus flamingo lendas
-        if (newsN % 3 === 1) return newsCensored(el, CENSORED[k % CENSORED.length]);
+        if (newsN % 3 === 0) { var L = (U ? U.aruanded : []).concat(REPORTS); if (BASE_LEVELS[curLevel].shots.indexOf('boost') < 0) L.pop(); return newsReport(el, L[k % L.length]); }   // flamingo aruanne ainult seal, kus flamingo lendas
+        if (newsN % 3 === 1) { var C = (U ? U.tsensuur : []).concat(CENSORED); return newsCensored(el, C[k % C.length]); }
       }
       el.textContent = T(hl[(stats.wins + stats.losses) % hl.length]);
     }

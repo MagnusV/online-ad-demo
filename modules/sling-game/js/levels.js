@@ -756,7 +756,7 @@
     {
       name: 'Sild',
       shots: ['boost', 'split', 'bomb', 'heavy', 'heavy'],
-      stars: [1, 37000, 46000],
+      stars: [1, 31500, 37500],
       water: [[1030, 1370]],
       news: { won: ['Riigitelevisioon: president on täiesti terve ja puhkab plaanipäraselt', 'Riigitelevisioon: kõik on plaanipärane kuni uue teateni'], lost: ['Riigitelevisioon: president jäi ellu, nagu alati', 'Riigitelevisioon: sild on täiesti terve, nagu alati'] },
       terrain: [

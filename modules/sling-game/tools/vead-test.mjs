@@ -309,8 +309,9 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.evaluate(() => { document.getElementById('pauseB').click(); document.getElementById('restartB').click(); }); await p.waitForTimeout(2500); ok(await p.evaluate(() => !document.getElementById('call').classList.contains('on')), 'sama kõne teist korda ei tule');
   await p.evaluate(() => { window.__bb = []; const f = __audioTalk = __audio.talk; __audio.talk = (id, who, mood, s, t) => { __bb.push(t); return f(id, who, mood, s, t); }; __api.note('uusaasta'); });
   const re = await p.waitForFunction(() => SlingJutt.reakt.uusaasta.some(d => __bb.includes(SlingI18n.t(d[0])) && __bb.includes(SlingI18n.t(d[1]))), null, { timeout: 15000 }).then(() => true, () => false); ok(re, 'reaktsioon: küsimus ja vastus tulevad mõlemad');
-  const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa]);
+  const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa, J.markus, J.etapid, J.uudised]);
     const bad = all.filter(s => !D[s] || D[s].length !== 3 || D[s].some(x => !x) || /[—–…]/.test(s + D[s].join(''))); const who = Object.entries(J.oma).filter(([k, o]) => ['basic', 'heavy', 'split', 'boost', 'bomb'].some(b => !o['by:' + b])).map(x => x[0]); return [all.length, bad, J.koned.length, who, new Set(all).size]; });
+  const vv = await p.evaluate(() => { const J = SlingJutt, lv = [...new Set(SLING_LEVELS.flatMap(l => (l.fun || []).map(f => f.mat)))].filter(m => !J.markus['fun:' + m]); return [lv.join(), SlingI18n.dict[J.lopp[1][1]][0]]; }); ok(!vv[0] && /three days/.test(vv[1]), 'igal lõbusal tükil on vastase märkus, automaatvastaja lubab kolme päeva ' + vv[0]);
   ok(j[0] > 250 && !j[1].length && j[2] === 26 && !j[3].length && j[0] === j[4], `jutt: ${j[0]} lauset neljas keeles, 26 kõnet, ükski ei kordu ${j[1]} ${j[3]}`); await p.close();
 }
 /* F: rippuv kivi lööb, boss ei sure platsilt välja veeredes */
@@ -318,11 +319,14 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page('?tase=26&intro=0'); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => {
     const M = Matter, g = Sling.createGame(SLING_LEVELS[25], {}, () => {}); for (let i = 0; i < 70; i++) g.step(); const t = g.targets.find(t => t.sl.type === 'boss'); g.launch(-30, 5); const seen = []; let lands = 0;
-    for (let k = 0; k < 2; k++) { M.Body.setPosition(t, { x: 1950, y: 700 }); g.step(); seen.push(t.sl.lives); for (let i = 0; i < 200; i++) g.step(); if (!t.sl.dead && Math.abs(t.position.x - 1200) < 250) lands++; }
+    for (let k = 0; k < 2; k++) { M.Body.setPosition(t, { x: 1200, y: 1200 }); g.step(); seen.push(t.sl.lives); for (let i = 0; i < 200; i++) g.step(); if (!t.sl.dead && Math.abs(t.position.x - 1200) < 250) lands++; }
+    // serva lumi: ükski vastane ei veere pildist välja, tugev tõuge paremale ei tapa kedagi servas, boss jääb silla juurde
+    const serv = SLING_LEVELS.map((L, n) => { const g = Sling.createGame(L, {}, () => {}); for (let i = 0; i < 60; i++) g.step(); g.launch(-30, 5); let mx = 0, bx = 0; g.targets.forEach(t => M.Body.setVelocity(t, { x: 24, y: -7 })); for (let i = 0; i < 260; i++) { g.step(); g.targets.forEach(t => { if (t.sl.dead) return; if (t.sl.maxLives > 1) bx = Math.max(bx, t.position.x - t.sl.home); mx = Math.max(mx, t.position.x); }); } return [n + 1, Math.round(mx), Math.round(bx)]; });
     const sw = [14, 19].map(n => { const g = Sling.createGame(SLING_LEVELS[n], {}, () => {}); for (let i = 0; i < 70; i++) g.step(); const h = g.blocks.find(b => b.sl.rope); g.launch(-140, 40); const q = g.current.body, y = h.position.y, x = h.position.x; M.Body.setPosition(q, { x: x - 60, y: y - 6 }); M.Body.setVelocity(q, { x: 18, y: 0 }); const n0 = g.blocks.filter(b => !b.sl.dead).length; let a = 0; for (let i = 0; i < 160; i++) { g.step(); if (h.sl.rope) a = Math.max(a, Math.abs(Math.atan2(h.position.x - h.sl.rope.ax, h.position.y - h.sl.rope.ay)) * 57); } return [Math.round(a), n0 - g.blocks.filter(b => !b.sl.dead).length, !h.sl.dead]; });
-    return { seen, lands, sw };
+    return { seen, lands, sw, serv };
   });
-  ok(r.seen[0] === 3 && r.seen[1] <= 2 && r.lands === 2, `boss platsilt väljas kaotab ühe elu ja tuleb tagasi (${JSON.stringify(r.seen)}, ${r.lands})`);
+  ok(r.seen[0] === 3 && r.seen[1] <= 2 && r.lands === 2, `boss maailmast välja kukkudes kaotab ühe elu ja tuleb tagasi (${JSON.stringify(r.seen)}, ${r.lands})`);
+  ok(r.serv.every(s => s[1] <= 1625 && s[2] <= 165), `vastased ei veere pildist välja (kaugeim ${Math.max(...r.serv.map(s => s[1]))}, boss ${Math.max(...r.serv.map(s => s[2]))} oma kohast) ${JSON.stringify(r.serv.filter(s => s[1] > 1625 || s[2] > 165))}`);
   ok(r.sw.every(s => s[0] > 25 && s[1] >= 1), `rippuv kivi kiigub hooga ja lõhub (${JSON.stringify(r.sw)})`); await p.close();
 }
 /* E: valgus käib üle logo kohe pärast 2 maandumist */

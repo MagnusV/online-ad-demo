@@ -436,7 +436,8 @@ Tegelik kulu oli lõuendi rasterdamises ja commitis, mitte JS-is, ja see kasvab 
 ## Tasemete uued elemendid
 - Tase 10: tünnid (`barrel`), plahvatavad purunedes ja viivad naabrid kaasa.
 - Tasemed 15 ja 20: rippuv kivi. Plokil on `hang: { x, y }`, köis kinnitub sellesse punkti, plokk kiigub. Kuuli tabamus annab kivile hoo piki kaart (`hangKick`, `hangMin`, `hangMax`), löök on `hangPower` korda tugevam ja kivi läheb purustatust läbi (`hangKeep`). Köie otsas kivi ise kuulist ei purune.
-- Boss, kes veereb või lendab platsilt välja, kaotab ühe elu ja kukub oma algkohta tagasi (`bossBack`).
+- Vastane ei veere pildist välja: parema serva lumi pidurdab ta (`edgeSnow`, `edgeX0`, `edgeX1`), boss jääb kuni `bossLeash` ühiku kaugusele oma kohast, sest silla taga maas oleks ta peaaegu tabamatu. `bossBack` (kukub taevast tagasi) on ainult varuks, kui ta maailmast läbi kukub.
+- Vastaste märkused sündmuste kohta (`markus` failis `js/sling-jutt.js`): lõhutud lõbus tükk, rippuv kivi, drooni last, lumme kinni jäämine.
 - Tase 20: kütusetünn (`fuel`), suur plahvatus.
 - Tase 25: rippuv kütusetünn (köie otsas plahvatav pomm).
 - Väikesed purunevad detailid (kastid, tünnid) on lisatud tasemetele 7 kuni 26. Kõik tasemed on robotiga läbitavad, tähed arvutatud tools/stars.mjs-iga.
