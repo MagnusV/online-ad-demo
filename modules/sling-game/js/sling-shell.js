@@ -525,8 +525,8 @@
     function callSeen(i, set1) { var v = []; try { v = JSON.parse(localStorage.getItem('angry-kremlins:koned') || '[]'); if (!Array.isArray(v)) v = []; if (set1 && v.indexOf(i) < 0) { v.push(i); localStorage.setItem('angry-kremlins:koned', JSON.stringify(v)); } } catch (e) {} return v.indexOf(i) >= 0; }
     function callEnd() { if (!call) return; call = null; $('call').classList.remove('on', 'heli'); document.body.classList.remove('kone'); audio.hush(); if (api) api.mute(false); }
     function callStart(lines) {
-      callEnd(); var J = window.SlingJutt, my = call = { i: -1, at: 0 }, el = $('call'), X = $('callX').children, still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = 0, WHO = { P: 'foe-5', K: 'foe-3', A: 'kast' }, other = lines.some(function (l) { return l[0] === 'A'; }) ? 'A' : 'K';
-      api.mute(true); document.body.classList.add('kone'); el.classList.add('on', 'heli'); el.classList.remove('P', 'K'); el.classList.toggle('lopp', other === 'A'); $('callN').textContent = '\u00a0'; X[0].textContent = T(J.pealkiri); X[1].textContent = ''; audio.ring();
+      callEnd(); var J = window.SlingJutt, my = call = { i: -1, at: 0 }, el = $('call'), X = $('callX').children, still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = 0, has = function (k) { return lines.some(function (l) { return l[0] === k; }); }, WHO = { P: 'target:foe-5', K: 'target:foe-3', T: 'projectile:heavy' }, VOICE = { P: 'foe-5', S: 'foe-8', T: 'foe-2' }, first = has('S') ? 'S' : 'P', other = has('A') ? 'A' : has('T') ? 'T' : 'K';
+      api.mute(true); document.body.classList.add('kone'); el.classList.add('on', 'heli'); el.classList.remove('P', 'K'); el.classList.toggle('lopp', other === 'A'); $('callN').textContent = '\u00a0'; X[0].textContent = T(first === 'S' ? J.pealkiri2 : J.pealkiri); X[1].textContent = ''; audio.ring();
       function phone(x, w, n) {   // automaatvastaja: vana telefon, toru väriseb kõne ajal
         x.save(); x.translate(w / 2, w / 2); x.scale(w / 64, w / 64); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#5a3423'; x.fillStyle = '#cd3627';
         x.beginPath(); x.moveTo(-14, -6); x.lineTo(14, -6); x.quadraticCurveTo(18, 8, 23, 20); x.lineTo(-23, 20); x.quadraticCurveTo(-18, 8, -14, -6); x.fill(); x.stroke();
@@ -535,10 +535,10 @@
       }
       function face(id, k, n, talk, txt, shown) {
         var cv = $(id), R = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth; if (!w) return; if (cv.width !== w * R) cv.width = cv.height = w * R; var x = cv.getContext('2d'); x.setTransform(R, 0, 0, R, 0, 0); x.clearRect(0, 0, w, w);
-        if (k === 'A') return phone(x, w, talk ? n : 0); if (!window.SlingRig) return;
-        var done = my.i >= lines.length - 1 && !talk && !(lines[my.i] && lines[my.i][0] === k), st = { state: done ? k === 'P' ? 'angry' : 'smug' : 'idle', t: n, hp: 1, r: w * 0.33, tension: 0, look: { x: k === 'P' ? 1 : -1, y: 0.1 }, id: 'kone' + k };
+        if (k === 'A' || k === 'S') return phone(x, w, talk ? n : 0); if (!window.SlingRig) return;
+        var done = my.i >= lines.length - 1 && !talk && !(lines[my.i] && lines[my.i][0] === k), st = { state: done ? k === 'P' ? 'angry' : 'smug' : 'idle', t: n, hp: 1, r: w * 0.33, tension: 0, look: { x: k === 'P' ? 1 : -1, y: 0.1 }, id: 'kone' + k }; if (k === 'T') st.state = 'idle';
         if (talk) { st.say = txt; st.sayT = 6.01 + Math.floor(shown / 3) * 3 * Math.min(4.5, 100 / txt.length); }
-        x.save(); x.translate(w / 2, w * 0.56); window.SlingRig.draw(x, 'target:' + WHO[k], st, w / 2, w * 0.56, 0, 1e5 + n); x.restore();
+        x.save(); x.translate(w / 2, w * 0.56); window.SlingRig.draw(x, WHO[k], st, w / 2, w * 0.56, 0, 1e5 + n); x.restore();
       }
       function typed(n, cut, len) { n = Math.floor(n); return Math.min(len, !cut || n <= cut ? n : Math.max(cut, n - 17)); }
       (function loop(now) {
@@ -548,11 +548,11 @@
         var t = now - t0, L = lines[my.i], tx = L ? T(L[1]) : '', cut = Math.max.apply(null, [0].concat(['. ', '! ', '? '].map(function (s) { return tx.lastIndexOf(s) + 1; }))), ty = tx.length / 32 * 1000 + (cut ? 520 : 0), sh = L ? still ? tx.length : typed((now - my.at) / 1000 * 32, cut, tx.length) : 0, n = Math.floor(t / 1000 * 60);
         if (!L ? t > 1150 : now - my.at > ty + 750 + tx.length * 17 + (my.i === lines.length - 1 ? 900 : 0)) {
           my.i++; my.at = now; L = lines[my.i]; if (!L) return callEnd(); tx = T(L[1]); sh = 0; my.p2 = 0; cut = Math.max.apply(null, [0].concat(['. ', '! ', '? '].map(function (s) { return tx.lastIndexOf(s) + 1; })));
-          el.classList.remove('heli', 'P', 'K'); el.classList.add(L[0] === 'P' ? 'P' : 'K'); $('callN').textContent = T(J.nimed[L[0]]); audio.talk('kone' + my.i, L[0] === 'P' ? 'foe-5' : 'foe-3', '', (cut || tx.length) / 32, cut ? tx.slice(0, cut) : tx);
+          el.classList.remove('heli', 'P', 'K'); el.classList.add(L[0] === first ? 'P' : 'K'); $('callN').textContent = T(J.nimed[L[0]]); audio.talk('kone' + my.i, VOICE[L[0]] || 'foe-3', '', (cut || tx.length) / 32, cut ? tx.slice(0, cut) : tx);
         }
-        if (L && cut && !my.p2 && sh > cut) { my.p2 = 1; audio.talk('kone' + my.i + 'b', L[0] === 'P' ? 'foe-5' : 'foe-3', '', (tx.length - cut) / 32, tx.slice(cut + 1)); }   // puänt pärast hingetõmmet
+        if (L && cut && !my.p2 && sh > cut) { my.p2 = 1; audio.talk('kone' + my.i + 'b', VOICE[L[0]] || 'foe-3', '', (tx.length - cut) / 32, tx.slice(cut + 1)); }   // puänt pärast hingetõmmet
         if (L) { X[0].textContent = tx.slice(0, sh); X[1].textContent = tx.slice(sh); }
-        face('callP', 'P', n, L && L[0] === 'P' && sh < tx.length, tx, sh); face('callK', other, n, L && L[0] !== 'P' && sh < tx.length, tx, sh);
+        face('callP', first, n, L && L[0] === first && sh < tx.length, tx, sh); face('callK', other, n, L && L[0] !== first && sh < tx.length, tx, sh);
       })(t0);
     }
     function callTick(now) {   // kutsutakse igas paneeli kaadris
