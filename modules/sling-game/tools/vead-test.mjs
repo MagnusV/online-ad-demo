@@ -391,5 +391,26 @@ await p.close();
   });
   ok(r.n === 2 && r.low && !r.holes && !r.open && r.a.every(q => q[0] > 60 && q[1] > 60) && r.moved && r.z && r.stop, 'logo riie: sinine ja kollane, puu taga, liigub ja peatub menüüst lahkudes ' + JSON.stringify(r)); await p.close();
 }
+/* K: juhise kast on teksti laiune ja keskel; helisev telefon väriseb oma keskkoha ümber */
+for (const [w, h] of [[1180, 740], [844, 390], [700, 500]]) for (const g of ['et', 'en', 'ru', 'uk']) {
+  const p = await page('?tase=9&intro=0&kone=0&lang=' + g, w, h);
+  const r = await p.evaluate(async () => {
+    const e = document.getElementById('hint'), out = []; document.body.classList.remove('watch', 'kone');
+    for (const s of ['bomb', 'pikk']) { __hint(s === 'bomb' ? __T('Plahvatab ise pärast tabamust. Puuduta ainult siis, kui pomm on vastase kõrval.') : __T('Pane sõrm ekraanile, tõmba taha ja lase lahti. Mida rohkem tõmbad, seda kaugemale kuul lendab.')); await new Promise(q => setTimeout(q, 60));
+      const b = e.getBoundingClientRect(), n = document.createRange(); n.selectNodeContents(e); const L = [...n.getClientRects()], l = Math.min(...L.map(q => q.left)), R = Math.max(...L.map(q => q.right)); out.push([Math.round(l - b.left), Math.round(b.right - R), Math.round(b.left + b.width / 2 - innerWidth / 2), b.left >= 11 && b.right <= innerWidth - 11, L.length]); }
+    __hint(''); const c = document.getElementById('call'); c.classList.add('on', 'heli'); let off = 0, turn = 0; c.style.transition = 'none'; for (const a of c.getAnimations()) { a.pause(); for (let t = 0; t < 1000; t += 25) { a.currentTime = t; const b = c.getBoundingClientRect(); off = Math.max(off, Math.abs(b.left + b.width / 2 - innerWidth / 2)); turn = Math.max(turn, Math.abs(parseFloat(getComputedStyle(c).rotate) || 0)); } } return { out, off, turn };
+  });
+  ok(r.out.every(q => q[0] < 30 && Math.abs(q[0] - q[1]) <= 3 && Math.abs(q[2]) <= 1 && q[3]) && r.off < 3 && r.turn > 0.8, `K: juhise kast ja helin ${w}x${h} ${g} ` + JSON.stringify(r)); await p.close();
+}
+/* L: langenud vastane ei vilgu: joonistaja mälu jätkub elusast (sama peakate), kukkumise ajal uut ei teki, ka aeglasel masinal */
+for (const thr of [1, 6]) {
+  const p = await page('?tase=20&intro=0&kone=0'); await p.waitForTimeout(3000); const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: thr });
+  const r = await p.evaluate(async () => {
+    const R = SlingRig, d0 = R.draw, old = new Map(R.list().map(m => [m, m.hat])), ko = new Set(); let calls = 0, uus = 0, hat = 0, noId = 0;
+    R.draw = function (x, key, st) { const o = d0.apply(this, arguments); if (st.state === 'ko' && /^target/.test(key)) { calls++; if (st.id == null) noId++; for (const m of R.list()) if (m.state === 'ko') { if (!ko.has(m)) { ko.add(m); if (!old.has(m)) uus++; } if (old.has(m) && old.get(m) !== m.hat) hat++; } } return o; };
+    const n = __api.game.targets.length; __api.winNow(); await new Promise(q => setTimeout(q, 3000)); R.draw = d0; return { n, calls, ko: ko.size, uus, hat, noId };
+  });
+  ok(r.calls > 20 && r.ko === r.n && !r.uus && !r.hat && !r.noId, `L: langenu ei vilgu (${thr}x aeglasem) ` + JSON.stringify(r)); await p.close();
+}
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);

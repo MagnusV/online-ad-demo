@@ -1892,7 +1892,7 @@
       if (type === 'hit' && d.kind === 'target' && d.type === 'tough' && !reduced) for (var mi = 0; mi < 3; mi++) burst('medal', 1, d.x, d.y, { sp: 2.6, up: 3 + mi, r: 8, life: 70 });
       if (type === 'break' && matArt[d.mat] && matArt[d.mat].fallen) fallen.push({ k: d.mat, x: d.x, y: d.bottom, w: d.w, t: 0 });
       if (type === 'targetDown') downs.push({ x: d.x, y: d.y, t: game.steps });
-      if (type === 'targetDown') ghosts.push({ x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0, vx: (ghosts.length % 2 ? -1 : 1) * (1.1 + (Math.round(d.x) % 7) * 0.22), w: (ghosts.length % 2 ? -1 : 1) * (0.055 + (Math.round(d.x) % 5) * 0.012) });   // sama varuvõti nagu elus vastasel
+      if (type === 'targetDown') ghosts.push({ id: 't' + d.id, x: d.x, y: d.y, r: d.size, type: d.who && opts.characters && opts.characters['target:' + d.who] ? d.who : d.type, t: 0, vx: (ghosts.length % 2 ? -1 : 1) * (1.1 + (Math.round(d.x) % 7) * 0.22), w: (ghosts.length % 2 ? -1 : 1) * (0.055 + (Math.round(d.x) % 5) * 0.012) });   // sama varuvõti nagu elus vastasel
       if (audio) audio.onEvent(type, d);
       if (audio && audio.hush && type === 'targetDown') audio.hush(d.id);
       if (type === 'blast') { if (fxImg.blast) fxs.push({ k: 'blast', x: d.x, y: d.y, s: d.r * 1.5, t: 0, life: 30 }); else rings.push({ x: d.x, y: d.y, r: d.r, t: 0 }); shake = reduced ? 0 : 14; }
@@ -3783,7 +3783,7 @@
       shotWatch();
       for (i = 0; i < game.targets.length; i++) { b = game.targets[i];
         var inv = b.sl.inv > game.steps;
-        if (inv && !reduced && (game.steps >> 2) % 2) ctx.globalAlpha = 0.45;   // puutumatu: vilgub
+        if (inv && !reduced) ctx.globalAlpha = 0.8 + 0.2 * Math.cos((b.sl.inv - game.steps) * 0.09);   // puutumatu: tuhmub sujuvalt, ei vilgu
         ball('target', b.sl.who && opts.characters && opts.characters['target:' + b.sl.who] ? b.sl.who : b.sl.type, b.rx, b.ry, b.sl.r, b.ra - (b.a0 || 0), b.sl.hp / b.sl.maxHp, b.sl.def, targetState(b));
         if (b.sl.medals) drawMedals(b);
         ctx.globalAlpha = 1;
@@ -3800,7 +3800,7 @@
       for (i = ghosts.length - 1; i >= 0; i--) {
         var gh = ghosts[i], gu = Math.max(0, gh.t - KO_SQ), gy = gh.y - 8.6 * gu + 0.21 * gu * gu, gq = gh.t < KO_SQ ? -0.34 * Math.sin(gh.t / KO_SQ * Math.PI * 0.5) : 0.26 * Math.exp(-gu * 0.16) * Math.cos(gu * 0.55);
         if (gy > GROUND_Y + 260 || gh.t > 160) { ghosts.splice(i, 1); continue; }
-        ball('target', gh.type, gh.x + gh.vx * gu, gy, gh.r * (1 + 0.12 * Math.min(1, gu / 14)), gh.w * gu, 0, { k: gq, a: Math.PI / 2 - gh.w * gu }, { state: 'ko', t: gh.t, look: { x: 0, y: 1 } });
+        ball('target', gh.type, gh.x + gh.vx * gu, gy, gh.r * (1 + 0.12 * Math.min(1, gu / 14)), gh.w * gu, 0, { k: gq, a: Math.PI / 2 - gh.w * gu }, { state: 'ko', t: gh.t, look: { x: 0, y: 1 }, id: gh.id });   // sama tunnus mis elusana: joonistaja mälu (peakate, juuste hoog) jätkub, muidu algaks see kiirel kukkumisel iga kaadriga otsast ja vilguks
         if (!noTalk) gh.t += fxd;
       }
 

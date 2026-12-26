@@ -844,7 +844,7 @@
 
   function draw(ctx, key, st, x, y, ang, step) {
     WO = null; var a0 = ctx.globalAlpha, ok = drawStd(ctx, key, st, x, y, ang, step), w = WO; WO = null; ctx.globalAlpha = a0;
-    if (ok && w) { var on = !!w.m.wn; wholeDraw(ctx, RIGS[key], w.m, st, st.r, ang, step, w.dev, on ? w.m.wn : w.m.wp, null, on ? w.u : 1 - w.u); }
+    if (ok && w) { var on = !!w.m.wn; wholeDraw(ctx, RIGS[key], w.m, st, st.r, ang, step, w.dev, on ? w.m.wn : w.m.wp, null, Math.min(1, on ? 2 * w.u : 2 - 2 * w.u)); }
     return ok;
   }
   function drawStd(ctx, key, st, x, y, ang, step) {
@@ -864,7 +864,7 @@
     m.step = step; m.seen = step; m.last = step;
     var wn = wholeName(R, st, m); if (wn !== m.wn) { m.wp = m.wn; m.wt = step; m.wn = wn; } var wu = clamp((step - m.wt) / 7, 0, 1);
     if (m.wn && (wu >= 1 || m.wp)) { m.lite = true; return wholeDraw(ctx, R, m, st, r, ang, step, dev, m.wn, wu < 1 ? m.wp : null, wu); }
-    if (m.wn || (m.wp && wu < 1)) { WO = { m: m, u: wu, dev: dev }; ctx.globalAlpha *= m.wn ? 1 - wu * 0.85 : 0.15 + 0.85 * wu; }
+    if (m.wn || (m.wp && wu < 1)) { WO = { m: m, u: wu, dev: dev }; ctx.globalAlpha *= Math.min(1, m.wn ? 2 - 2 * wu : 2 * wu); }   // üks pool on alati täiesti kattev, muidu paistaks taust hetkeks läbi
     if (R.bomb) {   // tossujutt taga; enne plahvatust paisub, tuksub ja väriseb
       if (m.sm.length) { ctx.save(); ctx.rotate(-ang); if (B1 && B1.atlas) smokeDraw(B1.fxR, ctx, m, B1.atlas, B1.fxLs, r, x, y); else if (R.lv) smokeDraw(R, ctx, m, R.lv[2], 0.25, r, x, y); ctx.restore(); }   // pilt võib veel laadida
       var go = reduced ? 0 : m.red * m.red, sz = 1 + 0.2 * go + 0.05 * go * Math.sin(m.t * 0.9); if (go > 0.001) { ctx.translate(Math.sin(m.t * 0.9) * r * 0.035 * go, Math.cos(m.t * 1.15) * r * 0.025 * go); ctx.scale(sz, sz); }

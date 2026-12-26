@@ -320,7 +320,7 @@
     var direct = q.get('tase') ? Math.max(0, Math.min(BASE_LEVELS.length - 1, +q.get('tase') - 1)) : null;
     var hintShown = {}, api = null, curLevel = 0, startPending = null;
     var audio = SlingAudio.create({ sounds: CFG.sounds || {}, sprite: CFG.sprite === false ? null : (CFG.sprite || BASE + 'snd/helid.mp3'), music: CFG.music === false ? null : (CFG.music || BASE + 'snd/muusika.mp3'), musicOn: set.music !== 'ei', voicesOn: set.voices !== 'ei' });
-    window.__audio = audio;
+    window.__audio = audio; window.__hint = hint; window.__T = T;
 
     /* ---------- statistika ---------- */
     var SKEY = 'angry-kremlins:stats', stats;
@@ -384,7 +384,7 @@
       if (id) callEnd(); else playAt = performance.now();
       if (!id && startPending != null) setTimeout(showTips, 400);
       if (!id && startPending != null) { stats.starts++; lv(curLevel).starts++; saveStats(); report('start', { level: curLevel + 1, name: startPending }); startPending = null; }
-      if (id) $('hint').style.display = 'none'; else if (hintTxt) $('hint').style.display = 'block';   // juhis tuleb pärast menüüd ja pausi tagasi
+      if (id) $('hint').style.display = 'none'; else if (hintTxt) { $('hint').style.display = 'block'; fitHint(); }   // juhis tuleb pärast menüüd ja pausi tagasi
       // paus või menüü tutvustuse ajal: pooleli kaart ja ülejäänud järjekord jäävad alles ja tulevad pärast tagasi
       if (id) { if (curTip) { tipQ.unshift(curTip); curTip = null; } $('tip').classList.remove('on'); if (api) api.highlight(null); if (id !== 'pause') tipQ = []; }
       else if (tipQ.length && startPending == null) setTimeout(function () { if (!curTip && !document.querySelector('.screen.on')) nextTip(); }, 300);
@@ -693,8 +693,15 @@
     function hint(txt, key) {
       if (key && hintShown[key]) return;
       if (key) hintShown[key] = 1;
-      hintTxt = txt; $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none';
+      hintTxt = txt; $('hint').textContent = txt; $('hint').style.display = txt ? 'block' : 'none'; fitHint();
     }
+    // mitmerealise juhise kast on täpselt pikima rea laiune (muidu jääks murtud teksti kõrvale tühi ruum)
+    function fitHint() {
+      var e = $('hint'), r, w; e.style.width = ''; if (!hintTxt || !e.offsetWidth) return;
+      r = document.createRange(); r.selectNodeContents(e); w = Math.max.apply(null, [].map.call(r.getClientRects(), function (q) { return q.width; })); r = getComputedStyle(e);
+      e.style.width = Math.ceil(w + 1 + parseFloat(r.paddingLeft) + parseFloat(r.paddingRight) + parseFloat(r.borderLeftWidth) + parseFloat(r.borderRightWidth)) + 'px';
+    }
+    addEventListener('resize', fitHint); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHint);
     function unlocked(i, best) { return i === 0 || (best[i - 1] || 0) > 0 || (q.get('koik') === '1' || TEST) || set.allLevels === 'jah'; }
 
     /* Tasememenüü: iga peatükk on oma taeva ja linnaga, iga tase on pilt päris kindlusest (tools/pisipildid.mjs).
