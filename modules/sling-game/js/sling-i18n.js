@@ -549,7 +549,7 @@
     'See oli kaskadööri töö!': ["That was the stuntman's job!", "Это была работа каскадёра!", "Це була робота каскадера!"],
     'Järgmine film on minust.': ["The next film is about me.", "Следующий фильм обо мне.", "Наступний фільм про мене."],
     'Mamma, aita!': ["Mama, help!", "Мама, помоги!", "Мамо, допоможи!"],
-    'Ta oli mu parim sõber!': ["He was my best friend!", "Он был моим лучшим другом!", "Він був моїм найкращим другом!"],
+    'Ta oli mulle raha võlgu!': ['He owed me money!', 'Он был должен мне денег!', 'Він був винен мені гроші!'],
     'Kas mina olen järgmine?': ["Am I next?", "Я следующий?", "Я наступний?"],
     'Pilet koju, palun!': ["A ticket home, please!", "Билет домой, пожалуйста!", "Квиток додому, будь ласка!"],
     'Me võitsime? Tõesti?': ["We won? Really?", "Мы победили? Правда?", "Ми перемогли? Справді?"],
@@ -559,7 +559,7 @@
     'Seemned teele!': ["Seeds away!", "Семечки в путь!", "Насіння в путь!"],
     'Lendan!': ["I'm flying!", "Лечу!", "Лечу!"],
     'Pauk tuleb!': ["Boom is coming!", "Сейчас бахнет!", "Зараз бахне!"],
-    'Ma ei tahtnud tulla!': ['I didn\'t want to come!', 'Я не хотел идти!', 'Я не хотів іти!'],
+    'Ma tulin ainult pesumasina järele!': ['I only came for a washing machine!', 'Я только за стиралкой!', 'Я тільки по пралку!'],
     'Signaal katkes plaanipäraselt.': ['Signal lost according to plan.', 'Сигнал пропал по плану.', 'Сигнал зник за планом.'],
     'Ekraan oli niigi vana.': ['The screen was old anyway.', 'Экран и так был старый.', 'Екран і так був старий.'],
     /* meie tegelased */
@@ -574,6 +574,7 @@
     var l = q('lang'); if (LANGS.indexOf(l) >= 0) return l;
     try { l = localStorage.getItem(KEY); if (LANGS.indexOf(l) >= 0) return l; } catch (e) {}
     var nav = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+    if (nav.some(function (n) { return /^uk/i.test(n); }) && /^ru/i.test(nav[0])) return 'uk';   // vene brauser, aga ukraina keel on ka nimekirjas
     for (var i = 0; i < nav.length; i++) { var p = String(nav[i]).slice(0, 2).toLowerCase(); if (LANGS.indexOf(p) >= 0) return p; }
     return 'en';
   }

@@ -36,6 +36,14 @@ for n, (q, w, X, Y) in P.items():
     for k, e in enumerate(letters(c, 5 if n == 'a' else 9) if word else [c]):
         t = C[py:py + c.shape[0], px:px + c.shape[1]]; t[:] = e + t * (1 - e[..., 3:] / 255); ys, xs = np.nonzero(e[..., 3] > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; out.append((n + (str(k) if word else ''), e[y0:y1, x0:x1], px + x0, py + y0))
 c = kaks(74); px, py = round(219 * S - c.shape[1] / 2), C.shape[0] - c.shape[0] - 2; t = C[py:py + c.shape[0], px:px + c.shape[1]]; t[:] = c + t * (1 - c[..., 3:] / 255); out.append(('two', c, px, py)); print('kaks', c.shape)
+def riideta(c, flip):   # ragulka ilma riideribata: silmus kustutatakse puu kontuuri järgi, riiet joonistab ja liigutab koodis kangas() (js/sling-shell.js). Punktid on vasaku ragulka kastis
+    h, w = c.shape[:2]; PG = [[(-5, 119), (19, 124), (27, 130), (33, 135.5), (39, 140), (49, 151), (62, 162.5), (75, 172), (90, 181.5), (103, 189.5), (120, 196.5), (136, 202), (146, 206), (146, 250), (-5, 250)],
+      [(139, 48), (143, 56), (146, 63), (150, 73.5), (153.5, 75), (157, 92), (160, 110), (161, 125), (159, 139), (154.5, 151), (148, 154), (138, 151), (125, 146), (111, 138), (98, 129), (90, 100), (120, 50)]]
+    m = np.zeros((h * 4, w * 4), np.uint8); [cv2.fillPoly(m, [np.int32([((w + 1 - x if flip else x) * 4, (y - 1 if flip else y) * 4) for x, y in q])], 255, cv2.LINE_AA) for q in PG]
+    m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; Y, X = np.mgrid[:h, :w]; X = w + 1 - X if flip else X   # puu kontuuri äärest ka riide värvi jäägid (kontuur ise on tumepunane)
+    near = (cv2.dilate(m, np.ones((9, 9))) > .5) & ~((X < 41) & (Y < 138)) & ~((X > 136) & (Y < 73)); m = np.maximum(m, cv2.GaussianBlur(cv2.dilate((near & (c[..., 1] > 42)).astype(np.uint8), np.ones((2, 2))).astype(np.float32), (0, 0), .8))
+    return c * (1 - np.clip(m, 0, 1)[..., None])
+KEEP = C.copy(); out = [(n, riideta(c, n == 'r') if n in ('l', 'r') else c, px, py) for n, c, px, py in out]
 A = np.zeros((2000, 1100, 4), np.float32); x = y = h = 0; R = {}
 for n, c, px, py in sorted(out, key=lambda e: -e[1].shape[0]):
     ch, cw = c.shape[:2]

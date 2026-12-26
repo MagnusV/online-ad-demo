@@ -99,7 +99,7 @@
     'foe-7': { start: ['Gaas on sõpruse kütus.'], near: [], hit: ['Minu nõukogutasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.'], last: [], idle: ['Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Rohkem tasu mulle.', 'Ma ei tundnud teda.'], miss: [], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
     'foe-8': { start: ['Ma oskan aikidot.'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: [], down: ['See oli tema dublant.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
     'foe-10': {},   // kosmonaudi laused on kõik failis sling-jutt.js
-    'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma ei tahtnud tulla!'], fall: ['Sein kadus? Nüüd on avatud planeering.'], last: ['Kas ma olen nüüd kindral?'], idle: ['Supp tuli. Lusikas tuleb järgmise rongiga.'], aim: ['Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?'], miss: ['Mööda! Kirjutan emale.'], hurt: ['Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
+    'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma tulin ainult pesumasina järele!'], fall: ['Sein kadus? Nüüd on avatud planeering.'], last: ['Kas ma olen nüüd kindral?'], idle: ['Supp tuli. Lusikas tuleb järgmise rongiga.'], aim: ['Mamma, aita!'], down: ['Ta oli mulle raha võlgu!', 'Kas mina olen järgmine?'], miss: ['Mööda! Kirjutan emale.'], hurt: ['Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
   };
   // kahekõned: [kes ütleb, kes vastab, lause, vastus]; valitakse need, kelle mõlemad pooled on tasemel elus ja pildis
   var DUOS = [
@@ -402,10 +402,85 @@
       });
       L.className = 'lg done';
     }
+    /* Logo ragulkade riideribad on päris kangas: kett punkte ripub kahe haru vahel, tuul ja hiir liigutavad seda, lask tõmbab taha ja viskab ette.
+     * Riba on kahevärviline ja keerdub (külg pöördub, laius muutub), servas on rebendid. Töötab ainult siis, kui avakuva on ees. Mõõdud on logo pikslites (LOGO). */
+    var cloth = null;
+    function kangas(L, shots) {
+      if (cloth) cloth.off(); var P = LOGO.p, still = matchMedia('(prefers-reduced-motion: reduce)').matches, T = $('title'), lw = L.querySelector('.lw'), N = 18, REST = 322, G = 2100, t0 = performance.now(), dead = false, last = 0, acc = 0, ptr = null, B = 110;
+      var HANG = [[0,0],[3,19],[7,37],[11,56],[17,74],[26,91],[40,104],[58,110],[76,105],[90,93],[100,76],[106,58],[110,40],[114,21],[117,2],[120,-16],[123,-35],[125,-54]];   // vaba riba kuju haru küljes rippudes (vasak, suurus 1)
+      L.querySelectorAll('canvas.riie').forEach(function (c) { c.remove(); });
+      var S = ['l', 'r'].map(function (k) {
+        var r = P[k], e = L.querySelector('.lp.' + k + ':not(.gh)'), c = document.createElement('canvas'), x0 = r[4] - B, y0 = r[5] - 140, w = r[2] + 2 * B - 60, h = r[3] + 160; if (k === 'r') x0 += 60;
+        c.className = 'riie'; c.style.cssText = 'left:' + x0 / LOGO.w * 100 + '%;top:' + y0 / LOGO.h * 100 + '%;width:' + w / LOGO.w * 100 + '%;height:' + h / LOGO.h * 100 + '%'; lw.insertBefore(c, lw.querySelector('.lp.l'));
+        return { k: k, r: r, e: e, cs: getComputedStyle(e), c: c, x: c.getContext('2d'), x0: x0, y0: y0, w: w, h: h, sg: k === 'l' ? 1 : -1, p: null, ph: k === 'l' ? 0 : 2.3, tw: 0, tv: 0, en: 0 };
+      });
+      function mats(s) {   // ragulka enda asend praegu: pööre, suurus ja nihe
+        var u = LOGO.w / L.offsetWidth, m = s.cs.transform, a = 1, b = 0, c = 0, d = 1, e = 0, f = 0, ro = (parseFloat(s.cs.rotate) || 0) * Math.PI / 180, sc = parseFloat(s.cs.scale) || 1;
+        if (m && m !== 'none') { m = m.slice(m.indexOf('(') + 1).split(',').map(parseFloat); a = m[0]; b = m[1]; c = m[2]; d = m[3]; e = m[4] * u; f = m[5] * u; }
+        var co = Math.cos(ro) * sc, si = Math.sin(ro) * sc, ox = s.r[4] + s.r[2] * (s.k === 'l' ? 0.82 : 0.18), oy = s.r[5] + s.r[3] * 0.96, A = co * a - si * b, Bb = si * a + co * b, C = co * c - si * d, Dd = si * c + co * d;
+        return { z: Math.sqrt(Math.abs(A * Dd - Bb * C)), at: function (x, y) { x = (s.k === 'l' ? s.r[4] + x : s.r[4] + s.r[2] - x) - ox; y += s.r[5] - oy; return [ox + A * x + C * y + e, oy + Bb * x + Dd * y + f]; } };
+      }
+      function step(s, a, b, z, t, dt) {
+        var p = s.p, i, k, q, seg = REST * z / (N - 1), d2 = dt * dt, gust = still ? 0 : (240 * Math.sin(t * 0.9 + s.ph) + 170 * Math.sin(t * 2.3 + s.ph * 2) + 80 * Math.sin(t * 5.1)) * (0.55 + 0.45 * Math.sin(t * 0.37 + 1)), pull = 0;
+        (shots || []).forEach(function (h) { if (h[1] !== s.k && h[0] !== 'a2') return; var v = t - h[2]; if (v > -0.2 && v < 0) pull = Math.max(pull, Math.sin((v + 0.2) / 0.2 * Math.PI / 2)); else if (v >= 0 && v < 0.05) for (i = 5; i < N - 5; i++) { q = p[i]; q.px -= s.sg * 1500 * dt * 0.24; q.py += 2100 * dt * 0.24; } });
+        for (i = 1; i < N - 1; i++) {
+          q = p[i]; var u = i / (N - 1), sail = Math.sin(u * Math.PI), vx = (q.x - q.px) * 0.989, vy = (q.y - q.py) * 0.989; q.px = q.x; q.py = q.y; q.x += vx + gust * sail * (1 + 0.5 * Math.sin(u * 9 - t * 4)) * d2; q.y += vy + G * d2;
+          if (ptr) { var dx = q.x - ptr.x, dy = q.y - ptr.y, l = Math.sqrt(dx * dx + dy * dy); if (l < 60) { var w = (1 - l / 60) * 0.5; q.x += ptr.vx * dt * w; q.y += ptr.vy * dt * w; } }
+        }
+        if (pull) { var mx = (a[0] + b[0]) / 2 - s.sg * 150 * z * pull, my = (a[1] + b[1]) / 2 + 175 * z * pull; for (i = 7; i < 11; i++) { p[i].x += (mx + (i - 8.5) * 9 - p[i].x) * 0.3; p[i].y += (my - p[i].y) * 0.3; } }
+        // keerdu läinud või üle haru jäänud silmus: kui riba on kaua oma loomulikust rippest eemal, muutub see pehmeks, hoog kaob ja see vajub kohale
+        var bend = 1, err = 0, nat = function (n) { var w = n / (N - 1), h = HANG[n]; return [a[0] + s.sg * h[0] * z, a[1] + h[1] * z + (b[1] - a[1] + 54 * z) * w]; }, g0; for (i = 1; i < N - 1; i++) { g0 = nat(i); err += Math.sqrt((p[i].x - g0[0]) * (p[i].x - g0[0]) + (p[i].y - g0[1]) * (p[i].y - g0[1])); } err /= (N - 2) * z; s.err = err;
+        if (err > (s.free ? 12 : 26)) { s.up = (s.up || 0) + dt; if (s.up > 0.3) s.free = true; } else { s.up = 0; s.free = false; }
+        if (s.free && !pull) { bend = 0; for (i = 1; i < N - 1; i++) { q = p[i]; g0 = nat(i); q.px += (q.x - q.px) * 0.07; q.py += (q.y - q.py) * 0.07; q.x += (g0[0] - q.x) * 110 * d2; q.y += (g0[1] - q.y) * 110 * d2; } }
+        for (k = 0; k < 11; k++) {
+          p[0].x = a[0]; p[0].y = a[1]; p[N - 1].x = b[0]; p[N - 1].y = b[1];
+          for (i = 0; i < N - 1; i++) { var m = p[i], n = p[i + 1], ex = n.x - m.x, ey = n.y - m.y, len = Math.sqrt(ex * ex + ey * ey) || 1, f = (len - seg) / len * 0.5 * (pull ? 0.5 : 1); if (i) { m.x += ex * f; m.y += ey * f; } if (i < N - 2) { n.x -= ex * f; n.y -= ey * f; } }
+          [[2, 1.86, 0.3], [5, 4.0, 0.2]].forEach(function (h) { for (i = 0; i < N - h[0]; i++) { var m2 = p[i], n2 = p[i + h[0]], gx = n2.x - m2.x, gy = n2.y - m2.y, g = Math.sqrt(gx * gx + gy * gy) || 1, mn = seg * h[1]; if (g < mn) { var o = (g - mn) / g * h[2] * bend; if (i) { m2.x += gx * o; m2.y += gy * o; } if (i + h[0] < N - 1) { n2.x -= gx * o; n2.y -= gy * o; } } } });   // riie ei lähe sõlme ega murdu teravaks
+        }
+        // kui kiiresti riba liigub, nii palju see keerleb
+        var mv = (p[8].x - p[8].px) / dt; s.tv += (-s.tw * 46 - s.tv * 5 + mv * 0.05 + gust * 0.03) * dt; s.tw += s.tv * dt;
+      }
+      var NOTCH = [[0.17, 1, 0.42], [0.3, -1, 0.36], [0.47, 1, 0.3], [0.6, -1, 0.46], [0.71, 1, 0.34], [0.83, -1, 0.3]];   // rebendid: koht, serv, sügavus
+      function draw(s, z, t) {
+        var D = Math.min(2, devicePixelRatio || 1), cw = Math.round(s.c.offsetWidth * D), ch = Math.round(s.c.offsetHeight * D), x = s.x, p = s.p, M = 64, k = cw / s.w, i, j, e1 = [], e2 = [], md = [], sh = []; if (!cw) return; if (s.c.width !== cw) { s.c.width = cw; s.c.height = ch; }
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch); x.setTransform(k, 0, 0, k, -s.x0 * k, -s.y0 * k); x.lineJoin = 'round'; x.lineCap = 'round';
+        for (i = 0; i <= M; i++) {
+          var u = i / M, f = u * (N - 1), a = Math.min(N - 2, Math.floor(f)), v = f - a, p0 = p[Math.max(0, a - 1)], p1 = p[a], p2 = p[a + 1], p3 = p[Math.min(N - 1, a + 2)], v2 = v * v, v3 = v2 * v;
+          var q = function (c) { return 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * v + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * v2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v3); }, d = function (c) { return 0.5 * (p2[c] - p0[c] + 2 * (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * v + 3 * (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v2); };
+          var X = q('x'), Y = q('y'), tx = d('x'), ty = d('y'), l = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / l, ny = tx / l, U = s.k === 'l' ? u : u, st = Math.max(0, Math.min(1, (U - 0.36) / 0.16)); st = st * st * (3 - 2 * st);
+          var th = Math.PI * (1 - st) + s.tw * Math.sin(U * Math.PI) * 0.9 + (still ? 0 : 0.34 * Math.sin(U * 7.5 - t * 1.9 + s.ph) * Math.sin(U * Math.PI)), cs = Math.cos(th), hw = -14.5 * z * s.sg * (Math.abs(cs) < 0.2 ? (cs < 0 ? -0.2 : 0.2) : cs), n1 = 1, n2 = 1;
+          NOTCH.forEach(function (o) { var g = (U - o[0]) * REST, c = g < 0 ? Math.max(0, 1 + g / 5) : Math.max(0, 1 - g / 11); if (o[1] > 0) n1 -= o[2] * c; else n2 -= o[2] * c; });
+          e1.push([X + nx * hw * n1, Y + ny * hw * n1]); e2.push([X - nx * hw * n2, Y - ny * hw * n2]); md.push([X, Y]); sh.push(0.5 * Math.sin(th) * (1 - Math.abs(cs)) + (nx * -0.35 + ny * -0.5) * (cs < 0 ? -1 : 1) * 0.4);
+        }
+        function edge(E, col) { x.strokeStyle = col; x.lineWidth = 7.5 * z; x.beginPath(); E.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); x.stroke(); }
+        function half(E, col, dark) {
+          for (j = 0; j < M; j += 2) { var g = Math.min(M, j + 3); x.beginPath(); x.moveTo(md[j][0], md[j][1]); for (i = j; i <= g; i++) x.lineTo(E[i][0], E[i][1]); for (i = g; i >= j; i--) x.lineTo(md[i][0], md[i][1]); x.closePath(); var q = sh[j + 1], v = Math.min(0.62, Math.max(0, 0.2 - q * 0.95)), w = q > 0.12 ? Math.min(0.34, (q - 0.12) * 0.9) : 0; x.fillStyle = x.strokeStyle = 'rgb(' + col.map(function (c, n) { c += (dark[n] - c) * v; return Math.round(c + (255 - c) * w); }) + ')'; x.lineWidth = 0.9; x.fill(); x.stroke(); }
+        }
+        edge(e1, '#17304f'); edge(e2, '#75500f'); half(e1, [75, 149, 224], [31, 71, 136]); half(e2, [250, 211, 60], [185, 118, 15]); x.strokeStyle = 'rgba(92,72,28,.75)'; x.lineWidth = 1.6 * z; x.beginPath(); md.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); x.stroke();
+      }
+      function tick(now, force) {
+        var t = (now - t0) / 1000, dt = 1 / 100, n = 0; acc = Math.min(0.1, acc + (last ? (now - last) / 1000 : dt)); last = now; if (force) acc = force * dt;
+        S.forEach(function (s) { s.on = +s.cs.opacity > 0.5; s.m = mats(s); s.c.style.opacity = s.on && s.m.z > 0.06 ? 1 : 0; });
+        n = Math.floor(acc / dt); acc -= n * dt;
+        S.forEach(function (s) {
+          if (!s.on || s.m.z <= 0.06) { s.p = null; return; } var z = Math.min(1.25, s.m.z), a = s.m.at(28, 112), b = s.m.at(153, 58), i;
+          if (!s.p) { s.p = []; for (i = 0; i < N; i++) { var u = i / (N - 1), X = a[0] + (b[0] - a[0]) * u, Y = a[1] + (b[1] - a[1]) * u + 118 * z * Math.sin(u * Math.PI); s.p.push({ x: X, y: Y, px: X, py: Y }); } s.a = a; s.b = b; }
+          for (i = 0; i < n; i++) { var w = (i + 1) / n; step(s, [s.a[0] + (a[0] - s.a[0]) * w, s.a[1] + (a[1] - s.a[1]) * w], [s.b[0] + (b[0] - s.b[0]) * w, s.b[1] + (b[1] - s.b[1]) * w], z, t - (n - 1 - i) * dt, dt); }
+          s.a = a; s.b = b; draw(s, z, t);
+        }); if (ptr) { ptr.vx *= 0.8; ptr.vy *= 0.8; }
+      }
+      function loop(now) { if (dead) return; if (!L.isConnected || !T.classList.contains('on')) return off(); if (!document.hidden) tick(now); requestAnimationFrame(loop); }
+      function move(e) { var r = L.getBoundingClientRect(), k = LOGO.w / r.width, X = (e.clientX - r.left) * k, Y = (e.clientY - r.top) * k, n = performance.now(); if (ptr && n - ptr.t < 90) { var q = Math.max(0.004, (n - ptr.t) / 1000); ptr.vx = Math.max(-2600, Math.min(2600, (X - ptr.x) / q)); ptr.vy = Math.max(-2600, Math.min(2600, (Y - ptr.y) / q)); } else ptr = { vx: 0, vy: 0 }; ptr.x = X; ptr.y = Y; ptr.t = n; }
+      function off() { dead = true; T.removeEventListener('pointermove', move); if (cloth === me) cloth = null; }
+      var me = cloth = { off: off, state: function () { return S.map(function (s) { return s.p ? s.p.map(function (q) { return [q.x, q.y]; }).concat([[s.err, s.free ? 1 : 0]]) : null; }); } };
+      L.riie = me.state;   // testidele
+      if (still) { requestAnimationFrame(function () { tick(performance.now(), 240); }); return; }
+      T.addEventListener('pointermove', move, { passive: true }); requestAnimationFrame(loop);
+    }
     function shineLoad(cb) { if (window.SlingShine) return cb(); var s = document.createElement('script'); s.src = BASE + 'js/sling-laige.js'; s.onload = cb; document.head.appendChild(s); }
     function logoIn() {
       var L = $('ttl').querySelector('.lg'), t = $('title'); logoT.forEach(clearTimeout); logoT = []; if (!L) { t.classList.remove('intro'); return; }
-      if (logoSeen || matchMedia('(prefers-reduced-motion: reduce)').matches || !L.animate) { logoIdle(L); t.classList.remove('intro'); return; }
+      if (logoSeen || matchMedia('(prefers-reduced-motion: reduce)').matches || !L.animate) { logoIdle(L); t.classList.remove('intro'); kangas(L); return; }
       logoSeen = true; L.className = 'lg go'; delete L.dataset.two; t.classList.remove('intro'); void L.offsetWidth; t.classList.add('intro');
       var w = L.offsetWidth, h = L.offsetHeight, P = LOGO.p, E = {}; Object.keys(P).forEach(function (k) { E[k] = L.querySelector('.lp.' + k); });
       function mid(k) { var r = P[k]; return [(r[4] + r[2] / 2) / LOGO.w * w, (r[5] + r[3] / 2) / LOGO.h * h]; }
@@ -439,6 +514,7 @@
       });
       // 3. ragulkad kargavad välja; 4. iga lask: tagasi vinna, lahti, järelvõnge
       var SH = [['a0', 'l', 1.4], ['a4', 'r', 1.56], ['a1', 'l', 1.8], ['a3', 'r', 1.96], ['a2', 'l', G0]];
+      kangas(L, SH);
       ['l', 'r'].forEach(function (k, i) {
         var sg = k === 'l' ? 1 : -1, st = 1.0 + i * 0.09; run(k, st, 3.4 - st, function (s) {
           var e = 1 - Math.exp(-s * 10) * Math.cos(s * 17), r = -sg * 50 * (1 - e), T0 = s + st; SH.forEach(function (q) { if (q[1] !== k && q[0] !== 'a2') return; var a = T0 - q[2] + 0.17; if (a > 0 && a < 0.17) r -= sg * 15 * Math.sin(a / 0.17 * Math.PI / 2); else if (a >= 0.17) r += -sg * 15 * Math.exp(-(a - 0.17) * 11) * Math.cos((a - 0.17) * 34); }); var z = Math.max(0, e); return { o: s > 0.01 ? 1 : 0, r: r, sx: z, sy: z };
@@ -927,7 +1003,7 @@
     (function () {
       var I = window.SlingI18n, box = $('langs'); if (!I) return;
       var short = { et: 'EST', en: 'ENG', ru: 'РУС', uk: 'УКР' };
-      I.langs.forEach(function (l) {
+      ['et', 'en', 'uk', 'ru'].forEach(function (l) {
         var b = document.createElement('button'); b.textContent = short[l]; b.title = I.names[l]; b.setAttribute('lang', l);
         if (l === I.lang) b.className = 'on';
         b.onclick = function () { if (l === I.lang) return; I.set(l); var u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); };

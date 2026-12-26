@@ -470,3 +470,4 @@ button.main, .card button.main, #hud #pauseB, .card h2, #tip b { --edge:#86261a;
 #call.lopp { top: max(10px, env(safe-area-inset-top)); }   /* lõpustseenis ülemist riba ei ole */
 :lang(ru) .port #lvlName, :lang(uk) .port #lvlName, :lang(ru).port #lvlName, :lang(uk).port #lvlName { font-size: 14px; }   /* kirillitsa on laiem: nimi peab mahtuma */
 @media (max-width: 380px) { .port #dName { font-size: 16px; } }
+.lg canvas.riie { position: absolute; pointer-events: none; opacity: 0; }

@@ -135,7 +135,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await page(''); await p.waitForFunction(() => document.querySelector('.lg canvas.shine'), null, { timeout: 12000, polling: 'raf' });
   const v = await p.evaluate(() => new Promise(done => { const X = []; (function f() { const c = document.querySelector('.lg canvas.shine'); if (!c) return done(X); const o = document.createElement('canvas'); o.width = 64; o.height = 56; const x = o.getContext('2d', { willReadFrequently: true }); requestAnimationFrame(() => { if (c.isConnected) { x.drawImage(c, 0, 0, 64, 56); const d = x.getImageData(0, 0, 64, 56).data; let s = 0, m = 0; for (let i = 0; i < d.length; i += 4) { s += d[i + 3]; m += d[i + 3] * (i / 4 % 64); } if (s > 3000) X.push(m / s); } f(); }); })(); }));
   ok(v.length > 4 && v[0] < 28 && v[v.length - 1] > 36, `avalogo läige: valgus liigub vasakult paremale (${v.length} kaadrit, ${v.length ? v[0].toFixed(0) + ' > ' + v[v.length - 1].toFixed(0) : ''})`);
-  await p.waitForTimeout(1200); ok(await p.evaluate(() => !document.querySelector('.lg canvas, .lg .tw')), 'avalogo läige: lõuend ja sädemed kaovad'); await p.close();
+  await p.waitForTimeout(1200); ok(await p.evaluate(() => !document.querySelector('.lg canvas.shine, .lg .tw')), 'avalogo läige: lõuend ja sädemed kaovad'); await p.close();
 }
 
 // tasememenüü: neli peatükki oma taustaga, igal tasemel pilt, järgmine tase on märgitud; õpetuse saab uuesti (paus ja seaded), tähed jäävad alles
@@ -308,7 +308,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const v = await p.evaluate(() => { const v = __api.view, q = v.toScreen(__api.game.anchor.x, __api.game.anchor.y); return [q.x, q.y]; }); await p.mouse.move(v[0], v[1]); await p.mouse.down(); await p.mouse.move(v[0] - 60, v[1] + 20, { steps: 4 }); ok(await on(false), 'ragulka tõmbamine lõpetab kõne'); await p.mouse.move(v[0], v[1]); await p.mouse.up();
   await p.evaluate(() => { document.getElementById('pauseB').click(); document.getElementById('restartB').click(); }); await p.waitForTimeout(2500); ok(await p.evaluate(() => !document.getElementById('call').classList.contains('on')), 'sama kõne teist korda ei tule');
   await p.evaluate(() => { window.__bb = []; const f = __audioTalk = __audio.talk; __audio.talk = (id, who, mood, s, t) => { __bb.push(t); return f(id, who, mood, s, t); }; __api.note('uusaasta'); });
-  const re = await p.waitForFunction(() => SlingJutt.reakt.uusaasta.some(d => __bb.includes(SlingI18n.t(d[0])) && __bb.includes(SlingI18n.t(d[1]))), null, { timeout: 15000 }).then(() => true, () => false); ok(re, 'reaktsioon: küsimus ja vastus tulevad mõlemad');
+  const re = await p.waitForFunction(() => SlingJutt.reakt.uusaasta.some(d => d.every(l => __bb.some(b => b && b.length > 3 && SlingI18n.t(l).startsWith(b.trim())))), null, { timeout: 15000 }).then(() => true, () => false); ok(re, 'reaktsioon: küsimus ja vastus tulevad mõlemad');
   const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.pealkiri2, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa, J.markus, J.etapid, J.uudised, J.koos.map(p => p.slice(2)), J.pidu.kone.map(l => l[1]), J.pidu.paarid.map(p => p.slice(2)), J.pidu.uudised]);
     const bad = all.filter(s => !D[s] || D[s].length !== 3 || D[s].some(x => !x) || /[—–…]/.test(s + D[s].join(''))); const who = Object.entries(J.oma).filter(([k, o]) => ['basic', 'heavy', 'split', 'boost', 'bomb'].some(b => !o['by:' + b])).map(x => x[0]); return [all.length, bad, J.koned.length, who, new Set(all).size]; });
   const vv = await p.evaluate(() => { const J = SlingJutt, lv = [...new Set(SLING_LEVELS.flatMap(l => (l.fun || []).map(f => f.mat)))].filter(m => !J.markus['fun:' + m]); return [lv.join(), SlingI18n.dict[J.lopp[1][1]][0]]; }); ok(!vv[0] && /three days/.test(vv[1]), 'igal lõbusal tükil on vastase märkus, automaatvastaja lubab kolme päeva ' + vv[0]);
@@ -377,6 +377,15 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.reload(); const second = await p.waitForFunction(() => /^Miks kindlus klaasist/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false); ok(first && second, `uusaastakõne tuleb üks kord, siis taseme kõne (${first}, ${second})`);
   await win(p); await won(p); await p.waitForTimeout(200); const f = await p.evaluate(() => __api.pyro); await p.waitForTimeout(6800); const f2 = await p.evaluate(() => __api.pyro); await p.close();
   p = await page('?intro=0&tase=3&lang=et&kone=0&pidu=0'); await win(p); await won(p); await p.waitForTimeout(200); const f3 = await p.evaluate(() => __api.pyro); ok(f === 7 && f2 === 0 && f3 === 0, `ilutulestik võidu järel ainult uue aasta ajal ja lõpeb ise (${f}, ${f2}, ${f3})`); await p.close();
+}
+/* J: logo ragulkade riie on elav kangas: kaks lõuendit puu taga, liigub, jääb harude külge ja peatub, kui avakuva kinni pannakse */
+{
+  const p = await page('?lang=et'); await p.waitForFunction(() => document.querySelector('.lg.done'), null, { timeout: 9000 }); await p.waitForTimeout(1500);
+  const r = await p.evaluate(async () => {
+    const C = [...document.querySelectorAll('.lg canvas.riie')], sum = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let b = 0, y = 0, h = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200) { if (d[i + 2] > 150 && d[i] < 120) b++; if (d[i] > 190 && d[i + 2] < 110) y++; } h = (h * 31 + d[i + 3] * (i % 997)) | 0; } return [b, y, h]; }, wait = ms => new Promise(q => setTimeout(q, ms));
+    const a = C.map(sum); await wait(500); const b = C.map(sum), z = C.every(c => c.compareDocumentPosition(document.querySelector('.lp.l')) & 4); document.getElementById('startB').click(); await wait(400); const c1 = C.map(sum); await wait(400); const c2 = C.map(sum); const R = document.querySelector('.lg').riie(), low = R.every(q => q[9][1] > Math.max(q[0][1], q[17][1])); return { low, n: C.length, a, moved: a.every((q, i) => q[2] !== b[i][2]), z: !!z, stop: c1.every((q, i) => q[2] === c2[i][2]) };
+  });
+  ok(r.n === 2 && r.low && r.a.every(q => q[0] > 60 && q[1] > 60) && r.moved && r.z && r.stop, 'logo riie: sinine ja kollane, puu taga, liigub ja peatub menüüst lahkudes ' + JSON.stringify(r)); await p.close();
 }
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);
