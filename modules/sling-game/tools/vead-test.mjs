@@ -377,14 +377,19 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.reload(); const second = await p.waitForFunction(() => /^Miks kindlus klaasist/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false); ok(first && second, `uusaastakõne tuleb üks kord, siis taseme kõne (${first}, ${second})`);
 await p.close();
 }
-/* J: logo ragulkade riie on elav kangas: kaks lõuendit puu taga, liigub, jääb harude külge ja peatub, kui avakuva kinni pannakse */
+/* J: logo ragulkade riie on elav kangas: kaks lõuendit puu taga, liigub, jääb harude külge, on terve (otsad mähise all, auke ei ole) ja peatub, kui avakuva kinni pannakse */
 {
   const p = await page('?lang=et'); await p.waitForFunction(() => document.querySelector('.lg.done'), null, { timeout: 9000 }); await p.waitForTimeout(1500);
   const r = await p.evaluate(async () => {
     const C = [...document.querySelectorAll('.lg canvas.riie')], sum = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let b = 0, y = 0, h = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200) { if (d[i + 2] > 150 && d[i] < 120) b++; if (d[i] > 190 && d[i + 2] < 110) y++; } h = (h * 31 + d[i + 3] * (i % 997)) | 0; } return [b, y, h]; }, wait = ms => new Promise(q => setTimeout(q, ms));
-    const a = C.map(sum); await wait(500); const b = C.map(sum), z = C.every(c => c.compareDocumentPosition(document.querySelector('.lp.l')) & 4); document.getElementById('startB').click(); await wait(400); const c1 = C.map(sum); await wait(400); const c2 = C.map(sum); const R = document.querySelector('.lg').riie(), low = R.every(q => q[9][1] > Math.max(q[0][1], q[17][1])); return { low, n: C.length, a, moved: a.every((q, i) => q[2] !== b[i][2]), z: !!z, stop: c1.every((q, i) => q[2] === c2[i][2]) };
+    // riba on terve: iga lüli kohal on riie olemas ja otsad on mähise all (puu tükk katab neid), ka hiirega sikutades
+    const L = document.querySelector('.lg'), W = L.riie, lp = ['l', 'r'].map(k => document.querySelector('.lp.' + k + ':not(.gh)')), holes = []; let open = 0;
+    const seen = () => C.forEach((c, k) => { const s = W()[k], d = c.getContext('2d'), kx = c.width / c.offsetWidth, U = c.parentNode.offsetWidth / 1139; for (let i = 0; i < 18; i++) { const x = (s[i][0] * U - c.offsetLeft) * kx, y = (s[i][1] * U - c.offsetTop) * kx; if (x > 0 && y > 0 && x < c.width && y < c.height && d.getImageData(x, y, 1, 1).data[3] < 200) holes.push([k, i]); }
+      const r = lp[k].getBoundingClientRect(), o = L.getBoundingClientRect(); [0, 17].forEach(i => { const u = (o.left + s[i][0] * U - r.left) / r.width, v = (o.top + s[i][1] * U - r.top) / r.height, X = k ? 1 - u : u, near = (a, b) => Math.hypot((X - a) * 256, (v - b) * 315) < 26; if (!(i ? near(0.65, 0.17) : near(0.16, 0.36))) open++; }); });
+    const box = lp[0].getBoundingClientRect(); for (let i = 0; i < 30; i++) { document.getElementById('title').dispatchEvent(new PointerEvent('pointermove', { clientX: box.left + (i % 2 ? 0.1 : 0.7) * box.width, clientY: box.top + box.height * 0.55, bubbles: true })); await wait(30); seen(); }
+    const a = C.map(sum); await wait(500); const b = C.map(sum), z = C.every(c => c.compareDocumentPosition(document.querySelector('.lp.l')) & 4); document.getElementById('startB').click(); await wait(400); const c1 = C.map(sum); await wait(400); const c2 = C.map(sum); const R = document.querySelector('.lg').riie(), low = R.every(q => q[9][1] > Math.max(q[0][1], q[17][1])); return { low, holes: holes.length, open, n: C.length, a, moved: a.every((q, i) => q[2] !== b[i][2]), z: !!z, stop: c1.every((q, i) => q[2] === c2[i][2]) };
   });
-  ok(r.n === 2 && r.low && r.a.every(q => q[0] > 60 && q[1] > 60) && r.moved && r.z && r.stop, 'logo riie: sinine ja kollane, puu taga, liigub ja peatub menüüst lahkudes ' + JSON.stringify(r)); await p.close();
+  ok(r.n === 2 && r.low && !r.holes && !r.open && r.a.every(q => q[0] > 60 && q[1] > 60) && r.moved && r.z && r.stop, 'logo riie: sinine ja kollane, puu taga, liigub ja peatub menüüst lahkudes ' + JSON.stringify(r)); await p.close();
 }
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);

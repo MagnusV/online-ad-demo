@@ -403,7 +403,7 @@
       L.className = 'lg done';
     }
     /* Logo ragulkade riideribad on päris kangas: kett punkte ripub kahe haru vahel, tuul ja hiir liigutavad seda, lask tõmbab taha ja viskab ette.
-     * Riba on kahevärviline ja keerdub (külg pöördub, laius muutub), servas on rebendid. Töötab ainult siis, kui avakuva on ees. Mõõdud on logo pikslites (LOGO). */
+     * Riba on kahevärviline (sinine üleval, kollane all), otsad on harude mähise all peidus, tume kontuur käib katkematult ümber. Töötab ainult siis, kui avakuva on ees. Mõõdud on logo pikslites (LOGO). */
     var cloth = null;
     function kangas(L, shots) {
       if (cloth) cloth.off(); var P = LOGO.p, still = matchMedia('(prefers-reduced-motion: reduce)').matches, T = $('title'), lw = L.querySelector('.lw'), N = 18, REST = 322, G = 2100, t0 = performance.now(), dead = false, last = 0, acc = 0, ptr = null, B = 110;
@@ -440,30 +440,30 @@
         // kui kiiresti riba liigub, nii palju see keerleb
         var mv = (p[8].x - p[8].px) / dt; s.tv += (-s.tw * 46 - s.tv * 5 + mv * 0.05 + gust * 0.03) * dt; s.tw += s.tv * dt;
       }
-      var NOTCH = [[0.17, 1, 0.42], [0.3, -1, 0.36], [0.47, 1, 0.3], [0.6, -1, 0.46], [0.71, 1, 0.34], [0.83, -1, 0.3]];   // rebendid: koht, serv, sügavus
       function draw(s, z, t) {
         var D = Math.min(2, devicePixelRatio || 1), cw = Math.round(s.c.offsetWidth * D), ch = Math.round(s.c.offsetHeight * D), x = s.x, p = s.p, M = 64, k = cw / s.w, i, j, e1 = [], e2 = [], md = [], sh = []; if (!cw) return; if (s.c.width !== cw) { s.c.width = cw; s.c.height = ch; }
         x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch); x.setTransform(k, 0, 0, k, -s.x0 * k, -s.y0 * k); x.lineJoin = 'round'; x.lineCap = 'round';
         for (i = 0; i <= M; i++) {
           var u = i / M, f = u * (N - 1), a = Math.min(N - 2, Math.floor(f)), v = f - a, p0 = p[Math.max(0, a - 1)], p1 = p[a], p2 = p[a + 1], p3 = p[Math.min(N - 1, a + 2)], v2 = v * v, v3 = v2 * v;
           var q = function (c) { return 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * v + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * v2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v3); }, d = function (c) { return 0.5 * (p2[c] - p0[c] + 2 * (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * v + 3 * (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v2); };
-          var X = q('x'), Y = q('y'), tx = d('x'), ty = d('y'), l = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / l, ny = tx / l, U = s.k === 'l' ? u : u, st = Math.max(0, Math.min(1, (U - 0.36) / 0.16)); st = st * st * (3 - 2 * st);
-          var th = Math.PI * (1 - st) + s.tw * Math.sin(U * Math.PI) * 0.9 + (still ? 0 : 0.34 * Math.sin(U * 7.5 - t * 1.9 + s.ph) * Math.sin(U * Math.PI)), cs = Math.cos(th), hw = -14.5 * z * s.sg * (Math.abs(cs) < 0.2 ? (cs < 0 ? -0.2 : 0.2) : cs), n1 = 1, n2 = 1;
-          NOTCH.forEach(function (o) { var g = (U - o[0]) * REST, c = g < 0 ? Math.max(0, 1 + g / 5) : Math.max(0, 1 - g / 11); if (o[1] > 0) n1 -= o[2] * c; else n2 -= o[2] * c; });
-          e1.push([X + nx * hw * n1, Y + ny * hw * n1]); e2.push([X - nx * hw * n2, Y - ny * hw * n2]); md.push([X, Y]); sh.push(0.5 * Math.sin(th) * (1 - Math.abs(cs)) + (nx * -0.35 + ny * -0.5) * (cs < 0 ? -1 : 1) * 0.4);
+          var X = q('x'), Y = q('y'), tx = d('x'), ty = d('y'), l = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / l, ny = tx / l, U = u, en = Math.min(1, Math.min(U, 1 - U) / 0.16); en = 0.62 + 0.38 * en * en * (3 - 2 * en);
+          var th = Math.max(-0.95, Math.min(0.95, s.tw * Math.sin(U * Math.PI) * 0.9 + (still ? 0 : 0.42 * Math.sin(U * 7.5 - t * 1.9 + s.ph) * Math.sin(U * Math.PI)))), cs = Math.cos(th), hw = -15.5 * z * s.sg * cs * en;
+          e1.push([X + nx * hw, Y + ny * hw]); e2.push([X - nx * hw, Y - ny * hw]); md.push([X, Y]); sh.push(0.5 * Math.sin(th) * (1 - Math.abs(cs)) + (nx * -0.35 + ny * -0.5) * (cs < 0 ? -1 : 1) * 0.4);
         }
-        function edge(E, col) { x.strokeStyle = col; x.lineWidth = 7.5 * z; x.beginPath(); E.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); x.stroke(); }
+        function rim() { x.strokeStyle = x.fillStyle = '#3a1210'; x.lineWidth = 8 * z; x.beginPath(); e1.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); for (i = M; i >= 0; i--) x.lineTo(e2[i][0], e2[i][1]); x.closePath(); x.stroke(); x.fill(); }   // kinnine kontuur nagu puul
         function half(E, col, dark) {
           for (j = 0; j < M; j += 2) { var g = Math.min(M, j + 3); x.beginPath(); x.moveTo(md[j][0], md[j][1]); for (i = j; i <= g; i++) x.lineTo(E[i][0], E[i][1]); for (i = g; i >= j; i--) x.lineTo(md[i][0], md[i][1]); x.closePath(); var q = sh[j + 1], v = Math.min(0.62, Math.max(0, 0.2 - q * 0.95)), w = q > 0.12 ? Math.min(0.34, (q - 0.12) * 0.9) : 0; x.fillStyle = x.strokeStyle = 'rgb(' + col.map(function (c, n) { c += (dark[n] - c) * v; return Math.round(c + (255 - c) * w); }) + ')'; x.lineWidth = 0.9; x.fill(); x.stroke(); }
         }
-        edge(e1, '#17304f'); edge(e2, '#75500f'); half(e1, [75, 149, 224], [31, 71, 136]); half(e2, [250, 211, 60], [185, 118, 15]); x.strokeStyle = 'rgba(92,72,28,.75)'; x.lineWidth = 1.6 * z; x.beginPath(); md.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); x.stroke();
+        rim(); half(e1, [75, 149, 224], [31, 71, 136]); half(e2, [250, 211, 60], [185, 118, 15]); x.strokeStyle = 'rgba(92,72,28,.75)'; x.lineWidth = 1.6 * z; x.beginPath(); md.forEach(function (o, n) { x[n ? 'lineTo' : 'moveTo'](o[0], o[1]); }); x.stroke();
+        // voldid: lühikesed kaldus jooned, mis liiguvad riidega kaasa
+        x.strokeStyle = 'rgba(40,24,30,.34)'; x.lineWidth = 1.7 * z; x.beginPath(); [[20, 5, 0.95, 0.35], [27, 4, 0.8, 0.25], [36, -5, 0.95, 0.3], [44, -4, 0.85, 0.3]].forEach(function (o) { [e1, e2].forEach(function (E, n) { var a = o[0] + n * 3, b = a + o[1], q = function (i, w) { return [md[i][0] + (E[i][0] - md[i][0]) * w, md[i][1] + (E[i][1] - md[i][1]) * w]; }, A = q(a, o[2]), C = q((a + b) >> 1, (o[2] + o[3]) / 2 + 0.12), F = q(b, o[3]); x.moveTo(A[0], A[1]); x.quadraticCurveTo(C[0], C[1], F[0], F[1]); }); }); x.stroke();
       }
       function tick(now, force) {
         var t = (now - t0) / 1000, dt = 1 / 100, n = 0; acc = Math.min(0.1, acc + (last ? (now - last) / 1000 : dt)); last = now; if (force) acc = force * dt;
         S.forEach(function (s) { s.on = +s.cs.opacity > 0.5; s.m = mats(s); s.c.style.opacity = s.on && s.m.z > 0.06 ? 1 : 0; });
         n = Math.floor(acc / dt); acc -= n * dt;
         S.forEach(function (s) {
-          if (!s.on || s.m.z <= 0.06) { s.p = null; return; } var z = Math.min(1.25, s.m.z), a = s.m.at(28, 112), b = s.m.at(153, 58), i;
+          if (!s.on || s.m.z <= 0.06) { s.p = null; return; } var z = Math.min(1.25, s.m.z), a = s.m.at(44, 116), b = s.m.at(168, 62), i;
           if (!s.p) { s.p = []; for (i = 0; i < N; i++) { var u = i / (N - 1), X = a[0] + (b[0] - a[0]) * u, Y = a[1] + (b[1] - a[1]) * u + 118 * z * Math.sin(u * Math.PI); s.p.push({ x: X, y: Y, px: X, py: Y }); } s.a = a; s.b = b; }
           for (i = 0; i < n; i++) { var w = (i + 1) / n; step(s, [s.a[0] + (a[0] - s.a[0]) * w, s.a[1] + (a[1] - s.a[1]) * w], [s.b[0] + (b[0] - s.b[0]) * w, s.b[1] + (b[1] - s.b[1]) * w], z, t - (n - 1 - i) * dt, dt); }
           s.a = a; s.b = b; draw(s, z, t);
