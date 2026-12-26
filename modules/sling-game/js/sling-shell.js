@@ -92,12 +92,12 @@
   var LINES = {
     'foe-1': { start: ['Kommentaare ei ole.'], near: [], hit: ['See polnud plahvatus, vaid plaanipärane tossupilv.', 'See oli heliefekt.'], fall: ['Torn kukkus elegantselt, oligi liiga kõrge!'], last: ['Olukord on täielikult kontrolli all.'], idle: [], aim: ['Ärge sihtige pressiesindajat!'], down: ['Ta läks lihtsalt puhkusele.', 'Ta lahkus omal soovil.'], miss: [], hurt: ['Mul on kõik hästi. Ametlikult.'], gloat: []},
     'foe-2': { start: ['Varud on laos. Paberil.'], near: [], hit: ['Eile olid kastid täis. Küllap läksid puhkusele.'], fall: [], last: ['Ma olen puhkusel. Alates eilsest.'], idle: ['Aruande järgi me võidame.'], aim: [], down: ['Ta kaevas liiga sügavale.', 'Üks kaevaja vähem.'], miss: [], hurt: [], gloat: []},
-    'foe-3': { start: ['Kolme päevaga ollakse kohal.'], near: [], hit: ['Medalid kaitsevad!'], fall: [], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on meil ülekaal, lihtsalt päriselu ei vasta tabelile.'], aim: ['Õhutõrje, ärgake!'], down: [], miss: [], hurt: ['Medalid ei aidanud.'], gloat: []},
+    'foe-3': { start: ['Kolme päevaga oleme kohal.'], near: [], hit: ['Medalid kaitsevad!'], fall: [], last: ['Saatke reserv! Kuidas, mina olengi?'], idle: ['Kaardil on meil ülekaal, lihtsalt päriselu ei vasta tabelile.'], aim: ['Õhutõrje, ärgake!'], down: [], miss: [], hurt: ['Medalid ei aidanud.'], gloat: []},
     'foe-4': { start: ['Meie pole kunagi kedagi rünnanud.'], near: ['Need lendavad asjad on ajalooline arusaamatus.'], hit: ['See on lääne provokatsioon!'], fall: [], last: [], idle: [], aim: [], down: [], miss: [], hurt: ['Nõuan erakorralist koosolekut!'], gloat: []},
     'foe-5': { start: ['Püsime graafikus, lihtsalt joonistame seda kogu aeg ümber.'], near: ['Mööda! Nagu alati.'], hit: ['Me tõuseme põlvilt!'], fall: [], last: ['Kus mu pressisekretär on?'], phase1: ['Ma olen täiesti terve!', 'Ehitage uus teler!'], phase2: ['Betooni! Rohkem betooni!'], phase3: ['Raha sai otsa. Tooge pappi!', 'Papist müür on ka müür!'], idle: ['Kõik on minu kontrolli all.', 'Pikk laud on turvaline.', 'Järgmised valimised võitsin eile.'], aim: ['Ihukaitse, kus te olete?'], down: [], miss: ['Isegi kuulid kardavad mind.'], hurt: ['Kus mu teisik on?'], gloat: ['Võidust kirjutati juba eilses lehes.']},
     'foe-6': { start: ['Õnnistan tanke!'], near: [], hit: ['See tuleb sul pihil üles!'], fall: [], last: [], idle: ['Kell on kallis, aga õnnistatud.'], aim: ['Müür on õnnistatud, aga ma seisan igaks juhuks tagapool.'], down: [], miss: ['Ime! Puhas ime!'], hurt: ['Mu kallis kell!'], gloat: []},
-    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: [], hit: ['Minu nõukogutasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.'], last: [], idle: ['Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Jääb rohkem tasu.', 'Ma ei tundnud teda.'], miss: [], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
-    'foe-8': { start: ['Ma oskan aikidot.'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: [], down: ['See oli tema duubel.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
+    'foe-7': { start: ['Gaas on sõpruse kütus.'], near: [], hit: ['Minu nõukogutasu!'], fall: ['Katus läigib, vundamendiga tegeleb järgmine vahetus.'], last: [], idle: ['Mu palk tuleb gaasis.'], aim: ['Ma olen ju sõber!', 'Ärge lööge konsultanti!'], down: ['Rohkem tasu mulle.', 'Ma ei tundnud teda.'], miss: [], hurt: ['Ettevaatust, siin on mu pension!'], gloat: ['Arve tuleb posti teel.']},
+    'foe-8': { start: ['Ma oskan aikidot.'], hit: ['Kaskadöör, kus sa oled?'], fall: ['Duubel kaks!'], last: ['Tahan tagasi Hollywoodi.'], idle: ['Filmige eemalt, siis olen kiirem.', 'Minu relv on rahu.'], aim: [], down: ['See oli tema dublant.'], miss: ['Põikasin! Nägid?'], hurt: ['See oli kaskadööri töö!'], gloat: ['Järgmine film on minust.']},
     'foe-10': {},   // kosmonaudi laused on kõik failis sling-jutt.js
     'foe-9': { start: ['Kus mu pesumasin on?', 'Meile öeldi, et see on õppus!'], near: ['Mamma!'], hit: ['Viska veel üks kivi ja ma kirjutan kurja postituse!', 'Ma ei tahtnud tulla!'], fall: ['Sein kadus? Nüüd on avatud planeering.'], last: ['Kas ma olen nüüd kindral?'], idle: ['Supp tuli. Lusikas tuleb järgmise rongiga.'], aim: ['Mamma, aita!'], down: ['Ta oli mu parim sõber!', 'Kas mina olen järgmine?'], miss: ['Mööda! Kirjutan emale.'], hurt: ['Pilet koju, palun!'], gloat: ['Me võitsime? Tõesti?']}
   };
@@ -171,7 +171,7 @@
     ['Kõik hävis.', 'Peaaegu kõik hävis.', 'Kahjud on väikesed.', 'Suur võit!'],
     ['Müür kukkus meile pähe.', 'Müür vajus veidi.', 'Müür istub nüüd paremini.', 'Avasime uue väljaku!'],
     ['Kõik jooksid minema.', 'Osa läks minema.', 'Väed liiguvad kiiresti.', 'Uus kiirusrekord!'],
-    ['Raha varastati ära.', 'Raha on teel.', 'Raha on kindlas kohas.', 'Eelarve on ülejäägis!'],
+    ['Raha varastati ära.', 'Raha on teel.', 'Raha on kindlas kohas.', 'Eelarves on ülejääk!'],
     ['Moon on otsas.', 'Moona on vähe.', 'Moona on kokku hoitud.', 'Säästuplaan on ületatud!'],
     ['Meid tabas flamingo.', 'Meid tabas lind.', 'Linnud on meie poolel.', 'Loodus toetab kindlust!']
   ];
@@ -223,7 +223,7 @@
   var TIPS = {
     terrain: ['Maastik', 'Künkad ja saared ei liigu. Sihi üle nende või kasuta nõlva.'],
     circle: ['Rahn', 'Lükka see veerema ja see teeb töö sinu eest.'],
-    barrel: ['Tünn', 'Plahvatab purunedes, aga nõrgemalt kui lõhkekast. Veereb ja lükkab teised asjad kaasa.'],
+    barrel: ['Tünn', 'Plahvatab purunedes, aga nõrgemalt kui lõhkekast. Veereb ja lükkab teised asjad liikuma.'],
     fuel: ['Gaasiballoon', 'Üks tabamus ja terve ehitis lendab õhku.'],
     fence: ['Elektriaed', 'Kuul kaotab siin peaaegu kogu kiiruse. Traktorist ja Bavovna lähevad läbi.'],
     hang: ['Rippuv kivi', 'Kivi ripub köie otsas. Löö see kiikuma ja see purustab kõik, mis ette jääb.'],
@@ -286,7 +286,7 @@
       '<button id="photo" aria-label="' + T('Vaata kindlust') + '"><canvas id="photoC"></canvas></button>' +
       '<div id="turn"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="3"/><path d="M15 24h2"/></svg><span>' + T('Keera telefon külili, siis on lihtsam sihtida.') + '</span></div>' +
       '<div id="deck"><div class="dRow"><i id="dNow"></i><b id="dName"></b><span id="dNext"></span><button id="droneD" class="watchB droneB" aria-label="' + T('Kutsu droon') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7M15 5h7M5.5 5v3l3.5 2M18.5 5v3L15 10"/><rect x="8.5" y="8" width="7" height="6" rx="1.5"/><path d="M12 14v2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button><button id="watchD" class="watchB" aria-label="' + T('Vaata kindlust') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 6 6.5a2 2 0 0 1 4 0V16M21 16.5 18 6.500a2 2 0 0 0-4 0V16M10 9h4"/><circle cx="6.500" cy="16.500" r="3.500"/><circle cx="17.500" cy="16.500" r="3.500"/></svg><b class="left"></b></button></div><p id="dTip"></p></div>' +
-      '<div class="screen on" id="title"><div class="info">' + give() + '<p>' + T('Heategevuslik projekt Ukraina armee toetuseks. See on mängu Angry Birds paroodia ega ole selle tegijatega seotud.') + '</p>' + (POST ? '<button id="aboutB">' + T('Kontakt') + '</button>' : '') + '</div><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Laiemalt on parem: pööra telefon.') + '</p>' +
+      '<div class="screen on" id="title"><div class="info">' + give() + '<p>' + T('Heategevuslik projekt Ukraina armee toetuseks. See on mängu Angry Birds paroodia ega ole selle tegijatega seotud.') + '</p>' + (POST ? '<button id="aboutB">' + T('Kontakt') + '</button>' : '') + '</div><div class="card"><h1 id="ttl"></h1><p id="sub"></p><p class="rot">' + T('Külili on parem: pööra telefon.') + '</p>' +
         '<div class="acts"><button class="main" id="startB">' + T('Mängima') + '</button></div>' +
         '<div class="acts"><button id="setB">' + T('Seaded') + '</button><button id="statB">' + T('Statistika') + '</button><button id="muteB" aria-label="' + T('Heli') + '">🔊</button></div><div class="acts langs" id="langs"></div></div></div>' +
       '<div class="screen" id="select"><div class="card"><h2>' + T('Vali tase') + '</h2><p id="totalStars"></p><div id="levels"></div><div class="acts"><button id="backTitle">' + T('Tagasi') + '</button>' + '</div></div></div>' +
@@ -299,7 +299,7 @@
       '<div class="screen" id="settings"><div class="card"><h2>' + T('Seaded') + '</h2><p class="note">' + T('Muuda mängu oma maitse järgi. Seaded salvestuvad linki, nii et saad sama mängu sõbrale saata.') + '</p>' +
         '<div id="setFields"></div><p class="note" id="setMsg" role="status"></p>' +
         '<div class="acts"><button id="setTut">' + T('Õpetus uuesti') + '</button><button id="setReset">' + T('Taasta algne') + '</button><button id="setCopy">' + T('Kopeeri link') + '</button><button class="main" id="setDone">' + T('Valmis') + '</button></div></div></div>' +
-      '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Küsimused, vead ja ettepanekud on oodatud.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
+      '<div class="screen" id="about"><div class="card"><h2>' + T('Kontakt') + '</h2><p>' + T('Ootame küsimusi, veateateid ja ettepanekuid.') + '</p><p><a class="post" href="mailto:' + POST + '?subject=Angry%20Kremlins%202">' + POST + '</a></p>' +
         '<p class="note">' + T('Annetus läheb otse fondile Come Back Alive. Mäng raha ei kogu ega ole fondi ametlik partner.') + '</p><p class="note" id="aboutMsg" role="status"></p>' +
         '<div class="acts"><button id="postCopy">' + T('Kopeeri aadress') + '</button><button class="main" id="aboutDone">' + T('Tagasi') + '</button></div></div></div>' +
       '<div class="screen" id="stats"><div class="card"><h2>' + T('Statistika') + '</h2><p class="note">' + T('Andmed on ainult selles brauseris, neid ei saadeta kuhugi.') + '</p>' +

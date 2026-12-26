@@ -7,7 +7,7 @@
     "test:browser": "node tools/browser.mjs",
     "test:editor": "node tools/editor-test.mjs",
     "test:flow": "node tools/flow-test.mjs",
-    "test:all": "node tools/test.mjs && node tools/browser.mjs && node tools/flow-test.mjs && node tools/editor-test.mjs && node tools/chars-test.mjs && node tools/cam-test.mjs && node tools/settings-test.mjs && node tools/boss-test.mjs && node tools/endhint-test.mjs && node tools/strap-test.mjs && node tools/vead-test.mjs && node tools/stress.mjs",
+    "test:all": "node tools/keel-test.mjs && node tools/test.mjs && node tools/browser.mjs && node tools/flow-test.mjs && node tools/editor-test.mjs && node tools/chars-test.mjs && node tools/cam-test.mjs && node tools/settings-test.mjs && node tools/boss-test.mjs && node tools/endhint-test.mjs && node tools/strap-test.mjs && node tools/vead-test.mjs && node tools/stress.mjs",
     "measure": "node tools/measure.mjs",
     "perf": "node tools/perf.mjs",
     "feel": "node tools/feel.mjs",
