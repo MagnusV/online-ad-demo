@@ -113,6 +113,7 @@
       matr:   { density: 0.001, hp: 1, pic: true, color: '#c0302a', edge: '#5a1512' }, lumi: { density: 0.001, hp: 1, pic: true, color: '#eef5fb', edge: '#8fa9c4' }, kohver: { density: 0.001, hp: 1, pic: true, color: '#8a4f2c', edge: '#41210f' },
       // satiir: valimiskast (sedelitel on rist juba peal), Potjomkini maja (fassaadi taga majaT: vineer, pulk ja sõdur potiga) ja trollide laud
       valik: { density: 0.001, hp: 1, pic: true, color: '#8f979e', edge: '#3a4046' }, maja: { density: 0.001, hp: 1, pic: true, color: '#e3c25e', edge: '#6a4a22' }, majaT: { density: 0.001, hp: 1, pic: true, color: '#c09058', edge: '#5a3a1c' }, troll: { density: 0.001, hp: 1, pic: true, color: '#cfc4a8', edge: '#4a4236' },
+      tel: { density: 0.001, hp: 1, pic: true, color: '#d9a92c', edge: '#6b4a08' }, kohvrid: { density: 0.001, hp: 1, pic: true, color: '#7a4124', edge: '#341a0c' }, taldrik: { density: 0.001, hp: 1, pic: true, color: '#cfd4d9', edge: '#5a6168' }, myyk: { density: 0.001, hp: 1, pic: true, color: '#a8713f', edge: '#4e2f16' }, leping: { density: 0.001, hp: 1, pic: true, color: '#d9a92c', edge: '#6b4a08' }, abi: { density: 0.001, hp: 1, pic: true, color: '#b98a4e', edge: '#5a3a1c' }, vabadus: { density: 0.001, hp: 1, pic: true, color: '#6fb393', edge: '#2c5a48' },
       // tünn: väike plahvatus, veereb kergelt; kütusetünn: suur plahvatus (uus element tasemel 25)
       barrel: { density: 0.0010, hp: 14, friction: 0.5, restitution: 0.2, shards: [0.5, 0.5, 4], color: '#c4452c', edge: '#6e2416',
                 blast: { r: 120, dmg: 90, push: 11, delay: 6 } },
@@ -547,8 +548,11 @@
     // piltidest tükid: [pilt, nihe x, y (osa tüki mõõdust), laius osana, kiirus x, y, pööre]; matrjoška seest tuleb järgmine
     var PIECES = { matr: [['matrL', -0.32, 0.1, 0.9, -3.2, -4.6, -0.10], ['matrR', 0.32, 0.1, 0.8, 3.2, -4.2, 0.11]], lumi: [['lumiH', 0, 0.2, 1.0, 0, -0.5, 0], ['lumiP', 0, -0.18, 0.4, 3.4, -5.5, 0.16], ['lumiK', 0.05, -0.42, 0.5, 1.4, -9, 0.13]], kohver: [['kohverA', 0, -0.05, 1.15, 0.6, -5.2, 0.03]],
       valik: [['valikA', 0, -0.04, 1.02, 0.5, -4.4, 0.025]], maja: [['majaL', -0.24, 0, 0.53, -2.6, -2.6, -0.035], ['majaR', 0.26, 0.03, 0.48, 2.6, -2.2, 0.035]], majaT: [['majaTL', -0.24, 0, 0.53, -2.8, -3.6, -0.06], ['majaTR', 0.25, 0, 0.49, 2.6, -4, 0.07], ['sodur', -0.22, 0.3, 0.28, -4.4, -9, -0.12]],
-      troll: [['trollA', 0, 0.02, 0.98, 0.3, -3.2, 0.012], ['tool1', -0.28, 0.2, 0.27, -3.2, -6.5, -0.14], ['tool2', 0, 0.2, 0.22, 0.8, -8, 0.16], ['tool3', 0.28, 0.2, 0.27, 3.4, -6, 0.13]] };
-    var PIC_AR = { matrL: 1.14, matrR: 1.26, lumiH: 0.57, lumiP: 0.96, lumiK: 1.0, kohverA: 0.88, valikA: 1.08, majaL: 1.98, majaR: 2.0, majaTL: 1.85, majaTR: 2.05, sodur: 1, trollA: 0.53, tool1: 0.73, tool2: 0.78, tool3: 0.7 };
+      troll: [['trollA', 0, 0.02, 0.98, 0.3, -3.2, 0.012], ['tool1', -0.28, 0.2, 0.27, -3.2, -6.5, -0.14], ['tool2', 0, 0.2, 0.22, 0.8, -8, 0.16], ['tool3', 0.28, 0.2, 0.27, 3.4, -6, 0.13]],
+      // sümbolid ookeani tagant: kuldne telefon, kaks kohvrit, satelliiditaldrik, müügisilt, raamitud leping, abikast, suveniirkuju
+      tel: [['telL', -0.2, 0.1, 0.59, -3, -4, -0.08], ['telR', 0.22, 0.1, 0.44, 2.8, -4.4, 0.09], ['telM', 0, -0.35, 0.52, 1.2, -9.5, 0.14]], kohvrid: [['kohvridL', -0.24, -0.02, 0.55, -3, -4.6, -0.07], ['kohvridR', 0.22, 0.04, 0.57, 2.8, -5.2, 0.08]], taldrik: [['taldrikJ', -0.2, 0.3, 0.66, -1, -2.4, -0.03], ['taldrikA', 0.06, -0.16, 0.87, 2.6, -7.5, 0.1]], myyk: [['myykP', 0, 0.02, 0.97, -1.2, -2, -0.03], ['myykS', 0.1, -0.02, 0.63, 2.6, -5, 0.08], ['myykM', 0.1, -0.42, 0.44, 1.6, -9, -0.12]], leping: [['lepingL', -0.24, 0.1, 0.53, -2.8, -4, -0.07], ['lepingR', 0.24, 0.1, 0.51, 2.8, -4.4, 0.08], ['lepingK', 0, -0.42, 0.76, 0.8, -9, 0.1]], abi: [['abiL', -0.25, 0.1, 0.51, -3, -3.6, -0.06], ['abiR', 0.25, 0.1, 0.5, 3, -3.6, 0.06], ['abiP', 0, -0.36, 0.7, 0.8, -9.5, 0.09]], vabadus: [['vabadusA', 0, 0.36, 0.78, -0.6, -1.6, -0.03], ['vabadusT', 0.02, -0.02, 0.95, 1.8, -4.4, 0.09], ['vabadusK', -0.38, -0.36, 0.25, -2.6, -8.5, -0.16]] };
+    var PIC_AR = { matrL: 1.14, matrR: 1.26, lumiH: 0.57, lumiP: 0.96, lumiK: 1.0, kohverA: 0.88, valikA: 1.08, majaL: 1.98, majaR: 2.0, majaTL: 1.85, majaTR: 2.05, sodur: 1, trollA: 0.53, tool1: 0.73, tool2: 0.78, tool3: 0.7,
+      telL: 1.16, telR: 1.91, telM: 0.55, kohvridL: 1.18, kohvridR: 1.16, taldrikJ: 0.82, taldrikA: 1.03, myykP: 1.18, myykS: 0.86, myykM: 0.46, lepingL: 2.16, lepingR: 2.1, lepingK: 0.43, abiL: 1.63, abiR: 1.6, abiP: 0.42, vabadusA: 1.11, vabadusT: 1.45, vabadusK: 3.53 };
     function funPieces(b, v) {
       (PIECES[b.sl.mat] || []).forEach(function (q) {
         var w = b.sl.w * q[3], h = w * PIC_AR[q[0]], x = b.position.x + q[1] * b.sl.w, y = b.position.y + q[2] * b.sl.h, o = { density: 0.0008, friction: 0.6, restitution: 0.25 };
@@ -1611,7 +1615,7 @@
         var q = parts[i], k = q.t / q.life; q.t += (crowd ? 2 : 1) * fxd;   // palju osakesi: vanad hajuvad kiiremini
         if (q.k === 'chip' || q.k === 'splinter' || q.k === 'shard' || q.k === 'chunk' || q.k === 'medal') { q.vy += (q.k === 'chunk' ? 0.5 : q.k === 'shard' ? 0.3 : 0.38) * fxd; q.vx *= 0.99; if (q.y > GROUND_Y - 2 && q.vy > 0) { q.y = GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; q.vr *= 0.5; } }
         else if (q.k === 'puff') { var pd = 1 - 0.08 * fxd; q.vx *= pd; q.vy = q.vy * pd - 0.04 * fxd; }
-        else if (q.k === 'bill' || q.k === 'sedel') { q.vx = q.vx * 0.96 + Math.sin(q.t * 0.09 + q.r) * 0.22; q.vy = Math.min(q.vy * 0.97 + 0.09, 1.35); q.rot = q.fl ? q.rot * 0.85 : Math.sin(q.t * 0.07 + q.r * 3) * 0.85; if (q.y > GROUND_Y - 4) { q.y = GROUND_Y - 4; q.vx = q.vy = 0; q.fl = 1; } }
+        else if (q.k === 'bill' || q.k === 'sedel' || q.k === 'arve') { q.vx = q.vx * 0.96 + Math.sin(q.t * 0.09 + q.r) * 0.22; q.vy = Math.min(q.vy * 0.97 + 0.09, 1.35); q.rot = q.fl ? q.rot * 0.85 : Math.sin(q.t * 0.07 + q.r * 3) * 0.85; if (q.y > GROUND_Y - 4) { q.y = GROUND_Y - 4; q.vx = q.vy = 0; q.fl = 1; } }
         else if (q.k === 'feather') { q.vx = q.vx * 0.95 + Math.sin(q.t * 0.15 + q.rot) * 0.35; q.vy = Math.min(q.vy * 0.95 + 0.06, 1.2); }
         else if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
         q.x += q.vx * fxd; q.y += q.vy * fxd; q.rot += q.vr * fxd;
@@ -1621,8 +1625,8 @@
         if (q.k === 'chip' || q.k === 'chunk' || q.k === 'splinter' || q.k === 'shard') {
           ctx.globalAlpha = q.k === 'shard' ? (k < 0.7 ? 0.9 : (1 - k) / 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(q.rot * 3))) : (k < 0.75 ? 1 : (1 - k) / 0.25);   // klaas vilgub pöörledes
           var fs0 = q.r / 24; ctx.scale(fs0, fs0); ctx.drawImage(fragImg(q.k, q.col), -48, -48);
-        } else if (q.k === 'bill' || q.k === 'sedel') {   // rahatäht hõljub kiikudes nagu leht (q.rot), lamedaks ei pöördu
-          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.drawImage(q.k === 'sedel' ? sedelImg() : billImg(), -q.r * 1.1, -q.r * 0.6, q.r * 2.2, q.r * 1.2);
+        } else if (q.k === 'bill' || q.k === 'sedel' || q.k === 'arve') {   // rahatäht hõljub kiikudes nagu leht (q.rot), lamedaks ei pöördu
+          ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.drawImage(q.k === 'sedel' ? sedelImg() : q.k === 'arve' ? arveImg() : billImg(), -q.r * 1.1, -q.r * 0.6, q.r * 2.2, q.r * 1.2);
         } else if (q.k === 'medal') {
           ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2; ctx.drawImage(medalImg(), -q.r, -q.r * 1.4, q.r * 2, q.r * 2.8);
         } else if (q.k === 'puff') {
@@ -1649,7 +1653,12 @@
         if (best) { cashShot = game.shotsUsed; bubble('target', best.id, pick(quips.cash, 'cash'), 'cash'); }
       }
     }
-    var sedelCv = null;
+    var UTXT = { tel: 'Sõda on läbi! Jälle!', taldrik: 'Ühendus katkes', myyk: 'Hind langes!', leping: 'Rahu jäi pooleli', abi: 'Sees oli arve!', vabadus: 'Vabadus: küsi hinda' };
+    var sedelCv = null, arveCv = null;
+    function arveImg() {   // arve: read ja suur summa
+      if (arveCv) return arveCv; arveCv = document.createElement('canvas'); arveCv.width = 88; arveCv.height = 48; var x = arveCv.getContext('2d'); x.fillStyle = '#fffdf5'; x.strokeStyle = '#4b4438'; x.lineWidth = 4; x.lineJoin = 'round'; x.fillRect(4, 4, 80, 40); x.strokeRect(4, 4, 80, 40);
+      x.strokeStyle = '#a79f8e'; x.lineWidth = 3; x.beginPath(); [14, 23, 32].forEach(function (y) { x.moveTo(12, y); x.lineTo(44, y); }); x.stroke(); x.fillStyle = '#d3261f'; x.font = '900 30px Rubik, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 64, 26); return arveCv;
+    }
     function sedelImg() {   // valimissedel: kaks rida, rist on juba esimeses kastis
       if (sedelCv) return sedelCv; sedelCv = document.createElement('canvas'); sedelCv.width = 88; sedelCv.height = 48; var x = sedelCv.getContext('2d'); x.lineJoin = x.lineCap = 'round'; x.fillStyle = '#fbf7ea'; x.strokeStyle = '#4b4438'; x.lineWidth = 4; x.fillRect(4, 4, 80, 40); x.strokeRect(4, 4, 80, 40);
       x.lineWidth = 3; x.strokeRect(12, 12, 16, 16); x.strokeStyle = '#a79f8e'; x.beginPath(); x.moveTo(36, 17); x.lineTo(74, 17); x.moveTo(36, 26); x.lineTo(64, 26); x.stroke(); x.strokeStyle = '#d3261f'; x.lineWidth = 5; x.beginPath(); x.moveTo(11, 10); x.lineTo(30, 31); x.moveTo(30, 9); x.lineTo(11, 31); x.stroke(); return sedelCv;
@@ -1831,6 +1840,10 @@
         if (d.mat === 'lumi') burst('puff', 9, d.x, d.y, { sp: 3.4, up: 1.5, r: 20, life: 50, col: 'rgba(250,253,255,1)', jit: 24 });
         if (d.mat === 'kohver') burst('bill', 12, d.x, d.y - 10, { sp: 4.4, up: 5, r: 11, life: 170, jit: 20 });
         if (d.mat === 'valik') { burst('sedel', 14, d.x, d.y - 14, { sp: 4.6, up: 5.4, r: 11, life: 190, jit: 18 }); floats.push({ y0: d.y - 96, x: d.x, y: d.y - 96, t: 0, txt: '146%', big: true, fix: true, sub: TR('kõik poolt') }); }
+        if (d.mat === 'kohvrid') burst('bill', 16, d.x, d.y - 10, { sp: 5, up: 5.6, r: 11, life: 180, jit: 24 });
+        if (d.mat === 'abi') burst('arve', 7, d.x, d.y - 14, { sp: 3.6, up: 5.4, r: 13, life: 220, jit: 18 });
+        if (d.mat === 'taldrik' || d.mat === 'tel') burst('spark', 12, d.x, d.y - 16, { sp: 6, r: 7, life: 34, col: d.mat === 'tel' ? '#ffd84a' : '#ff8a7a' });
+        if (UTXT[d.mat]) floats.push({ y0: d.y - d.h * 0.5 - 34, x: d.x, y: d.y - d.h * 0.5 - 34, t: 0, fix: true, txt: TR(UTXT[d.mat]), big: true, sub: '' });
         if (d.mat === 'troll') for (var tr = 0; tr < 3; tr++) floats.push({ y0: d.y - 40 - tr * 36, x: d.x, y: d.y - 40 - tr * 36, t: 0, fix: true, txt: TR('Olen tavaline kodanik!'), big: false, sub: '' });
         if (d.mat === 'majaT') floats.push({ y0: d.y - 24, x: d.x, y: d.y - 24, t: 0, fix: true, txt: TR('Meid pole siin!'), big: true, sub: '' });
         if (d.mat === 'tv' || d.mat === 'troll' || d.mat === 'speaker') burst('spark', 9, d.x, d.y, { sp: 6, r: 7, life: 30, col: '#bfe8ff' });
@@ -1868,7 +1881,7 @@
         // samal ajal samas kohas tekkinud numbrid lähevad üksteise kohale, mitte peale
         floats.push({ y0: d.y, x: d.x, y: d.y, t: 0, txt: '+' + d.points, big: d.combo > 1, sub: d.combo > 1 ? TR('kombo') + ' x' + d.mult : '' });
       }
-      if (type === 'won') saveBest(d.stars);
+      if (type === 'won') { saveBest(d.stars); pyroStart(); }
       // boss kaotas elu: raputus, lühike aegluup, lause; ümberehitus tuleb tolmupilvega
       if (type === 'bossPhase') { shake = reduced ? 0 : 16; slowMo = reduced ? 0 : 40; floats.push({ y0: d.y, x: d.x, y: d.y - 40, t: 0, txt: '♥'.repeat(d.lives), big: true, sub: d.shot ? '+1 ' + TR('kuul') : '' }); }
       if (type === 'bossBuild') burst('puff', 6, d.x, d.y, { sp: 2, r: 22, life: 50, col: 'rgba(225,212,190,1)' });
@@ -2398,12 +2411,44 @@
     var cutN = 0;   // korraga lõigatakse kuni kaks plokki kaadri kohta, ülejäänud järgmisel (suur varing ei tee pikka kaadrit)
     function sodur(x, y, r, st) { var nt = noTalk; noTalk = true; ball('target', opts.characters && opts.characters['target:foe-9'] ? 'foe-9' : 'soldier', x, y, r, 0, 1, null, { state: st, t: game.steps, hp: 1, look: { x: -1, y: -0.3 }, id: 'sodur' }); noTalk = nt; }   // nähtavus on juba kontrollitud, x ja y on eseme sees
     // kolm ekraani kirjutavad täpselt sama teksti samal ajal
+    // tekst müügisildil ja lepingul (pildil on need tühjad): [keskkoht x, y, laius, kõrgus] osana tüki mõõdust; suurus arvutatakse korra
+    var PAPER = { myyk: [0.095, -0.03, 0.54, 0.24, 'MÜÜA', '#b3271c'], myykS: [-0.01, 0.06, 0.86, 0.62, 'MÜÜA', '#b3271c'], leping: [0, -0.05, 0.54, 0.15, 'RAHU', '#4a3a22'] }, paperFs = {};
+    function paperText(k, w, h) {
+      if (!lobuIm) return; var P = PAPER[k], t = TR(P[4]), id = k + t + Math.round(w), fs = paperFs[id]; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (!fs) { ctx.font = '40px "AK Display", Rubik, system-ui, sans-serif'; fs = paperFs[id] = Math.min(P[3] * h, 40 * P[2] * w / ctx.measureText(t).width); }
+      ctx.font = fs + 'px "AK Display", Rubik, system-ui, sans-serif'; ctx.fillStyle = P[5]; ctx.fillText(t, P[0] * w, P[1] * h);
+      if (k === 'leping') { ctx.fillStyle = 'rgba(74,58,34,.35)'; for (var i = 0; i < 3; i++) ctx.fillRect(-w * 0.25, h * (0.07 + i * 0.05), w * (i === 2 ? 0.3 : 0.5), 1.6); }
+      ctx.restore();
+    }
+    function lamp(sl) { var a = 0.5 + 0.5 * Math.sin(game.steps * 0.09); ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#ff4a3a'; ctx.beginPath(); ctx.arc(sl.w * 0.272, -sl.h * 0.31, 6 + 4 * a, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    // lipp (level.lipp = x): kaunistus, ei purune. Kangas lehvib tulpadena, varda pool püsib paigal
+    function flagDraw(x) {
+      if (!lobuIm || !seen(x + 40, 80)) return; var v = LOBU.lippV, r = LOBU.lipp, H = 186, cw2 = 88, ch2 = cw2 * r[3] / r[2], n = 22, t = reduced ? 0 : performance.now() / 1000, i, u, y, sx = r[2] / n;
+      ctx.save(); ctx.translate(x, GROUND_Y); ctx.drawImage(lobuIm, v[0], v[1], v[2], v[3], -4, -H, 8, H);
+      for (i = 0; i < n; i++) { u = (i + 0.5) / n; y = Math.sin(u * 7 - t * 4.2) * 5.2 * u + Math.sin(u * 3.1 - t * 2.3) * 2.4 * u; ctx.drawImage(lobuIm, r[0] + i * sx, r[1], sx, r[3], 4 + i * cw2 / n, -H + 13 + y, cw2 / n + 0.6, ch2); }
+      ctx.restore();
+    }
+    /* Ilutulestik uue aasta ajal (opts.festive): pärast võitu tõuseb kindluse taha seitse raketti. Kõik on arvutatud ajast, nii et mälu ega osakesi juurde ei tule. */
+    var pyro = null;
+    function pyroStart() { if (!opts.festive) return; pyro = { t0: performance.now(), n: 0, s: [] }; var C = ['#ffd84a', '#ff6a5a', '#6fc0ff', '#ffffff', '#8fe08a']; for (var i = 0; i < 7; i++) pyro.s.push({ at: 60 + i * 340, x: [0.24, 0.72, 0.46, 0.88, 0.12, 0.62, 0.36][i], y: [0.3, 0.22, 0.4, 0.34, 0.2, 0.36, 0.18][i], c: C[i % 5], c2: C[(i + 2) % 5], r: 0.2 + (i * 37 % 60) / 700, w: 0 }); }
+    function pyroDraw() {
+      if (!pyro) return; var T0 = performance.now() - pyro.t0, live = false, vw = cw / s, vh = ch / s, U = Math.min(vw, vh), z = U / 700;   // kohad ja suurused on osa ekraanist, nii et telefonis on see sama suur ctx.save(); ctx.lineCap = 'round';
+      pyro.s.forEach(function (f, k) {
+        var t = (T0 - f.at) / 1000; if (t < 0) { live = true; return; } if (t > 2.5) return; live = true; var y = camB - vh * (1 - f.y), X0 = camX + vw * f.x, fr = f.r * U, i, a, u, v, px, py;
+        if (!f.w) { f.w = 1; if (audio) audio.play('fin:vile', 0.16); }
+        if (t < 0.62) { if (reduced) return; u = 1 - Math.pow(1 - t / 0.62, 2); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 4 * z; py = GROUND_Y - 60 + (y - GROUND_Y + 60) * u; ctx.beginPath(); ctx.moveTo(X0 + Math.sin(u * 9) * 5 * z, py); ctx.lineTo(X0 + Math.sin(u * 9 - 0.5) * 5 * z, py + 44 * z * (1.1 - u)); ctx.stroke(); return; }
+        if (f.w === 1) { f.w = 2; if (audio) audio.play('blast', 0.14); }
+        t -= 0.62; u = 1 - Math.exp(-t * 3.2); v = Math.max(0, 1 - t / 1.8);
+        for (i = 0; i < 24; i++) { a = i / 24 * 6.283 + k; var rr = fr * u * (i % 2 ? 1 : 0.62), tail = fr * 0.16 * v; px = X0 + Math.cos(a) * rr; py = y + Math.sin(a) * rr + 60 * z * t * t; ctx.globalAlpha = v * (t > 1 ? 0.55 + 0.45 * Math.sin(t * 26 + i) : 1); ctx.strokeStyle = i % 2 ? f.c : f.c2; ctx.lineWidth = (2 + 4 * v) * z; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.cos(a) * tail, py - Math.sin(a) * tail - 20 * z * t * v); ctx.stroke(); }
+      });
+      ctx.restore(); if (!live) pyro = null;
+    }
     function trollScreens(sl) {
       var t = reduced ? 150 : game.steps % 200, i, r; ctx.fillStyle = '#7dffa0';
       for (i = 0; i < 3; i++) for (r = 0; r < 3; r++) { var n = Math.max(0, Math.min(1, (t - r * 42) / 40)) * [0.075, 0.06, 0.07][r]; if (n) ctx.fillRect(([0.178, 0.450, 0.728][i] - 0.5) * sl.w, (0.085 + r * 0.045 - 0.5) * sl.h, n * sl.w, sl.h * 0.02); }
     }
     function drawShard(b, dm) {
-      if (b.sl.pic) { ctx.save(); ctx.translate(b.rx == null ? b.x : b.rx, b.ry == null ? b.y : b.ry); ctx.rotate(b.ra == null ? b.a : b.ra); if (b.sl.pic === 'sodur') sodur(0, 0, b.sl.w * 0.46, 'scared'); else lobuAt(b.sl.pic, b.sl.w, b.sl.h); ctx.restore(); return; }
+      if (b.sl.pic) { ctx.save(); ctx.translate(b.rx == null ? b.x : b.rx, b.ry == null ? b.y : b.ry); ctx.rotate(b.ra == null ? b.a : b.ra); if (b.sl.pic === 'sodur') sodur(0, 0, b.sl.w * 0.46, 'scared'); else { lobuAt(b.sl.pic, b.sl.w, b.sl.h); if (b.sl.pic === 'myykS') paperText('myykS', b.sl.w, b.sl.h); } ctx.restore(); return; }
       var q = b.sl, src = q.src; if (!src.at) { if (cutN >= 2) return; cutN++; cutShards(src); }
       var c = src.cells[q.k], K = src.K; ctx.save(); ctx.translate(b.rx == null ? b.x : b.rx, b.ry == null ? b.y : b.ry); ctx.rotate((b.ra == null ? b.a : b.ra) + q.a0);
       ctx.drawImage(src.at, c.x, 0, Math.ceil(c.w * K), Math.ceil(c.h * K), c.x0 - q.cx, c.y0 - q.cy, Math.ceil(c.w * K) / K, Math.ceil(c.h * K) / K); ctx.restore();
@@ -2559,7 +2604,7 @@
     /* autori esemed ühes atlases (art/props3/cut.py kirjutab ristkülikud): terve ja katkine olek. Kuni pilt laeb, joonistab vana kood.
      * Nihe: katkise pildi laius terve suhtes ja keskkoha nihe laiuse suhtes; alus jääb paika. */
     var ESE = /*<ESE>*/{"fuel":[0,0,150,255],"fuel1":[154,0,152,251],"speaker1":[310,0,190,233],"speaker":[504,0,190,231],"fence":[0,259,330,208],"fenceR":[334,259,92,206],"fenceL":[430,259,103,191],"barrel1":[537,259,130,185],"barrel":[0,471,120,184],"tnt1":[124,471,152,142],"tnt":[280,471,140,138],"wire":[424,471,260,97],"wire1":[0,659,262,89]}/*</ESE>*/, eseIm = null, ESE1 = { barrel: [1.08, -0.01], tnt: [1.085, 0], fuel: [1.03, 0.01], speaker: [1, 0] };
-    var LOBU = /*<LOBU>*/{"maja":[0,0,330,347],"majaTR":[334,0,156,342],"majaT":[494,0,320,341],"majaL":[0,351,176,334],"majaTL":[180,351,166,319],"majaR":[350,351,160,245],"lumi":[514,351,228,221],"matr":[746,351,128,210],"troll":[0,689,390,205],"trollA":[394,689,380,198],"kohverA":[0,898,222,196],"valikA":[226,898,180,196],"valik":[410,898,176,166],"kohver":[590,898,190,161],"matrL":[784,898,104,119],"lumiH":[0,1098,230,119],"matrR":[234,1098,92,116],"lumiK":[330,1098,112,115],"lumiP":[446,1098,92,89],"tool1":[542,1098,104,72],"tool3":[650,1098,104,71],"tool2":[758,1098,84,61]}/*</LOBU>*/, lobuIm = null;   // art/lobu/cut.py
+    var LOBU = /*<LOBU>*/{"lippV":[0,0,20,490],"myyk":[24,0,300,372],"maja":[328,0,330,347],"majaTR":[662,0,156,342],"majaT":[0,494,320,341],"myykP":[324,494,290,341],"majaL":[618,494,176,334],"majaTL":[0,839,166,319],"vabadus":[170,839,118,302],"taldrik":[292,839,220,280],"abi":[516,839,250,269],"leping":[0,1162,180,261],"majaR":[184,1162,160,245],"tel":[348,1162,220,233],"lumi":[572,1162,228,221],"matr":[0,1427,128,210],"abiL":[132,1427,128,209],"lepingL":[264,1427,96,207],"troll":[364,1427,390,205],"abiR":[758,1427,126,202],"trollA":[0,1641,380,198],"taldrikA":[384,1641,192,197],"kohverA":[580,1641,222,196],"valikA":[0,1843,180,196],"lepingR":[184,1843,92,193],"telR":[280,1843,96,183],"lipp":[380,1843,250,176],"valik":[634,1843,176,166],"myykS":[0,2043,190,164],"vabadusT":[194,2043,112,162],"kohver":[310,2043,190,161],"kohvrid":[504,2043,230,160],"telL":[738,2043,130,151],"kohvridR":[0,2211,130,151],"kohvridL":[134,2211,126,149],"taldrikJ":[264,2211,146,120],"matrL":[414,2211,104,119],"lumiH":[522,2211,230,119],"matrR":[756,2211,92,116],"lumiK":[0,2366,112,115],"vabadusK":[116,2366,30,106],"vabadusA":[150,2366,92,102],"lumiP":[246,2366,92,89],"abiP":[342,2366,174,73],"tool1":[520,2366,104,72],"tool3":[628,2366,104,71],"telM":[736,2366,114,63],"tool2":[0,2485,84,61],"myykM":[88,2485,132,61],"lepingK":[224,2485,136,58]}/*</LOBU>*/, lobuIm = null;   // art/lobu/cut.py
     function lobuAt(k, w, h) { var r = LOBU[k]; if (lobuIm && r) ctx.drawImage(lobuIm, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); }
     if (opts.funArt && typeof Image !== 'undefined') { var li = new Image(); li.onload = function () { lobuIm = li; }; li.src = opts.funArt; }
     if (opts.propArt && typeof Image !== 'undefined') { var ei = new Image(); ei.onload = function () { eseIm = ei; }; ei.src = opts.propArt; }
@@ -2663,7 +2708,7 @@
       var c = game.cfg;
       if (!seen(b.rx, Math.max(b.sl.w || 0, b.sl.h || 0) * 0.75 + 30)) return;
       var m = c.materials[b.sl.mat];
-      if (m.pic) { ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra); if (b.sl.safe > game.steps && b.sl.mat === 'matr') { var pk2 = 1 - (b.sl.safe - game.steps) / 45, z = 1 + 0.18 * Math.sin(pk2 * 14) * (1 - pk2); ctx.translate(0, b.sl.h / 2); ctx.scale(2 - z, z); ctx.translate(0, -b.sl.h / 2); } lobuAt(b.sl.mat, b.sl.w, b.sl.h); if (b.sl.mat === 'troll') trollScreens(b.sl); if (b.sl.mat === 'majaT') { ctx.save(); ctx.translate(-b.sl.w * 0.22, b.sl.h / 2 - 20); if (airImg) { ctx.save(); ctx.translate(3, 0); ctx.scale(0.55, 0.55); drawItem('pott'); ctx.restore(); } sodur(0, -26, b.sl.w * 0.13, 'scared'); ctx.restore(); } ctx.restore(); return; }
+      if (m.pic) { ctx.save(); ctx.translate(b.rx, b.ry); ctx.rotate(b.ra); if (b.sl.safe > game.steps && b.sl.mat === 'matr') { var pk2 = 1 - (b.sl.safe - game.steps) / 45, z = 1 + 0.18 * Math.sin(pk2 * 14) * (1 - pk2); ctx.translate(0, b.sl.h / 2); ctx.scale(2 - z, z); ctx.translate(0, -b.sl.h / 2); } lobuAt(b.sl.mat, b.sl.w, b.sl.h); if (b.sl.mat === 'troll') trollScreens(b.sl); if (b.sl.mat === 'myyk' || b.sl.mat === 'leping') paperText(b.sl.mat, b.sl.w, b.sl.h); if (b.sl.mat === 'taldrik' && !reduced) lamp(b.sl); if (b.sl.mat === 'majaT') { ctx.save(); ctx.translate(-b.sl.w * 0.22, b.sl.h / 2 - 20); if (airImg) { ctx.save(); ctx.translate(3, 0); ctx.scale(0.55, 0.55); drawItem('pott'); ctx.restore(); } sodur(0, -26, b.sl.w * 0.13, 'scared'); ctx.restore(); } ctx.restore(); return; }
       if (m.sprite && matArt[b.sl.mat] && matArt[b.sl.mat].states && matArt[b.sl.mat].states[0]) { if (b.sl.text) drawBaked(b, m, drawStateBlock); else drawStateBlock(b); return; }
       if (b.sl.mat === 'tnt' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || b.sl.mat === 'tv' || b.sl.mat === 'cage' || b.sl.mat === 'wire' || b.sl.mat === 'speaker' || (b.sl.shape && b.sl.shape !== 'rect')) { if (b.sl.mat === 'tv' || b.sl.mat === 'barrel' || b.sl.mat === 'fuel' || b.sl.mat === 'fence' || (eseIm && ESE[b.sl.mat])) drawShapeBlock(b, m); else drawBaked(b, m, drawShapeBlock); return; }
       if (sprite('block:' + b.sl.mat, b.rx, b.ry, b.sl.w, b.sl.h, b.ra, b.sl.hp != null && b.sl.hp / b.sl.maxHp < 0.6)) return;
@@ -3696,6 +3741,7 @@
         }
         if (b.sl.rope) { ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.sl.rope.ax, b.sl.rope.ay); ctx.lineTo(b.rx, b.ry); ctx.stroke(); ctx.fillStyle = '#2e3135'; ctx.beginPath(); ctx.arc(b.sl.rope.ax, b.sl.rope.ay, 6, 0, Math.PI * 2); ctx.fill(); }
       }
+      pyroDraw(); if (game.level && game.level.lipp) flagDraw(game.level.lipp);
       for (i = 0; i < game.fun.items.length; i++) paintBlock(game.fun.items[i]);   // lõbusad tükid on kindluse taga
       for (i = 0; i < game.blocks.length; i++) paintBlock(game.blocks[i]);
       for (i = 0; i < game.blocks.length; i++) {   // kontaktvarjud plokkide alla
@@ -4014,7 +4060,7 @@
       },
       viewBack: function () { if (!free) return false; endFree(); return true; },   // vaatlusrežiim lõppeb; true, kui see oli sees
       get view() { return { s: s, camX: camX, cw: cw, ch: ch, finger: finger, toScreen: toScreen, band: { x: band.x, y: band.y, carry: !!band.carry }, queue: queue.map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), k: +q.d.k.toFixed(2) }; }), loading: !!loadAnim, curDef: game.current && game.current.body && game.current.body.sl.def ? +game.current.body.sl.def.k.toFixed(2) : null }; },
-      get game() { return game; }
+      get game() { return game; }, get pyro() { return pyro ? pyro.s.length : 0; }
     };
   }
 

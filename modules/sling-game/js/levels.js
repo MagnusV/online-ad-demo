@@ -330,8 +330,9 @@
       terrain: [
         { pts: [[747, 0], [865, 140], [1300, 140], [1418, 0]] }
       ],
+      lipp: 742,
       fun: [
-        { x: 698, y: 27.5, w: 58, h: 55, mat: 'valik' }, { x: 632, y: 31, w: 40, h: 62, mat: 'matr' },
+        { x: 698, y: 49, w: 90, h: 98, mat: 'abi' }, { x: 632, y: 31, w: 40, h: 62, mat: 'matr' },
         { x: 575, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }
       ],
       blocks: [
@@ -386,7 +387,7 @@
       ],
       fun: [
         { x: 845, y: 35, w: 50, h: 70, mat: 'fuel', rocket: true }, { x: 755, y: 35, w: 130, h: 69, mat: 'troll' },
-        { x: 645, y: 36, w: 74, h: 72, mat: 'lumi' }, { x: 575, y: 25, w: 58, h: 49, mat: 'kohver' }
+        { x: 640, y: 53, w: 84, h: 106, mat: 'taldrik' }, { x: 569, y: 25, w: 56, h: 47, mat: 'kohver' }
       ],
       blocks: [
         { x: 1040, y: 160, w: 24, h: 100, mat: 'glass' },
@@ -443,7 +444,7 @@
       ],
       fun: [
         { x: 1000, y: 27.5, w: 58, h: 55, mat: 'valik' }, { x: 895, y: 45, w: 110, h: 90, mat: 'sign', text: 'Valik on tehtud!' },
-        { x: 785, y: 24.5, w: 58, h: 49, mat: 'kohver' }, { x: 1145, y: 31, w: 40, h: 62, mat: 'matr' }
+        { x: 785, y: 56.5, w: 42, h: 113, mat: 'vabadus' }, { x: 1145, y: 31, w: 40, h: 62, mat: 'matr' }
       ],
       blocks: [
         { x: 1100, y: 255, w: 24, h: 80, mat: 'wood' },
@@ -458,7 +459,7 @@
         { x: 1205, y: 130, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
-        { x: 1150, y: 241, who: 'foe-1' },
+        { x: 1150, y: 241, who: 'foe-10' },
         { x: 1150, y: 343, who: 'foe-4' },
         { x: 1150, y: 20, type: 'soldier', who: 'foe-9' },
         { x: 1420, y: 20, type: 'soldier', who: 'foe-9' }
@@ -506,7 +507,7 @@
         { pts: [[1250, 0], [1320, 130], [1450, 130], [1520, 0]] }
       ],
       fun: [
-        { x: 750, y: 34.5, w: 130, h: 69, mat: 'troll' }, { x: 620, y: 45, w: 110, h: 90, mat: 'sign', text: 'Ametlik arvamus' },
+        { x: 750, y: 34.5, w: 130, h: 69, mat: 'troll' }, { x: 615, y: 74, w: 122, h: 148, mat: 'myyk' },
         { x: 1570, y: 36, w: 74, h: 72, mat: 'lumi' }
       ],
       blocks: [
@@ -534,7 +535,7 @@
       ],
       fun: [
         { x: 910, y: 62, w: 118, h: 124, mat: 'maja' }, { x: 805, y: 24.5, w: 58, h: 49, mat: 'kohver' },
-        { x: 725, y: 31, w: 40, h: 62, mat: 'matr' }, { x: 635, y: 36, w: 74, h: 72, mat: 'lumi' }
+        { x: 725, y: 31, w: 40, h: 62, mat: 'matr' }, { x: 640, y: 43, w: 94, h: 86, mat: 'tel' }
       ],
       blocks: [
         { x: 1046.3, y: 102, w: 84, h: 84, mat: 'glass', shape: 'frame', t: 12 },
@@ -549,7 +550,7 @@
         { x: 1145.7, y: 86, w: 36, h: 52, mat: 'barrel' }
       ],
       targets: [
-        { x: 1046.3, y: 97.8, who: 'foe-1' },
+        { x: 1046.3, y: 97.8, who: 'foe-10' },
         { x: 1320, y: 86, who: 'foe-6' },
         { x: 1108, y: 80, type: 'soldier', who: 'foe-9' },
         { x: 1500, y: 20, type: 'soldier', who: 'foe-9' }
@@ -649,7 +650,7 @@
       ],
       targets: [
         { x: 1060, y: 136, type: 'soldier', who: 'foe-9' },
-        { x: 1245, y: 216, who: 'foe-1' },
+        { x: 1245, y: 216, who: 'foe-10' },
         { x: 1460, y: 106, type: 'soldier', who: 'foe-9' }
       ]
     },
@@ -661,7 +662,7 @@
         { pts: [[709, 0], [785, 80], [1605, 80], [1681, 0]] }
       ],
       fun: [
-        { x: 645, y: 49.5, w: 94, h: 99, mat: 'maja' }, { x: 572, y: 31, w: 40, h: 62, mat: 'matr' }
+        { x: 655, y: 49, w: 67, h: 98, mat: 'leping' }, { x: 572, y: 31, w: 40, h: 62, mat: 'matr' }
       ],
       blocks: [
         { x: 960, y: 102, w: 60, h: 44, mat: 'wood' },
@@ -699,7 +700,7 @@
         { pts: [[978, 0], [1040, 60], [1490, 60], [1552, 0]] }
       ],
       fun: [
-        { x: 655, y: 24.5, w: 58, h: 49, mat: 'kohver' }, { x: 582, y: 36, w: 74, h: 72, mat: 'lumi' }
+        { x: 659, y: 28, w: 80, h: 56, mat: 'kohvrid' }, { x: 582, y: 36, w: 74, h: 72, mat: 'lumi' }
       ],
       blocks: [
         { x: 900, y: 155, w: 120, h: 30, mat: 'wire' },

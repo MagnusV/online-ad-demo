@@ -6,7 +6,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch(), p = await b.newPage();
 await p.goto('http://localhost:8125/index.html?rig=nobake'); await p.waitForFunction(() => window.SlingRig);
 const jobs = [];
-for (let i = 1; i <= 9; i++) jobs.push(['target:foe-' + i, i === 9 ? [0, 1, 2, 3, 4] : [0], 36]);
+for (let i = 1; i <= 10; i++) jobs.push(['target:foe-' + i, i === 9 ? [0, 1, 2, 3, 4] : [0], 36]);
 for (const k of ['basic', 'heavy', 'bomb']) jobs.push(['projectile:' + k, [0], 40]);
 const data = {};
 for (const [key, hats, rr] of jobs) {

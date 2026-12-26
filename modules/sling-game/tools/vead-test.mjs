@@ -7,7 +7,7 @@ async function page(q, w = 1180, h = 740, ls = {}) {
   const p = await b.newPage({ locale: 'et-EE', viewport: { width: w, height: h } });
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.addInitScript(o => { if (!sessionStorage.ls) { sessionStorage.ls = 1; for (const k in o) localStorage.setItem(k, o[k]); } }, ls);
-  await p.goto(URL + q); await p.waitForTimeout(500); return p;
+  await p.goto(URL + (/pidu=/.test(q) ? q : q + (q ? '&' : '?') + 'pidu=0')); await p.waitForTimeout(500); return p;   // uue aasta teema ainult oma testis
 }
 const scr = p => p.evaluate(() => (document.querySelector('.screen.on') || {}).id || ''), state = p => p.evaluate(() => __api.game.state);
 const win = p => p.evaluate(() => __api.winNow()), won = p => p.waitForFunction(() => /won|lost/.test(__api.game.state), null, { timeout: 15000 });
@@ -301,7 +301,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
 /* G: punkri telefon, reaktsioonid ja vastaste oma naljad */
 {
   const p = await page('?intro=0&lang=uk'); await p.evaluate(() => localStorage.setItem('angry-kremlins:best', JSON.stringify(Array(26).fill(1))));
-  await p.goto(URL + '?intro=0&kone=1&lang=uk'); await p.waitForTimeout(900); await p.evaluate(() => { document.getElementById('startB').click(); }); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('#levels .pg button')[2].click());
+  await p.goto(URL + '?intro=0&kone=1&lang=uk&pidu=0'); await p.waitForTimeout(900); await p.evaluate(() => { document.getElementById('startB').click(); }); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('#levels .pg button')[2].click());
   const on = v => p.waitForFunction(v => document.getElementById('call').classList.contains('on') === v, v, { timeout: 15000 }).then(() => true, () => false);
   const a = await on(true); await p.waitForTimeout(1900); const tx = await p.evaluate(() => [document.getElementById('callX').textContent, document.getElementById('call').getBoundingClientRect().right <= innerWidth]);
   ok(a && tx[0] === 'Чому фортеця скляна?' && tx[1], 'punkri telefon heliseb ja räägib valitud keeles (' + tx + ')');
@@ -309,7 +309,7 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   await p.evaluate(() => { document.getElementById('pauseB').click(); document.getElementById('restartB').click(); }); await p.waitForTimeout(2500); ok(await p.evaluate(() => !document.getElementById('call').classList.contains('on')), 'sama kõne teist korda ei tule');
   await p.evaluate(() => { window.__bb = []; const f = __audioTalk = __audio.talk; __audio.talk = (id, who, mood, s, t) => { __bb.push(t); return f(id, who, mood, s, t); }; __api.note('uusaasta'); });
   const re = await p.waitForFunction(() => SlingJutt.reakt.uusaasta.some(d => __bb.includes(SlingI18n.t(d[0])) && __bb.includes(SlingI18n.t(d[1]))), null, { timeout: 15000 }).then(() => true, () => false); ok(re, 'reaktsioon: küsimus ja vastus tulevad mõlemad');
-  const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.pealkiri2, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa, J.markus, J.etapid, J.uudised]);
+  const j = await p.evaluate(() => { const D = SlingI18n.dict, J = SlingJutt, all = []; (function w(o) { if (typeof o === 'string') all.push(o); else if (o && typeof o === 'object') Object.values(o).forEach(w); })([J.koned.map(k => k.map(l => l[1])), J.lopp.map(l => l[1]), J.nimed, J.pealkiri, J.pealkiri2, J.uks, J.reakt, J.paarid.map(p => p.slice(1)), J.oma, J.lisa, J.markus, J.etapid, J.uudised, J.koos.map(p => p.slice(2)), J.pidu.kone.map(l => l[1]), J.pidu.paarid.map(p => p.slice(2)), J.pidu.uudised]);
     const bad = all.filter(s => !D[s] || D[s].length !== 3 || D[s].some(x => !x) || /[—–…]/.test(s + D[s].join(''))); const who = Object.entries(J.oma).filter(([k, o]) => ['basic', 'heavy', 'split', 'boost', 'bomb'].some(b => !o['by:' + b])).map(x => x[0]); return [all.length, bad, J.koned.length, who, new Set(all).size]; });
   const vv = await p.evaluate(() => { const J = SlingJutt, lv = [...new Set(SLING_LEVELS.flatMap(l => (l.fun || []).map(f => f.mat)))].filter(m => !J.markus['fun:' + m]); return [lv.join(), SlingI18n.dict[J.lopp[1][1]][0]]; }); ok(!vv[0] && /three days/.test(vv[1]), 'igal lõbusal tükil on vastase märkus, automaatvastaja lubab kolme päeva ' + vv[0]);
   const us = await p.evaluate(() => [SlingJutt.koned.filter(k => k.some(l => l[0] === 'S')).map(k => k.every(l => l[0] === 'S' || l[0] === 'T')), /trump|biden|usa\b|америк|вашингтон/i.test(JSON.stringify([SlingJutt, Object.values(SlingI18n.dict)]))]); ok(us[0].length === 3 && us[0].every(Boolean) && !us[1], 'Suur Sõber helistab kolmel tasemel, päris isikuid ega riiki ei nimetata ' + us);
@@ -351,6 +351,32 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const p = await b.newPage({ viewport: { width: 1180, height: 740 } }); await p.addInitScript(() => { const o = window.__sh = {}; let v; Object.defineProperty(window, 'SlingShine', { configurable: true, get: () => v, set: x => { v = x; const r = x.run; x.run = (...a) => { o.at = a[4]; return r(...a); }; } });
     new MutationObserver(() => { if (!o.two && document.querySelector('.lg[data-two]')) o.two = performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-two'] }); });
   await p.goto(URL + '?lang=et'); await p.waitForFunction(() => __sh.two && __sh.at, null, { timeout: 20000 }); const d = await p.evaluate(() => __sh.at - __sh.two); ok(d > -150 && d < 400, `valgus algab kohe, kui 2 on maas (${d | 0} ms)`); await p.close();
+}
+/* I: kosmonaut, ookeanitagused esemed ja uue aasta teema */
+{
+  let p = await page('?intro=0&tase=16&lang=et&kone=0'); await p.waitForTimeout(1200);
+  const k = await p.evaluate(async () => {
+    const R = SlingRig.rigs['target:foe-10'], S = R.s, need = ['base', 'dmg_hurt', 'lid_0', 'lid_1', 'iris', 'dot', 'star', 'drop', 'puff'].concat(...['idle', 'wide', 'smug', 'hit', 'hurt', 'ko', 'scared', 'fear', 'angry', 'rage'].map(e => ['eye_' + e, 'brow_' + e + '_0', 'brow_' + e + '_1']), ['idle', 'smile', 'smug', 'laugh', 'hit', 'hurt', 'ko', 'scared', 'fear', 'angry', 'clench', 'shout', 'M', 'S', 'A', 'O', 'E', 'U'].map(m => 'mouth_' + m)).filter(n => !S[n]);
+    const lv = SLING_LEVELS.map((l, i) => l.targets.some(t => t.who === 'foe-10') ? i + 1 : 0).filter(Boolean), ctx = ['start', 'near', 'hit', 'fall', 'last', 'idle', 'aim', 'down', 'miss', 'hurt', 'gloat'].filter(c => !(SlingJutt.oma['foe-10'][c] || []).length);
+    const files = await Promise.all(['img/foe-10-rig.webp', 'img/foe-10.webp', 'img/bake/foe-10.webp', 'img/sober.webp'].map(f => fetch(f).then(r => r.ok))); return { need, lv, ctx, baked: SlingRig.bakedIds().includes('target:foe-10'), files };
+  });
+  ok(!k.need.length && k.lv.join() === '16,19,22' && !k.ctx.length && k.baked && k.files.every(Boolean), 'kosmonaut: kõik kihid, küpsetatud, laused igaks olukorraks, tasemed 16, 19, 22 ' + JSON.stringify(k));
+  const u = await p.evaluate(async () => {
+    const at = JSON.parse((await fetch('js/sling-engine.js').then(r => r.text())).match(/\/\*<LOBU>\*\/(\{.*?\})\/\*/)[1]), D = SlingI18n.dict;
+    const M = ['tel', 'kohvrid', 'taldrik', 'myyk', 'leping', 'abi', 'vabadus'], used = new Set(SLING_LEVELS.flatMap(l => l.fun.map(f => f.mat)));
+    return M.map(m => { const pics = new Set(), g = Sling.createGame({ ...SLING_LEVELS[4], fun: [{ x: 850, y: 45, w: 70, h: 90, mat: m }] }, {}, () => {}); for (let i = 0; i < 30; i++) g.step(); g.fun.awake = 60; g.fun.items[0].sl.hit = true; for (let i = 0; i < 60; i++) { g.step(); g.fun.bits.forEach(b => pics.add(b.sl.pic)); } const P = [...pics];
+      return [m, P.length >= 2 && !!at[m] && P.every(x => at[x]) && used.has(m) && g.score === 0 && !!SlingJutt.markus['fun:' + m]]; }).concat([['tekstid', ['Sõda on läbi! Jälle!', 'Ühendus katkes', 'Hind langes!', 'Rahu jäi pooleli', 'Sees oli arve!', 'Vabadus: küsi hinda', 'MÜÜA', 'RAHU'].every(x => (D[x] || []).filter(Boolean).length === 3)], ['lipp', !!at.lipp && !!at.lippV && SLING_LEVELS.some(l => l.lipp)]]);
+  });
+  ok(u.every(x => x[1]), 'ookeanitagused esemed lagunevad tükkideks, on tasemetel, tõlgitud ja vastasel on märkus ' + JSON.stringify(u.filter(x => !x[1]))); await p.close();
+  // kotkas räägib: noka avanemine muudab pilti
+  p = await page('?intro=0&tase=12&lang=et&kone=1'); await p.waitForFunction(() => document.getElementById('call').classList.contains('P'), null, { timeout: 15000 });
+  const e = await p.evaluate(async () => { const c = document.getElementById('callP'), x = c.getContext('2d'), v = []; for (let i = 0; i < 24; i++) { await new Promise(r => setTimeout(r, 40)); const d = x.getImageData(c.width * .5 | 0, c.height * .62 | 0, c.width * .4 | 0, c.height * .3 | 0).data; let s = 0, y = 0; for (let j = 0; j < d.length; j += 4) { s += d[j]; if (d[j] > 200 && d[j + 1] > 130 && d[j + 2] < 110) y++; } v.push([s, y]); } return [Math.max(...v.map(q => q[0])) - Math.min(...v.map(q => q[0])), Math.max(...v.map(q => q[1]))]; });
+  ok(e[0] > 3000 && e[1] > 20, 'Suur Sõber on kotkas ja nokk liigub ' + e); await p.close();
+  // uus aasta: kõne üks kord, siis taseme enda kõne; ilutulestik pärast võitu; väljaspool aega ei midagi
+  p = await page('?intro=0&tase=3&lang=et&kone=1&pidu=1'); const first = await p.waitForFunction(() => /^Head uut aastat/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false);
+  await p.reload(); const second = await p.waitForFunction(() => /^Miks kindlus klaasist/.test(document.getElementById('callX').textContent), null, { timeout: 9000 }).then(() => true, () => false); ok(first && second, `uusaastakõne tuleb üks kord, siis taseme kõne (${first}, ${second})`);
+  await win(p); await won(p); await p.waitForTimeout(200); const f = await p.evaluate(() => __api.pyro); await p.waitForTimeout(6800); const f2 = await p.evaluate(() => __api.pyro); await p.close();
+  p = await page('?intro=0&tase=3&lang=et&kone=0&pidu=0'); await win(p); await won(p); await p.waitForTimeout(200); const f3 = await p.evaluate(() => __api.pyro); ok(f === 7 && f2 === 0 && f3 === 0, `ilutulestik võidu järel ainult uue aasta ajal ja lõpeb ise (${f}, ${f2}, ${f3})`); await p.close();
 }
 ok(!errs.length, 'konsoolivead ' + errs.length + ' ' + errs.slice(0, 3).join(' | '));
 await b.close(); process.exit(fail ? 1 : 0);

@@ -51,6 +51,27 @@
       oo: [[['Kell on palju. Kas tal kodu ei ole?', 'It is late. Does he not have a home?', 'Поздно уже. У него дома нет?', 'Вже пізно. У нього дому немає?'], ['On. Sellepärast ta tulistabki.', 'He does. That is why he is shooting.', 'Есть. Поэтому он и стреляет.', 'Є. Тому він і стріляє.']], [['Miks ta öösel ei maga?', 'Why is he up at night?', 'Почему он ночью не спит?', 'Чому він уночі не спить?'], ['Meie pärast. Ole uhke.', 'Because of us. Be proud.', 'Из-за нас. Гордись.', 'Через нас. Пишайся.']]],
       uusaasta: [[['Head uut aastat!', 'Happy New Year!', 'С Новым годом!', 'З Новим роком!'], ['Kas vana plaan sai läbi?', 'Is the old plan finished?', 'А старый план закончился?', 'А старий план закінчився?']], [['Mida sa uueks aastaks soovisid?', 'What did you wish for the new year?', 'Что ты загадал на Новый год?', 'Що ти загадав на Новий рік?'], ['Teist saabast.', 'A second boot.', 'Второй сапог.', 'Другий чобіт.']]]
     },
+    // kahekõned, mis eeldavad mõlemat tegelast: [küsija, vastaja, küsimus, vastus]
+    koos: [
+      ['foe-9', 'foe-10', ['Kas me ütleme talle?', 'Do we tell him?', 'Скажем ему?', 'Скажемо йому?'], ['Ütlete mida? Kas plaan ületati?', 'Tell me what? Did we beat the plan?', 'Что скажете? План перевыполнен?', 'Що скажете? План перевиконано?']],
+      ['foe-10', 'foe-9', ['Kes praegu juhib?', 'Who is in charge now?', 'Кто сейчас главный?', 'Хто зараз головний?'], ['Sama mees. Juba siis, kui ma sündisin.', 'The same man as when I was born.', 'Тот же, что и когда я родился.', 'Той самий, що й коли я народився.']],
+      ['foe-10', 'foe-9', ['Kas poes on juba vorsti?', 'Do the shops have sausage yet?', 'В магазинах уже есть колбаса?', 'У крамницях уже є ковбаса?'], ['Vorsti on. Bensiini ei ole.', 'Sausage, yes. Petrol, no.', 'Колбаса есть. Бензина нет.', 'Ковбаса є. Бензину немає.']],
+      ['foe-9', 'foe-10', ['Mis sealt ülevalt paistis?', 'What could you see from up there?', 'Что было видно сверху?', 'Що було видно згори?'], ['Järjekord. Ei tea, mille järele.', 'A queue. No idea what for.', 'Очередь. Не знаю за чем.', 'Чергу. Не знаю за чим.']],
+      ['foe-10', 'foe-6', ['Käisin taevas. Jumalat ei näinud.', 'I was in heaven. I did not see God.', 'Был в небе. Бога не видел.', 'Був у небі. Бога не бачив.'], ['Tema nägi sind. Ja naeris.', 'He saw you. And laughed.', 'А он тебя видел. И смеялся.', 'А він тебе бачив. І сміявся.']]
+    ],
+    // uue aasta aeg (FEST failis sling-shell.js)
+    pidu: {
+      kone: [['P', ['Head uut aastat! Kõik läheb plaani järgi!', 'Happy New Year! Everything is going to plan!', 'С Новым годом! Всё идёт по плану!', 'З Новим роком! Усе йде за планом!']], ['K', ['Te loete eelmise aasta kõnet.', 'You are reading last year\'s speech.', 'Вы читаете прошлогоднюю речь.', 'Ви читаєте торішню промову.']], ['P', ['Kas keegi märkas?', 'Did anyone notice?', 'Кто-нибудь заметил?', 'Хтось помітив?']], ['K', ['Ei. Juba neljandat aastat.', 'No. Four years running.', 'Нет. Уже четвёртый год.', 'Ні. Уже четвертий рік.']]],
+      paarid: [
+        ['foe-9', 'foe-9', ['Kolm, kaks, üks!', 'Three, two, one!', 'Три, два, один!', 'Три, два, один!'], ['Ära loe! Eelmine kord tuli droon!', 'Do not count! Last time a drone came!', 'Не считай! В прошлый раз прилетел дрон!', 'Не рахуй! Минулого разу прилетів дрон!']],
+        ['foe-9', 'foe-9', ['Mida sa jõuluvanalt soovisid?', 'What did you ask Santa for?', 'Что ты просил у Деда Мороза?', 'Що ти просив у Діда Мороза?'], ['Vahetust. Ta tõi teised sokid.', 'To be relieved. He brought me fresh socks.', 'Смену. Он принёс смену носков.', 'Зміну. Він приніс зміну шкарпеток.']],
+        ['foe-9', 'foe-9', ['Kas see on ilutulestik?', 'Are those fireworks?', 'Это салют?', 'Це салют?'], ['Ei. Aga vaata ikka alla.', 'No. But do look down.', 'Нет. Но лучше пригнись.', 'Ні. Але краще пригнися.']],
+        ['foe-3', 'foe-9', ['Uuel aastal võidame kolme päevaga!', 'Next year we win in three days!', 'В новом году победим за три дня!', 'У новому році переможемо за три дні!'], ['Mis kuupäevast loeme?', 'Counting from which date?', 'С какого числа считаем?', 'З якого числа рахуємо?']],
+        ['foe-1', 'foe-9', ['Uut aastat ei toimu. See on kuulujutt.', 'There is no new year. It is a rumour.', 'Нового года не будет. Это слухи.', 'Нового року не буде. Це чутки.'], ['Kalender arvab teisiti.', 'The calendar disagrees.', 'Календарь считает иначе.', 'Календар вважає інакше.']],
+        ['foe-10', 'foe-9', ['Head uut 1987. aastat!', 'Happy New Year 1987!', 'С Новым 1987 годом!', 'З Новим 1987 роком!'], ['Jah. Täpselt. Sulle ka.', 'Yes. Exactly. You too.', 'Да. Именно. И тебя тоже.', 'Так. Саме так. І тебе теж.']]
+      ],
+      uudised: [['Riigitelevisioon: uusaastakõne tuli otse, salvestuselt', 'State TV: the New Year speech was live, from a recording', 'Гостелевидение: новогоднее обращение шло в прямом эфире, в записи', 'Держтелебачення: новорічне звернення йшло наживо, у записі'], ['Riigitelevisioon: ilutulestik jääb ära, raketid on otsas', 'State TV: fireworks cancelled, we are out of rockets', 'Гостелевидение: салюта не будет, ракеты кончились', 'Держтелебачення: салюту не буде, ракети скінчилися'], ['Riigitelevisioon: uus aasta lükati edasi, vana ei ole veel võidetud', 'State TV: the new year is postponed, the old one is not won yet', 'Гостелевидение: новый год отложен, старый ещё не выигран', 'Держтелебачення: новий рік відкладено, старий ще не виграно']]
+    },
     paarid: [
       ['barrel', ['Miks sa tünni valvad?', 'Why are you guarding a barrel?', 'Зачем ты охраняешь бочку?', 'Навіщо ти охороняєш бочку?'], ['Seal on kümme liitrit. Ma olen rikas.', 'It holds ten litres. I am rich.', 'Там десять литров. Я богат.', 'Там десять літрів. Я багатий.']],
       ['tv', ['Mis telekast tuleb?', 'What is on TV?', 'Что по телевизору?', 'Що по телевізору?'], ['Meie võit. Kordusena.', 'Our victory. A rerun.', 'Наша победа. Повтор.', 'Наша перемога. Повтор.']],
@@ -198,6 +219,24 @@
         'by:boost': [['Kes lubas linnu võtteplatsile?', 'Who let a bird on set?', 'Кто пустил птицу на площадку?', 'Хто пустив птаха на майданчик?']],
         'by:bomb': [['Plahvatusest kõnnin ma eemale. Aeglaselt.', 'I walk away from explosions. Slowly.', 'От взрывов я ухожу. Медленно.', 'Від вибухів я йду. Повільно.']]
       },
+      'foe-10': {
+        start: [['Maa, kas kuulete? Kas liit on veel alles?', 'Earth, do you copy? Is the Union still there?', 'Земля, приём! Союз ещё на месте?', 'Земле, прийом! Союз іще на місці?'], ['Lubati, et järgmine rakett toob vahetuse.', 'They said the next rocket would bring my relief.', 'Обещали: следующая ракета привезёт смену.', 'Обіцяли: наступна ракета привезе зміну.']],
+        idle: [['Mis aasta praegu on? Ei, päriselt.', 'What year is it? No, really.', 'Какой сейчас год? Нет, серьёзно.', 'Який зараз рік? Ні, серйозно.'], ['Söön ikka veel sama tuubi.', 'I am still on the same tube of food.', 'Я всё ещё ем тот же тюбик.', 'Я досі їм той самий тюбик.'], ['Ülevalt paistis kõik suurem.', 'It all looked bigger from up there.', 'Сверху всё казалось больше.', 'Згори все здавалося більшим.']],
+        near: [['Vahetus! Lõpuks ometi! Ei, mööda.', 'My relief! At last! No, it missed.', 'Смена! Наконец-то! Нет, мимо.', 'Зміна! Нарешті! Ні, повз.']],
+        hit: [['Houston! Ei, vale number.', 'Houston! No, wrong number.', 'Хьюстон! Нет, не туда.', 'Х\'юстоне! Ні, не туди.'], ['Selleks mind ei treenitud!', 'They did not train me for this!', 'К этому меня не готовили!', 'До цього мене не готували!']],
+        fall: [['Lõpuks ometi raskusjõud!', 'Gravity at last!', 'Наконец-то гравитация!', 'Нарешті гравітація!']],
+        last: [['Jälle üksi. Olen harjunud.', 'Alone again. I am used to it.', 'Опять один. Я привык.', 'Знову сам. Я звик.']],
+        aim: [['Kas stardiloendus on juba käimas?', 'Has the countdown started already?', 'Обратный отсчёт уже пошёл?', 'Зворотний відлік уже пішов?']],
+        down: [['Ta jõudis enne mind koju.', 'He got home before me.', 'Он вернулся домой раньше меня.', 'Він повернувся додому раніше за мене.']],
+        miss: [['Orbiit on vale. Tean seda tunnet.', 'Wrong orbit. I know the feeling.', 'Не та орбита. Знакомое чувство.', 'Не та орбіта. Знайоме відчуття.']],
+        hurt: [['Kiivri garantii lõppes koos riigiga.', 'The helmet warranty ended with the country.', 'Гарантия на шлем кончилась вместе со страной.', 'Гарантія на шолом скінчилася разом із країною.']],
+        gloat: [['Võit! Kellele ma sellest teatan?', 'Victory! Who do I report it to?', 'Победа! Кому докладывать?', 'Перемога! Кому доповідати?']],
+        'by:basic': [['Laika? Kas sina oledki?', 'Laika? Is that you?', 'Лайка? Это ты?', 'Лайко? Це ти?']],
+        'by:heavy': [['Kuukulgur on suureks kasvanud!', 'The moon rover has grown!', 'Как вырос луноход!', 'Як виріс місяцехід!']],
+        'by:split': [['Värske toit! Mitte tuubist!', 'Fresh food! Not from a tube!', 'Свежая еда! Не из тюбика!', 'Свіжа їжа! Не з тюбика!']],
+        'by:boost': [['Tulnukad on roosad. Pange kirja.', 'The aliens are pink. Write that down.', 'Инопланетяне розовые. Запишите.', 'Прибульці рожеві. Запишіть.']],
+        'by:bomb': [['Start! Miks keegi ei hoiatanud?', 'Lift-off! Why did nobody warn me?', 'Старт! Почему никто не предупредил?', 'Старт! Чому ніхто не попередив?']]
+      },
       'foe-9': {
         last: [['Kogu supp on minu!', 'All the soup is mine!', 'Весь суп мой!', 'Увесь суп мій!'], ['Kõik läksid koju. Ja mina?', 'Everyone went home. What about me?', 'Все ушли домой. А я?', 'Усі пішли додому. А я?'], ['Kellele ma nüüd alistun?', 'Who do I surrender to?', 'Кому мне теперь сдаваться?', 'Кому мені тепер здаватися?']],
         start: [['Öeldi, et siin on spordilaager.', 'They said this was a sports camp.', 'Сказали, что тут спортлагерь.', 'Сказали, що тут спорттабір.'], ['Reklaamis oli palk suurem.', 'The advert promised better pay.', 'В рекламе зарплата была больше.', 'У рекламі платня була більша.']],
@@ -218,6 +257,13 @@
     },
     // märkused sündmuse kohta, ütleb lähim vastane: lõhutud lõbus tükk (fun:<materjal>), rippuva kivi löök, drooni last, lumme kinni jäämine serva juures
     markus: {
+      'fun:tel': [['Ära vasta! Jälle tahab ta tehingut!', 'Do not answer! He wants another deal!', 'Не бери трубку! Он опять хочет сделку!', 'Не бери слухавку! Він знову хоче угоду!'], ['Ta lõpetas selle sõja juba kolm korda.', 'He has already ended this war three times.', 'Он уже трижды закончил эту войну.', 'Він уже тричі закінчив цю війну.']],
+      'fun:kohvrid': [['Kaks kohvrit ja mitte ühtegi plaani!', 'Two briefcases and not a single plan!', 'Два портфеля и ни одного плана!', 'Два портфелі й жодного плану!'], ['Läbirääkijad tulid maja vaatama.', 'The negotiators came to view the house.', 'Переговорщики пришли смотреть дом.', 'Перемовники прийшли дивитися будинок.']],
+      'fun:taldrik': [['Omanik mõtles ümber.', 'The owner changed his mind.', 'Владелец передумал.', 'Власник передумав.'], ['Kas internet sõltub ühe mehe tujust?', 'Does the internet depend on one man\'s mood?', 'Интернет зависит от настроения одного человека?', 'Інтернет залежить від настрою однієї людини?']],
+      'fun:myyk': [['Omanik ei teadnud, et see on müügis!', 'The owner did not know it was for sale!', 'Хозяин не знал, что это продаётся!', 'Господар не знав, що це продається!'], ['Vaikne piirkond. Oli.', 'A quiet neighbourhood. It was.', 'Тихий район. Был.', 'Тихий район. Був.']],
+      'fun:leping': [['Kõik olid nõus. Ukrainalt ei küsitud.', 'Everyone agreed. Nobody asked Ukraine.', 'Все были согласны. Украину не спросили.', 'Усі були згодні. Україну не спитали.'], ['Raam oli kallim kui sisu.', 'The frame cost more than what was in it.', 'Рама была дороже содержания.', 'Рама була дорожча за зміст.']],
+      'fun:abi': [['Abi jõudis kohale! Palun tasuda kohe.', 'Help has arrived! Please pay at once.', 'Помощь пришла! Оплатите сразу.', 'Допомога прийшла! Сплатіть одразу.'], ['Pakend oli ilus.', 'The wrapping was lovely.', 'Упаковка была красивая.', 'Пакунок був гарний.']],
+      'fun:vabadus': [['Kalkulaator jäi terveks!', 'The calculator survived!', 'Калькулятор уцелел!', 'Калькулятор уцілів!'], ['Vabadus maksab. Tal on hinnakiri.', 'Freedom has a price. She has the price list.', 'Свобода стоит денег. У неё прайс-лист.', 'Свобода коштує. У неї прайс-лист.']],
       'fun:lumi': [['Ta lõhkus meie parima sõduri!', 'He broke our best soldier!', 'Он сломал нашего лучшего солдата!', 'Він зламав нашого найкращого солдата!'], ['Lumememm oli ainus, kes ei külmetanud.', 'The snowman was the only one not freezing.', 'Только снеговик и не мёрз.', 'Тільки сніговик і не мерз.']],
       'fun:kohver': [['See kohver ei ole minu! Raha on.', 'That is not my suitcase! The money is.', 'Чемодан не мой! Деньги мои.', 'Валіза не моя! Гроші мої.'], ['Kes jättis eelarve õue?', 'Who left the budget outside?', 'Кто оставил бюджет на улице?', 'Хто лишив бюджет надворі?']],
       'fun:matr': [['Iga ülema sees on väiksem ülem.', 'Inside every boss is a smaller boss.', 'В каждом начальнике сидит начальник поменьше.', 'У кожному начальнику сидить менший начальник.'], ['Seest tühi. Nagu aruanne.', 'Hollow inside. Like the report.', 'Внутри пусто. Как в отчёте.', 'Усередині порожньо. Як у звіті.']],
@@ -270,5 +316,7 @@
     if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { o[k] = walk(o[k]); });
     return o;
   })(J);
+  // ujuvad tekstid lõhutud esemete kohal ja kirjad nende peal
+  [['Sõda on läbi! Jälle!', 'The war is over! Again!', 'Война закончена! Опять!', 'Війну закінчено! Знову!'], ['Ühendus katkes', 'Connection lost', 'Связь прервана', 'Зв\'язок перервано'], ['Hind langes!', 'Price reduced!', 'Цена снижена!', 'Ціну знижено!'], ['Rahu jäi pooleli', 'Peace: unfinished', 'Мир не доделан', 'Мир не дороблено'], ['Sees oli arve!', 'It was an invoice!', 'Внутри был счёт!', 'Усередині був рахунок!'], ['Vabadus: küsi hinda', 'Freedom: ask for price', 'Свобода: цена по запросу', 'Свобода: ціна на запит'], ['MÜÜA', 'FOR SALE', 'ПРОДАЮ', 'ПРОДАМ'], ['RAHU', 'PEACE', 'МИР', 'МИР']].forEach(function (x) { if (D && !D[x[0]]) D[x[0]] = x.slice(1); });
   window.SlingJutt = J;
 })();
