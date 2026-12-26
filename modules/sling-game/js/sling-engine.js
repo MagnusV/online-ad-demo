@@ -1185,14 +1185,19 @@
     var TR = opts.t || function (x) { return x; };
     // kõnemull: kind = target | tv | speaker | ours; ctx = olukord (start, near, hit, fall, last, tvdown)
     var TXT_CPS = 0.42;   // tähte sammu kohta (umbes 25 sekundis): tekst ilmub silmale jälgitavalt, suu liigub samas taktis
-    function shownN(bb) { return Math.max(0, (bb.t - 7) * TXT_CPS); }
+    // puänt: enne viimast lauset on väike paus (nali vajab hingetõmmet); cutAt = mitu tähte tuleb enne pausi
+    var PAUS = 30;
+    function cutAt(txt) { var c = 0, m, re = /[.!?] (?=\S{1,})/g; while ((m = re.exec(txt))) c = m.index + 1; return c; }
+    function typeLen(txt) { return txt.length / TXT_CPS + (cutAt(txt) ? PAUS : 0); }
+    function shownN(bb) { var n = Math.max(0, (bb.t - 7) * TXT_CPS); return !bb.cut || n <= bb.cut ? n : Math.max(bb.cut, n - PAUS * TXT_CPS); }
     function onScreen(t) { var p = toScreen(t.position.x, t.position.y); return p.x > 6 && p.x < cw - 6 && p.y > 0 && p.y < ch; }
     function bubble(kind, id, txt, ctx) {
       for (var i = 0; i < bubbles.length; i++) if (bubbles[i].id === id) { if (ctx === 'last') { bubbles.splice(i, 1); break; } return; }
       if (bubbles.length >= 3) bubbles.shift();
       var shout = kind === 'speaker' || ctx === 'last' || kind === 'ours';
-      bubbles.push({ kind: kind, id: id, txt: txt, t: 0, off: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 120, 60 + txt.length * (1 / TXT_CPS + 1.9)), seed: Math.random() * 6.28 });
-      if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : kind, ctx || '', txt.length / TXT_CPS / 60, txt);   // jutt käib tähtede ilmumise taktis
+      bubbles.push({ kind: kind, id: id, txt: txt, t: 0, off: 0, ctx: ctx || '', shout: shout, life: Math.max(kind === 'target' ? 110 : 120, 60 + typeLen(txt) + txt.length * 1.9), seed: Math.random() * 6.28, cut: kind === 'tv' ? 0 : cutAt(txt) });
+      var nb = bubbles[bubbles.length - 1], p1 = nb.cut ? txt.slice(0, nb.cut) : txt;
+      if (audio && audio.talk && kind !== 'ours') audio.talk(id, kind === 'target' ? ((liveList().filter(function (t) { return t.id === id; })[0] || { sl: {} }).sl.who || 'foe-9') : nb.voice = kind, ctx || '', p1.length / TXT_CPS / 60, p1);   // jutt käib tähtede ilmumise taktis, puänt algab pärast pausi uuesti
       lastQuip = game.steps; if (kind === 'target') lastTalk = game.steps;
     }
     // järjekord algab juhuslikust kohast ja jätkub järgmisel tasemel, nii ei kordu sama lause (bossi etapid käivad alati algusest)
@@ -1223,7 +1228,7 @@
       });
       if (!best) return false; var q = quips.duos[best[0]]; duoN[best[0]] = (duoN[best[0]] || 0) + 1; chat(best[1], best[2], q[2], q[3]); return true;
     }
-    function chat(a, b, x, y) { bubble('target', a.id, x, 'idle'); reply = { id: b.id, a: a.id, txt: y, at: game.steps + Math.round(7 + x.length / TXT_CPS + 24) }; }
+    function chat(a, b, x, y) { bubble('target', a.id, x, 'idle'); reply = { id: b.id, a: a.id, txt: y, at: game.steps + Math.round(7 + typeLen(x) + 40) }; }   // vastaja mõtleb hetke
     // reaktsioon mängija tegevusele (quips.reakt): kaks lähimat nähtavat vastast vahetavad paar sõna; iga põhjus kõige rohkem kord taseme jooksul
     function noteReakt(k) { if (quips && quips.reakt && quips.reakt[k] && !said['re:' + k]) { said['re:' + k] = 1; mis.q.push(k); } }
     function reaktsioon() {
@@ -1231,7 +1236,39 @@
       var a = al[Math.floor(Math.random() * al.length)], b = al.filter(function (t) { return t !== a; }).sort(function (p, q) { return Math.abs(p.position.x - a.position.x) - Math.abs(q.position.x - a.position.x); })[0], d = pick(quips.reakt[k], 're:' + k);
       mis.q.shift(); chat(a, b, d[0], d[1]); return true;
     }
+    // tõsine pilk: viimane ellujääja vaatab hetke otse mängijale, siis ütleb oma lause
+    var stare = null, pot = null, potImg = null;
+    if (opts.potArt) { var pi = new Image(); pi.onload = function () { potImg = pi; }; pi.src = opts.potArt; }
+    /* Langenud sõduri keedupott kukub hetk hiljem taevast lähima ellujääja pähe, katab silmad ja libiseb siis maha. Ainult pilt: füüsikat, punkte ega raskust ei muuda.
+     * Igal kolmandal tasemel ja kord taseme jooksul, muidu läheb nali vanaks. */
+    function potDrop(d, al) {
+      if (!quips || !quips.pott || !potImg || pot || said.pott || levelIndex % 3 !== 1 || d.who !== 'foe-9' || !al.length) return;
+      var v = al.filter(function (t) { return onScreen(t) && !(t.sl.lives > 1); }).sort(function (a, b) { return Math.abs(a.position.x - d.x) - Math.abs(b.position.x - d.x); })[0]; if (!v) return;
+      said.pott = 1; pot = { id: v.id, ph: 0, t: -46, y: -470, vy: 0, a: 0.5 };
+    }
+    function drawPot(dt) {
+      var P = pot, b = bodyById(P.id), ok = b && !b.sl.dead && game.targets.indexOf(b) >= 0; P.t += dt;
+      if (P.t < 0) { if (!ok) pot = null; return; }
+      if (P.ph < 2 && ok) { P.hx = b.rx; P.hy = b.ry; P.r = b.sl.r; } else if (P.ph < 2) { if (P.hx == null) { pot = null; return; } P.ph = 2; P.t = 0; P.x = P.hx; P.y0 = P.hy; }
+      var x = P.hx, y, a = P.a, r = P.r;
+      if (P.ph === 0) {
+        P.vy += 0.62 * dt; P.y += P.vy * dt; P.a = a = 0.5 * Math.cos(P.t * 0.12);
+        if (P.y >= 0) {
+          P.ph = 1; P.t = 0; P.y = 0; if (b.sl.def) kick(b.sl.def, 0.34, Math.PI / 2); if (audio) { audio.play('hit:cage', 0.9); } if (!reduced) shake = Math.max(shake, 4);
+          burst('spark', 6, x, P.hy - r, { sp: 4, r: 7, life: 26, col: '#ffe066' }); stare = null; for (var i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].id === P.id) bubbles.splice(i, 1); P.say = 1;
+        }
+      }
+      if (P.ph === 1) {   // istub silmadel: kõlksub ja jääb viltu; lause tuleb pärast vaikust
+        P.a = a = 0.09 + 0.34 * Math.exp(-P.t / 11) * Math.cos(P.t * 0.62); if (P.say && P.t > 34) { P.say = 0; var q = pick(quips.pott, 'pott'); if (q && !mute) bubble('target', P.id, q, 'pott'); }
+        if (P.t > 215) { P.ph = 2; P.t = 0; P.x = P.hx; P.y0 = P.hy; if (b && b.sl.def) kick(b.sl.def, -0.2, Math.PI / 2); }
+      }
+      if (P.ph === 2) { x = P.x + 2.4 * P.t; y = P.y0 + r * 0.2 - 6.4 * P.t + 0.22 * P.t * P.t; a = 0.09 + 0.07 * P.t; if (y > GROUND_Y + 260) { pot = null; return; } }
+      else y = P.hy + r * 0.2 + P.y;
+      var k = 2.3 * r / 175; ctx.save(); ctx.translate(x, y); ctx.rotate(a + (P.ph < 2 && b ? (b.ra || 0) : 0)); ctx.scale(k, k); ctx.drawImage(potImg, -112, -112); ctx.restore();
+    }
     function quipTick() {
+      if (stare && (game.state === 'won' || game.state === 'lost')) stare = null;
+      if (stare) { if (game.steps >= stare.at) { var sg = bodyById(stare.id); stare = null; if (sg && !sg.sl.dead && quips && !mute) say(sg, 'last'); } return; }
       if (reply && game.state !== 'aim') reply = null;
       if (reply && game.steps >= reply.at) { var rp = reply, rb = bodyById(rp.id), ra = bodyById(rp.a); reply = null; if (rb && ra && !rb.sl.dead && !ra.sl.dead) bubble('target', rp.id, rp.txt, 'idle'); }
       if (reply) return;
@@ -1296,7 +1333,9 @@
       if (type === 'bossPhase') { var bt = bodyById(d.id); if (bt) { for (var bi = bubbles.length - 1; bi >= 0; bi--) if (bubbles[bi].id === bt.id) bubbles.splice(bi, 1); say(bt, 'phase' + (d.phase + 1)); } }
       if (type === 'targetDown') {
         var al = liveList();
-        if (al.length === 1 && !said.last) { said.last = 1; say(al[0], 'last'); }
+        potDrop(d, al);
+        if (al.length === 1 && !said.last) { said.last = 1; stare = { id: al[0].id, at: game.steps + (pot && pot.id === al[0].id ? 400 : 52) };   // pott kukub vaikusesse
+          for (var sb = bubbles.length - 1; sb >= 0; sb--) if (bubbles[sb].id === al[0].id) bubbles.splice(sb, 1); }   // jääb üksi: vaatab enne vaikides mängijale otsa
         else if (al.length > 1) {   // lähim naaber ehmub
           var nb = null, nd = 460 * 460; al.forEach(function (t) { var q = Math.pow(t.position.x - d.x, 2) + Math.pow(t.position.y - d.y, 2); if (q < nd) { nd = q; nb = t; } });
           if (nb && game.steps - lastQuip > 30) say(nb, 'down');
@@ -1380,6 +1419,7 @@
           if (bb.go) { var kf = 1 - Math.pow(0.86, bt); bb.ax += fdx * kf; bb.ay += fdy * kf; if (Math.abs(fdx) + Math.abs(fdy) < 1) bb.go = false; }
         } else if (bb.ax == null) { bb.ax = bb.x; bb.ay = bb.y; }
         if (bb.x == null || (bb.t += bt) > bb.life) { bubbles.splice(i, 1); continue; }
+        if (bb.cut && bb.voice && !bb.p2 && bb.t > 7 + bb.cut / TXT_CPS + PAUS) { bb.p2 = 1; var t2 = bb.txt.slice(bb.cut + 1); audio.talk(bb.id, bb.voice, bb.ctx, t2.length / TXT_CPS / 60, t2); }
         var ap = toScreen(bb.ax, bb.ay), p = body && body.sl.kind !== 'projectile' ? toScreen(bb.x, bb.y) : ap, fs = Math.round(Math.max(12, Math.min(16, cw / 60))) + (bb.shout ? 1 : 0), font = '400 ' + (fs + 1) + 'px "AK Display", Rubik, system-ui, sans-serif';
         ctx.font = font;
         var pre = bb.kind === 'tv' ? TR('UUDISED') + ': ' : '', mw = Math.min(190, cw * 0.42);
@@ -1419,7 +1459,7 @@
         // tekst ilmub täht-tähelt: täht kukub ülalt, paisub üle ja vajub paika; hüüdes käib pärast tekstist üks laine läbi
         ctx.font = o.font; var shown = reduced ? 1e9 : shownN(bb), used = 0, total = pre.length + bb.txt.length;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        var wave = bb.shout && !reduced ? (T - 7 - total / TXT_CPS - 14) * 0.5 : -1; if (wave > total + 6) wave = -1;
+        var wave = bb.shout && !reduced ? (T - 7 - total / TXT_CPS - (bb.cut ? PAUS : 0) - 14) * 0.5 : -1; if (wave > total + 6) wave = -1;
         for (var li = 0; li < lines.length; li++) {
           var ln = lines[li], ly = by + Math.round(pad + li * fs * 1.22), st0 = used; used += ln.length + 1;
           var vis = Math.max(0, Math.min(ln.length, Math.ceil(shown - st0))); if (!vis) continue;
@@ -1875,7 +1915,7 @@
       band.x = band.px = game.anchor.x; band.y = band.py = game.anchor.y + SAG; band.vx = band.vy = 0; band.carry = null;
       GRAV = game.engine.gravity.y * game.engine.gravity.scale * DT * DT;
       if (audio && audio.hush) audio.hush();
-      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; lastQuip = -999; lastTalk = 0; said = {}; reply = null; mis = { q: [], hit: true, row: 0, n: 0 }; hl = null; syncQueue(false);
+      rope = null; threads = null; queue = []; loadAnim = null; hitAt = {}; downs = []; passed = {}; ghosts = []; bubbles = []; stare = null; pot = null; lastQuip = -999; lastTalk = 0; said = {}; reply = null; mis = { q: [], hit: true, row: 0, n: 0 }; hl = null; syncQueue(false);
       if (cw > 1) resize();
       qReset(); bakeC = {};
       loadAt = performance.now(); rigMiss = {}; demo = null; demoT = 0; demoPts = null; demoHide = false; tapOn = false; preloadLevel(); setTimeout(function () { if (!destroyed) preloadNext(levelIndex + 1); }, 2500);   // ainult selle taseme tegelaste lehed
@@ -2823,6 +2863,7 @@
       var look = p ? unit(p.position.x - b.position.x, p.position.y - b.position.y) : unit(game.anchor.x - b.position.x, game.anchor.y - b.position.y);
       st.look = look;
       if (since < 30) { st.state = 'hit'; st.t = since; return st; }
+      if (stare && stare.id === b.id || pot && pot.ph === 1 && pot.id === b.id) { st.look = { x: 0, y: 0.03 }; return st; }
       if (p) {
         var dx = b.position.x - p.position.x, dy = b.position.y - p.position.y;
         if (dx * dx + dy * dy < 380 * 380 && dx * p.velocity.x + dy * p.velocity.y > 0) { st.state = 'scared'; return st; }
@@ -3729,6 +3770,8 @@
         ball('target', gh.type, gh.x + gh.vx * gu, gy, gh.r * (1 + 0.12 * Math.min(1, gu / 14)), gh.w * gu, 0, { k: gq, a: Math.PI / 2 - gh.w * gu }, { state: 'ko', t: gh.t, look: { x: 0, y: 1 } });
         if (!noTalk) gh.t += fxd;
       }
+
+      if (pot && potImg) drawPot(noTalk ? 0 : fxd);
 
       // järjekorras ootavad kuulid
       ctx.save(); if (rigX) ctx.translate(rigX, 0);   // ootajad sõidavad võidu järel kaasa

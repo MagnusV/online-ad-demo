@@ -314,6 +314,22 @@ for (const [w, h] of [[1180, 740], [390, 780], [360, 640], [844, 390]]) {
   const vv = await p.evaluate(() => { const J = SlingJutt, lv = [...new Set(SLING_LEVELS.flatMap(l => (l.fun || []).map(f => f.mat)))].filter(m => !J.markus['fun:' + m]); return [lv.join(), SlingI18n.dict[J.lopp[1][1]][0]]; }); ok(!vv[0] && /three days/.test(vv[1]), 'igal lõbusal tükil on vastase märkus, automaatvastaja lubab kolme päeva ' + vv[0]);
   ok(j[0] > 250 && !j[1].length && j[2] === 26 && !j[3].length && j[0] === j[4], `jutt: ${j[0]} lauset neljas keeles, 26 kõnet, ükski ei kordu ${j[1]} ${j[3]}`); await p.close();
 }
+/* H: nalja ajastus: paus enne puänti, langenu pott naabri silmadel, viimane vaatab enne lauset vaikides */
+{
+  const p = await page('?intro=0&test=1&tase=2&lang=et'); await p.waitForTimeout(2500);
+  const r = await p.evaluate(async () => {
+    const say = [], f = __audio.talk, g = __api.game; __audio.talk = (i, w, m, s, t) => { say.push([g.steps, w, m, t]); return f(i, w, m, s, t); }; const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (q, ms) => { for (let t = 0; t < ms; t += 60) { if (q()) return true; await wait(60); } return false; };
+    __api.launch(-30, 5); await wait(400); const s = g.targets.filter(t => t.sl.who === 'foe-9'); s[0].sl.hp = 0.1; M0(s[0]); function M0(t) { Matter.Body.setVelocity(t, { x: 0, y: -14 }); }
+    const pott = await until(() => say.some(x => x[2] === 'pott'), 9000), alive = g.targets.filter(t => !t.sl.dead).length, hp = g.targets.filter(t => !t.sl.dead && t !== s[0]).every(t => t.sl.hp > 0);
+    return { pott, alive, hp };
+  });
+  ok(r.pott && r.alive === 2 && r.hp, `langenu pott kukub naabrile silmadele, aga ei tee viga (${JSON.stringify(r)})`); await p.close();
+  const q = await page('?intro=0&test=1&tase=1&lang=et'); await q.waitForTimeout(2500);
+  const v = await q.evaluate(async () => {
+    const say = [], f = __audio.talk, g = __api.game; __audio.talk = (i, w, m, s, t) => { say.push([g.steps, w, m, t]); return f(i, w, m, s, t); }; const wait = ms => new Promise(r => setTimeout(r, ms)); __api.launch(-30, 5); await wait(400);
+    const T = g.targets.slice(); let d = 0; for (const t of T.slice(0, 2)) { t.sl.hp = 0.1; Matter.Body.setVelocity(t, { x: 0, y: -16 }); for (let i = 0; i < 60 && !t.sl.dead; i++) await wait(60); if (t.sl.dead) d = g.steps; } for (let i = 0; i < 80 && !say.some(x => x[2] === 'last'); i++) await wait(60); const l = say.find(x => x[2] === 'last'); return [T.filter(t => !t.sl.dead).length, l ? l[0] - d : -1, l && l[1]]; });
+  ok(v[0] === 1 && v[1] >= 40 && v[1] < 160, `viimane vaatab enne lauset vaikides (${v})`); await q.close();
+}
 /* F: rippuv kivi lööb, boss ei sure platsilt välja veeredes */
 {
   const p = await page('?tase=26&intro=0'); await p.waitForTimeout(1500);
